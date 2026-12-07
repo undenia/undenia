@@ -1,0 +1,17 @@
+# Sensor
+
+Observes what an agent really does on its machine and emits signed events. One shared Rust core, one capture layer per operating system.
+
+## Layout
+
+- `core/` — Rust core: event pipeline, signing, hash chain, encrypted local buffer, mTLS upload
+- `linux/` — eBPF programs built with Aya (CO-RE, tracepoints, LSM hooks), kernel 5.8+
+- `windows/` — ETW consumer (`ferrisetw`) and service
+- `windows-driver/` — file system minifilter driver (C, Windows Driver Kit)
+- `macos/` — system extension in Swift (Endpoint Security, NetworkExtension), talks to the core over XPC
+
+## Notes
+
+The sensor runs with elevated privileges. Keep the attack surface minimal: no listening port, no remote command execution, signed configuration only.
+
+Status: not started. See the [roadmap](../ROADMAP.md).

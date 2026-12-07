@@ -1,0 +1,7 @@
+# Default owners
+* @michaelmarzouk
+
+# Security-critical paths need two approvals (enforced by branch protection)
+/spec/      @michaelmarzouk
+/sensor/    @michaelmarzouk
+/verifier/  @michaelmarzouk
