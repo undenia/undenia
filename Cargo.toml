@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "community-server",
+    "gateway",
     "spec/rust",
     "verifier/cli",
     "verifier/wasm",

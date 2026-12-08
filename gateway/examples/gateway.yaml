@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example configuration for undenia-gateway.
+# Secrets are never written here: each one comes from an environment variable
+# (`env:`) or a file (`file:`), for example rendered by an OpenBao agent.
+
+# Agent-facing listener: LLM proxy (/openai, /anthropic, ...) and MCP proxy (/mcp/<name>).
+listen: 127.0.0.1:8787
+# Administration listener (approvals). Keep it on loopback or a private network.
+admin_listen: 127.0.0.1:8788
+
+data_dir: /var/lib/undenia-gateway
+
+identity:
+  # Ed25519 seed of the gateway (32 bytes, base64url): `undenia-gateway keygen`.
+  signing_key: { env: UNDENIA_GATEWAY_SIGNING_KEY }
+
+auth:
+  # HMAC key for agent tokens (32 bytes, base64url).
+  token_key: { env: UNDENIA_GATEWAY_TOKEN_KEY }
+  # previous_token_key: { env: UNDENIA_GATEWAY_PREVIOUS_TOKEN_KEY }
+  max_token_ttl_secs: 86400
+
+admin:
+  # At least 32 characters.
+  token: { env: UNDENIA_GATEWAY_ADMIN_TOKEN }
+
+limits:
+  max_request_bytes: 8388608
+  max_capture_bytes: 16777216
+  connect_timeout_secs: 10
+  response_timeout_secs: 300
+  stream_idle_timeout_secs: 120
+  requests_per_minute: 600
+  burst: 60
+  max_concurrent_requests: 256
+
+upstreams:
+  - name: openai
+    kind: openai
+    base_url: https://api.openai.com
+    api_key: { env: OPENAI_API_KEY }
+  - name: anthropic
+    kind: anthropic
+    base_url: https://api.anthropic.com
+    api_key: { env: ANTHROPIC_API_KEY }
+  - name: mistral
+    kind: openai
+    provider: mistral
+    base_url: https://api.mistral.ai
+    api_key: { file: /run/secrets/mistral-api-key }
+  # Any HTTP JSON API: the key header is explicit.
+  # - name: gemini
+  #   kind: generic
+  #   base_url: https://generativelanguage.googleapis.com
+  #   api_key: { env: GEMINI_API_KEY }
+  #   auth_header: x-goog-api-key
+
+mcp:
+  # Remote MCP servers proxied over Streamable HTTP at /mcp/<name>.
+  servers:
+    - name: github
+      url: https://api.githubcopilot.com/mcp/
+      bearer: { env: GITHUB_MCP_TOKEN }
+  policy_file: policy.yaml
+  # Host header values accepted on /mcp/* (DNS rebinding protection).
+  allowed_hosts: [localhost, 127.0.0.1]
+
+approvals:
+  timeout_secs: 300
+  max_pending: 256
+  # webhook:
+  #   url: https://approvals.example.com/undenia
+  #   secret: { env: UNDENIA_APPROVAL_WEBHOOK_SECRET }
+
+recording:
+  store_bodies: true
+  # AES-256-GCM key for stored bodies (32 bytes, base64url).
+  body_key: { env: UNDENIA_GATEWAY_BODY_KEY }
+  redaction:
+    enabled: true
+    builtin: true
+    rules:
+      - name: employee-id
+        pattern: 'EMP-\d{6}'
+  checkpoint_every_events: 1000
+  checkpoint_every_secs: 10
+  buffer_max_lines: 100000
+  journal_max_bytes: 67108864
+  journal_keep_files: 16
+
+# Where evidence goes. `none` keeps the local journal only.
+sink:
+  kind: none
+# sink:
+#   kind: grpc
+#   endpoint: https://ingest.undenia.example:443
+#   ca_file: /etc/undenia/ca.pem
+#   cert_file: /etc/undenia/gateway.pem
+#   key_file: /etc/undenia/gateway-key.pem
+# sink:
+#   kind: http
+#   url: https://undenia.example/api/v1/ingest
+#   token: { env: UNDENIA_COMMUNITY_TOKEN }
