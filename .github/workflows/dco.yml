@@ -1,21 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Developer Certificate of Origin: every commit of a pull request must carry a
+# Signed-off-by trailer matching its author (see CONTRIBUTING.md).
 name: DCO
-on: pull_request
-permissions:
-  contents: read
+
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   signoff:
+    name: DCO sign-off
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
+          egress-policy: audit
+      - name: Checkout
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
       - name: Check Signed-off-by on every commit
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          missing=0
-          for c in $(git rev-list ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}); do
-            if ! git log -1 --format=%B "$c" | grep -q '^Signed-off-by: '; then
-              echo "::error::Commit $c is missing a Signed-off-by line (use git commit -s)"
-              missing=1
+          set -euo pipefail
+          # Dependabot cannot sign off; its commits only touch dependency manifests.
+          bot_email="49699333+dependabot[bot]@users.noreply.github.com"
+          failed=0
+          count=0
+          while read -r sha; do
+            count=$((count + 1))
+            author_email="$(git log -1 --format='%ae' "$sha")"
+            if [ "$author_email" = "$bot_email" ]; then
+              echo "ok   $sha (dependabot)"
+              continue
             fi
-          done
-          exit $missing
+            trailers="$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")"
+            if printf '%s\n' "$trailers" | grep -Fqi "<${author_email}>"; then
+              echo "ok   $sha"
+            else
+              msg="Commit $sha has no Signed-off-by trailer for its author <${author_email}>."
+              echo "::error::${msg} Use 'git commit -s', or fix the branch with 'git rebase --signoff ${BASE_SHA}'."
+              failed=1
+            fi
+          done < <(git rev-list --no-merges "${BASE_SHA}..${HEAD_SHA}")
+          echo "Checked ${count} commit(s)."
+          exit "$failed"
+      - name: Merge queue
+        if: github.event_name == 'merge_group'
+        run: echo "Commits were checked when the pull request was opened."

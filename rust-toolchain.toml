@@ -1,4 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Every Rust crate in this repository builds on stable Rust.
+# Components needed by CI and by contributors are installed automatically by rustup.
 [toolchain]
 channel = "stable"
 components = ["rustfmt", "clippy"]
 targets = ["wasm32-unknown-unknown"]
+profile = "minimal"

@@ -1,0 +1,45 @@
+{
+  "about": "RFC 8785 canonicalization of inputs that are valid in the evidence format. See also jcs/rfc8785 for the upstream test suite.",
+  "cases": [
+    {
+      "canonical": "{\"a\":[1,2],\"b\":1}",
+      "input": " { \"b\" : 1 ,\n\t\"a\" : [ 1 , 2 ] } ",
+      "name": "whitespace"
+    },
+    {
+      "canonical": "{\"\":5,\"A\":4,\"a\":3,\"😂\":2,\"דּ\":1}",
+      "input": "{\"\\ufb33\":1,\"\\ud83d\\ude02\":2,\"a\":3,\"A\":4,\"\":5}",
+      "name": "utf16-key-order"
+    },
+    {
+      "canonical": "\"é/A€\"",
+      "input": "\"\\u00e9\\/\\u0041\\u20ac\"",
+      "name": "unescape"
+    },
+    {
+      "canonical": "\"\\u0000\\b\\t\\n\\f\\r\\u001f\"",
+      "input": "\"\\u0000\\u0008\\u0009\\u000a\\u000c\\u000d\\u001F\\u007f\"",
+      "name": "control-escapes"
+    },
+    {
+      "canonical": "\"  \"",
+      "input": "\"\\u2028\\u2029\"",
+      "name": "line-separators-literal"
+    },
+    {
+      "canonical": "[0,-1,9007199254740991,-9007199254740991]",
+      "input": "[0,-1,9007199254740991,-9007199254740991]",
+      "name": "integers"
+    },
+    {
+      "canonical": "[true,false,null]",
+      "input": "[true,false,null]",
+      "name": "literals"
+    },
+    {
+      "canonical": "{\"a\":{},\"z\":{\"x\":2,\"y\":1}}",
+      "input": "{\"z\":{\"y\":1,\"x\":2},\"a\":{}}",
+      "name": "nested-sort"
+    }
+  ]
+}

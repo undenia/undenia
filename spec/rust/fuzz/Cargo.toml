@@ -1,0 +1,31 @@
+[package]
+name = "undenia-format-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+undenia-format = { path = ".." }
+
+# Separate workspace: cargo-fuzz needs a nightly toolchain.
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "parse_line"
+path = "fuzz_targets/parse_line.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "verify_export"
+path = "fuzz_targets/verify_export.rs"
+test = false
+doc = false
+bench = false

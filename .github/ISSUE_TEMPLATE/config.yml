@@ -1,0 +1,13 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/undenia/undenia/security/advisories/new
+    about: >-
+      Never in a public issue. Use GitHub private vulnerability reporting, or
+      email contact@undenia.com. See SECURITY.md.
+  - name: Ask a question
+    url: https://github.com/undenia/undenia/discussions
+    about: Questions, ideas and help with your setup go to GitHub Discussions.
+  - name: Propose a detection rule
+    url: https://github.com/undenia/rules
+    about: Detection rules live in the undenia/rules repository.

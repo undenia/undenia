@@ -1,4 +1,7 @@
-# First run in five minutes
+---
+title: First run in five minutes
+description: Record and verify your first agent session in five minutes.
+---
 
 This guide starts the free, self-hosted **Community server**, enrols a first
 sensor and verifies its log. For the hosted platform, sign in at

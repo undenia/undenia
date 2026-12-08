@@ -1,6 +1,6 @@
 # Undenia Evidence Format — version 1
 
-Status: Draft 1 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
+Status: Draft 2 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
 
 The key words MUST, MUST NOT, SHOULD, and MAY are to be interpreted as described in RFC 2119.
 
@@ -17,8 +17,8 @@ The key words MUST, MUST NOT, SHOULD, and MAY are to be interpreted as described
 | Hash | SHA-256 (FIPS 180-4) |
 | Signature | Ed25519 (RFC 8032), pure, no prehash |
 | Canonical encoding | JSON Canonicalization Scheme (RFC 8785, "JCS") |
-| Binary in JSON | base64url without padding (RFC 4648 §5) |
-| Identifiers | UUID v7 (RFC 9562), lowercase hyphenated string |
+| Binary in JSON | base64url without padding (RFC 4648 §5); padding, the standard alphabet and non-zero trailing bits are rejected, so each value has exactly one encoding |
+| Identifiers | UUID v7 (RFC 9562), lowercase hyphenated string; version `7` and variant `10` are checked |
 
 Hashes and keys are always 32 bytes. Signatures are always 64 bytes.
 
@@ -32,9 +32,9 @@ An event is a JSON object with exactly these members:
 | `id` | string | UUID v7 of the event. |
 | `sensor` | string | UUID v7 of the sensor that recorded the event. |
 | `seq` | integer | Position in the sensor's chain. First event is `0`. Strictly +1 per event, no gaps. Range 0 … 2^53−1. |
-| `time` | string | Observation time, RFC 3339 UTC with exactly 9 fractional digits and `Z`, e.g. `2026-12-08T16:21:00.000000000Z`. |
-| `kind` | string | Event type from §6. |
-| `agent` | object | `{ "id": string, "name": string }`. `id` is stable per agent; `name` MAY be empty. |
+| `time` | string | Observation time, RFC 3339 UTC with exactly 9 fractional digits and `Z`, e.g. `2026-12-08T16:21:00.000000000Z`. The date MUST exist; leap seconds (`:60`) are not allowed. |
+| `kind` | string | Event type from §6: 1 to 64 bytes, dot-separated non-empty segments of `a-z`, `0-9`, `_` and `-`. |
+| `agent` | object | Exactly `{ "id": string, "name": string }`. `id` is stable per agent, 1 to 256 bytes; `name` MAY be empty, at most 1,024 bytes. No other members. |
 | `data` | object | Kind-specific payload (§6). Unknown members MUST be preserved by every component. |
 | `prev` | string | base64url of the previous entry hash. For `seq = 0`, 32 zero bytes. |
 
@@ -44,6 +44,14 @@ Rules:
 - Numbers in `data` MUST be integers within ±(2^53−1). Floating-point values MUST be encoded as strings. This keeps JCS output identical across languages.
 - Strings MUST be valid UTF-8. Producers SHOULD truncate `data` string values longer than 64 KiB and set `data.truncated = true`.
 - `time` is informational. Ordering is defined by `seq` only.
+
+Parsing rules for every line (event or checkpoint). They make sure that all implementations read an untrusted line identically; a line that breaks one of them is invalid:
+
+- The line is one JSON text (RFC 8259) encoded in UTF-8. Strings with unpaired surrogate escapes (`"\ud800"`) are invalid.
+- An object MUST NOT contain the same member name twice, at any depth, including names that differ only by escaping (`"a"` and `"\u0061"`).
+- Every number, anywhere in the line, MUST be an integer within ±(2^53−1) written without fraction or exponent. `1.0`, `1e2` and `-0` are invalid.
+- Arrays and objects MUST NOT be nested more than 64 levels deep (the event object itself is level 1).
+- A line MUST NOT exceed 1 MiB (1,048,576 bytes) without its terminator, and the JCS form of an event MUST NOT exceed 1 MiB.
 
 ## 4. Chain
 
@@ -81,9 +89,14 @@ A sensor signs its chain head periodically: at least every 1,000 events or every
 sig = Ed25519-Sign( sk, "undenia/v1/checkpoint" || 0x00 || JCS(checkpoint without "sig") )
 ```
 
+A checkpoint has exactly the members shown above; `type` is always `"checkpoint"`, `seq` follows the rules of the event `seq`, and `head`, `key` and `sig` are base64url of 32, 32 and 64 bytes. Lines with a `type` member are checkpoints; lines without one are events.
+
 Rules:
 
+- Verification MUST be strict (RFC 8032 §5.1.7 with the cofactorless equation, non-canonical `S` rejected, small-order public keys rejected), as `verify_strict` in `ed25519-dalek` 2.
+
 - `key` MUST match a public key registered for `sensor`. Key registration and rotation are recorded as `sensor.key_rotated` events signed by the previous key (§6).
+- The key in force at position `c` is the key in force at the start of the chain (or segment), replaced by `new_key` at each `sensor.key_rotated` event with `seq ≤ c`. A checkpoint at `seq = c` MUST be signed by the key in force at `c`; in particular a checkpoint at the `seq` of a rotation event or later uses the new key. A key replaced by a rotation MUST NOT be accepted again for that sensor. After a hole in the chain (§7), the first checkpoint MAY be signed by the key in force before the hole or by a registered key.
 - The sensor private key SHOULD live in a hardware-backed store (TPM 2.0, Secure Enclave, or OS keystore) and MUST NOT leave the host.
 - Verifiers MUST reject a checkpoint whose `seq` is lower than a previously verified checkpoint for the same sensor and key, or whose `head` disagrees with a previously verified checkpoint at the same `seq` (fork detection).
 
@@ -96,31 +109,68 @@ Rules:
 | `file.open` / `file.write` / `file.delete` / `file.rename` | `pid`, `path`, `new_path` (rename only) |
 | `net.connect` | `pid`, `proto`, `dst_ip`, `dst_port`, `dst_host` (if known) |
 | `llm.request` / `llm.response` | `provider`, `model`, `request_id`, `body_sha256` (base64url), `tokens_in`, `tokens_out`; bodies stored separately, referenced by hash |
-| `mcp.call` / `mcp.result` | `server`, `tool`, `call_id`, `args_sha256`, `result_sha256` |
+| `mcp.call` / `mcp.result` | `server`, `tool`, `call_id`, `args_sha256` (call), `result_sha256` (result) |
 | `approval.requested` / `approval.decided` | `request_id`, `action`, `approver`, `decision` |
 | `sensor.started` / `sensor.stopped` | `version`, `host`, `os` |
-| `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` |
-| `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash) |
+| `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` — see below |
+| `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash); see below |
 | `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms` |
 
 New kinds MAY be added in minor revisions. Verifiers MUST accept unknown kinds and verify them like any other event.
+
+`sensor.key_rotated`: `old_key` and `new_key` are base64url Ed25519 public keys and MUST differ; `sig_by_old` is base64url of
+
+```
+Ed25519-Sign( old_sk, "undenia/v1/key-rotation" || 0x00 || JCS({"new_key": …, "old_key": …, "sensor": <sensor uuid>}) )
+```
+
+`old_key` MUST be the key in force just before the rotation event. A verifier that pins registered keys accepts `new_key` without it being registered, because the old key authorized it.
+
+`sensor.gap`: `from_seq ≤ to_seq ≤` the `seq` of the `sensor.gap` event, and `reason` is at most 1,024 bytes (e.g. `buffer_overflow`, `crash`). When the lost events had already received chain positions, `from_seq … to_seq` names those positions and the chain has a hole there: the event after the hole cannot be linked to its predecessor, and only a signed `sensor.gap` covering the hole (or an anchor, §7) keeps the export from being reported as tampered. When events were lost before receiving a position (for example in a kernel ring buffer), the chain has no hole: the sensor sets `from_seq = to_seq =` the `seq` of the `sensor.gap` event itself and MAY add `lost` (the number of lost events).
 
 Large or sensitive content (prompts, file contents) is never placed inline: only its SHA-256 is chained, and the content is stored as a separate blob. This lets a customer delete personal data (GDPR erasure) without breaking the chain.
 
 ## 7. Segments, export, and verification
 
-An export is a JSON Lines file. Each line is either an event or a checkpoint. A verifier:
+An export is a JSON Lines file (`\n`-terminated; a `\r` before `\n` and blank lines are ignored). Each line is either an event or a checkpoint, preferably in its JCS form. Lines of different sensors MAY be interleaved, but the lines of one sensor MUST appear in this order:
+
+- events in strictly increasing `seq`;
+- a checkpoint after the event it signs, or immediately before the first event of a segment it anchors (the checkpoint at `s − 1` before the event at `s`);
+- checkpoints in non-decreasing `seq`.
+
+A verifier:
 
 1. Groups lines by `sensor`.
 2. Checks every event against §3 and the chain rules of §4. A segment MAY start at `seq = s > 0` if the export also contains a checkpoint at `s − 1`; `e_s.prev` MUST then equal that checkpoint's `head`.
 3. Checks every checkpoint signature (§5) and that `head` equals the computed entry hash at that `seq`.
 4. Reports, per sensor: first and last `seq`, number of events, last signed `seq`, every gap, every `sensor.gap` event, and any events after the last checkpoint (unsigned tail).
 
-The verifier exits non-zero on any failure. Its output MUST distinguish "tampered" (hash or signature mismatch, fork) from "incomplete" (unsigned tail, declared gap).
+The verifier exits non-zero on any failure. Its output MUST distinguish "tampered" (hash or signature mismatch, fork) from "incomplete" (unsigned tail, declared gap). Precisely:
+
+- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned) or not in force; a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; or missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains.
+- **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events; holes whose next segment starts at a valid checkpoint; valid checkpoints whose events are absent from the export.
+- **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export, such as anchors (§8) or the platform's stored `seq`.
+
+A `sensor.gap` event explains a hole only if it is itself covered by a valid checkpoint.
+
+When the verifier is not given the registered keys, it checks signatures against the keys embedded in the export; it MUST then say that the keys were not pinned, because such a result proves consistency but not origin.
+
+The reference verifier `undenia-verify` exits with `0` (intact), `1` (incomplete), `2` (tampered) or `3` (input error: unreadable file, invalid keys file, empty export). Its JSON report format is `undenia-verify-report/1` (see `verifier/README.md`).
 
 ## 8. Anchoring
 
 The platform groups checkpoints into a Merkle tree (RFC 6962 hashing, leaf = `entry_hash` of the checkpoint's canonical form with the prefix `undenia/v1/anchor-leaf`). The root is anchored at least hourly with OpenTimestamps and RFC 3161, and per customer option with an eIDAS qualified timestamp. Anchoring proofs are exported next to the log in `anchors.jsonl`.
+
+Precisely:
+
+```
+anchor_leaf(cp) = SHA-256( "undenia/v1/anchor-leaf" || 0x00 || JCS(cp) )   (cp including "sig")
+MTH({})         = SHA-256("")
+MTH({d})        = SHA-256( 0x00 || d )
+MTH(D[n])       = SHA-256( 0x01 || MTH(D[0:k]) || MTH(D[k:n]) ),  k = largest power of two < n
+```
+
+The leaf inputs `d` are the 32-byte `anchor_leaf` values, in the order chosen by the platform. An inclusion proof is `{ "leaf_index", "tree_size", "path": [base64url…], "root": base64url }` and is verified with the algorithm of RFC 9162 §2.1.3.2; proofs longer than 64 hashes are rejected. The format of `anchors.jsonl` (timestamp tokens per root) will be specified in a later draft.
 
 ## 9. Transport
 
@@ -129,3 +179,14 @@ Between components, events travel as Protobuf (`proto/undenia/v1/event.proto`) f
 ## 10. Versioning
 
 `v` changes only for incompatible changes. The platform accepts the current and the previous major version. Additive changes (new kinds, new optional `data` members) do not change `v`.
+
+## 11. Changes since draft 1
+
+Clarifications made while writing the reference implementation (`rust/`), always choosing the stricter reading:
+
+- §2, §3: one accepted encoding for base64url, UUIDs and `time`; size limits for `kind`, `agent`, lines and events; `agent` has exactly two members.
+- §3: parsing rules for untrusted lines (no duplicate members, integers only everywhere, depth and size limits).
+- §5: strict Ed25519 verification; exact checkpoint members; key in force at a position.
+- §6: message signed by `sig_by_old`; meaning of `from_seq` and `to_seq` in `sensor.gap`; `mcp.call` and `mcp.result` members.
+- §7: line order within an export; exact tampered / incomplete / intact classification; unpinned keys; exit codes.
+- §8: exact anchor leaf and Merkle tree hashing, inclusion proof form.

@@ -49,3 +49,5 @@ opt-level = 3
 [profile.release-wasm]
 inherits = "release"
 opt-level = "s"
+# wasm-bindgen reads the target_features section; run wasm-opt on its output instead.
+strip = false

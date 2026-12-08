@@ -1,0 +1,29 @@
+{
+  "about": "Number serialization samples from RFC 8785 Appendix B: IEEE 754 double (hex bits) and its canonical form. The evidence format itself only allows integers within ±(2^53−1).",
+  "cases": [
+    {"ieee754_hex": "0000000000000000", "canonical": "0"},
+    {"ieee754_hex": "8000000000000000", "canonical": "0"},
+    {"ieee754_hex": "0000000000000001", "canonical": "5e-324"},
+    {"ieee754_hex": "8000000000000001", "canonical": "-5e-324"},
+    {"ieee754_hex": "7fefffffffffffff", "canonical": "1.7976931348623157e+308"},
+    {"ieee754_hex": "ffefffffffffffff", "canonical": "-1.7976931348623157e+308"},
+    {"ieee754_hex": "4340000000000000", "canonical": "9007199254740992"},
+    {"ieee754_hex": "c340000000000000", "canonical": "-9007199254740992"},
+    {"ieee754_hex": "4430000000000000", "canonical": "295147905179352830000"},
+    {"ieee754_hex": "44b52d02c7e14af5", "canonical": "9.999999999999997e+22"},
+    {"ieee754_hex": "44b52d02c7e14af6", "canonical": "1e+23"},
+    {"ieee754_hex": "44b52d02c7e14af7", "canonical": "1.0000000000000001e+23"},
+    {"ieee754_hex": "444b1ae4d6e2ef4e", "canonical": "999999999999999700000"},
+    {"ieee754_hex": "444b1ae4d6e2ef4f", "canonical": "999999999999999900000"},
+    {"ieee754_hex": "444b1ae4d6e2ef50", "canonical": "1e+21"},
+    {"ieee754_hex": "3eb0c6f7a0b5ed8c", "canonical": "9.999999999999997e-7"},
+    {"ieee754_hex": "3eb0c6f7a0b5ed8d", "canonical": "0.000001"},
+    {"ieee754_hex": "41b3de4355555553", "canonical": "333333333.3333332"},
+    {"ieee754_hex": "41b3de4355555554", "canonical": "333333333.33333325"},
+    {"ieee754_hex": "41b3de4355555555", "canonical": "333333333.3333333"},
+    {"ieee754_hex": "41b3de4355555556", "canonical": "333333333.3333334"},
+    {"ieee754_hex": "41b3de4355555557", "canonical": "333333333.33333343"},
+    {"ieee754_hex": "becbf647612f3696", "canonical": "-0.0000033333333333333333"},
+    {"ieee754_hex": "43143ff3c1cb0959", "canonical": "1424953923781206.2"}
+  ]
+}

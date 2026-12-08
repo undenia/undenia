@@ -1,5 +1,11 @@
 # Undenia
 
+[![Rust](https://github.com/undenia/undenia/actions/workflows/rust.yml/badge.svg?branch=main)](https://github.com/undenia/undenia/actions/workflows/rust.yml)
+[![cargo-deny](https://github.com/undenia/undenia/actions/workflows/deny.yml/badge.svg?branch=main)](https://github.com/undenia/undenia/actions/workflows/deny.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/undenia/undenia/badge)](https://scorecard.dev/viewer/?uri=github.com/undenia/undenia)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![DCO](https://img.shields.io/badge/DCO-signed--off-brightgreen.svg)](CONTRIBUTING.md#developer-certificate-of-origin-dco)
+
 **The flight recorder for AI agents.** Undenia records what your agents *actually do* on their machines — processes, files, network, model calls — and turns it into evidence that nobody can rewrite: not the agent, not your admins, not us.
 
 > Status: early prototype. Nothing here is production-ready yet.
@@ -56,7 +62,11 @@ We welcome contributions of all sizes. Read [CONTRIBUTING.md](CONTRIBUTING.md) �
 - Governance: [GOVERNANCE.md](GOVERNANCE.md)
 - Maintainers: [MAINTAINERS.md](MAINTAINERS.md)
 - Code of conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
-- Security issues: [SECURITY.md](SECURITY.md) — please do not open public issues for vulnerabilities.
+- Security issues: [SECURITY.md](SECURITY.md) — report them privately, never in a public issue.
+
+## Supply chain
+
+Releases are built reproducibly and ship with a CycloneDX SBOM, Sigstore signatures and SLSA provenance. See [SECURITY.md](SECURITY.md#supply-chain) to verify a download.
 
 ## License
 
