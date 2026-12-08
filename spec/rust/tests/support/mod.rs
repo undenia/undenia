@@ -297,6 +297,20 @@ pub fn receipts_file() -> String {
     format!("{}\n", String::from_utf8(r.to_jcs()).unwrap())
 }
 
+/// A certificate request for an Ed25519 TLS key derived from the seed
+/// (`key/tls`), subject "undenia test vector". Ed25519 is deterministic, so
+/// this is the exact output of any conforming PKCS #10 encoder.
+pub const ENROLL_CSR_PEM: &str = "-----BEGIN CERTIFICATE REQUEST-----
+MIGdMFECAQAwHjEcMBoGA1UEAwwTdW5kZW5pYSB0ZXN0IHZlY3RvcjAqMAUGAytl
+cAMhAF5Rt7/UnE/sd6ZhXnTqdJI7MS6kXa+m9Pq1QeNNDdx+oAAwBQYDK2VwA0EA
+Md8xLupSM9bYojHMU0nbbrJOMOIbyEmCzzPU5XeNqSeYX3KP5T6vFGuLEjhpZs5k
+6unVJUu8PsQ+LAHOFXVjAA==
+-----END CERTIFICATE REQUEST-----
+";
+
+/// Token of the enrolment proof vector (not a real token).
+pub const ENROLL_TOKEN: &str = "und_enr_NOT-A-REAL-TOKEN-test-vector";
+
 /// Sensor s3: the standard events with a rotation from s3 to s3-next at seq 5.
 pub fn s3_rotated() -> Vec<Event> {
     let mut specs = standard_events();

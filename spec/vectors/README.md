@@ -51,6 +51,7 @@ The reference chain is sensor `s1`: ten events (seq 0–9) with checkpoints afte
 
 ## Other files
 
+- `enroll-proof.json` — the enrolment proof of possession (SPEC §9) for sensor `s1` signed with key `s1`: token, sensor id bytes, a certificate request for an Ed25519 TLS key (seed label `key/tls`), the SHA-256 of its SubjectPublicKeyInfo, the 104-byte message and the signature.
 - `receipts.jsonl` and `platform-key.txt` — a platform receipt (SPEC §7) for `valid-chain.jsonl` (sensor `s1` stored up to seq 9, checkpoint at seq 9), signed by the key `platform`, and that key. The same export cut after the checkpoint at seq 4 verifies as intact on its own and as tampered (`shorter_than_receipt`) with the receipt.
 - `hashes.json` — for each line of `valid-chain.jsonl` and `valid-jcs-edge-cases.jsonl`: the JCS form and entry hash of events, the signed JCS, signature and anchor leaf of checkpoints.
 - `merkle.json` — the anchoring tree over the checkpoints of those two files (leaves, root and every inclusion proof) and the RFC 6962 reference roots.

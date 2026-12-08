@@ -31,6 +31,8 @@ configuration and the `undenia` user:
 sudo apt install ./undenia-sensor_<version>_amd64.deb     # Debian, Ubuntu
 sudo dnf install ./undenia-sensor-<version>.x86_64.rpm    # Fedora, RHEL
 sudo undenia-sensor init          # prints the sensor id and public key
+# token from the console (single use), read from a file or stdin, never argv
+sudo undenia-sensor enroll --url https://api.undenia.com --token-file /root/enroll-token
 sudo systemctl status undenia-sensor
 ```
 
@@ -64,9 +66,25 @@ after the release build above (metadata in `Cargo.toml`, files in
 ```text
 undenia-sensor [--config /etc/undenia/sensor.toml] run           # the service
 undenia-sensor [--config ...] init                               # create id, keys, directories
+undenia-sensor [--config ...] enroll --url URL --token-file FILE|- [--ca-file PEM]
+               [--api platform|community] [--os linux|kubernetes|docker|ci]
+               [--tls-dir DIR] [--force | --if-needed]           # get the mTLS client certificate
 undenia-sensor [--config ...] check-config                       # validate and exit
 undenia-sensor [--config ...] health                             # exit 0 if running and live
 ```
+
+`enroll` creates the sensor id and keys if needed, generates an ECDSA P-256
+TLS key and a certificate request on the host, signs the proof of possession
+(SPEC §9, vector `spec/vectors/enroll-proof.json`) with the checkpoint signing
+key, sends `POST <url>/v1/enroll` over TLS 1.3 and writes `client.key` (0600),
+`client.crt` and `ca.crt` in `<state_dir>/tls` (mode 0700): the paths the
+Helm chart expects (`upload.cert_file`, `upload.key_file`). It refuses to
+replace an existing key without `--force` (re-enrolment needs a token issued
+for this sensor); `--if-needed` exits 0 at once when a key and certificate
+already exist (init containers). The token is single use and is never logged or stored.
+`--api community` speaks the community server's `POST /v1/enroll`; its
+returned CA issues client certificates, not the server's, so `ca.crt` is only
+written for the platform: give the community server's CA with `upload.ca_file`.
 
 `health` reads a status file that the running sensor refreshes every two
 seconds in its buffer directory; it opens no port, which suits exec probes.
