@@ -1,4 +1,7 @@
-# Verify a log
+---
+title: Verify a log
+description: Verify an evidence bundle offline, without an account.
+---
 
 Anyone can verify an evidence bundle, without an account and without trusting us:
 

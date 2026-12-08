@@ -1,4 +1,7 @@
-# Undenia
+---
+title: Undenia
+description: Undenia records what AI agents really do and turns it into tamper-evident evidence.
+---
 
 Undenia records what your AI agents really do on their machines and turns it into evidence that nobody can alter: not the agent, not your administrators, not us.
 

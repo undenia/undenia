@@ -1,4 +1,7 @@
-# Kubernetes
+---
+title: Kubernetes
+description: Deploy the Undenia sensor on Kubernetes with Helm.
+---
 
 The Linux sensor uses eBPF, which runs in the node's kernel. One sensor per node sees every container on it.
 
