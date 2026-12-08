@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+# Agents may only reach DNS and the gateway; only the gateway may reach model
+# providers and remote MCP servers. Apply in the namespaces of your agents and
+# of the gateway. Vanilla NetworkPolicy matches IP blocks, not domain names:
+# the gateway rule below allows any HTTPS destination; with Cilium, use the
+# CiliumNetworkPolicy further down to restrict it to provider domains.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agents-egress-via-gateway
+  namespace: agents
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: undenia
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: undenia-gateway
+      ports:
+        - { protocol: TCP, port: 8787 }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway
+  namespace: undenia
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: undenia-gateway
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # Agent port: agents only.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: agents
+      ports:
+        - { protocol: TCP, port: 8787 }
+    # Admin port: the approval service only.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: undenia-approvals
+      ports:
+        - { protocol: TCP, port: 8788 }
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16]
+      ports:
+        - { protocol: TCP, port: 443 }
+---
+# With Cilium: restrict the gateway to provider domains.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: gateway-fqdn
+  namespace: undenia
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: undenia-gateway
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports: [{ port: "53", protocol: ANY }]
+          rules:
+            dns: [{ matchPattern: "*" }]
+    - toFQDNs:
+        - matchName: api.openai.com
+        - matchName: api.anthropic.com
+        - matchName: api.mistral.ai
+        - matchName: api.githubcopilot.com
+      toPorts:
+        - ports: [{ port: "443", protocol: TCP }]

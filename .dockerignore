@@ -1,0 +1,8 @@
+# Keep build contexts small and free of local secrets.
+.git
+**/target
+**/node_modules
+**/dist
+**/.env
+**/*.pem
+**/*.key

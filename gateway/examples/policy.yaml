@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# MCP tool policy. Resolution: exact tool name, then the longest `prefix*`
+# pattern, then the server default, then the global default.
+version: 1
+default: allow
+servers:
+  github:
+    default: allow
+    tools:
+      "delete_*": deny
+      merge_pull_request: require_approval
+      create_or_update_file: require_approval
+  filesystem:
+    default: deny
+    tools:
+      read_file: allow
+      read_text_file: allow
+      list_directory: allow
+      write_file: require_approval
+      edit_file: require_approval
+  postgres:
+    tools:
+      query: require_approval
