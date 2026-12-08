@@ -89,6 +89,13 @@ const report = JSON.parse(verify(exportText, keysJsonText /* or undefined */));
 // report.status: "intact" | "incomplete" | "tampered" | "error"
 ```
 
+Check the WebAssembly build against the test vectors (requires `wasm-bindgen-cli` matching the `wasm-bindgen` version in `Cargo.lock`, and Node.js):
+
+```bash
+wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release-wasm/undenia_verify_wasm.wasm
+node verifier/wasm/tests/node-vectors.cjs pkg spec/vectors
+```
+
 `verify` returns the same JSON report as `undenia-verify --json`; on an input error it returns `{"format": "undenia-verify-report/1", "status": "error", "error": "..."}`. Use `verifyBytes(Uint8Array, keys)` to avoid any text decoding by the browser. Exports over 256 MiB are refused in the browser. Everything runs locally: nothing is uploaded.
 
 ## Notes
