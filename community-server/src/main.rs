@@ -167,6 +167,17 @@ fn main() -> ExitCode {
             println!("backup written to {}", dest.display());
             Ok(())
         }),
+        Command::PrintSetupToken => match std::fs::read_to_string(cfg.data_dir.join("setup-token"))
+        {
+            Ok(t) => {
+                println!("{}", t.trim());
+                Ok(())
+            }
+            Err(_) => Err(
+                "no setup token: an account already exists, or the server has not started yet"
+                    .into(),
+            ),
+        },
         Command::Openapi => {
             match serde_json::to_string_pretty(&undenia_server::api::ApiDoc::openapi()) {
                 Ok(s) => {

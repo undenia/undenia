@@ -10,18 +10,23 @@
 //! root; `ots upgrade` completes it once the calendar's Bitcoin transaction
 //! is confirmed (a few hours later). Proofs are exported in `anchors.jsonl`.
 
+#[cfg(feature = "opentimestamps")]
 use serde_json::json;
 use sqlx::SqlitePool;
+#[cfg(feature = "opentimestamps")]
 use undenia_format::{merkle, Checkpoint};
 
 use crate::config::AnchoringConfig;
+#[cfg(feature = "opentimestamps")]
 use crate::util::{b64, now_ms};
 
 /// Magic bytes of a detached OpenTimestamps proof file.
 pub const OTS_MAGIC: &[u8] = b"\x00OpenTimestamps\x00\x00Proof\x00\xbf\x89\xe2\xe8\x84\xe8\x92\x94";
 /// Most checkpoints in one anchor.
+#[cfg(feature = "opentimestamps")]
 const MAX_LEAVES: i64 = 100_000;
 /// Largest calendar response accepted.
+#[cfg(feature = "opentimestamps")]
 const MAX_RESPONSE: usize = 64 << 10;
 
 /// Builds a `.ots` file from a calendar response for `digest`.

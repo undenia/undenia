@@ -1109,6 +1109,11 @@ async fn security_headers_static_files_and_openapi() {
     assert_eq!(s, StatusCode::OK);
     assert!(v["paths"]["/v1/events"].is_object());
     assert!(v["components"]["securitySchemes"]["session"].is_object());
+    for probe in ["/healthz", "/readyz"] {
+        let (s, _, _, body) = send(&h.app, Request::get(probe).body(Body::empty()).unwrap()).await;
+        assert_eq!(s, StatusCode::OK, "{probe}");
+        assert!(!body.is_empty());
+    }
     let (s, v, _, _) = send(
         &h.app,
         Request::get("/v1/health").body(Body::empty()).unwrap(),

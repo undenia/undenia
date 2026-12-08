@@ -80,6 +80,24 @@ pub async fn health(
     Ok(Json(Health { status: "ok" }))
 }
 
+/// Liveness probe for orchestrators: the process answers.
+pub async fn healthz() -> &'static str {
+    "ok"
+}
+
+/// Readiness probe for orchestrators: the database answers.
+pub async fn readyz(
+    axum::extract::State(st): axum::extract::State<AppState>,
+) -> (axum::http::StatusCode, &'static str) {
+    match sqlx::query("SELECT 1").execute(&st.pool).await {
+        Ok(_) => (axum::http::StatusCode::OK, "ready"),
+        Err(_) => (
+            axum::http::StatusCode::SERVICE_UNAVAILABLE,
+            "database unavailable",
+        ),
+    }
+}
+
 struct Security;
 
 impl Modify for Security {
@@ -151,6 +169,8 @@ pub fn router(state: &AppState) -> Router<AppState> {
         .route("/v1/ingest", post(sensor::ingest))
         .layer(DefaultBodyLimit::max(ingest_limit));
     Router::new()
+        .route("/healthz", get(healthz))
+        .route("/readyz", get(readyz))
         .route("/v1/health", get(health))
         .route("/v1/openapi.json", get(openapi))
         .route("/v1/setup", get(auth::setup_status).post(auth::setup))

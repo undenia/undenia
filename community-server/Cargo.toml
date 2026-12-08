@@ -45,7 +45,7 @@ mime_guess = { version = "2", default-features = false }
 prost = "0.14"
 rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode"] }
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"], optional = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"], optional = true }
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "logging"] }
 sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
