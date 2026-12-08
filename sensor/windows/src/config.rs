@@ -111,7 +111,9 @@ impl WindowsSection {
         }
         for s in &self.pipe_allowed_sids {
             if !is_sid_string(s) {
-                return bad(format!("windows.pipe_allowed_sids: {s:?} is not a SID (S-1-…)"));
+                return bad(format!(
+                    "windows.pipe_allowed_sids: {s:?} is not a SID (S-1-…)"
+                ));
             }
         }
         if !(1024..=1 << 22).contains(&self.max_open_files) {
@@ -317,7 +319,9 @@ pub fn parse(text: &str, folders: &Folders) -> Result<WinConfig> {
     core.sdk.socket = state_dir.join("sdk.sock");
     if core.agents.builtin_rules {
         let room = undenia_sensor_core::rules::MAX_RULES.saturating_sub(core.agents.rules.len());
-        core.agents.rules.extend(windows_rules().into_iter().take(room));
+        core.agents
+            .rules
+            .extend(windows_rules().into_iter().take(room));
     }
     validate_core(&core)?;
     core.sdk.enabled = false;
@@ -390,14 +394,21 @@ mod tests {
         let c = parse(MIN, &folders()).unwrap();
         assert_eq!(
             c.core.sensor.state_dir,
-            PathBuf::from(r"C:\ProgramData").join("Undenia").join("state")
+            PathBuf::from(r"C:\ProgramData")
+                .join("Undenia")
+                .join("state")
         );
         assert!(c.sdk_enabled);
         assert!(!c.core.sdk.enabled);
         assert_eq!(c.windows, WindowsSection::default());
         assert!(c.core.capture.protected_paths[0].ends_with("Undenia\\"));
         assert!(c.core.capture.exclude_path_prefixes.is_empty());
-        assert!(c.core.agents.rules.iter().any(|r| r.exe_paths.contains(&r"*\claude.exe".to_owned())));
+        assert!(c
+            .core
+            .agents
+            .rules
+            .iter()
+            .any(|r| r.exe_paths.contains(&r"*\claude.exe".to_owned())));
     }
 
     #[test]
@@ -413,18 +424,31 @@ mod tests {
             cwd: None,
             cgroup: None,
         };
-        assert!(rs.find(&exec(r"C:\Users\a\.local\bin\claude.exe", &["claude"])).is_some());
+        assert!(rs
+            .find(&exec(r"C:\Users\a\.local\bin\claude.exe", &["claude"]))
+            .is_some());
         assert!(rs.find(&exec(r"C:\x\Claude.exe", &[])).is_some());
         assert!(rs
-            .find(&exec(r"C:\Program Files\nodejs\node.exe", &["node", r"C:\npm\node_modules\@openai\codex\bin\codex.js"]))
+            .find(&exec(
+                r"C:\Program Files\nodejs\node.exe",
+                &["node", r"C:\npm\node_modules\@openai\codex\bin\codex.js"]
+            ))
             .is_some());
         assert!(rs
-            .find(&exec(r"C:\Program Files\nodejs\node.exe", &["node", "@openai/codex"]))
+            .find(&exec(
+                r"C:\Program Files\nodejs\node.exe",
+                &["node", "@openai/codex"]
+            ))
             .is_some());
         assert!(rs
-            .find(&exec(r"C:\Python312\python.exe", &["python", "-m", "aider"]))
+            .find(&exec(
+                r"C:\Python312\python.exe",
+                &["python", "-m", "aider"]
+            ))
             .is_some());
-        assert!(rs.find(&exec(r"C:\Windows\py.exe", &["py", "crewai"])).is_some());
+        assert!(rs
+            .find(&exec(r"C:\Windows\py.exe", &["py", "crewai"]))
+            .is_some());
         assert!(rs.find(&exec(r"C:\Windows\notepad.exe", &[])).is_none());
     }
 
@@ -463,7 +487,11 @@ mod tests {
             "[upload]\nmode = \"platform\"\n",
             "not toml",
         ] {
-            assert!(parse(&format!("{MIN}{bad}"), &folders()).is_err() || parse(bad, &folders()).is_err(), "{bad}");
+            assert!(
+                parse(&format!("{MIN}{bad}"), &folders()).is_err()
+                    || parse(bad, &folders()).is_err(),
+                "{bad}"
+            );
         }
     }
 
@@ -481,7 +509,9 @@ mod tests {
     #[test]
     fn sid_strings() {
         assert!(is_sid_string("S-1-5-11"));
-        assert!(is_sid_string("S-1-5-21-3623811015-3361044348-30300820-1013"));
+        assert!(is_sid_string(
+            "S-1-5-21-3623811015-3361044348-30300820-1013"
+        ));
         assert!(!is_sid_string("S-1"));
         assert!(!is_sid_string("S-2-5"));
         assert!(!is_sid_string("S-1-5-x"));

@@ -93,7 +93,9 @@ pub trait Protector {
 /// Encodes a protected key file.
 pub fn encode(method: Method, purpose: Purpose, blob: &[u8]) -> Result<Vec<u8>> {
     if blob.is_empty() || blob.len() > MAX_BLOB {
-        return Err(WinError::KeyStore("protected blob has an invalid size".into()));
+        return Err(WinError::KeyStore(
+            "protected blob has an invalid size".into(),
+        ));
     }
     let mut out = Vec::with_capacity(16 + blob.len());
     out.extend_from_slice(MAGIC);
@@ -184,9 +186,8 @@ pub fn load_or_create(
             Ok((unwrap(&raw, purpose, protectors)?, false))
         }
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            let p = create_with.ok_or_else(|| {
-                WinError::KeyStore(format!("{} does not exist", path.display()))
-            })?;
+            let p = create_with
+                .ok_or_else(|| WinError::KeyStore(format!("{} does not exist", path.display())))?;
             let secret = generate()?;
             let blob = p.protect(secret.as_slice(), purpose.label())?;
             // Check the round trip before relying on the file.
@@ -220,7 +221,9 @@ impl Protector for TestProtector {
         if blob.len() < 4 || blob[..4] != label[..4.min(label.len())] {
             return Err(WinError::KeyStore("label mismatch".into()));
         }
-        Ok(Zeroizing::new(blob[4..].iter().map(|b| b ^ self.0).collect()))
+        Ok(Zeroizing::new(
+            blob[4..].iter().map(|b| b ^ self.0).collect(),
+        ))
     }
 }
 
@@ -262,7 +265,10 @@ mod tests {
     #[test]
     fn decode_checks() {
         let f = encode(Method::Dpapi, Purpose::Journal, &[1, 2, 3]).unwrap();
-        assert_eq!(decode(&f, Purpose::Journal).unwrap(), (Method::Dpapi, &[1u8, 2, 3][..]));
+        assert_eq!(
+            decode(&f, Purpose::Journal).unwrap(),
+            (Method::Dpapi, &[1u8, 2, 3][..])
+        );
         assert!(decode(&f, Purpose::Signing).is_err());
         let mut g = f.clone();
         g[0] = b'X';

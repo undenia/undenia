@@ -124,15 +124,24 @@ mod tests {
     #[test]
     fn checks_grants() {
         assert!(dacl_grants_only(SDDL_PRIVATE, &["SY"]));
-        assert!(dacl_grants_only("O:SYG:SYD:PAI(A;;FA;;;SY)(D;;FA;;;WD)", &["SY"]));
-        assert!(!dacl_grants_only("O:SYG:SYD:PAI(A;;FA;;;SY)(A;;FR;;;BU)", &["SY"]));
+        assert!(dacl_grants_only(
+            "O:SYG:SYD:PAI(A;;FA;;;SY)(D;;FA;;;WD)",
+            &["SY"]
+        ));
+        assert!(!dacl_grants_only(
+            "O:SYG:SYD:PAI(A;;FA;;;SY)(A;;FR;;;BU)",
+            &["SY"]
+        ));
         assert!(!dacl_grants_only(SDDL_STATE_DIR, &["SY"]));
         assert!(dacl_grants_only(SDDL_STATE_DIR, &["SY", "BA"]));
         assert!(!dacl_grants_only("O:SYG:SY", &["SY"]));
         assert!(!dacl_grants_only("D:NO_ACCESS_CONTROL", &["SY"]));
         assert!(!dacl_grants_only("D:(A;;FA;;", &["SY"]));
         // A SACL after the DACL is not read as ACEs of the DACL.
-        assert!(dacl_grants_only("D:P(A;;FA;;;SY)S:(AU;FA;FA;;;WD)", &["SY"]));
+        assert!(dacl_grants_only(
+            "D:P(A;;FA;;;SY)S:(AU;FA;FA;;;WD)",
+            &["SY"]
+        ));
     }
 
     #[test]
@@ -144,6 +153,9 @@ mod tests {
         for r in ["DC", "WD", "WO", "SD"] {
             assert!(!ba.rights.contains(r), "{r}");
         }
-        assert!(ba.rights.contains("WP"), "administrators can stop the service");
+        assert!(
+            ba.rights.contains("WP"),
+            "administrators can stop the service"
+        );
     }
 }

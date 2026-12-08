@@ -33,7 +33,7 @@ zeroize = "1.8"
 
 [target.'cfg(windows)'.dependencies]
 ferrisetw = "1.2"
-tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 windows-service = "0.8"
 windows-sys = { version = "0.61", features = [
@@ -50,6 +50,7 @@ windows-sys = { version = "0.61", features = [
     "Win32_System_SystemInformation",
     "Win32_System_Threading",
     "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
     "Win32_UI_Shell",
     "Wdk_System_Threading",
 ] }

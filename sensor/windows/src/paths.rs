@@ -86,8 +86,7 @@ impl DeviceMap {
             };
             return bound(format!(r"\\{rest}"));
         }
-        if let (Some(root), Some(rest)) = (&self.system_root, strip_prefix_ci(p, r"\SystemRoot"))
-        {
+        if let (Some(root), Some(rest)) = (&self.system_root, strip_prefix_ci(p, r"\SystemRoot")) {
             if rest.is_empty() || rest.starts_with('\\') {
                 return bound(format!("{root}{rest}"));
             }
@@ -201,7 +200,10 @@ mod tests {
         let m = map();
         assert_eq!(m.to_win32(r"\??\C:\x"), r"C:\x");
         assert_eq!(m.to_win32(r"\\?\C:\x"), r"C:\x");
-        assert_eq!(m.to_win32(r"\SystemRoot\System32\a.dll"), r"C:\Windows\System32\a.dll");
+        assert_eq!(
+            m.to_win32(r"\SystemRoot\System32\a.dll"),
+            r"C:\Windows\System32\a.dll"
+        );
         assert_eq!(m.to_win32(r"\SystemRootX\a"), r"\SystemRootX\a");
         assert_eq!(m.to_win32(r"\Device\Mup\srv\share\f"), r"\\srv\share\f");
         assert_eq!(
@@ -219,7 +221,10 @@ mod tests {
             m.to_device(r"C:\ProgramData\Undenia\"),
             Some(r"\Device\HarddiskVolume3\ProgramData\Undenia\".into())
         );
-        assert_eq!(m.to_device(r"c:\x"), Some(r"\Device\HarddiskVolume3\x".into()));
+        assert_eq!(
+            m.to_device(r"c:\x"),
+            Some(r"\Device\HarddiskVolume3\x".into())
+        );
         assert_eq!(m.to_device(r"Q:\x"), None);
         assert_eq!(m.to_device(r"relative"), None);
     }
@@ -229,7 +234,10 @@ mod tests {
         assert_eq!(file_name(r"C:\a\b\claude.exe"), "claude.exe");
         assert_eq!(file_name("/usr/bin/x"), "x");
         assert_eq!(file_name("x"), "x");
-        assert!(starts_with_ci(r"C:\PROGRAMDATA\undenia\k", r"c:\ProgramData\Undenia\"));
+        assert!(starts_with_ci(
+            r"C:\PROGRAMDATA\undenia\k",
+            r"c:\ProgramData\Undenia\"
+        ));
         assert!(!starts_with_ci("é", "e"));
         let long = "é".repeat(MAX_PATH_BYTES);
         assert!(bound(long).len() <= MAX_PATH_BYTES);

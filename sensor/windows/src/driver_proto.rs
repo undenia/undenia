@@ -143,7 +143,10 @@ impl Notification {
     /// Parses a message as returned by `FilterGetMessage` (with its
     /// `FILTER_MESSAGE_HEADER`).
     pub fn parse_message(buf: &[u8]) -> Result<Self, ProtocolError> {
-        Self::parse(buf.get(FILTER_MESSAGE_HEADER_BYTES..).ok_or(ProtocolError::Short)?)
+        Self::parse(
+            buf.get(FILTER_MESSAGE_HEADER_BYTES..)
+                .ok_or(ProtocolError::Short)?,
+        )
     }
 
     /// Parses an `UNDENIA_NOTIFICATION`.
@@ -249,7 +252,11 @@ impl Command {
         let mut out = Vec::with_capacity(16 + data.len());
         out.extend_from_slice(&PROTOCOL_VERSION.to_le_bytes());
         out.extend_from_slice(&self.code().to_le_bytes());
-        out.extend_from_slice(&u32::try_from(data.len()).map_err(|_| ProtocolError::TooLarge)?.to_le_bytes());
+        out.extend_from_slice(
+            &u32::try_from(data.len())
+                .map_err(|_| ProtocolError::TooLarge)?
+                .to_le_bytes(),
+        );
         out.extend_from_slice(&0u32.to_le_bytes());
         out.extend_from_slice(&data);
         Ok(out)
@@ -298,7 +305,9 @@ mod tests {
             c,
             Capture::File(FileOp {
                 pid: 4242,
-                action: FileAction::Rename { new_path: r"C:\tmp\x".into() },
+                action: FileAction::Rename {
+                    new_path: r"C:\tmp\x".into()
+                },
                 path: r"C:\ProgramData\Undenia\state\buffer\0001.seg".into()
             })
         );
@@ -310,22 +319,42 @@ mod tests {
         assert_eq!(n.target, None);
         assert_eq!(
             n.to_capture(|p| p.into(), 77),
-            Capture::Signal(SignalSent { sender_pid: 4242, target_pid: 77, signal: 9 })
+            Capture::Signal(SignalSent {
+                sender_pid: 4242,
+                target_pid: 77,
+                signal: 9
+            })
         );
-        for (op, action) in [(1, FileAction::Write), (4, FileAction::Write), (6, FileAction::Write), (2, FileAction::Delete)] {
+        for (op, action) in [
+            (1, FileAction::Write),
+            (4, FileAction::Write),
+            (6, FileAction::Write),
+            (2, FileAction::Delete),
+        ] {
             let n = Notification::parse_message(&notification(op, "p", "")).unwrap();
-            assert!(matches!(n.to_capture(|p| p.into(), 1), Capture::File(f) if f.action == action));
+            assert!(
+                matches!(n.to_capture(|p| p.into(), 1), Capture::File(f) if f.action == action)
+            );
         }
     }
 
     #[test]
     fn rejects_bad_messages() {
-        assert_eq!(Notification::parse_message(&[0; 10]), Err(ProtocolError::Short));
+        assert_eq!(
+            Notification::parse_message(&[0; 10]),
+            Err(ProtocolError::Short)
+        );
         let mut b = notification(1, "x", "");
         b[16] = 9;
-        assert_eq!(Notification::parse_message(&b), Err(ProtocolError::Version(9)));
+        assert_eq!(
+            Notification::parse_message(&b),
+            Err(ProtocolError::Version(9))
+        );
         let b = notification(77, "x", "");
-        assert_eq!(Notification::parse_message(&b), Err(ProtocolError::Operation(77)));
+        assert_eq!(
+            Notification::parse_message(&b),
+            Err(ProtocolError::Operation(77))
+        );
         let mut b = notification(1, "x", "");
         b[16 + 28] = 3; // odd length
         assert_eq!(Notification::parse_message(&b), Err(ProtocolError::Names));
@@ -340,12 +369,20 @@ mod tests {
 
     #[test]
     fn encodes_commands() {
-        let c = Command::SetProtectedPaths(vec![r"\A".into(), String::new(), "é".into()]).encode().unwrap();
+        let c = Command::SetProtectedPaths(vec![r"\A".into(), String::new(), "é".into()])
+            .encode()
+            .unwrap();
         assert_eq!(&c[0..4], &1u32.to_le_bytes());
         assert_eq!(&c[4..8], &1u32.to_le_bytes());
-        let data: Vec<u16> = c[16..].chunks(2).map(|x| u16::from_le_bytes([x[0], x[1]])).collect();
+        let data: Vec<u16> = c[16..]
+            .chunks(2)
+            .map(|x| u16::from_le_bytes([x[0], x[1]]))
+            .collect();
         assert_eq!(data, [u16::from(b'\\'), u16::from(b'A'), 0, 0xe9, 0, 0]);
-        assert_eq!(u32::from_le_bytes(c[8..12].try_into().unwrap()) as usize, c.len() - 16);
+        assert_eq!(
+            u32::from_le_bytes(c[8..12].try_into().unwrap()) as usize,
+            c.len() - 16
+        );
         assert_eq!(Command::EnterMaintenance.encode().unwrap().len(), 16);
         assert_eq!(Command::Ping.encode().unwrap()[4], 3);
         let huge = Command::SetProtectedPaths(vec!["x".repeat(40_000)]);

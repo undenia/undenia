@@ -520,7 +520,13 @@ impl<Q: ProcessQuery> Decoder<Q> {
                         if writes && !f.write_reported {
                             f.write_reported = true;
                             out.retain(|c| {
-                                !matches!(c, Capture::File(FileOp { action: FileAction::Open, .. }))
+                                !matches!(
+                                    c,
+                                    Capture::File(FileOp {
+                                        action: FileAction::Open,
+                                        ..
+                                    })
+                                )
                             });
                             return Some(out);
                         }
@@ -558,7 +564,9 @@ impl<Q: ProcessQuery> Decoder<Q> {
             }
             id @ (EV_FILE_DELETE_PATH | EV_FILE_RENAME_PATH) => {
                 let fo = r.u64("FileObject");
-                let known = fo.and_then(|fo| self.files.get_mut(fo)).map(|f| (f.pid, f.path.clone()));
+                let known = fo
+                    .and_then(|fo| self.files.get_mut(fo))
+                    .map(|f| (f.pid, f.path.clone()));
                 // Delete and rename run in the caller's context; fall back to
                 // the owner of the handle for system threads.
                 let hp = r.header_pid();
@@ -583,7 +591,11 @@ impl<Q: ProcessQuery> Decoder<Q> {
                             f.path = new_path.clone();
                         }
                     }
-                    Some(vec![self.file_op(pid, FileAction::Rename { new_path }, old)])
+                    Some(vec![self.file_op(
+                        pid,
+                        FileAction::Rename { new_path },
+                        old,
+                    )])
                 }
             }
             _ => Some(Vec::new()),
@@ -613,7 +625,11 @@ impl<Q: ProcessQuery> Decoder<Q> {
         };
         // Ports are in network byte order too.
         let dst_port = u16::try_from(r.u32("dport")?).ok()?.swap_bytes();
-        if proto == NetProto::Udp && !self.udp.first((pid, dst_ip, dst_port), r.filetime().saturating_mul(100)) {
+        if proto == NetProto::Udp
+            && !self
+                .udp
+                .first((pid, dst_ip, dst_port), r.filetime().saturating_mul(100))
+        {
             return Some(Vec::new());
         }
         Some(vec![Capture::Net(NetConnect {
@@ -768,8 +784,18 @@ mod tests {
     /// Starts the agent (pid 100) and one child (pid 101).
     fn with_agent() -> Decoder<Fake> {
         let mut d = decoder();
-        caps(&mut d, &start(100, 50, r"\Device\HarddiskVolume3\Tools\claude.exe"));
-        caps(&mut d, &start(101, 100, r"\Device\HarddiskVolume3\Windows\System32\cmd.exe"));
+        caps(
+            &mut d,
+            &start(100, 50, r"\Device\HarddiskVolume3\Tools\claude.exe"),
+        );
+        caps(
+            &mut d,
+            &start(
+                101,
+                100,
+                r"\Device\HarddiskVolume3\Windows\System32\cmd.exe",
+            ),
+        );
         d
     }
 
@@ -780,22 +806,39 @@ mod tests {
             Provider::KernelProcess
         );
         assert_eq!(Provider::from_guid(KERNEL_FILE_GUID), Provider::KernelFile);
-        assert_eq!(Provider::from_guid(KERNEL_NETWORK_GUID), Provider::KernelNetwork);
-        assert_eq!(Provider::from_guid("00000000-0000-0000-0000-000000000000"), Provider::Other);
+        assert_eq!(
+            Provider::from_guid(KERNEL_NETWORK_GUID),
+            Provider::KernelNetwork
+        );
+        assert_eq!(
+            Provider::from_guid("00000000-0000-0000-0000-000000000000"),
+            Provider::Other
+        );
     }
 
     #[test]
     fn filetime_conversion() {
-        assert_eq!(filetime_to_timestamp(FILETIME_UNIX_EPOCH).unix_nanos(), Some(0));
-        assert_eq!(filetime_to_timestamp(FILETIME_UNIX_EPOCH + 7).unix_nanos(), Some(700));
+        assert_eq!(
+            filetime_to_timestamp(FILETIME_UNIX_EPOCH).unix_nanos(),
+            Some(0)
+        );
+        assert_eq!(
+            filetime_to_timestamp(FILETIME_UNIX_EPOCH + 7).unix_nanos(),
+            Some(700)
+        );
         assert_eq!(filetime_to_timestamp(0).unix_nanos(), Some(0));
     }
 
     #[test]
     fn process_start_is_enriched() {
         let mut d = decoder();
-        let out = caps(&mut d, &start(100, 50, r"\Device\HarddiskVolume3\Tools\claude.exe"));
-        let Capture::Exec(e) = &out[0] else { panic!("{out:?}") };
+        let out = caps(
+            &mut d,
+            &start(100, 50, r"\Device\HarddiskVolume3\Tools\claude.exe"),
+        );
+        let Capture::Exec(e) = &out[0] else {
+            panic!("{out:?}")
+        };
         assert_eq!(e.pid, 100);
         assert_eq!(e.ppid, Some(50));
         assert_eq!(e.path, r"C:\Tools\claude.exe");
@@ -818,7 +861,13 @@ mod tests {
             .u("ProcessID", 101)
             .u("ExitCode", 0xC000_0005);
         let out = caps(&mut d, &stop);
-        assert_eq!(out, [Capture::Exit { pid: 101, code: Some(0xC000_0005u32 as i32) }]);
+        assert_eq!(
+            out,
+            [Capture::Exit {
+                pid: 101,
+                code: Some(0xC000_0005u32 as i32)
+            }]
+        );
         assert_eq!(d.tracked(), 1);
         let bad = Sim::new(Provider::KernelProcess, EV_PROCESS_STOP, 4);
         assert!(caps(&mut d, &bad).is_empty());
@@ -828,8 +877,16 @@ mod tests {
     #[test]
     fn files_of_untracked_processes_are_prefiltered() {
         let mut d = with_agent();
-        assert!(caps(&mut d, &create(555, 1, r"\Device\HarddiskVolume3\a.txt", 1 << 24)).is_empty());
-        assert!(caps(&mut d, &create(SENSOR, 2, r"\Device\HarddiskVolume3\a.txt", 1 << 24)).is_empty());
+        assert!(caps(
+            &mut d,
+            &create(555, 1, r"\Device\HarddiskVolume3\a.txt", 1 << 24)
+        )
+        .is_empty());
+        assert!(caps(
+            &mut d,
+            &create(SENSOR, 2, r"\Device\HarddiskVolume3\a.txt", 1 << 24)
+        )
+        .is_empty());
         let w = Sim::new(Provider::KernelFile, EV_FILE_WRITE, 555).u("FileObject", 1);
         assert!(caps(&mut d, &w).is_empty());
         assert_eq!(d.stats.prefiltered, 3);
@@ -838,16 +895,32 @@ mod tests {
     #[test]
     fn open_then_write_through_lazy_writer() {
         let mut d = with_agent();
-        let out = caps(&mut d, &create(101, 0xffff_a000, r"\Device\HarddiskVolume3\src\main.rs", 1 << 24));
+        let out = caps(
+            &mut d,
+            &create(
+                101,
+                0xffff_a000,
+                r"\Device\HarddiskVolume3\src\main.rs",
+                1 << 24,
+            ),
+        );
         assert_eq!(
             out,
-            [Capture::File(FileOp { pid: 101, action: FileAction::Open, path: r"C:\src\main.rs".into() })]
+            [Capture::File(FileOp {
+                pid: 101,
+                action: FileAction::Open,
+                path: r"C:\src\main.rs".into()
+            })]
         );
         // Cached write flushed by the System process: attributed to the owner.
         let w = Sim::new(Provider::KernelFile, EV_FILE_WRITE, 4).u("FileObject", 0xffff_a000);
         assert_eq!(
             caps(&mut d, &w),
-            [Capture::File(FileOp { pid: 101, action: FileAction::Write, path: r"C:\src\main.rs".into() })]
+            [Capture::File(FileOp {
+                pid: 101,
+                action: FileAction::Write,
+                path: r"C:\src\main.rs".into()
+            })]
         );
         // Reported once per handle.
         assert!(caps(&mut d, &w).is_empty());
@@ -860,24 +933,58 @@ mod tests {
     fn create_dispositions() {
         let mut d = with_agent();
         // FILE_OVERWRITE_IF: a write.
-        let out = caps(&mut d, &create(100, 1, r"\Device\HarddiskVolume3\o.txt", 5 << 24));
-        assert!(matches!(&out[..], [Capture::File(FileOp { action: FileAction::Write, .. })]));
+        let out = caps(
+            &mut d,
+            &create(100, 1, r"\Device\HarddiskVolume3\o.txt", 5 << 24),
+        );
+        assert!(matches!(
+            &out[..],
+            [Capture::File(FileOp {
+                action: FileAction::Write,
+                ..
+            })]
+        ));
         // CreateNewFile right after the create of the same object: no duplicate.
         let n = Sim::new(Provider::KernelFile, EV_FILE_CREATE_NEW, 100)
             .u("FileObject", 1)
             .s("FileName", r"\Device\HarddiskVolume3\o.txt");
         assert!(caps(&mut d, &n).is_empty());
         // FILE_OPEN_IF then CreateNewFile: open replaced by a write.
-        caps(&mut d, &create(100, 2, r"\Device\HarddiskVolume3\n.txt", 3 << 24));
+        caps(
+            &mut d,
+            &create(100, 2, r"\Device\HarddiskVolume3\n.txt", 3 << 24),
+        );
         let n = Sim::new(Provider::KernelFile, EV_FILE_CREATE_NEW, 100)
             .u("FileObject", 2)
             .s("FileName", r"\Device\HarddiskVolume3\n.txt");
-        assert!(matches!(&caps(&mut d, &n)[..], [Capture::File(FileOp { action: FileAction::Write, .. })]));
+        assert!(matches!(
+            &caps(&mut d, &n)[..],
+            [Capture::File(FileOp {
+                action: FileAction::Write,
+                ..
+            })]
+        ));
         // Directory opens are dropped.
-        assert!(caps(&mut d, &create(100, 3, r"\Device\HarddiskVolume3\dir", (1 << 24) | 1)).is_empty());
+        assert!(caps(
+            &mut d,
+            &create(100, 3, r"\Device\HarddiskVolume3\dir", (1 << 24) | 1)
+        )
+        .is_empty());
         // Delete-on-close.
-        let out = caps(&mut d, &create(100, 4, r"\Device\HarddiskVolume3\t.tmp", (1 << 24) | 0x1000));
-        assert!(matches!(&out[..], [_, Capture::File(FileOp { action: FileAction::Delete, .. })]));
+        let out = caps(
+            &mut d,
+            &create(100, 4, r"\Device\HarddiskVolume3\t.tmp", (1 << 24) | 0x1000),
+        );
+        assert!(matches!(
+            &out[..],
+            [
+                _,
+                Capture::File(FileOp {
+                    action: FileAction::Delete,
+                    ..
+                })
+            ]
+        ));
     }
 
     #[test]
@@ -886,7 +993,10 @@ mod tests {
             rules(),
             DeviceMap::default(),
             NoQuery,
-            DecoderConfig { file_reads: false, ..Default::default() },
+            DecoderConfig {
+                file_reads: false,
+                ..Default::default()
+            },
             SENSOR,
         );
         d.declare(100, "x", "x");
@@ -898,13 +1008,18 @@ mod tests {
         // Unknown device: path kept as reported.
         let w = Sim::new(Provider::KernelFile, EV_FILE_WRITE, 100).u("FileObject", 1);
         let out = d.decode(&w);
-        assert!(matches!(&out[0].1, Capture::File(FileOp { path, .. }) if path == r"\Device\HarddiskVolume3\r.txt"));
+        assert!(
+            matches!(&out[0].1, Capture::File(FileOp { path, .. }) if path == r"\Device\HarddiskVolume3\r.txt")
+        );
     }
 
     #[test]
     fn delete_and_rename() {
         let mut d = with_agent();
-        caps(&mut d, &create(101, 7, r"\Device\HarddiskVolume3\old.txt", 1 << 24));
+        caps(
+            &mut d,
+            &create(101, 7, r"\Device\HarddiskVolume3\old.txt", 1 << 24),
+        );
         let ren = Sim::new(Provider::KernelFile, EV_FILE_RENAME_PATH, 101)
             .u("FileObject", 7)
             .s("FilePath", r"\Device\HarddiskVolume3\new.txt");
@@ -912,21 +1027,31 @@ mod tests {
             caps(&mut d, &ren),
             [Capture::File(FileOp {
                 pid: 101,
-                action: FileAction::Rename { new_path: r"C:\new.txt".into() },
+                action: FileAction::Rename {
+                    new_path: r"C:\new.txt".into()
+                },
                 path: r"C:\old.txt".into()
             })]
         );
         let del = Sim::new(Provider::KernelFile, EV_FILE_DELETE_PATH, 4).u("FileObject", 7);
         assert_eq!(
             caps(&mut d, &del),
-            [Capture::File(FileOp { pid: 101, action: FileAction::Delete, path: r"C:\new.txt".into() })]
+            [Capture::File(FileOp {
+                pid: 101,
+                action: FileAction::Delete,
+                path: r"C:\new.txt".into()
+            })]
         );
         let del = Sim::new(Provider::KernelFile, EV_FILE_DELETE_PATH, 100)
             .u("FileObject", 99)
             .s("FilePath", r"\Device\HarddiskVolume3\x");
         assert_eq!(
             caps(&mut d, &del),
-            [Capture::File(FileOp { pid: 100, action: FileAction::Delete, path: r"C:\x".into() })]
+            [Capture::File(FileOp {
+                pid: 100,
+                action: FileAction::Delete,
+                path: r"C:\x".into()
+            })]
         );
         // Rename without destination: malformed.
         let bad = Sim::new(Provider::KernelFile, EV_FILE_RENAME_PATH, 100).u("FileObject", 99);
@@ -937,8 +1062,13 @@ mod tests {
     #[test]
     fn exit_purges_open_files() {
         let mut d = with_agent();
-        caps(&mut d, &create(101, 8, r"\Device\HarddiskVolume3\a", 1 << 24));
-        let stop = Sim::new(Provider::KernelProcess, EV_PROCESS_STOP, 4).u("ProcessID", 101).u("ExitCode", 0);
+        caps(
+            &mut d,
+            &create(101, 8, r"\Device\HarddiskVolume3\a", 1 << 24),
+        );
+        let stop = Sim::new(Provider::KernelProcess, EV_PROCESS_STOP, 4)
+            .u("ProcessID", 101)
+            .u("ExitCode", 0);
         caps(&mut d, &stop);
         let w = Sim::new(Provider::KernelFile, EV_FILE_WRITE, 4).u("FileObject", 8);
         assert!(caps(&mut d, &w).is_empty());
@@ -948,7 +1078,14 @@ mod tests {
     fn file_table_is_bounded() {
         let mut t = FileTable::new(3);
         for i in 0..100u64 {
-            t.insert(i, OpenFile { pid: 1, path: i.to_string(), write_reported: false });
+            t.insert(
+                i,
+                OpenFile {
+                    pid: 1,
+                    path: i.to_string(),
+                    write_reported: false,
+                },
+            );
             if i % 3 == 0 {
                 t.remove(i);
             }
@@ -984,7 +1121,9 @@ mod tests {
             .b("daddr", &addr.octets())
             .u("dport", 8443u16.swap_bytes().into());
         let out = caps(&mut d, &v6);
-        assert!(matches!(&out[..], [Capture::Net(n)] if n.dst_ip == IpAddr::V6(addr) && n.dst_port == 8443));
+        assert!(
+            matches!(&out[..], [Capture::Net(n)] if n.dst_ip == IpAddr::V6(addr) && n.dst_port == 8443)
+        );
         // Bad address length.
         let bad = Sim::new(Provider::KernelNetwork, EV_TCP6_CONNECT, 4)
             .u("PID", 100)
