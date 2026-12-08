@@ -2181,6 +2181,7 @@ dependencies = [
  "tempfile",
  "thiserror",
  "tokio",
+ "toml",
  "tracing",
  "undenia-sensor-core",
  "zeroize",
