@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Example deployment of the Undenia Community server on one machine.
+#   docker compose -f community-server/docker/docker-compose.yml up -d
+# Then read the setup token (first run only):
+#   docker compose -f community-server/docker/docker-compose.yml exec undenia \
+#     undenia-server --config /etc/undenia/config.toml print-setup-token
+# and open https://localhost:8443 (pin the certificate fingerprint shown in
+# the logs, or use your own certificate with tls.mode = "files").
+
+services:
+  undenia:
+    build:
+      context: ../..
+      dockerfile: community-server/Dockerfile
+    image: undenia/community-server:latest
+    restart: unless-stopped
+    ports:
+      # Web interface and API: published on the loopback interface only.
+      - "127.0.0.1:8443:8443"
+      # gRPC ingestion for sensors on other machines.
+      - "7443:7443"
+    volumes:
+      - undenia-data:/var/lib/undenia
+      # Detection rules, read-only (optional):
+      # - ./rules:/etc/undenia/rules:ro
+      # Your configuration (optional):
+      # - ./config.toml:/etc/undenia/config.toml:ro
+    read_only: true
+    user: "65532:65532"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  undenia-data:

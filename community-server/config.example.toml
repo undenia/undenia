@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Configuration of the Undenia Community server (undenia-server).
+# Every key is optional: the values below are the defaults. Unknown keys are
+# rejected. This file holds no secret: private keys are referenced by path.
+# Check a file with: undenia-server --config config.toml check-config
+
+# SQLite database, generated TLS material and the first-run setup token.
+# Keep it private (mode 0700) and back it up (see README, "Backups").
+data_dir = "/var/lib/undenia"
+
+[http]
+# Web interface and REST API.
+listen = "127.0.0.1:8443"
+max_ingest_body_bytes = 8388608   # 8 MiB, HTTP ingestion
+max_api_body_bytes = 65536        # 64 KiB, every other request
+request_timeout_secs = 60
+
+[grpc]
+# gRPC ingestion for sensors and gateways (spec/proto/undenia/v1/event.proto).
+enabled = true
+listen = "127.0.0.1:7443"
+# "off": bearer sensor tokens only. "optional": client certificate issued at
+# enrolment, or bearer token. "required": client certificate only (mTLS).
+client_auth = "optional"
+
+[tls]
+# "auto": a private CA and a server certificate are generated in
+#         data_dir/tls; pin the fingerprint printed at start-up.
+# "files": use cert_file and key_file (PEM), e.g. from your own CA or ACME.
+# "off": plain HTTP and gRPC, only allowed on loopback addresses behind a
+#        TLS reverse proxy on the same machine.
+# Only TLS 1.3 is offered.
+mode = "auto"
+# cert_file = "/etc/undenia/tls/server.pem"
+# key_file = "/etc/undenia/tls/server.key"
+hostnames = ["localhost", "127.0.0.1", "::1"]   # SANs of the generated certificate
+
+[auth]
+session_idle_minutes = 30
+session_max_hours = 12
+api_token_max_days = 90
+enrollment_token_minutes = 60
+max_failed_logins = 10        # per username and per address, within 15 minutes
+
+[ingest]
+max_batch_items = 10000
+max_message_bytes = 8388608
+
+[retention]
+# Events received more than this many days ago are deleted, only up to the
+# last signed checkpoint before that date, so that what remains is still
+# verifiable. Every purge is journaled. 0 keeps everything.
+days = 7
+
+[rules]
+# Directory of detection rules, e.g. a checkout of
+# https://github.com/undenia/rules. Read at start-up.
+# dir = "/etc/undenia/rules"
+
+[rules.context]
+# Deployment settings visible to rules as context.*, for example:
+# agent_log_paths = ["/var/log/my-agent/"]
+
+[alerts]
+sensor_silence_minutes = 10   # 0 disables the silent-sensor alert
+
+[approvals]
+timeout_minutes = 15          # a pending request is denied after this delay
+
+[anchoring]
+# Free Bitcoin anchoring through public OpenTimestamps calendars. Disabled by
+# default. When enabled, only one SHA-256 digest (a Merkle root of new
+# checkpoints) leaves the server per interval.
+enabled = false
+interval_minutes = 60
+calendars = [
+  "https://alice.btc.calendar.opentimestamps.org",
+  "https://bob.btc.calendar.opentimestamps.org",
+  "https://finney.calendar.eternitywall.com",
+]
+
+[log]
+level = "info"   # or e.g. "undenia_server=debug"; RUST_LOG overrides it
