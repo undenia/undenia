@@ -346,3 +346,59 @@ async fn wrapper_guard_records_through_the_daemon() {
         .unwrap();
     assert_eq!(ok.data["result_stored"], true);
 }
+
+/// The real `undenia-gateway mcp-stdio` binary wrapping a stdio server.
+#[tokio::test]
+async fn stdio_wrapper_binary_end_to_end() {
+    if std::process::Command::new("python3")
+        .arg("--version")
+        .output()
+        .is_err()
+    {
+        eprintln!("python3 not available, skipping");
+        return;
+    }
+    let gw = start_gateway(GatewayOptions::default()).await;
+    let token = gw.token("stdio-bin", 600);
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/fake_mcp_stdio.py"
+    );
+    let mut cmd = tokio::process::Command::new(env!("CARGO_BIN_EXE_undenia-gateway"));
+    cmd.args([
+        "mcp-stdio",
+        "--server",
+        "fake",
+        "--gateway",
+        &format!("http://{}", gw.addr),
+        "--",
+        "python3",
+        script,
+    ])
+    .env("UNDENIA_GATEWAY_TOKEN", &token)
+    .env("NO_PROXY", "127.0.0.1")
+    .env("no_proxy", "127.0.0.1");
+    let transport = rmcp::transport::TokioChildProcess::new(cmd).unwrap();
+    let client = ().serve(transport).await.unwrap();
+    let tools = client.peer().list_all_tools().await.unwrap();
+    assert_eq!(tools.len(), 2);
+    let r = client
+        .peer()
+        .call_tool(call("echo", json!({"text": "from-stdio"})))
+        .await
+        .unwrap();
+    assert!(text(&r).contains("from-stdio"));
+    let r = client
+        .peer()
+        .call_tool(call("drop_table", json!({})))
+        .await
+        .unwrap();
+    assert_eq!(r.is_error, Some(true));
+    let _ = client.cancel().await;
+
+    let (report, events) = gw.stop_and_verify().await;
+    assert_eq!(report.status, Status::Intact);
+    let calls: Vec<_> = events.iter().filter(|e| e.kind == Kind::McpCall).collect();
+    assert_eq!(calls.len(), 2);
+    assert!(calls.iter().all(|e| e.agent.id == "stdio-bin"));
+}

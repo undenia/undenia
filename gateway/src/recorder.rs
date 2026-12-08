@@ -730,4 +730,49 @@ mod tests {
         let report = verify_export(&r.export().unwrap(), VerifyOptions::default()).unwrap();
         assert_eq!(report.status, Status::Intact);
     }
+
+    #[test]
+    fn pruned_journal_still_verifies() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut c = cfg();
+        c.journal_max_bytes = 2048;
+        c.journal_keep_files = 1;
+        c.buffer_max_lines = 10_000;
+        let r = Recorder::open(
+            dir.path(),
+            Zeroizing::new([3u8; 32]),
+            c,
+            None,
+            Redactor::disabled(),
+        );
+        // store_bodies is true in cfg() but no key: refused.
+        assert!(r.is_err());
+        let mut c = cfg();
+        c.store_bodies = false;
+        c.journal_max_bytes = 2048;
+        c.journal_keep_files = 1;
+        c.buffer_max_lines = 10_000;
+        let r = Recorder::open(
+            dir.path(),
+            Zeroizing::new([3u8; 32]),
+            c,
+            None,
+            Redactor::disabled(),
+        )
+        .unwrap();
+        let agent = Agent::new("a", "");
+        for i in 0..80 {
+            r.record(Kind::Other("test.event".into()), &agent, data(i))
+                .unwrap();
+        }
+        r.shutdown().unwrap();
+        let export = r.export().unwrap();
+        let first = Line::parse(export.split(|b| *b == b'\n').next().unwrap()).unwrap();
+        assert!(
+            matches!(first, Line::Checkpoint(_)),
+            "pruned export starts with a checkpoint"
+        );
+        let report = verify_export(&export, VerifyOptions::default()).unwrap();
+        assert_eq!(report.status, Status::Intact, "{report:?}");
+    }
 }
