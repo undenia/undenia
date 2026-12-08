@@ -38,7 +38,7 @@ hmac = "0.12"
 http = "1"
 http-body-util = "0.1"
 prost = { version = "0.14", default-features = false, features = ["std", "derive"] }
-regex = { version = "1.11", default-features = false, features = ["std", "perf", "unicode-perl"] }
+regex = { version = "1.11", default-features = false, features = ["std", "perf", "unicode-case", "unicode-perl"] }
 reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2", "json"] }
 rmcp = { version = "3.12", default-features = false, features = [
     "base64",

@@ -166,6 +166,8 @@ async fn run(cmd: Cmd) -> Result<(), String> {
         }
         Cmd::CheckConfig { config } => {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
+            undenia_gateway::redact::Redactor::new(&cfg.recording.redaction, Vec::new())
+                .map_err(|e| e.to_string())?;
             println!(
                 "configuration OK: {} upstream(s), {} MCP server(s), sink {}",
                 cfg.upstreams.len(),
