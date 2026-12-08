@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package undenia.v1;
+
+// Transport envelope. Hashes and signatures are always computed on the
+// canonical JSON form (see SPEC.md), which is carried here verbatim.
+message EventEnvelope {
+  // RFC 8785 canonical JSON of the event, UTF-8.
+  bytes event_jcs = 1;
+}
+
+message CheckpointEnvelope {
+  // RFC 8785 canonical JSON of the checkpoint, including "sig".
+  bytes checkpoint_jcs = 1;
+}
+
+message Batch {
+  string sensor = 1;
+  repeated EventEnvelope events = 2;
+  repeated CheckpointEnvelope checkpoints = 3;
+}
+
+message BatchAck {
+  // Highest seq durably stored (WORM) for this sensor.
+  uint64 stored_seq = 1;
+}
+
+service Ingest {
+  // Client-streaming batches from a sensor; mTLS required.
+  rpc Send(stream Batch) returns (stream BatchAck);
+}

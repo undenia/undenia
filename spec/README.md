@@ -13,4 +13,4 @@ The format shared by every Undenia component: event schemas, the canonical encod
 
 Changes here require a design proposal and two maintainer approvals.
 
-Status: not started. See the [roadmap](../ROADMAP.md).
+Status: draft 1 — see [SPEC.md](SPEC.md).
