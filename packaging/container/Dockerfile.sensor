@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Undenia sensor for Linux nodes (Docker, Kubernetes DaemonSet).
+#
+# Build from the repository root:
+#   docker build -f packaging/container/Dockerfile.sensor -t undenia/sensor .
+#
+# Run (Docker): the sensor needs the host PID namespace and tracefs, and the
+# capabilities to load eBPF. It starts as uid 0 only to load the programs and
+# read its keys, then switches to uid 65532 (distroless "nonroot") and clears
+# every capability:
+#   docker run -d --name undenia-sensor --pid=host \
+#     --cap-drop=ALL --cap-add=BPF --cap-add=PERFMON --cap-add=SYS_RESOURCE \
+#     --cap-add=SETUID --cap-add=SETGID --cap-add=CHOWN \
+#     --read-only --security-opt no-new-privileges \
+#     -v /sys/kernel/tracing:/sys/kernel/tracing:ro \
+#     -v /var/lib/undenia:/var/lib/undenia \
+#     -v /etc/undenia/sensor.toml:/etc/undenia/sensor.toml:ro \
+#     undenia/sensor
+#
+# Base images are referenced by tag here; the release pipeline pins them by
+# digest (see release-signing).
+
+# ---------------------------------------------------------------- eBPF ----
+FROM docker.io/library/rust:1-bookworm AS ebpf
+ARG NIGHTLY=nightly
+ARG BPF_LINKER_VERSION=0.13.0
+RUN rustup toolchain install "${NIGHTLY}" --profile minimal --component rust-src \
+ && curl -fsSL --proto '=https' --tlsv1.2 \
+      "https://github.com/aya-rs/bpf-linker/releases/download/v${BPF_LINKER_VERSION}/bpf-linker-x86_64-unknown-linux-musl.tar.zst" \
+      -o /tmp/bpf-linker.tar.zst \
+ && apt-get update && apt-get install -y --no-install-recommends zstd && rm -rf /var/lib/apt/lists/* \
+ && tar --zstd -xf /tmp/bpf-linker.tar.zst -C /usr/local/bin \
+ && bpf-linker --version
+WORKDIR /src
+COPY sensor/linux/common sensor/linux/common
+COPY sensor/linux/ebpf sensor/linux/ebpf
+RUN cd sensor/linux/ebpf \
+ && RUSTUP_TOOLCHAIN="${NIGHTLY}" cargo build --release --locked \
+ && cp target/bpfel-unknown-none/release/undenia-sensor-ebpf /undenia-sensor.bpf.o
+
+# ----------------------------------------------------------- userspace ----
+FROM docker.io/library/rust:1-bookworm AS build
+WORKDIR /src
+COPY . .
+COPY --from=ebpf /undenia-sensor.bpf.o /undenia-sensor.bpf.o
+RUN UNDENIA_EBPF_OBJECT=/undenia-sensor.bpf.o \
+    cargo build --release --locked -p undenia-sensor --features embed-bpf \
+ && install -D -m 0755 target/release/undenia-sensor /out/usr/bin/undenia-sensor \
+ && install -D -m 0644 packaging/container/sensor.toml /out/etc/undenia/sensor.toml
+
+# --------------------------------------------------------------- final ----
+# distroless/cc: glibc and libgcc only, no shell, no package manager.
+FROM gcr.io/distroless/cc-debian12
+COPY --from=build /out/ /
+LABEL org.opencontainers.image.title="undenia-sensor" \
+      org.opencontainers.image.description="Undenia sensor for Linux (eBPF)" \
+      org.opencontainers.image.source="https://github.com/undenia/undenia" \
+      org.opencontainers.image.licenses="Apache-2.0"
+# uid 0 is needed only until the programs are loaded: the sensor then
+# switches to 65532 ([platform] user = "nonroot") and drops every capability.
+USER 0:0
+ENTRYPOINT ["/usr/bin/undenia-sensor"]
+CMD ["--config", "/etc/undenia/sensor.toml", "run"]

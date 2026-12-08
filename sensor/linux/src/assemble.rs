@@ -21,6 +21,8 @@ use crate::procfs::ProcInfo;
 
 /// Maximum pending exec argument sets (failed execs leave theirs behind).
 pub const MAX_PENDING_ARGS: usize = 4096;
+/// Maximum remembered fork parents.
+pub const MAX_PARENTS: usize = 65_536;
 const AT_FDCWD: i32 = -100;
 const O_WRONLY: u32 = 0o1;
 const O_RDWR: u32 = 0o2;
@@ -39,6 +41,10 @@ pub struct Output {
 /// Joins records into observations.
 pub struct Assembler<P: ProcInfo> {
     pending: HashMap<u32, (Vec<String>, bool)>,
+    /// Parents learned from fork records (race-free, unlike `/proc`, for
+    /// short-lived processes).
+    parents: HashMap<u32, u32>,
+    parent_order: VecDeque<u32>,
     order: VecDeque<u32>,
     rules: RuleSet,
     procfs: P,
@@ -79,6 +85,8 @@ impl<P: ProcInfo> Assembler<P> {
         Self {
             pending: HashMap::new(),
             order: VecDeque::new(),
+            parents: HashMap::new(),
+            parent_order: VecDeque::new(),
             rules,
             procfs,
             need_cgroup,
@@ -126,7 +134,11 @@ impl<P: ProcInfo> Assembler<P> {
                 let pid = hdr.pid;
                 let info = ExecInfo {
                     pid,
-                    ppid: self.procfs.ppid(pid),
+                    ppid: self
+                        .parents
+                        .get(&pid)
+                        .copied()
+                        .or_else(|| self.procfs.ppid(pid)),
                     uid: hdr.uid,
                     path: filename,
                     argv,
@@ -145,21 +157,38 @@ impl<P: ProcInfo> Assembler<P> {
                     track,
                 }
             }
-            Record::Fork { hdr, child } => Output {
-                capture: Some(Capture::Fork {
-                    parent_pid: hdr.pid,
-                    child_pid: child,
-                }),
-                track: None,
-            },
-            Record::Exit { hdr, code, thread } => Output {
-                capture: Some(if thread {
-                    Capture::ThreadExit { tid: hdr.tid }
-                } else {
-                    Capture::Exit { pid: hdr.pid, code }
-                }),
-                track: None,
-            },
+            Record::Fork { hdr, child } => {
+                if self.parents.insert(child, hdr.pid).is_none() {
+                    self.parent_order.push_back(child);
+                }
+                while self.parents.len() > MAX_PARENTS {
+                    match self.parent_order.pop_front() {
+                        Some(c) => {
+                            self.parents.remove(&c);
+                        }
+                        None => break,
+                    }
+                }
+                Output {
+                    capture: Some(Capture::Fork {
+                        parent_pid: hdr.pid,
+                        child_pid: child,
+                    }),
+                    track: None,
+                }
+            }
+            Record::Exit { hdr, code, thread } => {
+                // A reused pid must not inherit a stale parent.
+                self.parents.remove(&hdr.tid);
+                Output {
+                    capture: Some(if thread {
+                        Capture::ThreadExit { tid: hdr.tid }
+                    } else {
+                        Capture::Exit { pid: hdr.pid, code }
+                    }),
+                    track: None,
+                }
+            }
             Record::File {
                 hdr,
                 op,
@@ -322,6 +351,10 @@ mod tests {
             o.capture,
             Some(Capture::Net(NetConnect { dst_port: 22, .. }))
         ));
+        // Parent from the fork record wins over /proc.
+        feed(&mut a, encode::fork(40, 41));
+        let o = feed(&mut a, encode::exec(41, 41, 0, "/bin/true"));
+        assert!(matches!(o.capture, Some(Capture::Exec(ref e)) if e.ppid == Some(40)));
         let o = feed(&mut a, encode::exit(5, 6, None));
         assert_eq!(o.capture, Some(Capture::ThreadExit { tid: 6 }));
         let o = feed(&mut a, encode::exit(5, 5, Some(3)));

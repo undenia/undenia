@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Undenia sensor for Linux.
+#
+# The service starts as root with a bounding set limited to what loading
+# eBPF programs needs, reads its keys, attaches the programs, then switches
+# to the unprivileged `undenia` user and clears every capability. Agents must
+# not run as root: a root agent can stop any service (stopping the sensor is
+# still visible server-side as missing heartbeats).
+
+[Unit]
+Description=Undenia sensor (eBPF flight recorder for AI agents)
+Documentation=https://github.com/undenia/undenia/tree/main/sensor/linux
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+ExecStartPre=/usr/bin/undenia-sensor --config /etc/undenia/sensor.toml check-config
+ExecStart=/usr/bin/undenia-sensor --config /etc/undenia/sensor.toml run
+Restart=always
+RestartSec=2s
+TimeoutStopSec=30s
+KillMode=mixed
+OOMScoreAdjust=-900
+Environment=UNDENIA_LOG=info
+
+# Privileges: only what loading eBPF, reading the root-owned keys and
+# switching user needs. All of it is dropped once the programs are attached.
+User=root
+CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_RESOURCE CAP_SETUID CAP_SETGID CAP_CHOWN
+AmbientCapabilities=
+NoNewPrivileges=yes
+LimitMEMLOCK=infinity
+
+# File system: read-only except the state and runtime directories.
+ProtectSystem=strict
+StateDirectory=undenia
+StateDirectoryMode=0755
+RuntimeDirectory=undenia
+RuntimeDirectoryMode=0755
+ReadWritePaths=/var/lib/undenia /run/undenia
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+UMask=0077
+
+# Kernel and system surfaces. /proc stays fully visible: the sensor must see
+# every process to recognize agents.
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RemoveIPC=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+SystemCallFilter=@system-service bpf perf_event_open
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target
