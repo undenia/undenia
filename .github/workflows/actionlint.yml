@@ -5,9 +5,9 @@ name: actionlint
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/**"]
+    paths: [".github/workflows/**", ".github/scripts/check-oidc-jobs.py"]
   pull_request:
-    paths: [".github/workflows/**"]
+    paths: [".github/workflows/**", ".github/scripts/check-oidc-jobs.py"]
   workflow_dispatch:
 
 permissions: {}
@@ -51,3 +51,6 @@ jobs:
       - name: Lint workflows
         # shellcheck is preinstalled on GitHub-hosted Ubuntu runners.
         run: '"${RUNNER_TEMP}/actionlint" -color'
+      - name: Publishing jobs with OIDC only publish
+        # PyYAML is preinstalled on GitHub-hosted Ubuntu runners.
+        run: python3 .github/scripts/check-oidc-jobs.py
