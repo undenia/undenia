@@ -28,7 +28,7 @@ A maintainer nominates the person in a public issue. The nomination is accepted 
 
 ## Company involvement
 
-Undenia was started by Undenia SAS, which also sells a hosted platform. During the early phase, company employees hold most maintainer seats. Our goal is to broaden maintainership and, once the project is mature, to place it under a neutral foundation such as the CNCF.
+Undenia is currently operated by Dharana, which also sells the hosted Undenia platform. During the early phase, the company holds the maintainer seats. Our goal is to broaden maintainership and, once the project is mature, to place it under a neutral foundation such as the CNCF.
 
 ## Changes to this document
 

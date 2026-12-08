@@ -6,4 +6,4 @@ Undenia is built as a security tool because it runs with elevated privileges and
 - Signed updates, reproducible builds, SLSA provenance.
 - Secrets masked at capture time.
 - Bring your own keys and your own storage bucket.
-- Report vulnerabilities to security@undenia.com.
+- Report vulnerabilities to contact@undenia.com.

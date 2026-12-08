@@ -37,9 +37,10 @@ flowchart LR
 | [`gateway/`](gateway/) | LLM and MCP proxy that records model and tool calls |
 | [`verifier/`](verifier/) | Offline verifier (CLI) and WebAssembly library |
 | [`sdks/`](sdks/) | Python and TypeScript SDKs, agent framework hooks |
+| [`ui/`](ui/) | Design system and Community screens, published as `@undenia/ui` |
 | [`community-server/`](community-server/) | Self-hosted ingestion and dashboard |
 | [`packaging/`](packaging/) | Installers: MSI, PKG, DEB, RPM, container images |
-| [`docs/`](docs/) | User documentation, published to docs.undenia.com |
+| [`docs/`](docs/) | User documentation in English, French and Spanish, published to undenia.com/docs (Starlight) |
 | [`design/`](design/) | Design proposals for significant changes |
 
 Related repositories: [`rules`](https://github.com/undenia/rules) (detection rules) and [`helm-charts`](https://github.com/undenia/helm-charts) (Kubernetes).

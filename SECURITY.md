@@ -4,7 +4,7 @@ Undenia runs with elevated privileges and handles sensitive data, so we treat se
 
 ## Reporting a vulnerability
 
-Email **security@undenia.com** (PGP key to be published). Please include a description, reproduction steps, affected versions and the impact you observed. Do not open a public issue.
+Email **contact@undenia.com** (PGP key to be published). Please include a description, reproduction steps, affected versions and the impact you observed. Do not open a public issue.
 
 - We acknowledge your report within 48 hours.
 - We send an initial assessment within 7 days.

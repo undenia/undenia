@@ -6,7 +6,7 @@ A self-hosted ingestion service and dashboard for individuals and small teams: o
 
 - Rust (Axum), SQLite, local file storage
 - Hash chain verification and OpenTimestamps anchoring
-- Local dashboard: sessions, timeline, verification badge
+- Local dashboard built from [`@undenia/ui`](../ui/): sessions, timeline, verification badge
 
 ## Notes
 

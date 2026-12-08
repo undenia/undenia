@@ -5,7 +5,7 @@ Thank you for helping make AI agents accountable. This guide explains how to pro
 ## Ground rules
 
 - Be kind and assume good faith. Our [Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere.
-- Security vulnerabilities go to security@undenia.com, never to public issues. See [SECURITY.md](SECURITY.md).
+- Security vulnerabilities go to contact@undenia.com, never to public issues. See [SECURITY.md](SECURITY.md).
 - Anything that changes the event format, the cryptography or the trust model needs a design proposal first (see below).
 
 ## Developer Certificate of Origin (DCO)
@@ -33,7 +33,7 @@ We do not require a Contributor License Agreement.
 2. Make your change, with tests. Keep pull requests focused: one logical change per PR.
 3. Run the checks for the components you touched (each component README lists its commands).
 4. Open a pull request using the template. Link the issue it closes.
-5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Changes to `sensor/`, `spec/` and `verifier/` need two approvals.
+5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Changes to `sensor/`, `spec/` and `verifier/` need a maintainer's approval, and two approvals once the project has two maintainers.
 
 ### Commit messages
 
@@ -55,7 +55,7 @@ docs: explain offline verification
 | macOS extension | Xcode, Swift |
 | Python SDK | Python 3.10+, `uv`, `ruff`, `pytest` |
 | TypeScript SDK | Node 20+, `pnpm`, `eslint`, `vitest` |
-| Docs | MkDocs Material |
+| Docs | Starlight (Astro), English, French and Spanish |
 
 ## Design proposals
 
