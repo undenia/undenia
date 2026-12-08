@@ -600,7 +600,7 @@ def _verify_sensor(
             )
 
     for event in sorted(events.values(), key=lambda e: e.seq):
-        if event.kind == "sensor.gap":
+        if event.kind == "sensor.gap" and _gap_range(event) is not None:
             rep.declared_gaps.append(
                 {
                     "seq": event.seq,

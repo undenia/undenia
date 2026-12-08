@@ -1,0 +1,749 @@
+{
+  "ok.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "ok-pinned.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": true
+      }
+    ],
+    "trusted_keys": {
+      "01a25687-ed66-74d3-a351-c355c51b3129": [
+        "sacQEYu3eQYTwFBiO--bdEY-RV9NQJUjubCzKCT_fLo"
+      ]
+    }
+  },
+  "wrong-pinned-key.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "unsigned_tail",
+      "untrusted_key"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 11
+        },
+        "keys_pinned": true
+      }
+    ],
+    "trusted_keys": {
+      "01a25687-ed66-74d3-a351-c355c51b3129": [
+        "SV5DALv4tT4T3lQW0xIlXPFBAsH6w9FmMWbGVyXam4k"
+      ]
+    }
+  },
+  "non-canonical-lines.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "shuffled.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "unsigned-tail.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "key_not_pinned",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed6c-719a-b103-b600a7866a11",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 2,
+        "last_signed_seq": 7,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 8,
+          "to_seq": 9
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "no-checkpoint.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed6c-719a-b103-b600a7866a11",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 9
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "tampered-data.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "chain_break",
+      "key_not_pinned",
+      "unsigned_events"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "tampered-recomputed-chain.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "head_mismatch",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 11
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "deleted-middle.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "key_not_pinned",
+      "undeclared_gap",
+      "unsigned_events"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 11,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [
+          {
+            "from_seq": 5,
+            "to_seq": 5
+          }
+        ],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "gap-bounded-by-checkpoint.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "gap",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 8,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [
+          {
+            "from_seq": 4,
+            "to_seq": 7
+          }
+        ],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "segment-start.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 8,
+        "last_seq": 11,
+        "events": 4,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "unanchored-start.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "key_not_pinned",
+      "unanchored_start"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 5,
+        "last_seq": 11,
+        "events": 7,
+        "checkpoints": 2,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "truncated-after-checkpoint.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "key_not_pinned",
+      "missing_signed_events",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 8,
+          "to_seq": 9
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "bad-signature.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "bad_signature",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "fork-events.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "fork",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "fork-checkpoints.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "checkpoint_regression",
+      "fork",
+      "head_mismatch",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 4,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "checkpoint-regression.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "checkpoint_regression",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 4,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "reordered.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "chain_break",
+      "key_not_pinned",
+      "unsigned_events"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "bad-genesis.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "bad_genesis",
+      "chain_break",
+      "key_not_pinned",
+      "unsigned_events"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "invalid-event.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "gap",
+      "invalid_event",
+      "key_not_pinned",
+      "unsigned_events"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 11,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [
+          {
+            "from_seq": 3,
+            "to_seq": 3
+          }
+        ],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "invalid-json.jsonl": {
+    "exit_code": 3,
+    "status": "error",
+    "codes": [
+      "invalid_json",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 2
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "float-in-data.jsonl": {
+    "exit_code": 3,
+    "status": "error",
+    "codes": [
+      "invalid_json",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 2
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "empty.jsonl": {
+    "exit_code": 3,
+    "status": "error",
+    "codes": [
+      "empty_export"
+    ],
+    "sensors": []
+  },
+  "declared-gap.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "declared_gap",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7a-7434-9187-5458109b2172",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 3,
+        "events": 4,
+        "checkpoints": 2,
+        "last_signed_seq": 3,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "declared-gap-missing-events.jsonl": {
+    "exit_code": 1,
+    "status": "incomplete",
+    "codes": [
+      "declared_gap",
+      "gap",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7b-70ce-b63a-74d24ceed2be",
+        "status": "incomplete",
+        "first_seq": 0,
+        "last_seq": 7,
+        "events": 5,
+        "checkpoints": 2,
+        "last_signed_seq": 7,
+        "gaps": [
+          {
+            "from_seq": 4,
+            "to_seq": 6
+          }
+        ],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "invalid-gap-event.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "invalid_gap_event",
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7d-7798-859e-8a3fadbefa39",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 1,
+        "last_signed_seq": 0,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  },
+  "key-rotation.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7d-779a-a24f-a45a51f39b90",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 2,
+        "last_signed_seq": 2,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": true
+      }
+    ],
+    "trusted_keys": {
+      "01a25687-ed7d-779a-a24f-a45a51f39b90": [
+        "U_hf91EHOaqE_t0FS1YYEiJiXktM7vQOzl99ihGJ4Ic"
+      ]
+    }
+  },
+  "forged-key-rotation.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "bad_rotation_signature",
+      "unsigned_tail",
+      "untrusted_key"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7e-72ad-a93f-4477d63d7ca6",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 1,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 0
+        },
+        "keys_pinned": true
+      }
+    ],
+    "trusted_keys": {
+      "01a25687-ed7e-72ad-a93f-4477d63d7ca6": [
+        "U_hf91EHOaqE_t0FS1YYEiJiXktM7vQOzl99ihGJ4Ic"
+      ]
+    }
+  },
+  "small-order-key.jsonl": {
+    "exit_code": 2,
+    "status": "tampered",
+    "codes": [
+      "bad_signature",
+      "unsigned_tail"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed7e-72af-958a-59665f582545",
+        "status": "tampered",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 1,
+        "last_signed_seq": null,
+        "gaps": [],
+        "unsigned_tail": {
+          "from_seq": 0,
+          "to_seq": 0
+        },
+        "keys_pinned": false
+      }
+    ]
+  },
+  "two-sensors.jsonl": {
+    "exit_code": 0,
+    "status": "ok",
+    "codes": [
+      "key_not_pinned"
+    ],
+    "sensors": [
+      {
+        "sensor": "01a25687-ed66-74d3-a351-c355c51b3129",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      },
+      {
+        "sensor": "01a25687-ed7f-70db-bc42-6e7e5d32be18",
+        "status": "ok",
+        "first_seq": 0,
+        "last_seq": 5,
+        "events": 6,
+        "checkpoints": 2,
+        "last_signed_seq": 5,
+        "gaps": [],
+        "unsigned_tail": null,
+        "keys_pinned": false
+      }
+    ]
+  }
+}
