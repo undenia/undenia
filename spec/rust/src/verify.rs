@@ -433,6 +433,12 @@ struct SensorState {
     /// (from_seq, key in force from that position; None = not yet known).
     key_history: Vec<(u64, Option<PublicKey>)>,
     keys_seen: BTreeSet<PublicKey>,
+    /// Key in force at the end of the previous segment: accepted for the
+    /// first checkpoint of a new segment even if not pinned (it may have been
+    /// introduced by a rotation that is in the export).
+    carried_key: Option<PublicKey>,
+    /// Keys replaced by a valid rotation: never accepted again.
+    retired: BTreeSet<PublicKey>,
     holes: Vec<Hole>,
     declared: Vec<DeclaredGapReport>,
 }
@@ -454,6 +460,8 @@ impl SensorState {
             pending_overflow: false,
             key_history: Vec::new(),
             keys_seen: BTreeSet::new(),
+            carried_key: None,
+            retired: BTreeSet::new(),
             holes: Vec::new(),
             declared: Vec::new(),
         }
@@ -627,26 +635,29 @@ impl Verifier {
         key: PublicKey,
     ) -> Option<(FindingCode, String)> {
         let id = st.id;
-        let entry = st.key_entry_at(seq);
-        match entry {
-            Some(k) if *k == key => None,
-            Some(k) => {
-                let k = *k;
-                Some((
-                    FindingCode::KeyMismatch,
-                    format!("the checkpoint at seq {seq} is signed by key {key}, but the key in force is {k}"),
-                ))
-            }
+        match *st.key_entry_at(seq) {
+            Some(k) if k == key => None,
+            Some(k) => Some((
+                FindingCode::KeyMismatch,
+                format!("the checkpoint at seq {seq} is signed by key {key}, but the key in force is {k}"),
+            )),
             None => {
+                let carried = st.carried_key == Some(key);
+                if !carried && st.retired.contains(&key) {
+                    return Some((
+                        FindingCode::KeyMismatch,
+                        format!("the checkpoint at seq {seq} is signed by key {key}, which a key rotation retired"),
+                    ));
+                }
                 if let Some(t) = trusted {
-                    if !t.contains(&id, &key) {
+                    if !carried && !t.contains(&id, &key) {
                         return Some((
                             FindingCode::UntrustedKey,
                             format!("key {key} is not registered for sensor {id}"),
                         ));
                     }
                 }
-                *entry = Some(key);
+                *st.key_entry_at(seq) = Some(key);
                 st.keys_seen.insert(key);
                 None
             }
@@ -853,6 +864,7 @@ impl Verifier {
                 to: m,
                 signed_upto: None,
             });
+            st.carried_key = st.last.and_then(|(l, _)| *st.key_entry_at(l));
             st.key_history
                 .push((m.saturating_sub(u64::from(anchored)), None));
             if let Some(a) = &anchor {
@@ -938,6 +950,7 @@ impl Verifier {
                             ));
                         } else {
                             st.key_history.push((m, Some(r.new_key)));
+                            st.retired.insert(r.old_key);
                             st.keys_seen.insert(r.new_key);
                         }
                     }

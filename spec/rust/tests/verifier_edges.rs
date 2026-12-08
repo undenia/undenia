@@ -364,3 +364,39 @@ fn keys_file_parsing() {
         assert!(TrustedKeys::from_json(bad.as_bytes()).is_err(), "{bad}");
     }
 }
+
+#[test]
+fn rotated_key_carries_over_a_declared_gap() {
+    // Rotation at seq 3, events 5..6 lost and declared at seq 8, checkpoint at
+    // 9 signed by the new key, which is not in keys.json.
+    let sensor_id = sensor("s1");
+    let mut specs = standard_events();
+    specs[3] = (
+        Kind::SensorKeyRotated,
+        KeyRotation::sign(&sensor_id, &key("s1"), pk("s1-next")).to_data(),
+    );
+    specs[8] = (
+        Kind::SensorGap,
+        obj(json!({"from_seq": 5, "to_seq": 6, "reason": "crash"})),
+    );
+    let ev = build_chain("s1", specs);
+    let mut lines = ev_lines(&ev[..3]);
+    lines.push(L::C(checkpoint_at(&ev, 2, "s1")));
+    lines.extend(ev_lines(&ev[3..5]));
+    lines.push(L::C(checkpoint_at(&ev, 4, "s1-next")));
+    lines.extend(ev_lines(&ev[7..]));
+    lines.push(L::C(checkpoint_at(&ev, 9, "s1-next")));
+    let r = run(&lines, Some(keys_file()));
+    assert_eq!(
+        codes(&r),
+        vec![FindingCode::DeclaredGap],
+        "{:?}",
+        r.findings
+    );
+
+    // A retired key cannot sign after the gap.
+    let n = lines.len();
+    lines[n - 1] = L::C(checkpoint_at(&ev, 9, "s1"));
+    let r = run(&lines, Some(keys_file()));
+    assert_eq!(r.status, Status::Tampered, "{:?}", r.findings);
+}

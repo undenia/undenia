@@ -21,7 +21,7 @@ undenia-verify <EXPORT> [--keys <KEYS_JSON>] [--json] [--max-findings <N>]
 - `EXPORT` — the export (JSON Lines), or `-` for standard input. It is read line by line; lines over 1 MiB are rejected without being loaded.
 - `--keys` — the sensors' registered public keys:
   `{"sensors": {"<sensor uuid>": ["<base64url Ed25519 key>", ...]}}`.
-  Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys.
+  Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys. Keys introduced by a `sensor.key_rotated` event inside the export are accepted without being listed; list every key a sensor has used if the export may start after a rotation.
 - `--json` — print the report as JSON (format `undenia-verify-report/1`).
 - `--max-findings` — how many findings to list (default 1000; all are counted).
 
