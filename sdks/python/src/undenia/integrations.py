@@ -115,6 +115,7 @@ def trace_llm(
 def _arguments(fn: Callable[..., Any], args: tuple[Any, ...], kwargs: dict[str, Any]) -> object:
     try:
         bound = inspect.signature(fn).bind(*args, **kwargs)
+        bound.apply_defaults()
         return {k: _jsonish(v) for k, v in bound.arguments.items()}
     except (TypeError, ValueError):
         return {

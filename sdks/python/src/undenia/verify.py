@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from typing import IO, Any
 
 from .chain import ZERO_HASH, entry_hash, validate_event
-from .checkpoint import validate_checkpoint, verify_checkpoint_signature
+from .checkpoint import validate_checkpoint, verify_checkpoint_signature, verify_key_rotation
 from .encoding import EncodingError, b64url_decode, is_uuid_v7
 from .jcs import JcsError, parse
 
@@ -39,7 +39,8 @@ __all__ = [
     "verify_lines",
 ]
 
-DEFAULT_MAX_LINE_BYTES = 4 * 1024 * 1024
+DEFAULT_MAX_LINE_BYTES = 1024 * 1024
+MAX_GAP_REASON_BYTES = 1024
 
 
 class Status(enum.IntEnum):
@@ -268,7 +269,7 @@ def verify_lines(
     for sensor_id in sorted(sensors):
         state = sensors[sensor_id]
         sensor_report = state.report or SensorReport(sensor=sensor_id)
-        _verify_sensor(state, sensor_report, pinned.get(sensor_id))
+        _verify_sensor(sensor_id, state, sensor_report, pinned.get(sensor_id))
         report.sensors.append(sensor_report)
     for sensor_id in sorted(set(pinned) - set(sensors)):
         report.findings.append(
@@ -401,17 +402,22 @@ def _runs(events: dict[int, _Event]) -> list[list[_Event]]:
     return runs
 
 
-def _declared_gap_ranges(events: dict[int, _Event]) -> list[tuple[int, int]]:
-    ranges = []
-    for event in events.values():
-        if event.kind == "sensor.gap":
-            lo, hi = event.data.get("from_seq"), event.data.get("to_seq")
-            if type(lo) is int and type(hi) is int and lo <= hi:
-                ranges.append((lo, hi))
-    return ranges
+def _gap_range(event: _Event) -> tuple[int, int] | None:
+    """``(from_seq, to_seq)`` of a well-formed ``sensor.gap`` event, else ``None``."""
+    lo, hi, reason = (event.data.get(k) for k in ("from_seq", "to_seq", "reason"))
+    if (
+        type(lo) is int
+        and type(hi) is int
+        and isinstance(reason, str)
+        and 0 <= lo <= hi <= event.seq
+        and len(reason.encode("utf-8")) <= MAX_GAP_REASON_BYTES
+    ):
+        return lo, hi
+    return None
 
 
 def _verify_sensor(
+    sensor_id: str,
     state: _Sensor,
     rep: SensorReport,
     pinned: set[str] | None,
@@ -505,7 +511,24 @@ def _verify_sensor(
                     )
                 )
 
-    declared = _declared_gap_ranges(events)
+    declared: list[tuple[int, int]] = []
+    for event in sorted(events.values(), key=lambda e: e.seq):
+        if event.kind != "sensor.gap":
+            continue
+        gap_range = _gap_range(event)
+        if gap_range is None:
+            rep.findings.append(
+                Finding(
+                    "invalid_gap_event",
+                    Severity.TAMPERED,
+                    "sensor.gap needs integers from_seq <= to_seq <= its own seq and a "
+                    "reason of at most 1024 bytes",
+                    event.line,
+                    event.seq,
+                )
+            )
+        else:
+            declared.append(gap_range)
     anchors = {cp.seq: cp for cp in good_checkpoints}
     for index, run in enumerate(runs):
         first = run[0]
@@ -611,26 +634,22 @@ def _verify_sensor(
     else:
         trusted = set()
 
-    rotations = sorted(
+    for rot in sorted(
         (e for e in events.values() if e.kind == "sensor.key_rotated"), key=lambda e: e.seq
-    )
+    ):
+        if not verify_key_rotation(sensor_id, rot.data):
+            rep.findings.append(
+                Finding(
+                    "bad_rotation_signature",
+                    Severity.TAMPERED,
+                    "sensor.key_rotated is not validly signed by old_key",
+                    rot.line,
+                    rot.seq,
+                )
+            )
+        elif rot.data["old_key"] in trusted:
+            trusted.add(str(rot.data["new_key"]))
     covered = _coverage(runs, good_checkpoints, trusted)
-    changed = True
-    while changed:
-        changed = False
-        for rot in rotations:
-            old, new = rot.data.get("old_key"), rot.data.get("new_key")
-            if (
-                isinstance(old, str)
-                and isinstance(new, str)
-                and old in trusted
-                and new not in trusted
-                and rot.seq in covered
-            ):
-                trusted.add(new)
-                changed = True
-        if changed:
-            covered = _coverage(runs, good_checkpoints, trusted)
 
     rep.keys = sorted({cp.key for cp in state.checkpoints})
     for cp in good_checkpoints:

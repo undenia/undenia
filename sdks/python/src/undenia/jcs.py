@@ -30,6 +30,7 @@ __all__ = [
     "JsonValue",
     "canonicalize",
     "canonicalize_str",
+    "number_to_string",
     "parse",
 ]
 
@@ -133,6 +134,44 @@ def _serialize(value: object, out: list[str], depth: int) -> None:
         raise JcsError(f"value of type {type(value).__name__} is not JSON")
 
 
+def number_to_string(value: float) -> str:
+    """ECMAScript ``Number.prototype.toString`` of a double (RFC 8785 §3.2.2.3).
+
+    Undenia never puts floats in hashed JSON (SPEC.md §3), but producers must
+    carry them as strings. Using the RFC 8785 number form for that string keeps
+    every SDK byte-identical. ``NaN`` and infinities give ``"NaN"``,
+    ``"Infinity"`` and ``"-Infinity"``.
+    """
+    if math.isnan(value):
+        return "NaN"
+    if math.isinf(value):
+        return "Infinity" if value > 0 else "-Infinity"
+    if value == 0:
+        return "0"
+    sign = "-" if value < 0 else ""
+    text = repr(abs(value))  # shortest round-trip digits, like ECMAScript
+    mantissa, _, exp_text = text.partition("e")
+    exponent = int(exp_text) if exp_text else 0
+    int_part, _, frac_part = mantissa.partition(".")
+    all_digits = int_part + frac_part
+    stripped = all_digits.lstrip("0")
+    # value = 0.<digits> * 10**n
+    n = len(int_part) + exponent - (len(all_digits) - len(stripped))
+    digits = stripped.rstrip("0")
+    k = len(digits)
+    if k <= n <= 21:
+        out = digits + "0" * (n - k)
+    elif 0 < n <= 21:
+        out = digits[:n] + "." + digits[n:]
+    elif -6 < n <= 0:
+        out = "0." + "0" * (-n) + digits
+    else:
+        e = n - 1
+        exp = ("+" if e >= 0 else "-") + str(abs(e))
+        out = (digits if k == 1 else digits[0] + "." + digits[1:]) + "e" + exp
+    return sign + out
+
+
 def canonicalize_str(value: object) -> str:
     """Return the RFC 8785 canonical form of ``value`` as a ``str``."""
     out: list[str] = []
@@ -145,10 +184,14 @@ def canonicalize(value: object) -> bytes:
     return canonicalize_str(value).encode("utf-8")
 
 
-def _parse_int(token: str) -> int:
-    if len(token) > _MAX_INT_TOKEN:
+def _parse_int(literal: str) -> int:
+    if literal == "-0":
+        # Not an integer literal in the Undenia profile (same as the reference
+        # implementation): "-0" and "0" must not both be accepted.
+        raise JcsError("-0 is not allowed")
+    if len(literal) > _MAX_INT_TOKEN:
         raise JcsError("integer outside ±(2^53-1)")
-    number = int(token)
+    number = int(literal)
     if not -MAX_SAFE_INTEGER <= number <= MAX_SAFE_INTEGER:
         raise JcsError("integer outside ±(2^53-1)")
     return number

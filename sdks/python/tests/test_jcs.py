@@ -10,7 +10,15 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from undenia.jcs import MAX_DEPTH, MAX_SAFE_INTEGER, JcsError, canonicalize, canonicalize_str, parse
+from undenia.jcs import (
+    MAX_DEPTH,
+    MAX_SAFE_INTEGER,
+    JcsError,
+    canonicalize,
+    canonicalize_str,
+    number_to_string,
+    parse,
+)
 
 # Inputs and outputs from RFC 8785 and its reference test data
 # (https://github.com/cyberphone/json-canonicalization/tree/master/testdata).
@@ -57,8 +65,8 @@ RFC8785_VECTORS = [
     ),
     # integers
     (
-        "[0, -0, 1, -1, 9007199254740991, -9007199254740991]",
-        "[0,0,1,-1,9007199254740991,-9007199254740991]",
+        "[0, 1, -1, 9007199254740991, -9007199254740991]",
+        "[0,1,-1,9007199254740991,-9007199254740991]",
     ),
     # control characters use the short escapes or lowercase \u00xx
     (
@@ -80,6 +88,8 @@ def test_rfc8785_vectors(source: str, expected: str) -> None:
     "source",
     [
         "1.0",
+        "-0",
+        "[1, -0]",
         "1e3",
         "-0.0",
         "1E+2",
@@ -196,3 +206,34 @@ def test_matches_stdlib_for_bmp_keys(value: Any) -> None:
 def test_key_order_is_utf16(value: dict[str, int]) -> None:
     keys = list(parse(canonicalize_str(value)).keys())  # type: ignore[union-attr]
     assert keys == sorted(keys, key=lambda k: k.encode("utf-16-be"))
+
+
+# ECMAScript Number::toString outputs, checked against Node.js.
+NUMBER_STRINGS = [
+    (0.5, "0.5"),
+    (100.0, "100"),
+    (1e21, "1e+21"),
+    (1e20, "100000000000000000000"),
+    (1e-7, "1e-7"),
+    (1e-6, "0.000001"),
+    (-0.0, "0"),
+    (5e-324, "5e-324"),
+    (1.7976931348623157e308, "1.7976931348623157e+308"),
+    (333333333.33333329, "333333333.3333333"),
+    (0.000001234, "0.000001234"),
+    (123456789012345680000.0, "123456789012345680000"),
+    (-2.5e-10, "-2.5e-10"),
+    (float("nan"), "NaN"),
+    (float("inf"), "Infinity"),
+    (float("-inf"), "-Infinity"),
+]
+
+
+@pytest.mark.parametrize(("value", "expected"), NUMBER_STRINGS)
+def test_number_to_string(value: float, expected: str) -> None:
+    assert number_to_string(value) == expected
+
+
+@given(st.floats(allow_nan=False, allow_infinity=False))
+def test_number_to_string_roundtrips(value: float) -> None:
+    assert float(number_to_string(value)) == value

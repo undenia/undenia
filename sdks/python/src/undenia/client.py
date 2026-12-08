@@ -44,7 +44,7 @@ from typing import Any, Protocol
 from ._version import __version__
 from .chain import MAX_STRING_BYTES, format_time
 from .encoding import sha256_b64url, uuid7
-from .jcs import MAX_SAFE_INTEGER, JcsError, canonicalize
+from .jcs import MAX_SAFE_INTEGER, JcsError, canonicalize, number_to_string
 
 __all__ = [
     "DEFAULT_ENDPOINT",
@@ -115,7 +115,7 @@ def content_sha256(value: object) -> str:
     """base64url SHA-256 of content.
 
     ``bytes`` are hashed as is, ``str`` as UTF-8, anything else as the JCS of
-    its JSON form (floats as their ``repr`` string).
+    its JSON form (floats as RFC 8785 number strings).
     """
     return sha256_b64url(_hashable_bytes(value))
 
@@ -128,8 +128,9 @@ def _to_json(value: object, *, depth: int, sensitive: bool) -> Any:
     if isinstance(value, int):
         return value if -MAX_SAFE_INTEGER <= value <= MAX_SAFE_INTEGER else str(value)
     if isinstance(value, float):
-        # SPEC.md §3: floating-point values are carried as strings.
-        return repr(value)
+        # SPEC.md §3: floating-point values are carried as strings, written
+        # like RFC 8785 numbers so that every SDK produces the same string.
+        return number_to_string(value)
     if isinstance(value, Mapping):
         out: dict[str, Any] = {}
         for key, item in value.items():

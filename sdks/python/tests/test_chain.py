@@ -12,7 +12,6 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from hypothesis import given
 from hypothesis import strategies as st
 
-from conftest import build_export
 from undenia.chain import (
     MAX_STRING_BYTES,
     ZERO_HASH,
@@ -27,10 +26,14 @@ from undenia.chain import (
 from undenia.checkpoint import (
     CheckpointError,
     checkpoint_message,
+    is_small_order_encoding,
+    key_rotation_message,
     public_key_b64,
     sign_checkpoint,
+    sign_key_rotation,
     validate_checkpoint,
     verify_checkpoint_signature,
+    verify_key_rotation,
 )
 from undenia.encoding import (
     EncodingError,
@@ -40,6 +43,8 @@ from undenia.encoding import (
     sha256_b64url,
     uuid7,
 )
+
+from conftest import build_export
 
 SPEC_EVENT: dict[str, Any] = {
     "v": 1,
@@ -104,8 +109,15 @@ def test_sha256_b64url() -> None:
 
 def test_time_format() -> None:
     assert validate_time("2026-12-08T16:21:00.000000000Z")
-    assert validate_time("2016-12-31T23:59:60.123456789Z")
+    assert validate_time("2024-02-29T23:59:59.123456789Z")
+    assert validate_time("0000-01-01T00:00:00.000000000Z")
     for bad in [
+        "2016-12-31T23:59:60.123456789Z",  # leap seconds are rejected
+        "2023-02-29T00:00:00.000000000Z",
+        "1900-02-29T00:00:00.000000000Z",
+        "2026-13-01T00:00:00.000000000Z",
+        "2026-00-01T00:00:00.000000000Z",
+        "2026-04-31T00:00:00.000000000Z",
         "2026-12-08T16:21:00Z",
         "2026-12-08T16:21:00.000000000+00:00",
         "2026-12-08t16:21:00.000000000z",
@@ -156,10 +168,17 @@ def test_spec_event_is_valid_and_hash_is_prefixed_jcs() -> None:
         (lambda e: e.update(seq=2**53), "seq must"),
         (lambda e: e.update(time="yesterday"), "time must"),
         (lambda e: e.update(kind=""), "kind must"),
+        (lambda e: e.update(kind="Process.exec"), "kind must"),
+        (lambda e: e.update(kind="process..exec"), "kind must"),
+        (lambda e: e.update(kind="a" * 65), "kind must"),
+        (lambda e: e.update(kind=".x"), "kind must"),
         (lambda e: e.update(agent=[]), "agent must"),
         (lambda e: e.update(agent={"id": "a"}), "exactly"),
         (lambda e: e.update(agent={"id": "", "name": ""}), "agent.id"),
+        (lambda e: e.update(agent={"id": "é" * 129, "name": ""}), "agent.id"),
         (lambda e: e.update(agent={"id": "a", "name": 1}), "agent.name"),
+        (lambda e: e.update(agent={"id": "a", "name": "n" * 1025}), "agent.name"),
+        (lambda e: e.update(data={"s": ["x" * 60_000] * 20}), "1 MiB"),
         (lambda e: e.update(data=[]), "data must"),
         (lambda e: e.update(prev="AAAA"), "prev must"),
         (lambda e: e.update(data={"x": 1.5}), "canonicalizable"),
@@ -206,6 +225,8 @@ def test_chain_writer_resume_and_errors() -> None:
         ChainWriter(start_seq=3)
     with pytest.raises(EventError):
         writer.append("", {}, agent_id="a")
+    with pytest.raises(EventError):
+        writer.append("Bad Kind", {}, agent_id="a")
     with pytest.raises(EventError):
         writer.append("x", {"f": 0.5}, agent_id="a")
     # a failed append does not advance the chain
@@ -271,3 +292,64 @@ def test_checkpoint_validation_and_errors() -> None:
     assert any("time must" in p for p in validate_checkpoint({**cp, "time": "now"}))
     assert any("sensor" in p for p in validate_checkpoint({**cp, "sensor": "x"}))
     assert any("seq" in p for p in validate_checkpoint({**cp, "seq": "1"}))
+
+
+def test_kind_and_agent_limits_accept_edges() -> None:
+    event = {**SPEC_EVENT, "kind": "a" * 64, "agent": {"id": "i" * 256, "name": "n" * 1024}}
+    assert validate_event(event) == []
+    assert validate_event({**SPEC_EVENT, "kind": "x-1.y_2.z"}) == []
+
+
+def test_small_order_points() -> None:
+    p = 2**255 - 19
+    small = [
+        bytes(32),
+        (1).to_bytes(32, "little"),
+        (p - 1).to_bytes(32, "little"),
+        p.to_bytes(32, "little"),  # non-canonical 0
+        (p + 1).to_bytes(32, "little"),  # non-canonical 1
+        bytes.fromhex("26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05"),
+        bytes.fromhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"),
+    ]
+    for point in small:
+        assert is_small_order_encoding(point)
+        flipped = point[:31] + bytes([point[31] ^ 0x80])
+        assert is_small_order_encoding(flipped)
+    real = Ed25519PrivateKey.generate()
+    assert not is_small_order_encoding(b64url_decode(public_key_b64(real)))
+
+
+def test_small_order_key_signature_is_rejected() -> None:
+    # Identity key with R = identity and S = 0 satisfies the verification
+    # equation for every message; it must be rejected.
+    identity = (1).to_bytes(32, "little")
+    cp = {
+        "v": 1,
+        "type": "checkpoint",
+        "sensor": uuid7(),
+        "seq": 0,
+        "head": "A" * 43,
+        "time": "2026-12-08T16:21:00.000000000Z",
+        "key": b64url_encode(identity),
+        "sig": b64url_encode(identity + bytes(32)),
+    }
+    assert validate_checkpoint(cp) == []
+    assert not verify_checkpoint_signature(cp)
+
+
+def test_key_rotation_signature() -> None:
+    old, new = Ed25519PrivateKey.generate(), Ed25519PrivateKey.generate()
+    sensor = uuid7()
+    data = sign_key_rotation(old, sensor=sensor, new_key=new.public_key())
+    assert verify_key_rotation(sensor, data)
+    assert key_rotation_message(sensor, data["old_key"], data["new_key"]).startswith(
+        b'undenia/v1/key-rotation\x00{"new_key":'
+    )
+    assert not verify_key_rotation(uuid7(), data)
+    assert not verify_key_rotation(sensor, {**data, "new_key": public_key_b64(old)})
+    assert not verify_key_rotation(sensor, {**data, "sig_by_old": "x"})
+    assert not verify_key_rotation(sensor, {**data, "old_key": 1})
+    weak = b64url_encode((1).to_bytes(32, "little"))
+    assert not verify_key_rotation(sensor, {**data, "new_key": weak})
+    with pytest.raises(CheckpointError):
+        sign_key_rotation(old, sensor=sensor, new_key=public_key_b64(old))

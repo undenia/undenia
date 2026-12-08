@@ -33,6 +33,13 @@ ZERO_HASH = bytes(32)
 EVENT_MEMBERS = frozenset({"v", "id", "sensor", "seq", "time", "kind", "agent", "data", "prev"})
 MAX_STRING_BYTES = 64 * 1024
 """Producers SHOULD truncate ``data`` strings longer than this (SPEC.md §3)."""
+MAX_EVENT_BYTES = 1024 * 1024
+"""Largest JCS form of an event accepted (reference implementation limit)."""
+MAX_KIND_BYTES = 64
+MAX_AGENT_ID_BYTES = 256
+MAX_AGENT_NAME_BYTES = 1024
+
+_KIND_RE = re.compile(r"\A[a-z0-9_-]+(\.[a-z0-9_-]+)*\Z")
 
 _TIME_RE = re.compile(r"\A(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{9})Z\Z")
 
@@ -53,12 +60,12 @@ def validate_time(value: object) -> bool:
     if match is None:
         return False
     year, month, day, hour, minute, second = (int(match.group(i)) for i in range(1, 7))
-    try:
-        _dt.date(year, month, day)
-    except ValueError:
+    leap = year % 4 == 0 and (year % 100 != 0 or year % 400 == 0)
+    days = (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)
+    if not 1 <= month <= 12 or not 1 <= day <= days[month - 1]:
         return False
-    # RFC 3339 allows a leap second (60).
-    return hour <= 23 and minute <= 59 and second <= 60
+    # Leap seconds (":60") are not accepted, like the reference implementation.
+    return hour <= 23 and minute <= 59 and second <= 59
 
 
 def format_time(when: _dt.datetime | None = None, *, nanos: int | None = None) -> str:
@@ -103,8 +110,10 @@ def validate_event(event: object) -> list[str]:
     if "time" in event and not validate_time(event["time"]):
         problems.append("time must be RFC 3339 UTC with 9 fractional digits and Z")
     kind = event.get("kind")
-    if "kind" in event and not (isinstance(kind, str) and kind):
-        problems.append("kind must be a non-empty string")
+    if "kind" in event and not (
+        isinstance(kind, str) and len(kind) <= MAX_KIND_BYTES and _KIND_RE.match(kind)
+    ):
+        problems.append("kind must be 1-64 bytes of dot-separated a-z, 0-9, _ and - segments")
     agent = event.get("agent")
     if "agent" in event:
         if not isinstance(agent, Mapping):
@@ -112,10 +121,17 @@ def validate_event(event: object) -> list[str]:
         else:
             if set(agent.keys()) != {"id", "name"}:
                 problems.append("agent must have exactly the members id and name")
-            if not isinstance(agent.get("id"), str) or not agent.get("id"):
-                problems.append("agent.id must be a non-empty string")
-            if "name" in agent and not isinstance(agent.get("name"), str):
-                problems.append("agent.name must be a string")
+            agent_id, agent_name = agent.get("id"), agent.get("name")
+            if not (
+                isinstance(agent_id, str)
+                and 1 <= len(agent_id.encode("utf-8", "surrogatepass")) <= MAX_AGENT_ID_BYTES
+            ):
+                problems.append("agent.id must be a string of 1 to 256 bytes")
+            if "name" in agent and not (
+                isinstance(agent_name, str)
+                and len(agent_name.encode("utf-8", "surrogatepass")) <= MAX_AGENT_NAME_BYTES
+            ):
+                problems.append("agent.name must be a string of at most 1024 bytes")
     if "data" in event and not isinstance(event["data"], Mapping):
         problems.append("data must be an object")
     if "prev" in event:
@@ -125,9 +141,12 @@ def validate_event(event: object) -> list[str]:
             problems.append("prev must be base64url of 32 bytes")
     if not problems:
         try:
-            canonicalize(event)
+            size = len(canonicalize(event))
         except JcsError as exc:
             problems.append(f"not canonicalizable: {exc}")
+        else:
+            if size > MAX_EVENT_BYTES:
+                problems.append("event is larger than 1 MiB once canonicalized")
     return problems
 
 

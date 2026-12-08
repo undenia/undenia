@@ -19,14 +19,60 @@ __all__ = [
     "CHECKPOINT_PREFIX",
     "CheckpointError",
     "checkpoint_message",
+    "is_small_order_encoding",
+    "key_rotation_message",
     "public_key_b64",
     "sign_checkpoint",
+    "sign_key_rotation",
     "validate_checkpoint",
     "verify_checkpoint_signature",
+    "verify_key_rotation",
 ]
 
 CHECKPOINT_PREFIX = b"undenia/v1/checkpoint\x00"
+KEY_ROTATION_PREFIX = b"undenia/v1/key-rotation\x00"
+
+_P = 2**255 - 19
+# y-coordinates (mod p) of the eight small-order points of edwards25519: the
+# identity (1), the point of order 2 (p-1), the two of order 4 (0) and the
+# four of order 8 (two y values, each with both signs of x).
+_SMALL_ORDER_Y = frozenset(
+    {
+        0,
+        1,
+        _P - 1,
+        int.from_bytes(
+            bytes.fromhex("26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05"),
+            "little",
+        ),
+        int.from_bytes(
+            bytes.fromhex("c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a"),
+            "little",
+        ),
+    }
+)
 CHECKPOINT_MEMBERS = frozenset({"v", "type", "sensor", "seq", "head", "time", "key", "sig"})
+
+
+def is_small_order_encoding(point: bytes) -> bool:
+    """True when a 32-byte point encoding decodes to a small-order point.
+
+    Covers non-canonical encodings (``y >= p``) and both sign bits. Such public
+    keys, or signature ``R`` values, allow trivial forgeries; they are rejected
+    like ``ed25519-dalek``'s ``verify_strict`` does.
+    """
+    y = int.from_bytes(point, "little") & ((1 << 255) - 1)
+    return y % _P in _SMALL_ORDER_Y
+
+
+def _verify(public_key: bytes, signature: bytes, message: bytes) -> bool:
+    if is_small_order_encoding(public_key) or is_small_order_encoding(signature[:32]):
+        return False
+    try:
+        Ed25519PublicKey.from_public_bytes(public_key).verify(signature, message)
+    except (InvalidSignature, ValueError):
+        return False
+    return True
 
 
 class CheckpointError(ValueError):
@@ -108,9 +154,47 @@ def validate_checkpoint(checkpoint: object) -> list[str]:
 def verify_checkpoint_signature(checkpoint: Mapping[str, Any]) -> bool:
     """Verify the Ed25519 signature of a structurally valid checkpoint."""
     try:
-        key = Ed25519PublicKey.from_public_bytes(b64url_decode(checkpoint["key"], length=32))
+        key = b64url_decode(checkpoint["key"], length=32)
         sig = b64url_decode(checkpoint["sig"], length=64)
-        key.verify(sig, checkpoint_message(checkpoint))
-    except (InvalidSignature, EncodingError, ValueError, KeyError, TypeError):
+        message = checkpoint_message(checkpoint)
+    except (EncodingError, ValueError, KeyError, TypeError):
         return False
-    return True
+    return _verify(key, sig, message)
+
+
+def key_rotation_message(sensor: str, old_key: str, new_key: str) -> bytes:
+    """Bytes signed by the old key in a ``sensor.key_rotated`` event.
+
+    ``"undenia/v1/key-rotation" || 0x00 || JCS({"sensor", "old_key", "new_key"})``
+    (not yet written in SPEC.md; taken from the reference implementation).
+    """
+    body = {"sensor": sensor, "old_key": old_key, "new_key": new_key}
+    return KEY_ROTATION_PREFIX + canonicalize(body)
+
+
+def sign_key_rotation(
+    old: Ed25519PrivateKey, *, sensor: str, new_key: Ed25519PublicKey | str
+) -> dict[str, Any]:
+    """Build the ``data`` of a ``sensor.key_rotated`` event."""
+    new_b64 = new_key if isinstance(new_key, str) else public_key_b64(new_key)
+    old_b64 = public_key_b64(old)
+    if old_b64 == new_b64:
+        raise CheckpointError("new_key must differ from old_key")
+    sig = old.sign(key_rotation_message(sensor, old_b64, new_b64))
+    return {"old_key": old_b64, "new_key": new_b64, "sig_by_old": b64url_encode(sig)}
+
+
+def verify_key_rotation(sensor: str, data: Mapping[str, Any]) -> bool:
+    """Verify ``sig_by_old`` of a ``sensor.key_rotated`` event's ``data``."""
+    old, new, sig = data.get("old_key"), data.get("new_key"), data.get("sig_by_old")
+    if not (isinstance(old, str) and isinstance(new, str) and isinstance(sig, str)) or old == new:
+        return False
+    try:
+        old_raw = b64url_decode(old, length=32)
+        new_raw = b64url_decode(new, length=32)
+        sig_raw = b64url_decode(sig, length=64)
+    except EncodingError:
+        return False
+    if is_small_order_encoding(new_raw):
+        return False
+    return _verify(old_raw, sig_raw, key_rotation_message(sensor, old, new))

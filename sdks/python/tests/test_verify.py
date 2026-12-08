@@ -13,9 +13,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
-from conftest import Export, build_export
 from undenia.chain import ChainWriter, entry_hash, entry_hash_b64
-from undenia.checkpoint import public_key_b64, sign_checkpoint
+from undenia.checkpoint import public_key_b64, sign_checkpoint, sign_key_rotation
 from undenia.encoding import b64url_encode
 from undenia.jcs import canonicalize_str
 from undenia.verify import (
@@ -28,6 +27,8 @@ from undenia.verify import (
     verify_lines,
     verify_stream,
 )
+
+from conftest import Export, build_export
 
 
 def codes(report: Report) -> set[str]:
@@ -221,12 +222,12 @@ def test_declared_gap_is_incomplete() -> None:
     export = build_export(
         6,
         checkpoints_at=[5],
-        kinds={3: ("sensor.gap", {"from_seq": 10, "to_seq": 20, "reason": "buffer overflow"})},
+        kinds={3: ("sensor.gap", {"from_seq": 1, "to_seq": 2, "reason": "buffer overflow"})},
     )
     report = verify_lines(export.lines())
     assert report.status is Status.INCOMPLETE
     assert report.sensors[0].declared_gaps == [
-        {"seq": 3, "from_seq": 10, "to_seq": 20, "reason": "buffer overflow"}
+        {"seq": 3, "from_seq": 1, "to_seq": 2, "reason": "buffer overflow"}
     ]
 
 
@@ -234,7 +235,7 @@ def test_declared_gap_covers_missing_events() -> None:
     export = build_export(
         8,
         checkpoints_at=[2, 7],
-        kinds={2: ("sensor.gap", {"from_seq": 4, "to_seq": 5, "reason": "crash"})},
+        kinds={6: ("sensor.gap", {"from_seq": 4, "to_seq": 5, "reason": "crash"})},
     )
     records = [r for r in export.records if "type" in r or r["seq"] not in (4, 5)]
     report = run(records)
@@ -305,29 +306,58 @@ def test_key_rotation() -> None:
     records: list[dict[str, Any]] = []
     for i in range(6):
         if i == 2:
-            event = writer.append(
-                "sensor.key_rotated",
-                {
-                    "old_key": public_key_b64(old),
-                    "new_key": public_key_b64(new),
-                    "sig_by_old": b64url_encode(bytes(64)),
-                },
-                agent_id="sensor",
-            )
+            data = sign_key_rotation(old, sensor=writer.sensor, new_key=new.public_key())
+            event = writer.append("sensor.key_rotated", data, agent_id="sensor")
         else:
             event = writer.append("process.exit", {"pid": i, "code": 0}, agent_id="a")
         records.append(event)
-        if i == 2:
-            records.append(sign_checkpoint(old, sensor=writer.sensor, seq=2, head=writer.head))
+        if i == 1:
+            records.append(sign_checkpoint(old, sensor=writer.sensor, seq=1, head=writer.head))
         if i == 5:
             records.append(sign_checkpoint(new, sensor=writer.sensor, seq=5, head=writer.head))
     pinned = {writer.sensor: [public_key_b64(old)]}
     report = run(records, trusted_keys=pinned)
     assert report.status is Status.OK, describe(report)
-    # Without an old-key checkpoint covering the rotation, the new key is not trusted.
-    without = [r for r in records if not ("type" in r and r["seq"] == 2)]
-    report = run(without, trusted_keys=pinned)
+    assert report.sensors[0].keys == sorted([public_key_b64(old), public_key_b64(new)])
+    # Without pinning, the first key is trusted and the rotation extends trust.
+    assert run(records).status is Status.OK
+    # A rotation from an untrusted key does not extend trust.
+    other = {writer.sensor: [public_key_b64(Ed25519PrivateKey.generate())]}
+    report = run(records, trusted_keys=other)
     assert report.status is Status.INCOMPLETE and "untrusted_key" in codes(report)
+
+
+def test_forged_key_rotation_is_tampered() -> None:
+    old = Ed25519PrivateKey.generate()
+    attacker = Ed25519PrivateKey.generate()
+    export = build_export(
+        4,
+        checkpoints_at=[3],
+        key=attacker,
+        kinds={
+            1: (
+                "sensor.key_rotated",
+                {
+                    "old_key": public_key_b64(old),
+                    "new_key": public_key_b64(attacker),
+                    "sig_by_old": b64url_encode(bytes(64)),
+                },
+            )
+        },
+    )
+    report = verify_lines(export.lines(), trusted_keys={export.sensor: [public_key_b64(old)]})
+    assert report.status is Status.TAMPERED
+    assert {"bad_rotation_signature", "untrusted_key"} <= codes(report)
+
+
+def test_invalid_gap_event_is_tampered() -> None:
+    export = build_export(
+        4,
+        checkpoints_at=[3],
+        kinds={1: ("sensor.gap", {"from_seq": 5, "to_seq": 6, "reason": "after itself"})},
+    )
+    report = verify_lines(export.lines())
+    assert report.status is Status.TAMPERED and "invalid_gap_event" in codes(report)
 
 
 def test_multiple_sensors_and_absent_pinned() -> None:
