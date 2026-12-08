@@ -214,6 +214,10 @@ struct MockIngest {
     lines: Arc<Mutex<Vec<Vec<u8>>>>,
     stored: Arc<Mutex<Option<u64>>>,
     batches: Arc<Mutex<u64>>,
+    /// Retransmitted events received.
+    duplicates: Arc<Mutex<u64>>,
+    /// Behave like a service that predates `BatchAck.has_stored`.
+    legacy: bool,
 }
 
 type AckStream = Pin<Box<dyn Stream<Item = Result<BatchAck, tonic::Status>> + Send>>;
@@ -237,6 +241,7 @@ impl Ingest for MockIngest {
                     for e in &b.events {
                         let ev = Event::parse(&e.event_jcs).unwrap();
                         if stored.is_some_and(|s| ev.seq <= s) {
+                            *this.duplicates.lock().unwrap() += 1;
                             continue; // duplicate
                         }
                         assert_eq!(
@@ -251,8 +256,12 @@ impl Ingest for MockIngest {
                         lines.push(c.checkpoint_jcs.clone());
                     }
                 }
-                let s = this.stored.lock().unwrap().unwrap_or(0);
-                if tx.send(Ok(BatchAck { stored_seq: s })).await.is_err() {
+                let stored = *this.stored.lock().unwrap();
+                let ack = BatchAck {
+                    stored_seq: stored.unwrap_or(0),
+                    has_stored: stored.is_some() && !this.legacy,
+                };
+                if tx.send(Ok(ack)).await.is_err() {
                     break;
                 }
             }
@@ -380,4 +389,29 @@ async fn grpc_server_ahead_of_sensor_is_refused() {
     assert!(mock.lines.lock().unwrap().is_empty());
     let export = export_journal(&journal);
     assert_eq!(verify(&export).status, Status::Intact);
+}
+
+/// With `has_stored`, a service holding only event 0 is not sent it again;
+/// a service that predates it gets event 0 again and deduplicates it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn grpc_has_stored_disambiguates_position_zero() {
+    for legacy in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path();
+        let mock = MockIngest {
+            legacy,
+            ..MockIngest::default()
+        };
+        *mock.stored.lock().unwrap() = Some(0);
+        let (url, stop) = serve(mock.clone()).await;
+        let cfg = config(base, &format!("mode = \"community\"\nendpoint = \"{url}\""));
+        let running = start(&cfg);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        wait_acked(&running).await;
+        assert_eq!(Stats::get(&running.stats.upload_errors), 0);
+        running.stop("test").await.unwrap();
+        let _ = stop.send(());
+        let dups = *mock.duplicates.lock().unwrap();
+        assert_eq!(dups, u64::from(legacy), "legacy = {legacy}");
+    }
 }

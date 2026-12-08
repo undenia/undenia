@@ -23,8 +23,9 @@ Endpoint Security on macOS) push observations; the core does the rest.
   depends on it by git branch during development; it moves to `main` or a
   published version at merge.
 - Event kind `sensor.tamper` (signals sent to the sensor, agent writes to
-  protected paths) is not in SPEC §6 yet; verifiers accept unknown kinds.
-- Protocol expectations of ingestion services: answer an empty *hello* batch
-  with the current `stored_seq`, and treat a re-sent event with the same
-  position and hash as a duplicate (`stored_seq = 0` is ambiguous in Protobuf,
-  so position 0 is re-sent).
+  protected paths) is specified in SPEC §6.
+- Ingestion follows SPEC §9: the service answers an empty *hello* batch with
+  its current position, sets `BatchAck.has_stored` so that `stored_seq = 0`
+  means "event 0 stored", and treats a re-sent event with the same position
+  and hash as a duplicate. With a service that does not set `has_stored`,
+  position 0 is re-sent when `stored_seq = 0`.

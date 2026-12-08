@@ -7,6 +7,6 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - Repository structure, governance and contribution guidelines.
-- Evidence format draft 2 (`spec/SPEC.md`) and its reference implementation, the `undenia-format` crate.
+- Evidence format draft 3 (`spec/SPEC.md`) and its reference implementation, the `undenia-format` crate. Draft 3 adds the `sensor.tamper` kind, the ingestion semantics (hello, acknowledgements, retransmission, fork), `BatchAck.has_stored` and HTTPS enrolment.
 - Test vectors for every implementation of the format (`spec/vectors/`).
 - `undenia-verify`, the offline verifier, and its WebAssembly build.

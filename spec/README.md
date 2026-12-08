@@ -66,4 +66,4 @@ Fuzzing: see [rust/fuzz/README.md](rust/fuzz/README.md).
 
 Changes here require a design proposal and two maintainer approvals.
 
-Status: draft 2 — see [SPEC.md](SPEC.md).
+Status: draft 3 — see [SPEC.md](SPEC.md).

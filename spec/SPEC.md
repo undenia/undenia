@@ -1,6 +1,6 @@
 # Undenia Evidence Format — version 1
 
-Status: Draft 2 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
+Status: Draft 3 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
 
 The key words MUST, MUST NOT, SHOULD, and MAY are to be interpreted as described in RFC 2119.
 
@@ -115,6 +115,7 @@ Rules:
 | `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` — see below |
 | `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash); see below |
 | `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms` |
+| `sensor.tamper` | `action` (`"file"` or `"signal"`); for `file`: `pid`, `path`, `new_path` (rename only); for `signal`: `signal`, `sender_pid`, `target_pid` — see below |
 
 New kinds MAY be added in minor revisions. Verifiers MUST accept unknown kinds and verify them like any other event.
 
@@ -127,6 +128,8 @@ Ed25519-Sign( old_sk, "undenia/v1/key-rotation" || 0x00 || JCS({"new_key": …, 
 `old_key` MUST be the key in force just before the rotation event. A verifier that pins registered keys accepts `new_key` without it being registered, because the old key authorized it.
 
 `sensor.gap`: `from_seq ≤ to_seq ≤` the `seq` of the `sensor.gap` event, and `reason` is at most 1,024 bytes (e.g. `buffer_overflow`, `crash`). When the lost events had already received chain positions, `from_seq … to_seq` names those positions and the chain has a hole there: the event after the hole cannot be linked to its predecessor, and only a signed `sensor.gap` covering the hole (or an anchor, §7) keeps the export from being reported as tampered. When events were lost before receiving a position (for example in a kernel ring buffer), the chain has no hole: the sensor sets `from_seq = to_seq =` the `seq` of the `sensor.gap` event itself and MAY add `lost` (the number of lost events).
+
+`sensor.tamper`: an attempt to stop or alter the sensor. With `action = "file"`, a process changed (wrote, deleted or renamed) a path the sensor protects (its configuration, keys, buffer, binary or service definition); `pid` is that process, `path` its target and `new_path` the destination of a rename; the event is attributed to the agent that owns the process. With `action = "signal"`, a process sent the sensor (`target_pid`) a signal that stops or suspends it; `signal` is the POSIX signal number (`1`, `2`, `3`, `6`, `9`, `15`, `19`, `20` on Linux), and an attempt to obtain terminate rights on the sensor process where signals do not exist (Windows) is recorded as `9`; the event is attributed to the agent that owns `sender_pid`, or to the sensor itself when the sender is not an agent. The sensor SHOULD make a `sensor.tamper` event durable before handling the next observation, as the next signal may stop it.
 
 Large or sensitive content (prompts, file contents) is never placed inline: only its SHA-256 is chained, and the content is stored as a separate blob. This lets a customer delete personal data (GDPR erasure) without breaking the chain.
 
@@ -176,6 +179,17 @@ The leaf inputs `d` are the 32-byte `anchor_leaf` values, in the order chosen by
 
 Between components, events travel as Protobuf (`proto/undenia/v1/event.proto`) for efficiency. The Protobuf form is a transport only: hashing and signatures always use the JSON form defined above. Converting Protobuf to JSON MUST be lossless.
 
+Ingestion (`undenia.v1.Ingest/Send`) is a bidirectional stream between one authenticated sensor (mTLS client certificate; a bearer token where the service allows it) and the service:
+
+- Every `Batch` carries lines of the authenticated sensor only, in the order of §7. The service answers every batch, in order, with one `BatchAck`, or ends the stream with an error status; a rejected batch is not stored at all.
+- A `Batch` with no events and no checkpoints is a **hello**. The service stores nothing and answers with its current position. A sensor sends a hello first on every stream and resumes with the event after the acknowledged position.
+- `BatchAck.stored_seq` is the highest `seq` durably stored (WORM) for the sensor. `BatchAck.has_stored` is `true` when at least one event of the sensor is stored. Services MUST set it. Because Protobuf does not distinguish `0` from "absent", a client that receives `stored_seq = 0` with `has_stored = false` (nothing stored, or a service that predates `has_stored` and holds only event 0) MUST re-send from `seq = 0`; a client that receives `stored_seq > 0` MUST treat it as a position whatever `has_stored` says.
+- A client that receives a position above its own chain head MUST stop sending: the service holds a chain the client does not know.
+- A **retransmission** — an event whose `seq` is already stored and whose `entry_hash` equals the stored one — is accepted without being stored again, and acknowledged. An event whose `seq` is already stored with a different `entry_hash` is a **fork**: the batch is rejected as tampered (§7). Checkpoints follow §5: a checkpoint already stored is a retransmission; one that disagrees with a stored checkpoint or event at its `seq`, or that goes backwards, is rejected.
+- A batch whose first new event does not follow the stored chain (`seq` gap or `prev` mismatch) is rejected; the sensor reconnects and resumes from the acknowledged position.
+
+Enrolment is not part of the gRPC API, because a sensor has no client certificate yet. It is an HTTPS request (TLS 1.3, server authenticated) with a single-use, short-lived enrolment token issued by an administrator: the sensor sends the token, its sensor id, its Ed25519 public key (§5) and, optionally, a PKCS #10 certificate request and a signed checkpoint of events recorded before enrolment. The service consumes the token atomically (a second use fails), registers the key, and returns the credentials for ingestion (a client certificate issued from the CSR, and its CA, and/or a bearer token, shown only once) and the next `seq` it expects. The Community server implements it as `POST /v1/enroll` (see `community-server/README.md` and its OpenAPI document).
+
 ## 10. Versioning
 
 `v` changes only for incompatible changes. The platform accepts the current and the previous major version. Additive changes (new kinds, new optional `data` members) do not change `v`.
@@ -190,3 +204,8 @@ Clarifications made while writing the reference implementation (`rust/`), always
 - §6: message signed by `sig_by_old`; meaning of `from_seq` and `to_seq` in `sensor.gap`; `mcp.call` and `mcp.result` members.
 - §7: line order within an export; exact tampered / incomplete / intact classification; unpinned keys; exit codes.
 - §8: exact anchor leaf and Merkle tree hashing, inclusion proof form.
+
+Additions in draft 3 (compatible):
+
+- §6: kind `sensor.tamper`, already emitted by the sensors.
+- §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token.

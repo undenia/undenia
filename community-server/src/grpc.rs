@@ -4,9 +4,10 @@
 //!
 //! A sensor authenticates with the client certificate issued at enrolment
 //! (mTLS) or, unless `grpc.client_auth = "required"`, with its bearer token
-//! in the `authorization` metadata. Each batch is acknowledged with the
-//! highest seq durably stored; a rejected batch ends the stream with an
-//! error status.
+//! in the `authorization` metadata. Each batch, including an empty "hello"
+//! batch, is acknowledged with the highest seq durably stored (`has_stored`
+//! tells "event 0 stored" from "nothing stored"); a rejected batch ends the
+//! stream with an error status.
 
 use std::pin::Pin;
 
@@ -139,6 +140,7 @@ impl Ingest for IngestService {
                     Ok(o) => {
                         let ack = BatchAck {
                             stored_seq: o.stored_seq.unwrap_or(0),
+                            has_stored: o.stored_seq.is_some(),
                         };
                         if tx.send(Ok(ack)).await.is_err() {
                             break;

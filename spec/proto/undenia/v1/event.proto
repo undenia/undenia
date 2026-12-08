@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: Apache-2.0
+
 syntax = "proto3";
 
 package undenia.v1;
@@ -14,18 +16,44 @@ message CheckpointEnvelope {
   bytes checkpoint_jcs = 1;
 }
 
+// A batch of one sensor's lines, in chain order (SPEC §7, §9).
+//
+// A batch with no events and no checkpoints is a "hello": the service stores
+// nothing and answers with a BatchAck giving its current position, so that
+// the sensor resumes right after it. A sensor sends a hello as the first
+// message of every stream.
 message Batch {
+  // UUID v7 of the sensor; it MUST be the authenticated sensor.
   string sensor = 1;
   repeated EventEnvelope events = 2;
   repeated CheckpointEnvelope checkpoints = 3;
 }
 
+// Answer to every Batch, including a hello.
 message BatchAck {
-  // Highest seq durably stored (WORM) for this sensor.
+  // Highest seq durably stored (WORM) for this sensor. Meaningful only when
+  // has_stored is true, or when it is not 0 (see has_stored).
   uint64 stored_seq = 1;
+  // True when at least one event of this sensor is stored, so stored_seq = 0
+  // means "event 0 is stored" rather than "nothing is stored". Services that
+  // predate this field never set it: a client that receives has_stored =
+  // false with stored_seq = 0 MUST treat the answer as "nothing stored, or
+  // only event 0" and re-send from seq 0; a client that receives
+  // stored_seq > 0 MUST treat it as stored whatever has_stored says.
+  bool has_stored = 2;
 }
 
+// The wire names below (service undenia.v1.Ingest, method Send, messages
+// Batch and BatchAck) are deployed and frozen: renaming them to the buf
+// STANDARD conventions would change the gRPC path and break every sensor.
+// buf:lint:ignore SERVICE_SUFFIX
 service Ingest {
-  // Client-streaming batches from a sensor; mTLS required.
+  // Bidirectional stream: batches from one sensor, one BatchAck per batch,
+  // in order. mTLS (or a bearer token where the service allows it) is
+  // required. A rejected batch ends the stream with an error status; nothing
+  // of that batch is stored.
+  // buf:lint:ignore RPC_REQUEST_STANDARD_NAME
+  // buf:lint:ignore RPC_RESPONSE_STANDARD_NAME
+  // buf:lint:ignore RPC_REQUEST_RESPONSE_UNIQUE
   rpc Send(stream Batch) returns (stream BatchAck);
 }

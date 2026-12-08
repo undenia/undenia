@@ -25,7 +25,7 @@ use undenia_format::{
 };
 use undenia_server::config::Config;
 use undenia_server::grpc::pb::{
-    ingest_client::IngestClient, Batch, CheckpointEnvelope, EventEnvelope,
+    ingest_client::IngestClient, Batch, BatchAck, CheckpointEnvelope, EventEnvelope,
 };
 use undenia_server::state::AppState;
 
@@ -343,6 +343,31 @@ async fn grpc_send(
     Ok(out)
 }
 
+/// Like `grpc_send`, but returns the full acknowledgements.
+async fn grpc_acks(
+    channel: tonic::transport::Channel,
+    token: &str,
+    batches: Vec<Batch>,
+) -> Result<Vec<BatchAck>, tonic::Status> {
+    let mut client = IngestClient::new(channel);
+    let mut req = tonic::Request::new(tokio_stream::iter(batches));
+    req.metadata_mut()
+        .insert("authorization", format!("Bearer {token}").parse().unwrap());
+    let mut acks = client.send(req).await?.into_inner();
+    let mut out = Vec::new();
+    while let Some(a) = acks.message().await? {
+        out.push(a);
+    }
+    Ok(out)
+}
+
+fn ack(stored_seq: u64, has_stored: bool) -> BatchAck {
+    BatchAck {
+        stored_seq,
+        has_stored,
+    }
+}
+
 // --- Tests --------------------------------------------------------------------------
 
 #[tokio::test]
@@ -404,6 +429,73 @@ async fn grpc_ingest_export_verify_is_intact() {
     assert_eq!(sensors[0]["unsigned_events"], 0);
     let (_, agents) = h.get("/v1/agents").await;
     assert_eq!(agents[0]["id"], "agent-1");
+}
+
+#[tokio::test]
+async fn grpc_hello_retransmission_and_fork() {
+    let h = harness().await;
+    let mut sim = Sim::new();
+    let token = h.enroll(&sim).await;
+    let (addr, _stop) = start_grpc(h.state.clone()).await;
+    let channel = tonic::transport::Endpoint::from_shared(format!("http://{addr}"))
+        .unwrap()
+        .connect()
+        .await
+        .unwrap();
+    let hello = batch(&sim, &[], &[]);
+
+    // Nothing stored: the hello is answered, without has_stored.
+    let acks = grpc_acks(channel.clone(), &token, vec![hello.clone()])
+        .await
+        .unwrap();
+    assert_eq!(acks, vec![ack(0, false)]);
+
+    // Event 0 stored: has_stored tells it from "nothing stored".
+    let ev0 = sim.file_events(1);
+    let acks = grpc_acks(
+        channel.clone(),
+        &token,
+        vec![hello.clone(), batch(&sim, &ev0, &[])],
+    )
+    .await
+    .unwrap();
+    assert_eq!(acks, vec![ack(0, false), ack(0, true)]);
+    let acks = grpc_acks(channel.clone(), &token, vec![hello.clone()])
+        .await
+        .unwrap();
+    assert_eq!(acks, vec![ack(0, true)]);
+
+    // An identical retransmission is accepted and stored once.
+    let ev = sim.file_events(3);
+    let cp = sim.checkpoint();
+    let acks = grpc_acks(
+        channel.clone(),
+        &token,
+        vec![
+            batch(&sim, &ev, std::slice::from_ref(&cp)),
+            batch(&sim, &ev, std::slice::from_ref(&cp)),
+            batch(&sim, &ev0, &[]),
+        ],
+    )
+    .await
+    .unwrap();
+    assert_eq!(acks, vec![ack(3, true), ack(3, true), ack(3, true)]);
+    let (_, sensors) = h.get("/v1/sensors").await;
+    assert_eq!(sensors[0]["next_seq"], 4);
+
+    // A stored seq re-sent with another entry hash is a fork.
+    let mut forged = ev[1].clone();
+    forged.data.insert("path".into(), json!("/etc/forged"));
+    let e = grpc_acks(channel.clone(), &token, vec![batch(&sim, &[forged], &[])])
+        .await
+        .unwrap_err();
+    assert_eq!(e.code(), tonic::Code::InvalidArgument);
+    assert!(e.message().contains("fork"), "{}", e.message());
+    h.wait_alert("fork").await;
+
+    let report = h.verify_offline().await;
+    assert_eq!(report.status, Status::Intact, "{report:?}");
+    assert_eq!(report.events, 4);
 }
 
 #[tokio::test]
