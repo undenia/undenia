@@ -13,7 +13,7 @@ from undenia.chain import entry_hash_b64
 from undenia.client import content_sha256, sanitize_data
 from undenia.encoding import sha256_b64url
 from undenia.jcs import JcsError, canonicalize_str, number_to_string, parse
-from undenia.verify import verify_lines
+from undenia.verify import is_empty, verify_file
 
 FIXTURES = Path(__file__).resolve().parents[2] / "fixtures"
 
@@ -61,9 +61,19 @@ def _export_cases() -> list[str]:
 @pytest.mark.parametrize("name", _export_cases())
 def test_export_fixture(name: str) -> None:
     expected = load("exports/expected.json")[name]
-    lines = (FIXTURES / "exports" / name).read_bytes().splitlines()
-    report = verify_lines(lines, trusted_keys=expected.get("trusted_keys"))
-    assert int(report.status) == expected["exit_code"]
-    assert sorted({f.code for f in report.all_findings()}) == expected["codes"]
-    sensors = report.to_dict()["sensors"]
-    assert [{k: s[k] for k in expected["sensors"][0]} for s in sensors] == expected["sensors"]
+    report = verify_file(FIXTURES / "exports" / name, trusted_keys=expected.get("trusted_keys"))
+    assert report.to_dict()["status"] == expected["status"]
+    assert report.exit_code == expected["exit_code"]
+    assert (3 if is_empty(report) else report.exit_code) == expected["cli_exit_code"]
+    assert report.codes == expected["codes"]
+    first = report.first_tampered()
+    assert (first.line if first else None) == expected["first_tampered_line"]
+    assert [
+        report.lines,
+        report.events,
+        report.checkpoints,
+        report.tampered_findings,
+        report.incomplete_findings,
+    ] == expected["counts"]
+    fields = expected["sensors"][0].keys() if expected["sensors"] else []
+    assert [{k: s.to_dict()[k] for k in fields} for s in report.sensors] == expected["sensors"]

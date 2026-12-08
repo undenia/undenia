@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-"""Export verification: ok, incomplete, tampered and input errors."""
+"""Export verification (SPEC.md §7): intact, incomplete, tampered and input errors."""
 
 from __future__ import annotations
 
 import copy
 import io
+import json
 from pathlib import Path
 from typing import Any
 
@@ -15,14 +16,21 @@ from hypothesis import strategies as st
 
 from undenia.chain import ChainWriter, entry_hash, entry_hash_b64
 from undenia.checkpoint import public_key_b64, sign_checkpoint, sign_key_rotation
-from undenia.encoding import b64url_encode
+from undenia.encoding import b64url_decode, b64url_encode
 from undenia.jcs import canonicalize_str
 from undenia.verify import (
+    MAX_PENDING_CHECKPOINTS,
+    MAX_SENSORS,
+    REPORT_FORMAT,
     Report,
-    Severity,
     Status,
+    Verifier,
     describe,
-    parse_key_spec,
+    is_empty,
+    load_trusted_keys,
+    read_lines,
+    report_json,
+    sanitize_for_display,
     verify_file,
     verify_lines,
     verify_stream,
@@ -31,71 +39,78 @@ from undenia.verify import (
 from conftest import Export, build_export
 
 
-def codes(report: Report) -> set[str]:
-    return {f.code for f in report.all_findings()}
-
-
 def run(records: list[dict[str, Any]], **kwargs: Any) -> Report:
     return verify_lines([canonicalize_str(r) for r in records], **kwargs)
 
 
-def test_valid_export_is_ok(export10: Export) -> None:
+def is_cp(record: dict[str, Any]) -> bool:
+    return "type" in record
+
+
+def test_intact_export(export10: Export) -> None:
     report = verify_lines(export10.lines())
-    assert report.status is Status.OK, describe(report)
+    assert report.status is Status.INTACT, describe(report)
+    assert report.codes == []
     (sensor,) = report.sensors
-    assert sensor.first_seq == 0 and sensor.last_seq == 9 and sensor.events == 10
-    assert sensor.last_signed_seq == 9 and sensor.checkpoints == 2
-    assert sensor.unsigned_tail is None and sensor.gaps == []
-    assert sensor.keys == [export10.public_key] and not sensor.keys_pinned
-    assert codes(report) == {"key_not_pinned"}
+    assert (sensor.first_seq, sensor.last_seq, sensor.events, sensor.checkpoints) == (0, 9, 10, 2)
+    assert sensor.last_signed_seq == 9
+    assert sensor.segments == [{"from": 0, "to": 9}]
+    assert sensor.unsigned == []
+    assert sensor.gaps == []
+    assert sensor.keys == [export10.public_key]
     data = report.to_dict()
-    assert data["status"] == "ok" and data["exit_code"] == 0
+    assert data["format"] == REPORT_FORMAT
+    assert data["status"] == "intact"
+    assert data["key_source"] == "embedded"
+    assert (data["lines"], data["events"], data["checkpoints"]) == (12, 10, 2)
+    assert json.loads(report_json(report)) == data
+    assert "INTACT" in describe(report)
+    assert "--keys" in describe(report)
 
 
-def test_pinned_key(export10: Export) -> None:
+def test_pinned_keys(export10: Export) -> None:
     report = verify_lines(export10.lines(), trusted_keys={export10.sensor: [export10.public_key]})
-    assert report.status is Status.OK and codes(report) == set()
-    assert report.sensors[0].keys_pinned
+    assert report.status is Status.INTACT
+    assert report.key_source == "pinned"
+    assert "--keys" not in describe(report)
     other = public_key_b64(Ed25519PrivateKey.generate())
     report = verify_lines(export10.lines(), trusted_keys={export10.sensor: [other]})
-    assert report.status is Status.INCOMPLETE
-    assert {"untrusted_key", "unsigned_tail"} <= codes(report)
+    assert report.status is Status.TAMPERED
+    assert report.codes == ["unsigned_events", "untrusted_key"]
 
 
-def test_non_canonical_line_formatting_is_accepted(export10: Export) -> None:
-    import json
-
-    lines = [json.dumps(r, indent=None, separators=(", ", ": ")) for r in export10.records]
-    assert verify_lines(lines).status is Status.OK
-    assert verify_lines([*export10.lines(), "", "   "]).status is Status.OK
+def test_formatting_blank_lines_and_crlf(export10: Export) -> None:
+    lines = [json.dumps(r, separators=(", ", ": ")) + "\r\n" for r in export10.records]
+    assert verify_lines([*lines, "", " \t"]).status is Status.INTACT
 
 
-def test_lines_in_any_order(export10: Export) -> None:
-    lines = export10.lines()
-    events = [line for line in lines if '"type"' not in line]
-    cps = [line for line in lines if '"type"' in line]
-    assert verify_lines(list(reversed(events)) + cps).status is Status.OK
+def test_lines_must_be_in_order(export10: Export) -> None:
+    events = [line for line in export10.lines() if '"type"' not in line]
+    cps = [line for line in export10.lines() if '"type"' in line]
+    report = verify_lines(list(reversed(events)) + cps)
+    assert report.status is Status.TAMPERED
+    assert "out_of_order" in report.codes
 
 
 def test_unsigned_tail_is_incomplete() -> None:
-    export = build_export(10, checkpoints_at=[5])
-    report = verify_lines(export.lines())
+    report = verify_lines(build_export(10, checkpoints_at=[5]).lines())
     assert report.status is Status.INCOMPLETE
-    assert report.sensors[0].unsigned_tail == (6, 9)
+    assert report.codes == ["unsigned_events"]
+    assert report.sensors[0].unsigned == [{"from": 6, "to": 9}]
     assert report.sensors[0].last_signed_seq == 5
-    assert "unsigned_tail" in codes(report)
+    assert "INCOMPLETE" in describe(report)
 
 
 def test_no_checkpoint_is_incomplete() -> None:
     report = verify_lines(build_export(3).lines())
     assert report.status is Status.INCOMPLETE
-    assert report.sensors[0].unsigned_tail == (0, 2)
+    assert report.sensors[0].unsigned == [{"from": 0, "to": 2}]
+    assert report.sensors[0].last_signed_seq is None
 
 
-@pytest.mark.parametrize("field", ["data", "kind", "time", "agent", "id"])
-def test_modified_event_is_tampered(export10: Export, field: str) -> None:
+@pytest.mark.parametrize("member", ["data", "kind", "time", "agent", "id"])
+def test_modified_event_breaks_the_chain(export10: Export, member: str) -> None:
     records = copy.deepcopy(export10.records)
-    target = records[2]  # seq 2, before checkpoint at 4
     values: dict[str, Any] = {
         "data": {"pid": 1, "code": 1},
         "kind": "process.exec",
@@ -103,200 +118,231 @@ def test_modified_event_is_tampered(export10: Export, field: str) -> None:
         "agent": {"id": "other", "name": ""},
         "id": "01938a8e-6b5c-7c3a-9f1e-2d4b6a8c0e1f",
     }
-    target[field] = values[field]
+    records[2][member] = values[member]
     report = run(records)
     assert report.status is Status.TAMPERED
-    assert "chain_break" in codes(report)
+    assert report.codes == ["chain_broken"]
+    first = report.first_tampered()
+    assert first is not None
+    assert (first.line, first.seq) == (4, 3)
 
 
-def test_recomputed_chain_breaks_signature(export10: Export) -> None:
-    # Attacker rewrites event 2 and recomputes every following prev.
-    events = copy.deepcopy(export10.events())
+def test_recomputed_chain_breaks_the_signature(export10: Export) -> None:
+    events = copy.deepcopy([r for r in export10.records if not is_cp(r)])
     events[2]["data"] = {"pid": 666, "code": 0}
     for i in range(3, len(events)):
         events[i]["prev"] = entry_hash_b64(events[i - 1])
-    cps = [r for r in export10.records if "type" in r]
-    report = run(events + cps)
-    assert report.status is Status.TAMPERED
-    assert "head_mismatch" in codes(report)
-
-
-def test_deleted_event_in_the_middle_is_tampered(export10: Export) -> None:
-    records = [r for r in export10.records if r.get("seq") != 6 or "type" in r]
+    records = [*events[:5], export10.records[5], *events[5:], export10.records[11]]
     report = run(records)
     assert report.status is Status.TAMPERED
-    assert "undeclared_gap" in codes(report)
-    assert report.sensors[0].gaps == [(6, 6)]
+    assert "head_mismatch" in report.codes
 
 
-def test_reordered_events_are_tampered(export10: Export) -> None:
+def test_deleted_event_is_tampered(export10: Export) -> None:
+    report = run([r for r in export10.records if is_cp(r) or r["seq"] != 6])
+    assert report.status is Status.TAMPERED
+    assert "undeclared_gap" in report.codes
+    assert report.sensors[0].gaps == [{"from": 6, "to": 6, "kind": "undeclared", "line": 8}]
+    assert "DELETED" in describe(report)
+
+
+def test_reordered_inserted_and_duplicated(export10: Export) -> None:
     records = copy.deepcopy(export10.records)
-    events = [r for r in records if "type" not in r]
-    events[1]["seq"], events[2]["seq"] = 2, 1
-    assert run(records).status is Status.TAMPERED
-
-
-def test_inserted_event_is_tampered(export10: Export) -> None:
-    records = copy.deepcopy(export10.records)
-    fake = copy.deepcopy(records[0])
+    records[2], records[3] = records[3], records[2]
+    assert "out_of_order" in run(records).codes
+    fake = copy.deepcopy(export10.records[0])
     fake["seq"] = 10
-    fake["prev"] = "A" * 43
-    records.append(fake)
+    assert run([*export10.records, fake]).codes == ["chain_broken", "unsigned_events"]
+    assert run([*export10.records, export10.records[3]]).codes == ["out_of_order"]
+
+
+def test_bad_signature(export10: Export) -> None:
+    records = copy.deepcopy(export10.records)
+    records[5]["sig"] = b64url_encode(bytes(64))
     report = run(records)
     assert report.status is Status.TAMPERED
-    assert "chain_break" in codes(report)
+    assert report.codes == ["bad_signature"]  # the checkpoint at 9 still covers 0..9
 
 
-def test_conflicting_duplicate_is_fork(export10: Export) -> None:
-    records = copy.deepcopy(export10.records)
-    dup = copy.deepcopy(records[3])
-    dup["data"] = {"pid": 9, "code": 9}
-    records.append(dup)
-    report = run(records)
-    assert report.status is Status.TAMPERED
-    assert "fork" in codes(report)
-
-
-def test_identical_duplicate_is_info(export10: Export) -> None:
-    records = [*export10.records, export10.records[3]]
-    report = run(records)
-    assert report.status is Status.OK
-    assert "duplicate_event" in codes(report)
-
-
-def test_bad_signature_is_tampered(export10: Export) -> None:
-    records = copy.deepcopy(export10.records)
-    cp = next(r for r in records if "type" in r)
-    sig = bytearray(64)
-    cp["sig"] = b64url_encode(bytes(sig))
-    assert "bad_signature" in codes(run(records))
-    assert run(records).status is Status.TAMPERED
-
-
-def test_checkpoint_fork_and_regression() -> None:
+def test_fork_and_rollback() -> None:
     key = Ed25519PrivateKey.generate()
     export = build_export(6, checkpoints_at=[2, 5], key=key)
     forged = sign_checkpoint(key, sensor=export.sensor, seq=5, head=b"\x07" * 32)
-    report = run([*export.records, forged])
-    assert report.status is Status.TAMPERED
-    assert {"fork", "head_mismatch"} <= codes(report)
-    early = sign_checkpoint(key, sensor=export.sensor, seq=1, head=entry_hash(export.events()[1]))
-    report = run([*export.records, early])
-    assert "checkpoint_regression" in codes(report)
+    assert run([*export.records, forged]).codes == ["fork"]
+    assert run([*export.records, export.records[-1]]).status is Status.INTACT
+    early = sign_checkpoint(key, sensor=export.sensor, seq=1, head=entry_hash(export.records[1]))
+    assert run([*export.records, early]).codes == ["checkpoint_rollback"]
 
 
-def test_segment_start_with_checkpoint_is_ok() -> None:
+def test_anchored_segment() -> None:
     export = build_export(10, checkpoints_at=[4, 9])
-    records = [r for r in export.records if "type" in r or r["seq"] >= 5]
-    report = run(records)
-    assert report.status is Status.OK, describe(report)
+    segment = [r for r in export.records if r["seq"] >= 5 or (is_cp(r) and r["seq"] == 4)]
+    report = run(segment)
+    assert report.status is Status.INTACT, describe(report)
     assert report.sensors[0].first_seq == 5
+    assert "anchored by a checkpoint" in describe(report)
+    broken = copy.deepcopy(segment)
+    broken[1]["prev"] = "B" + "A" * 42
+    assert run(broken).codes == ["chain_broken"]
 
 
-def test_segment_start_with_wrong_anchor_is_tampered() -> None:
-    export = build_export(10, checkpoints_at=[4, 9])
-    records = copy.deepcopy([r for r in export.records if "type" in r or r["seq"] >= 5])
-    first = next(r for r in records if r.get("seq") == 5 and "type" not in r)
-    first["prev"] = "B" + "A" * 42
-    assert run(records).status is Status.TAMPERED
-
-
-def test_segment_start_without_checkpoint_is_incomplete() -> None:
+def test_unanchored_segment_is_tampered() -> None:
     export = build_export(10, checkpoints_at=[9])
-    records = [r for r in export.records if r["seq"] >= 5]
-    report = run(records)
-    assert report.status is Status.INCOMPLETE
-    assert "unanchored_start" in codes(report)
+    report = run([r for r in export.records if r["seq"] >= 5])
+    assert report.status is Status.TAMPERED
+    assert report.codes == ["undeclared_gap"]
 
 
-def test_gap_bounded_by_checkpoint_is_incomplete() -> None:
+def test_anchored_gap_is_incomplete() -> None:
     export = build_export(10, checkpoints_at=[2, 6, 9])
-    records = [r for r in export.records if "type" in r or r["seq"] not in (4, 5, 6)]
-    report = run(records)
+    report = run([r for r in export.records if is_cp(r) or r["seq"] not in (4, 5, 6)])
     assert report.status is Status.INCOMPLETE, describe(report)
-    assert report.sensors[0].gaps == [(4, 6)]
-    assert "gap" in codes(report)
+    assert report.codes == ["anchored_gap", "unsigned_events"]
+    assert report.sensors[0].gaps == [{"from": 4, "to": 6, "kind": "anchored", "line": 7}]
+    assert report.sensors[0].unsigned == [{"from": 3, "to": 3}]
 
 
-def test_declared_gap_is_incomplete() -> None:
+def test_declared_gap_without_hole() -> None:
     export = build_export(
         6,
         checkpoints_at=[5],
-        kinds={3: ("sensor.gap", {"from_seq": 1, "to_seq": 2, "reason": "buffer overflow"})},
+        kinds={3: ("sensor.gap", {"from_seq": 3, "to_seq": 3, "reason": "buffer_overflow"})},
     )
     report = verify_lines(export.lines())
     assert report.status is Status.INCOMPLETE
+    assert report.codes == ["declared_gap"]
     assert report.sensors[0].declared_gaps == [
-        {"seq": 3, "from_seq": 1, "to_seq": 2, "reason": "buffer overflow"}
+        {"from": 3, "to": 3, "reason": "buffer_overflow", "seq": 3, "line": 4, "signed": True}
     ]
+    assert "sensor.gap" in describe(report)
 
 
-def test_declared_gap_covers_missing_events() -> None:
+def test_signed_declared_gap_explains_a_hole() -> None:
     export = build_export(
         8,
         checkpoints_at=[2, 7],
         kinds={6: ("sensor.gap", {"from_seq": 4, "to_seq": 5, "reason": "crash"})},
     )
-    records = [r for r in export.records if "type" in r or r["seq"] not in (4, 5)]
-    report = run(records)
+    report = run([r for r in export.records if is_cp(r) or r["seq"] not in (4, 5)])
     assert report.status is Status.INCOMPLETE, describe(report)
-    assert "undeclared_gap" not in codes(report)
+    assert report.codes == ["declared_gap", "unsigned_events"]
+    assert report.sensors[0].gaps[0]["kind"] == "declared"
 
 
-def test_truncated_after_checkpoint_is_incomplete() -> None:
-    export = build_export(10, checkpoints_at=[4, 9])
-    records = [r for r in export.records if "type" in r or r["seq"] <= 7]
-    report = run(records)
+def test_unsigned_declaration_does_not_explain_a_hole() -> None:
+    export = build_export(
+        8,
+        checkpoints_at=[2],
+        kinds={6: ("sensor.gap", {"from_seq": 4, "to_seq": 5, "reason": "crash"})},
+    )
+    report = run([r for r in export.records if is_cp(r) or r["seq"] not in (4, 5)])
+    assert report.status is Status.TAMPERED
+    assert "undeclared_gap" in report.codes
+    assert report.sensors[0].declared_gaps[0]["signed"] is False
+    assert "not signed" in describe(report)
+
+
+def test_malformed_gap_event_is_incomplete() -> None:
+    export = build_export(
+        4,
+        checkpoints_at=[3],
+        kinds={1: ("sensor.gap", {"from_seq": 5, "to_seq": 6, "reason": "after itself"})},
+    )
+    report = verify_lines(export.lines())
+    assert report.codes == ["malformed_gap_event"]
     assert report.status is Status.INCOMPLETE
-    assert {"missing_signed_events", "unsigned_tail"} <= codes(report)
+    for data in (
+        {"from_seq": "1", "to_seq": 1, "reason": "x"},
+        {"from_seq": 1, "to_seq": 1, "reason": 3},
+        {"from_seq": 1, "to_seq": 0, "reason": "x"},
+        {"from_seq": 0, "to_seq": 0, "reason": "x" * 1025},
+    ):
+        bad = build_export(2, checkpoints_at=[1], kinds={1: ("sensor.gap", data)})
+        assert verify_lines(bad.lines()).codes == ["malformed_gap_event"]
+
+
+def test_truncated_after_checkpoint() -> None:
+    export = build_export(10, checkpoints_at=[4, 9])
+    report = run([r for r in export.records if is_cp(r) or r["seq"] <= 7])
+    assert report.status is Status.INCOMPLETE
+    assert report.codes == ["missing_signed_events", "unsigned_events"]
 
 
 def test_bad_genesis() -> None:
-    export = build_export(3, checkpoints_at=[2])
-    records = copy.deepcopy(export.records)
+    records = copy.deepcopy(build_export(3, checkpoints_at=[2]).records)
     records[0]["prev"] = "B" + "A" * 42
-    report = run(records)
-    assert report.status is Status.TAMPERED and "bad_genesis" in codes(report)
+    assert "chain_broken" in run(records).codes
 
 
-def test_invalid_event_and_record() -> None:
+def test_malformed_lines() -> None:
     export = build_export(3, checkpoints_at=[2])
     records = copy.deepcopy(export.records)
     records[1]["extra"] = 1
     report = run(records)
-    assert report.status is Status.TAMPERED and "invalid_event" in codes(report)
-    report = run([*export.records, {"sensor": "nope"}])
-    assert "invalid_record" in codes(report)
+    assert report.status is Status.TAMPERED
+    assert report.codes == ["malformed_line", "undeclared_gap", "unsigned_events"]
+    for bad in ["{oops", "[1]", '{"seq":1.0}', '{"type":"other"}', '{"sensor":"x"}']:
+        assert verify_lines([bad]).codes == ["malformed_line", "no_events"]
+    assert verify_lines([b'{"a":"\xff"}']).codes == ["malformed_line", "no_events"]
     cp = copy.deepcopy(export.records[-1])
     cp["type"] = "other"
-    assert "invalid_checkpoint" in codes(run([*export.records, cp]))
+    assert "malformed_line" in run([*export.records, cp]).codes
 
 
-def test_input_errors() -> None:
-    export = build_export(2, checkpoints_at=[1])
-    assert verify_lines([]).status is Status.ERROR
-    assert verify_lines(["", ""]).status is Status.ERROR
-    report = verify_lines([*export.lines(), "{not json"])
-    assert report.status is Status.ERROR and "invalid_json" in codes(report)
-    assert "invalid_json" in codes(verify_lines(["[1,2]"]))
-    assert "invalid_json" in codes(verify_lines([b'{"a":"\xff"}']))
-    assert "invalid_json" in codes(verify_lines(['{"seq":1.0}']))
-    assert "line_too_long" in codes(verify_lines(["x" * 2000], max_line_bytes=1024))
-    assert "line_too_long" in codes(verify_lines([None]))
+def test_empty_and_oversized() -> None:
+    report = verify_lines([])
+    assert report.status is Status.INCOMPLETE
+    assert report.codes == ["no_events"]
+    assert is_empty(report)
+    assert is_empty(verify_lines(["", " "]))
+    oversized = verify_lines(["x" * 2000], max_line_bytes=1024)
+    assert oversized.codes == ["line_too_long", "no_events"]
+    assert not is_empty(oversized)
+    assert "line_too_long" in verify_lines(["é" * 600], max_line_bytes=1024).codes
 
 
-def test_stream_and_file(tmp_path: Path, export10: Export) -> None:
+def test_read_lines_like_the_reference() -> None:
+    def lines(data: bytes, limit: int) -> list[tuple[int, bytes | int]]:
+        return list(read_lines(io.BytesIO(data), limit))
+
+    assert lines(b"ab\ncd\r\n\nxyzxyz\nlast", 4) == [
+        (1, b"ab"),
+        (2, b"cd"),
+        (3, b""),
+        (4, 6),
+        (5, b"last"),
+    ]
+    assert lines(b"", 4) == []
+    assert lines(b"a\n", 4) == [(1, b"a")]
+    assert lines(b"abcd\r\n", 4) == [(1, b"abcd")]
+    assert lines(b"abcde\n", 4) == [(1, 5)]
+    assert lines(b"x" * 200_000 + b"\nok", 1024) == [(1, 200_000), (2, b"ok")]
+
+
+def test_stream_file_and_errors(tmp_path: Path, export10: Export) -> None:
     payload = ("\n".join(export10.lines()) + "\n").encode()
-    assert verify_stream(io.BytesIO(payload)).status is Status.OK
+    assert verify_stream(io.BytesIO(payload)).status is Status.INTACT
     path = tmp_path / "export.jsonl"
     path.write_bytes(payload)
-    assert verify_file(path).status is Status.OK
-    assert verify_file(tmp_path / "missing.jsonl").status is Status.ERROR
-    long_line = b"x" * 5000 + b"\n"
-    report = verify_stream(io.BytesIO(long_line + payload), max_line_bytes=4096)
-    assert report.status is Status.ERROR and "line_too_long" in codes(report)
-    # The oversized line is skipped without desynchronising the following lines.
+    assert verify_file(path).status is Status.INTACT
+    missing = verify_file(tmp_path / "missing.jsonl")
+    assert missing.status is Status.ERROR
+    assert missing.exit_code == 3
+    assert missing.to_dict() == {"format": REPORT_FORMAT, "status": "error", "error": missing.error}
+    assert "ERROR" in describe(missing)
+    assert verify_file(tmp_path).status is Status.ERROR
+    report = verify_stream(io.BytesIO(b"x" * 5000 + b"\n" + payload), max_line_bytes=4096)
+    assert report.codes == ["line_too_long"]
     assert report.sensors[0].events == 10
+
+    class Broken(io.RawIOBase):
+        def readable(self) -> bool:
+            return True
+
+        def readinto(self, buffer: Any) -> int:
+            raise OSError(5, "I/O error")
+
+    assert verify_stream(io.BufferedReader(Broken())).status is Status.ERROR
 
 
 def test_key_rotation() -> None:
@@ -307,106 +353,143 @@ def test_key_rotation() -> None:
     for i in range(6):
         if i == 2:
             data = sign_key_rotation(old, sensor=writer.sensor, new_key=new.public_key())
-            event = writer.append("sensor.key_rotated", data, agent_id="sensor")
+            records.append(writer.append("sensor.key_rotated", data, agent_id="sensor"))
         else:
-            event = writer.append("process.exit", {"pid": i, "code": 0}, agent_id="a")
-        records.append(event)
+            records.append(writer.append("process.exit", {"pid": i, "code": 0}, agent_id="a"))
         if i == 1:
             records.append(sign_checkpoint(old, sensor=writer.sensor, seq=1, head=writer.head))
         if i == 5:
             records.append(sign_checkpoint(new, sensor=writer.sensor, seq=5, head=writer.head))
     pinned = {writer.sensor: [public_key_b64(old)]}
     report = run(records, trusted_keys=pinned)
-    assert report.status is Status.OK, describe(report)
-    assert report.sensors[0].keys == sorted([public_key_b64(old), public_key_b64(new)])
-    # Without pinning, the first key is trusted and the rotation extends trust.
-    assert run(records).status is Status.OK
-    # A rotation from an untrusted key does not extend trust.
+    assert report.status is Status.INTACT, describe(report)
+    assert report.sensors[0].keys == sorted(
+        [public_key_b64(old), public_key_b64(new)], key=b64url_decode
+    )
+    assert run(records).status is Status.INTACT
     other = {writer.sensor: [public_key_b64(Ed25519PrivateKey.generate())]}
-    report = run(records, trusted_keys=other)
-    assert report.status is Status.INCOMPLETE and "untrusted_key" in codes(report)
+    assert "untrusted_key" in run(records, trusted_keys=other).codes
+    # The new key is in force from the rotation on: the old key may no longer sign.
+    late = sign_checkpoint(old, sensor=writer.sensor, seq=5, head=writer.head)
+    assert run([*records[:-1], late]).codes == ["key_mismatch", "unsigned_events"]
 
 
-def test_forged_key_rotation_is_tampered() -> None:
+def test_rotation_from_a_key_not_in_force() -> None:
+    first, second, third = (Ed25519PrivateKey.generate() for _ in range(3))
+    writer = ChainWriter()
+    records = [writer.append("process.exit", {"pid": 0, "code": 0}, agent_id="a")]
+    records.append(sign_checkpoint(first, sensor=writer.sensor, seq=0, head=writer.head))
+    data = sign_key_rotation(second, sensor=writer.sensor, new_key=third.public_key())
+    records.append(writer.append("sensor.key_rotated", data, agent_id="s"))
+    assert "invalid_key_rotation" in run(records).codes
+
+
+def test_forged_rotation() -> None:
     old = Ed25519PrivateKey.generate()
     attacker = Ed25519PrivateKey.generate()
+    forged_data = {
+        "old_key": public_key_b64(old),
+        "new_key": public_key_b64(attacker),
+        "sig_by_old": b64url_encode(bytes(64)),
+    }
     export = build_export(
-        4,
-        checkpoints_at=[3],
-        key=attacker,
-        kinds={
-            1: (
-                "sensor.key_rotated",
-                {
-                    "old_key": public_key_b64(old),
-                    "new_key": public_key_b64(attacker),
-                    "sig_by_old": b64url_encode(bytes(64)),
-                },
-            )
-        },
+        4, checkpoints_at=[3], key=attacker, kinds={1: ("sensor.key_rotated", forged_data)}
     )
     report = verify_lines(export.lines(), trusted_keys={export.sensor: [public_key_b64(old)]})
     assert report.status is Status.TAMPERED
-    assert {"bad_rotation_signature", "untrusted_key"} <= codes(report)
+    assert {"invalid_key_rotation", "untrusted_key"} <= set(report.codes)
 
 
-def test_invalid_gap_event_is_tampered() -> None:
-    export = build_export(
-        4,
-        checkpoints_at=[3],
-        kinds={1: ("sensor.gap", {"from_seq": 5, "to_seq": 6, "reason": "after itself"})},
-    )
-    report = verify_lines(export.lines())
-    assert report.status is Status.TAMPERED and "invalid_gap_event" in codes(report)
-
-
-def test_multiple_sensors_and_absent_pinned() -> None:
+def test_two_sensors_interleaved() -> None:
     a = build_export(3, checkpoints_at=[2])
     b = build_export(4, checkpoints_at=[1])
-    report = verify_lines(
-        a.lines() + b.lines(), trusted_keys={a.sensor: [a.public_key], ChainWriter().sensor: ["x"]}
-    )
-    assert len(report.sensors) == 2
-    assert report.status is Status.INCOMPLETE
-    assert "sensor_absent" in codes(report)
-    statuses = {s.sensor: s.status for s in report.sensors}
-    assert statuses[a.sensor] is Status.OK and statuses[b.sensor] is Status.INCOMPLETE
+    lines = [x for pair in zip(a.lines(), b.lines(), strict=False) for x in pair]
+    lines += b.lines()[len(a.lines()) :]
+    report = verify_lines(lines)
+    assert [s.sensor for s in report.sensors] == sorted([a.sensor, b.sensor])
+    assert report.status is Status.INCOMPLETE  # b has an unsigned tail
 
 
 def test_checkpoints_without_events() -> None:
     export = build_export(3, checkpoints_at=[2])
     report = run([export.records[-1]])
-    assert report.status is Status.INCOMPLETE and "no_events" in codes(report)
+    assert report.codes == ["missing_signed_events", "no_events"]
+    assert not is_empty(report)
+    other = public_key_b64(Ed25519PrivateKey.generate())
+    pinned = run([export.records[-1]], trusted_keys={export.sensor: [other]})
+    assert "untrusted_key" in pinned.codes
 
 
-def test_describe_and_key_spec(export10: Export) -> None:
-    text = describe(verify_lines([*build_export(3, checkpoints_at=[0]).lines(), "{"]))
-    assert "unsigned tail" in text and "invalid_json" in text
-    sensor, key = parse_key_spec(f"{export10.sensor}={export10.public_key}")
-    assert (sensor, key) == (export10.sensor, export10.public_key)
-    for bad in ["x", f"{export10.sensor}=abc", f"nope={export10.public_key}"]:
-        with pytest.raises(ValueError, match=r"expected|public key"):
-            parse_key_spec(bad)
+def test_finding_limit_and_sensor_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    lines = build_export(1).lines()
+    report = verify_lines(lines * 3, max_findings=1)
+    assert len(report.findings) == 1
+    assert report.findings_omitted == 2
+    assert "… and 2 more" in describe(report)
+    monkeypatch.setattr("undenia.verify.MAX_SENSORS", 1)
+    two = verify_lines(build_export(1).lines() + build_export(1).lines())
+    assert two.status is Status.ERROR
+    assert MAX_SENSORS == 65_536
 
 
-def test_severity_values() -> None:
-    assert [s.value for s in Severity] == ["info", "incomplete", "tampered", "error"]
-    assert [int(s) for s in Status] == [0, 1, 2, 3]
+def test_too_many_pending_checkpoints(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("undenia.verify.MAX_PENDING_CHECKPOINTS", 2)
+    key = Ed25519PrivateKey.generate()
+    sensor = ChainWriter().sensor
+    cps = [sign_checkpoint(key, sensor=sensor, seq=i, head=bytes(32)) for i in range(4)]
+    assert "limit_reached" in run(cps).codes
+    assert MAX_PENDING_CHECKPOINTS == 1024
+
+
+def test_unsigned_window_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("undenia.verify.MAX_UNSIGNED_WINDOW", 3)
+    export = build_export(6)
+    key = Ed25519PrivateKey.generate()
+    late = sign_checkpoint(key, sensor=export.sensor, seq=0, head=entry_hash(export.records[0]))
+    assert run([*export.records, late]).codes == ["limit_reached", "unsigned_events"]
+
+
+def test_sanitize_for_display() -> None:
+    assert sanitize_for_display("a\x1b[31mb", 100) == "a\\u{1b}[31mb"
+    assert sanitize_for_display("abcdef", 3) == "abc…"
+    assert sanitize_for_display("x\N{RIGHT-TO-LEFT OVERRIDE}y", 100) == "x\\u{202e}y"
+
+
+def test_load_trusted_keys(export10: Export) -> None:
+    good = json.dumps({"sensors": {export10.sensor: [export10.public_key]}}).encode()
+    assert load_trusted_keys(good) == {export10.sensor: [export10.public_key]}
+    weak = b64url_encode((1).to_bytes(32, "little"))
+    for bad in [
+        b"[]",
+        b"{",
+        b'{"sensors": []}',
+        b'{"sensors": {}, "x": 1}',
+        json.dumps({"sensors": {"nope": []}}).encode(),
+        json.dumps({"sensors": {export10.sensor: "k"}}).encode(),
+        json.dumps({"sensors": {export10.sensor: [1]}}).encode(),
+        json.dumps({"sensors": {export10.sensor: ["abc"]}}).encode(),
+        json.dumps({"sensors": {export10.sensor: [weak]}}).encode(),
+        b" " * (1024 * 1024 + 1),
+    ]:
+        with pytest.raises(ValueError, match=r"."):
+            load_trusted_keys(bad)
+
+
+def test_streaming_api(export10: Export) -> None:
+    verifier = Verifier()
+    for n, line in enumerate(export10.lines(), start=1):
+        verifier.push_line(n, line.encode())
+    assert verifier.finish().status is Status.INTACT
 
 
 # --- properties -----------------------------------------------------------------
 
 
 @settings(max_examples=60, suppress_health_check=[HealthCheck.function_scoped_fixture])
-@given(
-    n=st.integers(min_value=2, max_value=12),
-    data=st.data(),
-)
-def test_any_single_modification_is_detected(n: int, data: st.DataObject) -> None:
-    export = build_export(n, checkpoints_at=[n - 1])
-    records = copy.deepcopy(export.records)
-    index = data.draw(st.integers(min_value=0, max_value=n - 1))
-    event = records[index]
+@given(n=st.integers(min_value=2, max_value=12), data=st.data())
+def test_any_modification_is_tampering(n: int, data: st.DataObject) -> None:
+    records = copy.deepcopy(build_export(n, checkpoints_at=[n - 1]).records)
+    event = records[data.draw(st.integers(min_value=0, max_value=n - 1))]
     new_pid = data.draw(
         st.integers(min_value=0, max_value=2**31).filter(lambda p: p != event["data"]["pid"])
     )
@@ -416,17 +499,18 @@ def test_any_single_modification_is_detected(n: int, data: st.DataObject) -> Non
 
 @settings(max_examples=40)
 @given(n=st.integers(min_value=3, max_value=12), data=st.data())
-def test_any_middle_deletion_is_detected(n: int, data: st.DataObject) -> None:
+def test_any_deletion_is_tampering(n: int, data: st.DataObject) -> None:
     export = build_export(n, checkpoints_at=[n - 1])
-    victim = data.draw(st.integers(min_value=1, max_value=n - 2))
-    records = [r for r in export.records if "type" in r or r["seq"] != victim]
-    assert run(records).status is Status.TAMPERED
+    victim = data.draw(st.integers(min_value=0, max_value=n - 2))
+    report = run([r for r in export.records if is_cp(r) or r["seq"] != victim])
+    assert report.status is Status.TAMPERED
 
 
 @settings(max_examples=40)
 @given(n=st.integers(min_value=1, max_value=12), data=st.data())
-def test_tail_truncation_is_never_ok(n: int, data: st.DataObject) -> None:
+def test_tail_truncation_is_incomplete(n: int, data: st.DataObject) -> None:
     export = build_export(n + 1, checkpoints_at=[n])
     keep = data.draw(st.integers(min_value=0, max_value=n - 1))
-    records = [r for r in export.records if "type" in r or r["seq"] <= keep]
-    assert run(records).status is Status.INCOMPLETE
+    report = run([r for r in export.records if is_cp(r) or r["seq"] <= keep])
+    assert report.status is Status.INCOMPLETE
+    assert "missing_signed_events" in report.codes

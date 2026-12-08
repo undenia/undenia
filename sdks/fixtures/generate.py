@@ -30,7 +30,7 @@ from undenia.checkpoint import public_key_b64, sign_checkpoint, sign_key_rotatio
 from undenia.client import content_sha256, sanitize_data
 from undenia.encoding import b64url_encode
 from undenia.jcs import canonicalize_str, number_to_string, parse
-from undenia.verify import verify_lines
+from undenia.verify import is_empty, verify_lines
 
 HERE = Path(__file__).resolve().parent
 Record = dict[str, Any]
@@ -278,7 +278,7 @@ def scenarios() -> dict[str, Scenario]:
         [json.dumps(r, ensure_ascii=True, indent=None) for r in base] + [""],
         None,
     )
-    out["shuffled"] = (
+    out["reversed-events"] = (
         lines_of([r for r in base if "type" not in r][::-1] + [r for r in base if "type" in r]),
         None,
     )
@@ -326,7 +326,7 @@ def scenarios() -> dict[str, Scenario]:
     dup["data"] = {"pid": 1, "code": 0}
     out["fork-events"] = (lines_of([*fork, dup]), None)
     forged_cp = sign_checkpoint(
-        b.key, sensor=b.sensor, seq=7, head=b"\x07" * 32, time="2026-12-08T17:00:00.000000000Z"
+        b.key, sensor=b.sensor, seq=11, head=b"\x07" * 32, time="2026-12-08T17:00:00.000000000Z"
     )
     out["fork-checkpoints"] = (lines_of([*base, forged_cp]), None)
     early = sign_checkpoint(
@@ -430,29 +430,34 @@ def scenarios() -> dict[str, Scenario]:
 
 def summary(lines: list[str], keys: dict[str, list[str]] | None) -> dict[str, Any]:
     report = verify_lines(lines, trusted_keys=keys)
-    data = report.to_dict()
+    first = report.first_tampered()
+    fields = (
+        "sensor",
+        "first_seq",
+        "last_seq",
+        "events",
+        "checkpoints",
+        "last_signed_seq",
+        "keys",
+        "segments",
+        "gaps",
+        "declared_gaps",
+        "unsigned",
+    )
     return {
-        "exit_code": data["exit_code"],
-        "status": data["status"],
-        "codes": sorted({f.code for f in report.all_findings()}),
-        "sensors": [
-            {
-                k: s[k]
-                for k in (
-                    "sensor",
-                    "status",
-                    "first_seq",
-                    "last_seq",
-                    "events",
-                    "checkpoints",
-                    "last_signed_seq",
-                    "gaps",
-                    "unsigned_tail",
-                    "keys_pinned",
-                )
-            }
-            for s in data["sensors"]
+        "status": report.to_dict()["status"],
+        "exit_code": report.exit_code,
+        "cli_exit_code": 3 if is_empty(report) else report.exit_code,
+        "codes": report.codes,
+        "first_tampered_line": first.line if first else None,
+        "counts": [
+            report.lines,
+            report.events,
+            report.checkpoints,
+            report.tampered_findings,
+            report.incomplete_findings,
         ],
+        "sensors": [{k: s.to_dict()[k] for k in fields} for s in report.sensors],
     }
 
 

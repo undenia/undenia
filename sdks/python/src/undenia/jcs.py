@@ -89,7 +89,7 @@ def _utf16_key(key: str) -> bytes:
     return key.encode("utf-16-be")
 
 
-def _serialize(value: object, out: list[str], depth: int) -> None:
+def _serialize(value: object, out: list[str], depth: int, floats: bool = False) -> None:
     if value is None:
         out.append("null")
     elif value is True:
@@ -101,7 +101,11 @@ def _serialize(value: object, out: list[str], depth: int) -> None:
             raise JcsError("integer outside ±(2^53-1)")
         out.append(str(int(value)))
     elif isinstance(value, float):
-        raise JcsError("floating-point numbers are not allowed; encode them as strings")
+        if not floats:
+            raise JcsError("floating-point numbers are not allowed; encode them as strings")
+        if not math.isfinite(value):
+            raise JcsError("NaN and infinities are not JSON")
+        out.append(number_to_string(value))
     elif isinstance(value, str):
         _serialize_string(value, out)
     elif isinstance(value, Mapping):
@@ -119,7 +123,7 @@ def _serialize(value: object, out: list[str], depth: int) -> None:
                 out.append(",")
             _serialize_string(key, out)
             out.append(":")
-            _serialize(value[key], out, depth + 1)
+            _serialize(value[key], out, depth + 1, floats)
         out.append("}")
     elif isinstance(value, Sequence) and not isinstance(value, (bytes, bytearray)):
         if depth >= MAX_DEPTH:
@@ -128,7 +132,7 @@ def _serialize(value: object, out: list[str], depth: int) -> None:
         for n, item in enumerate(value):
             if n:
                 out.append(",")
-            _serialize(item, out, depth + 1)
+            _serialize(item, out, depth + 1, floats)
         out.append("]")
     else:
         raise JcsError(f"value of type {type(value).__name__} is not JSON")
@@ -172,16 +176,20 @@ def number_to_string(value: float) -> str:
     return sign + out
 
 
-def canonicalize_str(value: object) -> str:
-    """Return the RFC 8785 canonical form of ``value`` as a ``str``."""
+def canonicalize_str(value: object, *, allow_floats: bool = False) -> str:
+    """Return the RFC 8785 canonical form of ``value`` as a ``str``.
+
+    ``allow_floats=True`` enables full RFC 8785 number serialization; evidence
+    (events, checkpoints) never needs it and must not use it.
+    """
     out: list[str] = []
-    _serialize(value, out, 0)
+    _serialize(value, out, 0, allow_floats)
     return "".join(out)
 
 
-def canonicalize(value: object) -> bytes:
+def canonicalize(value: object, *, allow_floats: bool = False) -> bytes:
     """Return the RFC 8785 canonical form of ``value`` as UTF-8 bytes."""
-    return canonicalize_str(value).encode("utf-8")
+    return canonicalize_str(value, allow_floats=allow_floats).encode("utf-8")
 
 
 def _parse_int(literal: str) -> int:
