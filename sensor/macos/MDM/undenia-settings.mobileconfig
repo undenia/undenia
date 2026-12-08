@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0
+     EXAMPLE: managed settings of the extension (domain com.undenia.sensor).
+     All keys are optional; see sensor/macos/Sources/UndeniaCore/Settings.swift. -->
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Undenia Sensor: settings</string>
+	<key>PayloadIdentifier</key>
+	<string>com.undenia.sensor.profile.settings</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>B6F42E93-5F8B-4675-9EBC-A3DC3AC8D470</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Undenia Sensor</string>
+			<key>PayloadIdentifier</key>
+			<string>com.undenia.sensor.profile.settings.payload</string>
+			<key>PayloadType</key>
+			<string>com.undenia.sensor</string>
+			<key>PayloadUUID</key>
+			<string>A168DACC-2DAB-4EA5-9E1D-40E2D719DDEF</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<!-- Refuse to start on Macs without a Secure Enclave. -->
+			<key>RequireSecureEnclave</key>
+			<true/>
+			<!-- Extra paths to protect (prefixes ending in /). -->
+			<key>AdditionalProtectedPrefixes</key>
+			<array/>
+			<!-- Paths whose events are not observed (performance). -->
+			<key>MutedPathPrefixes</key>
+			<array>
+				<string>/System/</string>
+				<string>/usr/share/</string>
+				<string>/private/var/db/</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
