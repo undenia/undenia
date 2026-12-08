@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# cargo-deny configuration: https://embarkstudios.github.io/cargo-deny/
+# Run locally with `cargo deny check`.
+
+[graph]
+# Check every feature combination we can ship, on every platform we ship to.
+all-features = true
+targets = [
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "wasm32-unknown-unknown",
+]
+
+[output]
+feature-depth = 1
+
+# --- Security advisories (RustSec) -------------------------------------------
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Vulnerabilities always fail. Unmaintained and unsound crates fail too,
+# anywhere in the graph.
+unmaintained = "all"
+unsound = "all"
+yanked = "deny"
+# Every ignored advisory needs an issue link and a reason, for example:
+# { id = "RUSTSEC-0000-0000", reason = "not reachable: we never call X (#123)" },
+ignore = []
+
+# --- Licenses ------------------------------------------------------------------
+[licenses]
+version = 2
+# Only licenses compatible with distributing Undenia under Apache-2.0.
+# MPL-2.0 is accepted for dependencies used unmodified (file-level copyleft).
+# GPL, AGPL, LGPL, SSPL, BSL and other non-permissive licenses are rejected
+# because they are not listed here.
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "Zlib",
+  "MPL-2.0",
+]
+confidence-threshold = 0.93
+# Per-crate exceptions need a reason and a maintainer approval.
+exceptions = []
+unused-allowed-license = "allow"
+
+[licenses.private]
+# Workspace crates are not published yet; they are covered by LICENSE.
+ignore = true
+
+# --- Banned crates and duplicates --------------------------------------------
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies inside the workspace may omit a version.
+allow-wildcard-paths = true
+highlight = "all"
+deny = [
+  # TLS and crypto come from rustls with ring or aws-lc-rs only.
+  { crate = "openssl", reason = "use rustls" },
+  { crate = "openssl-sys", reason = "use rustls" },
+  { crate = "native-tls", reason = "use rustls" },
+]
+
+# --- Sources -------------------------------------------------------------------
+[sources]
+# Dependencies come from crates.io only: no git dependencies, no other registry.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,4 +1,7 @@
-# How it works
+---
+title: How it works
+description: Sensor, gateway, ingestion, anchoring and verification at a glance.
+---
 
 ```mermaid
 flowchart LR
