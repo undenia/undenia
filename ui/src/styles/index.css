@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * Undenia component styles. Fonts are not loaded here: self-host Geist,
+ * Geist Mono and Instrument Serif (SIL OFL 1.1) in your app, or the system
+ * fallbacks are used. Never load them from a third-party CDN.
+ */
+@import '../tokens/tokens.css';
+@import './base.css';
+@import './components.css';
