@@ -54,18 +54,26 @@ client = Client(agent_id="billing-bot", agent_name="Billing bot")
 # An LLM call: the request and the response are hashed, never sent.
 with trace_llm(client, provider="anthropic", model="claude-x", request=payload) as call:
     reply = llm.messages.create(**payload)
-    call.set_response(reply.model_dump_json(), tokens_in=reply.usage.input_tokens,
-                      tokens_out=reply.usage.output_tokens)
+    call.set_response(
+        reply.model_dump_json(),
+        tokens_in=reply.usage.input_tokens,
+        tokens_out=reply.usage.output_tokens,
+    )
+
 
 # An MCP tool: arguments and result are hashed, never sent.
 @trace_tool(client, server="filesystem")
-def read_file(path: str) -> str:
-    ...
+def read_file(path: str) -> str: ...
+
 
 # A human approval.
 client.approval_requested(request_id="a-42", action="deploy to production")
-client.approval_decided(request_id="a-42", action="deploy to production",
-                        approver="alice@example.com", decision="approved")
+client.approval_decided(
+    request_id="a-42",
+    action="deploy to production",
+    approver="alice@example.com",
+    decision="approved",
+)
 
 client.close()
 ```
@@ -102,12 +110,12 @@ from undenia.chain import ChainWriter, entry_hash
 from undenia.checkpoint import sign_checkpoint
 from undenia.jcs import canonicalize
 
-writer = ChainWriter()                               # new sensor id (UUID v7)
+writer = ChainWriter()  # new sensor id (UUID v7)
 event = writer.append("process.exit", {"pid": 42, "code": 0}, agent_id="agent-1")
 key = Ed25519PrivateKey.generate()
 checkpoint = sign_checkpoint(key, sensor=writer.sensor, seq=event["seq"], head=writer.head)
-canonicalize(event)                                  # RFC 8785 bytes
-entry_hash(event)                                    # SHA-256("undenia/v1/entry" || 0x00 || JCS)
+canonicalize(event)  # RFC 8785 bytes
+entry_hash(event)  # SHA-256("undenia/v1/entry" || 0x00 || JCS)
 ```
 
 `undenia.jcs.parse()` is a strict parser for untrusted input: it rejects duplicate keys, non-integer numbers, `-0`, integers beyond ±(2^53−1), lone surrogates and nesting deeper than 64 levels.
