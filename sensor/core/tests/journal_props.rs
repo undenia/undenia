@@ -91,7 +91,7 @@ proptest! {
         for (k, w) in kept.iter().zip(&written) {
             prop_assert_eq!(k, &serde_json::from_slice::<serde_json::Value>(w.jcs()).unwrap());
         }
-        let last_event = written.iter().take(kept.len()).filter(|r| matches!(r, Record::Event { .. })).last();
+        let last_event = written.iter().take(kept.len()).rfind(|r| matches!(r, Record::Event { .. }));
         prop_assert_eq!(rec.head.map(|h| h.0), last_event.map(|r| r.seq()));
 
         // Resume the chain, sign it, and verify the whole export.
