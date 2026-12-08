@@ -42,6 +42,8 @@ enum Command {
     },
     /// Print the OpenAPI description of the REST API.
     Openapi,
+    /// Print the first-run setup token (until the first account exists).
+    PrintSetupToken,
 }
 
 #[derive(Subcommand)]
