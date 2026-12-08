@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0
+# Minimal deployment: non-root, read-only root filesystem, no capabilities.
+# Secrets come from a Secret (or an OpenBao agent injector) as environment
+# variables; the configuration from a ConfigMap with `listen: 0.0.0.0:8787`
+# and `admin_listen: 0.0.0.0:8788` (reachable only as NetworkPolicy allows).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: undenia-gateway
+  namespace: undenia
+  labels:
+    app.kubernetes.io/name: undenia-gateway
+spec:
+  replicas: 1 # one chain per gateway identity: scale with one identity per replica
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: undenia-gateway
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: undenia-gateway
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: gateway
+          image: ghcr.io/undenia/undenia-gateway:latest
+          args: ["serve", "--config", "/etc/undenia/gateway.yaml", "--log-format", "json"]
+          ports:
+            - { name: agents, containerPort: 8787 }
+            - { name: admin, containerPort: 8788 }
+          envFrom:
+            - secretRef:
+                name: undenia-gateway-secrets
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          readinessProbe:
+            httpGet: { path: /healthz, port: agents }
+          livenessProbe:
+            httpGet: { path: /healthz, port: agents }
+          resources:
+            requests: { cpu: 100m, memory: 64Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: config, mountPath: /etc/undenia, readOnly: true }
+            - { name: data, mountPath: /var/lib/undenia-gateway }
+      volumes:
+        - name: config
+          configMap:
+            name: undenia-gateway
+        - name: data
+          persistentVolumeClaim:
+            claimName: undenia-gateway-data
