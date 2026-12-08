@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest an improvement or a new capability.
+labels: [enhancement, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Changes to the evidence format, the cryptography or the trust model
+        need a design proposal in `design/` (see CONTRIBUTING.md). This form is
+        a good place to start the discussion.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Sensor
+        - Gateway (LLM / MCP)
+        - Verifier
+        - SDKs
+        - Community server
+        - Installer / packaging
+        - Specification
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"
