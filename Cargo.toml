@@ -1,0 +1,50 @@
+[workspace]
+resolver = "2"
+members = [
+    "spec/rust",
+    "verifier/cli",
+    "verifier/wasm",
+]
+# cargo-fuzz targets need a nightly toolchain and live in their own workspace.
+exclude = ["spec/rust/fuzz"]
+
+[workspace.package]
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/undenia/undenia"
+homepage = "https://undenia.com"
+authors = ["The Undenia Authors"]
+
+[workspace.dependencies]
+undenia-format = { path = "spec/rust", version = "0.1.0" }
+base64 = "0.22"
+clap = { version = "4.5", features = ["derive"] }
+ed25519-dalek = { version = "2.2", default-features = false, features = ["std", "zeroize", "fast"] }
+proptest = "1.5"
+ryu-js = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = { version = "1.0", features = ["float_roundtrip"] }
+sha2 = { version = "0.10", default-features = false, features = ["std"] }
+thiserror = "2.0"
+wasm-bindgen = "0.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"
+opt-level = 3
+
+# Size-optimized profile for the WebAssembly verifier.
+[profile.release-wasm]
+inherits = "release"
+opt-level = "s"

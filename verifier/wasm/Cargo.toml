@@ -1,0 +1,21 @@
+[package]
+name = "undenia-verify-wasm"
+version = "0.1.0"
+description = "Undenia evidence verifier compiled to WebAssembly for in-browser verification"
+readme = "../README.md"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+undenia-format.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+
+[lints]
+workspace = true
