@@ -25,6 +25,7 @@ in this code base.
 | Approvals | A gateway registers a pending action (`POST /v1/sensor/approvals`, and `approval.requested` in its chain); a person approves or denies it in the dashboard; the gateway polls the decision and records `approval.decided`. Without a decision before the deadline, the request expires and counts as denied. If the recorded decision differs from the human one, an alert is raised. |
 | Accounts | Local accounts (Argon2id), roles `admin` and `member`, cookie sessions with CSRF tokens, expiring API tokens, failed-login throttling, audit log. |
 | Interface | React dashboard embedded in the binary, built on [`@undenia/ui`](../ui/): agents and sensors, timeline, verification, alerts, approvals, export, settings. English, French and Spanish. |
+| Probes | `GET /healthz` (process alive) and `GET /readyz` (database answers), unauthenticated, for orchestrators. |
 | API | REST under `/v1`, described in OpenAPI 3.1 at `/v1/openapi.json` (also `undenia-server openapi`). |
 
 ## Quick start
