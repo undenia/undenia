@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "undenia"
+version = "0.1.0"
+description = "Undenia SDK: emit declared agent events and verify Undenia evidence logs independently."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "The Undenia Authors" }]
+keywords = ["ai-agents", "audit", "tamper-evident", "ed25519", "rfc8785", "jcs"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security :: Cryptography",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
+]
+# Only one runtime dependency: Ed25519 comes from the audited `cryptography` package.
+dependencies = ["cryptography>=42"]
+
+[project.urls]
+Homepage = "https://undenia.com"
+Source = "https://github.com/undenia/undenia/tree/main/sdks/python"
+Changelog = "https://github.com/undenia/undenia/blob/main/sdks/python/CHANGELOG.md"
+Specification = "https://github.com/undenia/undenia/blob/main/spec/SPEC.md"
+
+[project.scripts]
+undenia-verify-py = "undenia.cli:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/undenia", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/undenia"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+
+[tool.coverage.run]
+source = ["undenia"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["hypothesis.*"]
+follow_imports = "normal"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108", "PLC0415", "PLR0124", "PT018"]
