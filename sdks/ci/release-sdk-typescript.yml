@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes @undenia/sdk to npm with trusted publishing and provenance: no token.
+name: Release TypeScript SDK
+on:
+  push:
+    tags: ["sdk-typescript-v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    defaults:
+      run:
+        working-directory: sdks/typescript
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: sdks/typescript/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - name: Tag matches the package version
+        run: test "sdk-typescript-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: npm publish --provenance --access public
