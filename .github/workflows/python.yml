@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: Apache-2.0
+# Lint and test the Python packages (sdks/*). Skipped cleanly when no
+# pyproject.toml exists.
+name: Python
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  detect:
+    name: Detect packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      dirs: ${{ steps.detect.outputs.dirs }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find pyproject.toml files
+        id: detect
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dirs=()
+          for d in sdks/*/; do
+            d="${d%/}"
+            # Directory names end up in the job matrix: accept safe names only.
+            [[ "$d" =~ ^[A-Za-z0-9._/-]+$ ]] || continue
+            [ -f "$d/pyproject.toml" ] && dirs+=("$d")
+          done
+          if [ "${#dirs[@]}" -eq 0 ]; then
+            echo "dirs=[]" >> "$GITHUB_OUTPUT"
+            echo "::notice::No pyproject.toml in sdks/*: Python jobs are skipped."
+          else
+            echo "dirs=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    name: ${{ matrix.dir }} (python ${{ matrix.python }})
+    needs: detect
+    if: needs.detect.outputs.dirs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.detect.outputs.dirs) }}
+        # Oldest and newest supported CPython releases.
+        python: ["3.11", "3.14"]
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install the project
+        run: |
+          if [ -f uv.lock ]; then
+            uv sync --locked --all-extras
+          else
+            uv sync --all-extras
+          fi
+      - name: ruff check
+        run: uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+      - name: ruff format
+        run: uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: pytest
+        run: uv run pytest

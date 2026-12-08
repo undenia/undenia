@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: Apache-2.0
+# Lint, type-check, test and build the JavaScript/TypeScript packages
+# (ui/ and sdks/*). Skipped cleanly when no package.json exists.
+name: Node
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  detect:
+    name: Detect packages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      dirs: ${{ steps.detect.outputs.dirs }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find package.json files
+        id: detect
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          dirs=()
+          for d in ui sdks/*/; do
+            d="${d%/}"
+            # Directory names end up in the job matrix: accept safe names only.
+            [[ "$d" =~ ^[A-Za-z0-9._/-]+$ ]] || continue
+            [ -f "$d/package.json" ] && dirs+=("$d")
+          done
+          if [ "${#dirs[@]}" -eq 0 ]; then
+            echo "dirs=[]" >> "$GITHUB_OUTPUT"
+            echo "::notice::No package.json in ui/ or sdks/*: Node jobs are skipped."
+          else
+            echo "dirs=$(printf '%s\n' "${dirs[@]}" | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+          fi
+
+  check:
+    name: ${{ matrix.dir }} (node ${{ matrix.node }})
+    needs: detect
+    if: needs.detect.outputs.dirs != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: ${{ fromJSON(needs.detect.outputs.dirs) }}
+        node: ["22", "24"]
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Find the package manager
+        id: pm
+        run: |
+          set -euo pipefail
+          if [ -f pnpm-lock.yaml ] || [ -f "${GITHUB_WORKSPACE}/pnpm-lock.yaml" ]; then
+            echo "pm=pnpm" >> "$GITHUB_OUTPUT"
+          elif [ -f package-lock.json ]; then
+            echo "pm=npm" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Commit a lockfile (pnpm-lock.yaml or package-lock.json) next to package.json."
+            exit 1
+          fi
+      - name: Set up pnpm
+        if: steps.pm.outputs.pm == 'pnpm'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          # The version comes from the "packageManager" field.
+          package_json_file: ${{ matrix.dir }}/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install dependencies (lockfile only, no install scripts)
+        env:
+          PM: ${{ steps.pm.outputs.pm }}
+        run: |
+          if [ "${PM}" = "pnpm" ]; then
+            pnpm install --frozen-lockfile --ignore-scripts
+          else
+            npm ci --ignore-scripts --no-audit --no-fund
+          fi
+      - name: Lint
+        env:
+          PM: ${{ steps.pm.outputs.pm }}
+        run: '"${PM}" run --if-present lint'
+      - name: Type-check
+        env:
+          PM: ${{ steps.pm.outputs.pm }}
+        run: '"${PM}" run --if-present typecheck'
+      - name: Test
+        env:
+          PM: ${{ steps.pm.outputs.pm }}
+        run: '"${PM}" run --if-present test'
+      - name: Build
+        env:
+          PM: ${{ steps.pm.outputs.pm }}
+        run: '"${PM}" run --if-present build'
