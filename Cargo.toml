@@ -4,9 +4,12 @@ members = [
     "spec/rust",
     "verifier/cli",
     "verifier/wasm",
+    "sensor/core",
+    "sensor/linux",
+    "sensor/linux/common",
 ]
 # cargo-fuzz targets need a nightly toolchain and live in their own workspace.
-exclude = ["spec/rust/fuzz"]
+exclude = ["spec/rust/fuzz", "sensor/linux/ebpf"]
 
 [workspace.package]
 edition = "2021"

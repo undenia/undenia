@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Default configuration of the container image. Mount your own over
+# /etc/undenia/sensor.toml.
+
+[sensor]
+state_dir = "/var/lib/undenia"
+
+[upload]
+mode = "file"
+dir = "/var/lib/undenia/export"
+
+[sdk]
+socket = "/var/lib/undenia/run/sdk.sock"
+group = "65532"
+
+[platform]
+# distroless "nonroot" user.
+user = "nonroot"

@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Unprivileged user the sensor switches to after loading its programs, and
+# the group allowed to send SDK events to /run/undenia/sdk.sock.
+u undenia - "Undenia sensor" /var/lib/undenia /usr/sbin/nologin
+g undenia-sdk -

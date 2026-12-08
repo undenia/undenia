@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# State: the sensor id is public, keys are root-only, the encrypted buffer and
+# local exports belong to the unprivileged sensor user.
+d /var/lib/undenia          0755 root    root    -
+d /var/lib/undenia/keys     0700 root    root    -
+d /var/lib/undenia/buffer   0700 undenia undenia -
+d /var/lib/undenia/export   0700 undenia undenia -

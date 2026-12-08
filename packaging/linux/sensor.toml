@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Undenia sensor configuration. Every key is documented in
+# /usr/share/doc/undenia-sensor/README.md. Validate with:
+#   undenia-sensor --config /etc/undenia/sensor.toml check-config
+
+[sensor]
+state_dir = "/var/lib/undenia"
+
+# Where events go. The default keeps a local, verifiable export
+# (undenia-verify /var/lib/undenia/export/<sensor>.jsonl).
+[upload]
+mode = "file"
+dir = "/var/lib/undenia/export"
+
+# Undenia platform (mutual TLS; certificates from enrollment):
+# mode = "platform"
+# endpoint = "https://ingest.undenia.com:443"
+# ca_file = "/etc/undenia/tls/ca.pem"
+# cert_file = "/etc/undenia/tls/sensor.pem"
+# key_file = "/etc/undenia/tls/sensor.key"
+
+# Self-hosted community server:
+# mode = "community"
+# endpoint = "https://undenia.internal:7443"
+# ca_file = "/etc/undenia/tls/ca.pem"
+
+[buffer]
+max_bytes = 268435456
+
+[sdk]
+enabled = true
+socket = "/run/undenia/sdk.sock"
+group = "undenia-sdk"
+
+# [metrics]
+# listen = "127.0.0.1:9464"
+
+[agents]
+builtin_rules = true
+# [[agents.rules]]
+# id = "my-agent"
+# name = "In-house agent"
+# exe_paths = ["/opt/agents/*/bin/agent"]
+
+[platform]
+user = "undenia"
