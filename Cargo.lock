@@ -4153,6 +4153,8 @@ dependencies = [
  "proptest",
  "prost",
  "protox",
+ "rcgen",
+ "reqwest 0.12.28",
  "rustix",
  "serde",
  "serde_json",

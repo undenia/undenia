@@ -30,9 +30,50 @@ enum Command {
     Init,
     /// Validate the configuration and exit.
     CheckConfig,
+    /// Obtain the mutual TLS client certificate with a single-use enrolment
+    /// token, and write it with a new TLS key under `<state_dir>/tls` (the
+    /// paths the Helm chart expects). Creates the sensor id and keys if
+    /// needed. The token is read from a file or standard input, never from
+    /// the command line.
+    Enroll {
+        /// Enrolment service: the platform API base URL (https://…) or the
+        /// community server (https://host:8443).
+        #[arg(long)]
+        url: String,
+        /// File holding the single-use token, or `-` for standard input.
+        #[arg(long, value_name = "PATH")]
+        token_file: PathBuf,
+        /// CA bundle (PEM) that signs the service certificate; system roots
+        /// when absent.
+        #[arg(long, value_name = "PEM")]
+        ca_file: Option<PathBuf>,
+        /// Request format of the service.
+        #[arg(long, value_enum, default_value_t = Api::Platform)]
+        api: Api,
+        /// Operating system label sent to the service.
+        #[arg(long, default_value = "linux", value_parser = ["linux", "kubernetes", "docker", "ci"])]
+        os: String,
+        /// Directory for client.key, client.crt and ca.crt (default:
+        /// `<state_dir>/tls`).
+        #[arg(long, value_name = "DIR")]
+        tls_dir: Option<PathBuf>,
+        /// Replace an existing client key and certificate (re-enrolment with
+        /// a token issued for this sensor).
+        #[arg(long)]
+        force: bool,
+    },
     /// Exit 0 if the running sensor is live and its chain has started (for
     /// liveness and readiness probes; reads the status file, opens no port).
     Health,
+}
+
+/// Enrolment request format.
+#[derive(Clone, Copy, Debug, clap::ValueEnum)]
+enum Api {
+    /// Undenia platform (`signing_key` and proof of possession).
+    Platform,
+    /// Self-hosted community server.
+    Community,
 }
 
 fn main() -> ExitCode {
@@ -50,6 +91,24 @@ fn main() -> ExitCode {
         Command::Init => app::init(&cli.config),
         Command::Run => app::run(&cli.config),
         Command::Health => health(&cli.config),
+        Command::Enroll {
+            ref url,
+            ref token_file,
+            ref ca_file,
+            api,
+            ref os,
+            ref tls_dir,
+            force,
+        } => enroll(
+            &cli.config,
+            url,
+            token_file,
+            ca_file.clone(),
+            api,
+            os,
+            tls_dir.clone(),
+            force,
+        ),
     };
     match r {
         Ok(()) => ExitCode::SUCCESS,
@@ -71,6 +130,57 @@ fn health(path: &std::path::Path) -> Result<(), String> {
         15_000,
     )?;
     println!("{summary}");
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+fn enroll(
+    config: &std::path::Path,
+    url: &str,
+    token_file: &std::path::Path,
+    ca_file: Option<PathBuf>,
+    api: Api,
+    os: &str,
+    tls_dir: Option<PathBuf>,
+    force: bool,
+) -> Result<(), String> {
+    use undenia_sensor_core::enroll::{self as en, EnrollApi, EnrollRequest};
+    use undenia_sensor_core::runtime;
+    let e = |x: undenia_sensor_core::error::SensorError| x.to_string();
+    let cfg = undenia_sensor_core::config::Config::load(config).map_err(e)?;
+    let token = en::read_token(token_file).map_err(e)?;
+    let sensor = runtime::load_identity(&cfg, true).map_err(e)?;
+    let secrets = runtime::load_secrets(&cfg, true).map_err(e)?;
+    let req = EnrollRequest {
+        url: url.to_owned(),
+        api: match api {
+            Api::Platform => EnrollApi::Platform,
+            Api::Community => EnrollApi::Community,
+        },
+        ca_file,
+        tls_dir: tls_dir.unwrap_or_else(|| cfg.sensor.state_dir.join("tls")),
+        force,
+        host: cfg.sensor.host.clone().unwrap_or_else(runtime::hostname),
+        os: os.to_owned(),
+        timeout: std::time::Duration::from_secs(30),
+    };
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .map_err(|x| x.to_string())?;
+    let out = rt
+        .block_on(en::enroll(&req, &token, &sensor, secrets.signer.as_ref()))
+        .map_err(e)?;
+    println!(
+        "{}",
+        serde_json::json!({
+            "sensor": sensor.to_string(),
+            "public_key": secrets.signer.public_key().to_b64(),
+            "key_file": out.key_file,
+            "cert_file": out.cert_file,
+            "ca_file": out.ca_file,
+        })
+    );
     Ok(())
 }
 
