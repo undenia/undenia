@@ -5,6 +5,8 @@ members = [
     "verifier/cli",
     "verifier/wasm",
     "sensor/core",
+    "sensor/windows",
+    "sensor/macos/core-ffi",
 ]
 # cargo-fuzz targets need a nightly toolchain and live in their own workspace.
 exclude = ["spec/rust/fuzz"]
