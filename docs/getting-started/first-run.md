@@ -1,4 +1,7 @@
-# First run in five minutes
+---
+title: First run in five minutes
+description: Record and verify your first agent session in five minutes.
+---
 
 1. Install Undenia.
 2. Start your usual agent, for example Claude Code.

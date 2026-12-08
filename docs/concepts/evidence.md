@@ -1,4 +1,7 @@
-# Evidence
+---
+title: Evidence
+description: How the hash chain and public anchoring make the log tamper-evident.
+---
 
 Each event contains the fingerprint of the previous one. Changing or deleting a single line breaks the rest of the chain.
 

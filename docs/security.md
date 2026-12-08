@@ -1,4 +1,7 @@
-# Security
+---
+title: Security
+description: How Undenia protects itself and your data.
+---
 
 Undenia is built as a security tool because it runs with elevated privileges and its log is sensitive.
 

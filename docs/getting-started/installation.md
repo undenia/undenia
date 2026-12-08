@@ -1,7 +1,11 @@
-# Installation
+---
+title: Installation
+description: Install the Undenia sensor on Windows, macOS, Linux or Kubernetes.
+---
 
-!!! note "Draft"
-    Installers are not published yet.
+:::note[Draft]
+Installers are not published yet.
+:::
 
 | Platform | Package | Command |
 | --- | --- | --- |

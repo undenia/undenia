@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+# Dependency policy: advisories, licenses, banned crates and sources (deny.toml).
+name: cargo-deny
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  merge_group:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deny:
+    name: cargo deny (${{ matrix.checks }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Advisories run separately so a new RustSec entry does not hide a
+        # license or source violation in the same pull request.
+        checks: [advisories, "bans licenses sources"]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for Cargo.toml
+        id: detect
+        env:
+          HAS_CARGO: ${{ hashFiles('Cargo.toml') != '' }}
+        run: |
+          echo "rust=${HAS_CARGO}" >> "$GITHUB_OUTPUT"
+          if [ "${HAS_CARGO}" != "true" ]; then
+            echo "::notice::No Cargo.toml at the repository root: cargo-deny is skipped."
+          fi
+      - name: Install toolchain (rust-toolchain.toml)
+        if: steps.detect.outputs.rust == 'true'
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install cargo-deny
+        if: steps.detect.outputs.rust == 'true'
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-deny@0.22.3
+      - name: cargo deny check
+        if: steps.detect.outputs.rust == 'true'
+        env:
+          CHECKS: ${{ matrix.checks }}
+        # CHECKS is a fixed list from the matrix; word splitting is intended.
+        run: |
+          # shellcheck disable=SC2086
+          cargo deny check --show-stats $CHECKS
