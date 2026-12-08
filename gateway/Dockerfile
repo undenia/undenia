@@ -3,7 +3,9 @@
 #   docker build -f gateway/Dockerfile -t undenia-gateway .
 # Pin both base images by digest in production builds.
 
-FROM docker.io/library/rust:1-bookworm AS build
+# Pinned by digest (multi-arch index, resolved 2026-12-08); Dependabot updates it.
+# rust:1-bookworm = Rust 1.100.1
+FROM docker.io/library/rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS build
 RUN apt-get update \
  && apt-get install -y --no-install-recommends cmake clang \
  && rm -rf /var/lib/apt/lists/*
@@ -16,7 +18,8 @@ RUN if [ -n "$JOBS" ]; then export CARGO_BUILD_JOBS="$JOBS"; fi \
  && install -D -m 0755 target/release/undenia-gateway /out/undenia-gateway
 
 # Distroless, non-root (uid 65532), CA certificates included, no shell.
-FROM gcr.io/distroless/cc-debian12:nonroot
+# distroless/cc-debian12:nonroot
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f
 COPY --from=build /out/undenia-gateway /usr/local/bin/undenia-gateway
 USER 65532:65532
 # 8787: agents (LLM and MCP proxy). 8788: administration (approvals).

@@ -7,11 +7,16 @@
 # Build from the repository root (the web interface needs ../ui):
 #   docker build -f community-server/Dockerfile -t undenia/community-server .
 #
-# Release builds pin every base image by digest (see the release workflow).
+# Every base image is pinned by digest below.
 
-ARG NODE_IMAGE=node:22-trixie-slim
-ARG RUST_IMAGE=rust:1-trixie
-ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:nonroot
+# Pinned by digest (multi-arch index, resolved 2026-12-08). Dependabot does not
+# follow ARG defaults: update these with the other Dockerfiles.
+# node:22-trixie-slim = Node.js 22.23.5
+ARG NODE_IMAGE=node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6
+# rust:1-trixie = Rust 1.100.1
+ARG RUST_IMAGE=rust:1-trixie@sha256:df62ac7989cb1de3fe91497ed50fdb5148534baafcb75bdabef0a5f7b965f7a2
+# distroless/cc-debian13:nonroot
+ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea
 
 # --- Web interface ----------------------------------------------------------
 FROM ${NODE_IMAGE} AS web

@@ -1,13 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# Lints GitHub Actions workflows (syntax, expressions, shellcheck).
+# Lints GitHub Actions workflows (syntax, expressions, shellcheck), checks that
+# publishing jobs with OIDC only publish, and that Dockerfile base images are
+# pinned by digest.
 name: actionlint
 
 on:
   push:
     branches: [main]
-    paths: [".github/workflows/**", ".github/scripts/check-oidc-jobs.py"]
+    paths: [".github/workflows/**", ".github/scripts/check-*.py", "**/Dockerfile*"]
   pull_request:
-    paths: [".github/workflows/**", ".github/scripts/check-oidc-jobs.py"]
+    paths: [".github/workflows/**", ".github/scripts/check-*.py", "**/Dockerfile*"]
   workflow_dispatch:
 
 permissions: {}
@@ -54,3 +56,5 @@ jobs:
       - name: Publishing jobs with OIDC only publish
         # PyYAML is preinstalled on GitHub-hosted Ubuntu runners.
         run: python3 .github/scripts/check-oidc-jobs.py
+      - name: Dockerfile base images are pinned by digest
+        run: python3 .github/scripts/check-image-pins.py
