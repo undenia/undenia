@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Blocks pull requests that add vulnerable dependencies or dependencies under a
+# license incompatible with Apache-2.0, for every ecosystem (Cargo, npm, pip,
+# Actions). Dependency review is free on public repositories only.
+name: Dependency review
+
+on:
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: Dependency review
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          # Same policy as deny.toml, plus public-domain-like licenses common in
+          # the npm and PyPI ecosystems.
+          allow-licenses: >-
+            Apache-2.0, Apache-2.0 WITH LLVM-exception, MIT, BSD-2-Clause,
+            BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016, Zlib, MPL-2.0,
+            0BSD, CC0-1.0, Python-2.0

@@ -1,0 +1,1337 @@
+{
+  "ok.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      15,
+      12,
+      3,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "ok-pinned.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      15,
+      12,
+      3,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ],
+    "trusted_keys": {
+      "01a256a0-1296-7010-b487-e22b93d834c7": [
+        "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+      ]
+    }
+  },
+  "wrong-pinned-key.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "unsigned_events",
+      "untrusted_key"
+    ],
+    "first_tampered_line": 5,
+    "counts": [
+      15,
+      12,
+      3,
+      3,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ]
+      }
+    ],
+    "trusted_keys": {
+      "01a256a0-1296-7010-b487-e22b93d834c7": [
+        "2hTKLwj1nQubzepL-fnEiuUQOvL5uLn-MvOlC9lG-yQ"
+      ]
+    }
+  },
+  "non-canonical-lines.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      16,
+      12,
+      3,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "reversed-events.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "limit_reached",
+      "out_of_order",
+      "undeclared_gap"
+    ],
+    "first_tampered_line": 1,
+    "counts": [
+      15,
+      12,
+      3,
+      12,
+      2
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 11,
+        "last_seq": 11,
+        "events": 1,
+        "checkpoints": 1,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 11,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 0,
+            "to": 10,
+            "kind": "undeclared",
+            "line": 1
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "unsigned-tail.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "unsigned_events"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      12,
+      10,
+      2,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12a1-7225-854f-7cd70ae8fdd5",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 2,
+        "last_signed_seq": 7,
+        "keys": [
+          "9sZXMXsVL3fvOW7ilVLXNADtiCCCHw6HfTjOl7z5N5o"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 9
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 8,
+            "to": 9
+          }
+        ]
+      }
+    ]
+  },
+  "no-checkpoint.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "unsigned_events"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      10,
+      10,
+      0,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12a1-7225-854f-7cd70ae8fdd5",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 9
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 9
+          }
+        ]
+      }
+    ]
+  },
+  "tampered-data.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "chain_broken"
+    ],
+    "first_tampered_line": 4,
+    "counts": [
+      15,
+      12,
+      3,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "tampered-recomputed-chain.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "head_mismatch",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 13,
+    "counts": [
+      15,
+      12,
+      3,
+      3,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ]
+      }
+    ]
+  },
+  "deleted-middle.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "undeclared_gap",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 7,
+    "counts": [
+      14,
+      11,
+      3,
+      1,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 11,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 4
+          },
+          {
+            "from": 6,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 5,
+            "to": 5,
+            "kind": "undeclared",
+            "line": 7
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 4,
+            "to": 4
+          }
+        ]
+      }
+    ]
+  },
+  "gap-bounded-by-checkpoint.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "anchored_gap"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      11,
+      8,
+      3,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 8,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 3
+          },
+          {
+            "from": 8,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 4,
+            "to": 7,
+            "kind": "anchored",
+            "line": 7
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "segment-start.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      7,
+      4,
+      3,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 8,
+        "last_seq": 11,
+        "events": 4,
+        "checkpoints": 2,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 8,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "unanchored-start.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "undeclared_gap"
+    ],
+    "first_tampered_line": 1,
+    "counts": [
+      9,
+      7,
+      2,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 5,
+        "last_seq": 11,
+        "events": 7,
+        "checkpoints": 2,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 5,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 0,
+            "to": 4,
+            "kind": "undeclared",
+            "line": 1
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "truncated-after-checkpoint.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "missing_signed_events",
+      "unsigned_events"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      13,
+      10,
+      3,
+      0,
+      2
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 9,
+        "events": 10,
+        "checkpoints": 2,
+        "last_signed_seq": 7,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 9
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 8,
+            "to": 9
+          }
+        ]
+      }
+    ]
+  },
+  "bad-signature.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "bad_signature"
+    ],
+    "first_tampered_line": 5,
+    "counts": [
+      15,
+      12,
+      3,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 2,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "fork-events.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "out_of_order"
+    ],
+    "first_tampered_line": 16,
+    "counts": [
+      16,
+      13,
+      3,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "fork-checkpoints.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "fork"
+    ],
+    "first_tampered_line": 16,
+    "counts": [
+      16,
+      12,
+      4,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "checkpoint-regression.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "checkpoint_rollback"
+    ],
+    "first_tampered_line": 16,
+    "counts": [
+      16,
+      12,
+      4,
+      1,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "reordered.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "chain_broken",
+      "out_of_order",
+      "undeclared_gap",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 2,
+    "counts": [
+      15,
+      12,
+      3,
+      3,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 11,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 0
+          },
+          {
+            "from": 2,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 1,
+            "to": 1,
+            "kind": "undeclared",
+            "line": 2
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ]
+      }
+    ]
+  },
+  "bad-genesis.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "chain_broken"
+    ],
+    "first_tampered_line": 1,
+    "counts": [
+      15,
+      12,
+      3,
+      2,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "invalid-event.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "anchored_gap",
+      "malformed_line",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 4,
+    "counts": [
+      15,
+      11,
+      3,
+      1,
+      2
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 11,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 2
+          },
+          {
+            "from": 4,
+            "to": 11
+          }
+        ],
+        "gaps": [
+          {
+            "from": 3,
+            "to": 3,
+            "kind": "anchored",
+            "line": 6
+          }
+        ],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ]
+      }
+    ]
+  },
+  "invalid-json.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "malformed_line",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 4,
+    "counts": [
+      4,
+      3,
+      0,
+      1,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ]
+      }
+    ]
+  },
+  "float-in-data.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "malformed_line",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 4,
+    "counts": [
+      4,
+      3,
+      0,
+      1,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ]
+      }
+    ]
+  },
+  "empty.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 3,
+    "codes": [
+      "no_events"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    "sensors": []
+  },
+  "declared-gap.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "declared_gap"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      6,
+      4,
+      2,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12de-777f-bf7d-5bf3f68b1f64",
+        "first_seq": 0,
+        "last_seq": 3,
+        "events": 4,
+        "checkpoints": 2,
+        "last_signed_seq": 3,
+        "keys": [
+          "qqGVqJnl5gj1yfa22Wmp4bgVsX2eeMHEaADqOG7-Im4"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 3
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [
+          {
+            "from": 3,
+            "to": 3,
+            "reason": "buffer overflow",
+            "seq": 3,
+            "line": 5,
+            "signed": true
+          }
+        ],
+        "unsigned": []
+      }
+    ]
+  },
+  "declared-gap-missing-events.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "declared_gap"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      7,
+      5,
+      2,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12df-76b6-8d87-4fb875d81e6d",
+        "first_seq": 0,
+        "last_seq": 7,
+        "events": 5,
+        "checkpoints": 2,
+        "last_signed_seq": 7,
+        "keys": [
+          "cHr9KauxCd6CC2Qya6vvNL24gef83mpNz8_O97lU23g"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 3
+          },
+          {
+            "from": 7,
+            "to": 7
+          }
+        ],
+        "gaps": [
+          {
+            "from": 4,
+            "to": 6,
+            "kind": "declared",
+            "line": 6
+          }
+        ],
+        "declared_gaps": [
+          {
+            "from": 4,
+            "to": 6,
+            "reason": "sensor crash",
+            "seq": 7,
+            "line": 6,
+            "signed": true
+          }
+        ],
+        "unsigned": []
+      }
+    ]
+  },
+  "invalid-gap-event.jsonl": {
+    "status": "incomplete",
+    "exit_code": 1,
+    "cli_exit_code": 1,
+    "codes": [
+      "malformed_gap_event"
+    ],
+    "first_tampered_line": null,
+    "counts": [
+      2,
+      1,
+      1,
+      0,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12e3-7045-a4a0-af3ed049d284",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 1,
+        "last_signed_seq": 0,
+        "keys": [
+          "LU8r06_MPegSidPWRkDOyPj6uEr-FJzKrB0VWHyCuag"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  },
+  "key-rotation.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      5,
+      3,
+      2,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12e4-710f-b00c-1fd67f163ba1",
+        "first_seq": 0,
+        "last_seq": 2,
+        "events": 3,
+        "checkpoints": 2,
+        "last_signed_seq": 2,
+        "keys": [
+          "JsufoMxLajF453-CyTAtpctDbZDbjgjzwNwpYRApmjQ",
+          "99A2n0wNCFwlQxKDmFp5ZjUETWo1p_tcd_WZ_lNg-MU"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 2
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ],
+    "trusted_keys": {
+      "01a256a0-12e4-710f-b00c-1fd67f163ba1": [
+        "99A2n0wNCFwlQxKDmFp5ZjUETWo1p_tcd_WZ_lNg-MU"
+      ]
+    }
+  },
+  "forged-key-rotation.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "invalid_key_rotation",
+      "unsigned_events",
+      "untrusted_key"
+    ],
+    "first_tampered_line": 1,
+    "counts": [
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12ef-74a7-9cfa-779371157f7b",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ]
+      }
+    ],
+    "trusted_keys": {
+      "01a256a0-12ef-74a7-9cfa-779371157f7b": [
+        "99A2n0wNCFwlQxKDmFp5ZjUETWo1p_tcd_WZ_lNg-MU"
+      ]
+    }
+  },
+  "small-order-key.jsonl": {
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
+    "codes": [
+      "bad_signature",
+      "unsigned_events"
+    ],
+    "first_tampered_line": 2,
+    "counts": [
+      2,
+      1,
+      1,
+      1,
+      1
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-12ef-74a9-a3a5-ddde99658b7d",
+        "first_seq": 0,
+        "last_seq": 0,
+        "events": 1,
+        "checkpoints": 0,
+        "last_signed_seq": null,
+        "keys": [],
+        "segments": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": [
+          {
+            "from": 0,
+            "to": 0
+          }
+        ]
+      }
+    ]
+  },
+  "two-sensors.jsonl": {
+    "status": "intact",
+    "exit_code": 0,
+    "cli_exit_code": 0,
+    "codes": [],
+    "first_tampered_line": null,
+    "counts": [
+      23,
+      18,
+      5,
+      0,
+      0
+    ],
+    "sensors": [
+      {
+        "sensor": "01a256a0-1296-7010-b487-e22b93d834c7",
+        "first_seq": 0,
+        "last_seq": 11,
+        "events": 12,
+        "checkpoints": 3,
+        "last_signed_seq": 11,
+        "keys": [
+          "YhxvktuxFPUzDVw9kOGwUhe1Bfj2L4LqFwkkvAOr4UI"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 11
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      },
+      {
+        "sensor": "01a256a0-12f0-74c0-90a1-cce24c6e20f4",
+        "first_seq": 0,
+        "last_seq": 5,
+        "events": 6,
+        "checkpoints": 2,
+        "last_signed_seq": 5,
+        "keys": [
+          "xSWTIvGg_KvLseitztMalncJXAAVlAJRDEbP1pDO_cU"
+        ],
+        "segments": [
+          {
+            "from": 0,
+            "to": 5
+          }
+        ],
+        "gaps": [],
+        "declared_gaps": [],
+        "unsigned": []
+      }
+    ]
+  }
+}

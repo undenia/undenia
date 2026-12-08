@@ -1,0 +1,161 @@
+{
+  "about": "Each line MUST be rejected by a conforming parser.",
+  "lines": [
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"extra\":1,\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "extra-top-level-member"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "missing-prev"
+    },
+    {
+      "line": "{\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "missing-agent"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":2}",
+      "name": "version-2"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":-1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "seq-negative"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":9007199254740992,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "seq-too-large"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":\"1\",\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "seq-as-string"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":1.5,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "float-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":1.0,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "integer-with-fraction-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":1e2,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "exponent-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":-0,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "negative-zero-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":9007199254740992,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "integer-above-2^53-1-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"f\":-9007199254740992,\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "integer-below-minus-2^53+1-in-data"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"file.open\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "duplicate-member"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"file.open\",\"\\u006bind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "duplicate-member-escaped"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"s\":\"\\ud800\",\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "lone-surrogate"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"d\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]],\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "nesting-too-deep"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"0193a1b2-c3d4-4fff-bfff-ffffffffffff\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "uuid-v4"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01A25675-55EA-7768-91AF-D8B22CF21E89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "uuid-uppercase"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a2567555ea776891afd8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "uuid-no-hyphens"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00Z\",\"v\":1}",
+      "name": "time-without-nanoseconds"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.000Z\",\"v\":1}",
+      "name": "time-milliseconds"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.000000000+00:00\",\"v\":1}",
+      "name": "time-with-offset"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-02-30T16:21:00.000000000Z\",\"v\":1}",
+      "name": "time-invalid-date"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-31T23:59:60.000000000Z\",\"v\":1}",
+      "name": "time-leap-second"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic=\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "prev-padded"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic+\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "prev-standard-alphabet"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"AAAA\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "prev-wrong-length"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAB\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "prev-non-canonical-trailing-bits"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"Process.Exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "kind-uppercase"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "kind-empty"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"a\",\"name\":\"\",\"role\":\"x\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "agent-extra-member"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"\",\"name\":\"\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "agent-empty-id"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":[1,2],\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1}",
+      "name": "data-not-object"
+    },
+    {
+      "line": "[]",
+      "name": "top-level-array"
+    },
+    {
+      "line": "{\"agent\":{\"id\":\"agent-7f3a\",\"name\":\"coding-agent\"},\"data\":{\"argv\":[\"git\",\"push\",\"--force\"],\"cwd\":\"/home/dev/repo\",\"path\":\"/usr/bin/git\",\"pid\":4242,\"ppid\":1,\"uid\":1000},\"id\":\"01a25675-55ea-7768-91af-d8b22cf21e89\",\"kind\":\"process.exec\",\"prev\":\"krBCqO4BnqpMI07LgQ7eK5iUBiSmN2rkDcsJ49oPWic\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":1,\"time\":\"2026-12-08T16:21:00.010000123Z\",\"v\":1} x",
+      "name": "trailing-garbage"
+    },
+    {
+      "line": "{\"head\":\"1oycM8cWyX1d-ONZpJKeqCl16vG3zxAqfwCfY1ZUdCs\",\"key\":\"u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":4,\"sig\":\"iIynVVP0dLuOCNCFaiLB1OEgoWbKb4abBaRuVR6564xjEayJOIDFwoHPmIINTzjJbyL75Jr_HA4PMcg4vhXeAQ\",\"time\":\"2026-12-08T16:21:00.045000123Z\",\"type\":\"anchor\",\"v\":1}",
+      "name": "checkpoint-unknown-type"
+    },
+    {
+      "line": "{\"head\":\"1oycM8cWyX1d-ONZpJKeqCl16vG3zxAqfwCfY1ZUdCs\",\"key\":\"u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA\",\"note\":\"x\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":4,\"sig\":\"iIynVVP0dLuOCNCFaiLB1OEgoWbKb4abBaRuVR6564xjEayJOIDFwoHPmIINTzjJbyL75Jr_HA4PMcg4vhXeAQ\",\"time\":\"2026-12-08T16:21:00.045000123Z\",\"type\":\"checkpoint\",\"v\":1}",
+      "name": "checkpoint-extra-member"
+    },
+    {
+      "line": "{\"head\":\"1oycM8cWyX1d-ONZpJKeqCl16vG3zxAqfwCfY1ZUdCs\",\"key\":\"u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA\",\"sensor\":\"01a2514e-f9e0-704c-ab7d-180c186fef05\",\"seq\":4,\"sig\":\"AAAA\",\"time\":\"2026-12-08T16:21:00.045000123Z\",\"type\":\"checkpoint\",\"v\":1}",
+      "name": "checkpoint-short-signature"
+    }
+  ]
+}

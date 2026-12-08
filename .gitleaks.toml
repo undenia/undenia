@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# gitleaks configuration: https://github.com/gitleaks/gitleaks
+# Run locally with `gitleaks git --config .gitleaks.toml --redact`.
+#
+# Policy: never put a real secret in this repository, not even in tests. Test
+# keys are generated at runtime. Allowlist entries must be narrow (one path or
+# one fingerprint) and explained.
+
+title = "Undenia secret scanning"
+
+[extend]
+# Start from the upstream rule set (cloud providers, Stripe, GitHub, private keys...).
+useDefault = true
+
+# --- Project-specific rules ----------------------------------------------------
+
+[[rules]]
+id = "ed25519-jwk-private-key"
+description = "Ed25519 private key in JWK form (OKP key with a private 'd' member)"
+regex = '''"kty"\s*:\s*"OKP"[^}]{0,200}"d"\s*:\s*"[A-Za-z0-9_-]{43}"'''
+keywords = ["okp"]
+
+[[rules]]
+id = "undenia-signing-seed"
+description = "Base64url Ed25519 seed assigned to a key-like variable"
+regex = '''(?i)(?:signing|secret|private|sensor)[_-]?(?:key|seed)\s*[:=]\s*["']([A-Za-z0-9_-]{43})["']'''
+secretGroup = 1
+entropy = 3.5
+keywords = ["key", "seed"]
+
+[[rules]]
+id = "ovh-application-secret"
+description = "OVHcloud API application secret or consumer key"
+regex = '''(?i)ovh[_-]?(?:application[_-]?secret|consumer[_-]?key)\s*[:=]\s*["']?([A-Za-z0-9]{32})["']?'''
+secretGroup = 1
+keywords = ["ovh"]
+
+# OpenBao / Vault tokens (hvs., hvb.) are covered by the upstream
+# "vault-service-token" and "vault-batch-token" rules.
+
+# --- Allowlists ----------------------------------------------------------------
+
+[[allowlists]]
+description = "Lockfiles contain integrity hashes, not secrets"
+paths = [
+  '''(?:^|/)Cargo\.lock$''',
+  '''(?:^|/)pnpm-lock\.yaml$''',
+  '''(?:^|/)package-lock\.json$''',
+  '''(?:^|/)uv\.lock$''',
+]
+
+[[allowlists]]
+description = "Commit SHAs pinning GitHub Actions"
+paths = ['''^\.github/workflows/.+\.ya?ml$''']
+regexes = ['''@[0-9a-f]{40}''']

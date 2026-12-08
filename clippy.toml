@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Clippy configuration shared by every crate. CI runs `cargo clippy -- -D warnings`.
+
+# unwrap/expect are fine in tests, never in production code.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+
+# Keep functions reviewable.
+too-many-arguments-threshold = 7
+cognitive-complexity-threshold = 30
+
+# Types that must never be logged or formatted by accident should not implement
+# Debug/Display with their contents; complement with crate-level lints such as
+# #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)].

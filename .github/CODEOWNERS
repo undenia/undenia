@@ -1,7 +1,27 @@
-# Default owners
-* @michaelmarzouk
+# Code owners: a review from an owner of every touched path is required
+# (branch protection: "Require review from Code Owners").
+# Later rules take precedence over earlier ones.
 
-# Security-critical paths need two approvals (enforced by branch protection)
-/spec/      @michaelmarzouk
-/sensor/    @michaelmarzouk
-/verifier/  @michaelmarzouk
+# Default owner
+*                         @michaelmarzouk
+
+# Evidence format, capture and verification: security-critical. Two approvals
+# are required once the project has two maintainers (GOVERNANCE.md).
+/spec/                    @michaelmarzouk
+/sensor/                  @michaelmarzouk
+/gateway/                 @michaelmarzouk
+/verifier/                @michaelmarzouk
+
+# Supply chain: CI, release pipeline, dependency and toolchain policy.
+/.github/                 @michaelmarzouk
+/deny.toml                @michaelmarzouk
+/rust-toolchain.toml      @michaelmarzouk
+/.gitleaks.toml           @michaelmarzouk
+/packaging/               @michaelmarzouk
+
+# Governance and security policy.
+/SECURITY.md              @michaelmarzouk
+/GOVERNANCE.md            @michaelmarzouk
+/MAINTAINERS.md           @michaelmarzouk
+/LICENSE                  @michaelmarzouk
+/NOTICE                   @michaelmarzouk

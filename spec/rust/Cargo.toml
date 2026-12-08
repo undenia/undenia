@@ -5,6 +5,7 @@ description = "Reference implementation of the Undenia evidence format v1: event
 readme = "../README.md"
 keywords = ["audit", "evidence", "hash-chain", "ed25519", "jcs"]
 categories = ["cryptography", "encoding"]
+exclude = ["fuzz"]
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

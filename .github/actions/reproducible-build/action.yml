@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Reproducible build
+description: >-
+  Build every binary of the Cargo workspace for one target with reproducible
+  settings and package them with .github/scripts/package.py into
+  dist/undenia-<version>-<target>.tar.gz.
+
+inputs:
+  target:
+    description: Rust target triple.
+    required: true
+  version:
+    description: Release version without the leading "v".
+    required: true
+  source-date-epoch:
+    description: Unix timestamp of the tagged commit.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install toolchain and target
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        rustup toolchain install
+        rustup target add "${TARGET}"
+        rustup show active-toolchain
+
+    - name: Build
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        SOURCE_DATE_EPOCH: ${{ inputs.source-date-epoch }}
+        # macOS: no timestamps in static archives.
+        ZERO_AR_DATE: "1"
+      run: |
+        set -euo pipefail
+        cargo_home="${CARGO_HOME:-${HOME}/.cargo}"
+        # Remove machine-specific paths from the binaries.
+        flags="--remap-path-prefix=${GITHUB_WORKSPACE}=/build --remap-path-prefix=${cargo_home}=/cargo"
+        case "${TARGET}" in
+          # MSVC linker: derive the PE timestamp from content, not the clock.
+          *-windows-msvc) flags="${flags} -C link-arg=/Brepro" ;;
+        esac
+        export RUSTFLAGS="${flags}"
+        cargo build --release --locked --workspace --bins --target "${TARGET}"
+
+    - name: Package
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+        VERSION: ${{ inputs.version }}
+        SOURCE_DATE_EPOCH: ${{ inputs.source-date-epoch }}
+      run: |
+        set -euo pipefail
+        ext=""
+        case "${TARGET}" in *-windows-*) ext=".exe" ;; esac
+        files=()
+        while IFS= read -r bin; do
+          bin="${bin%$'\r'}"
+          [ -n "${bin}" ] && files+=(--file "target/${TARGET}/release/${bin}${ext}")
+        done < <(cargo metadata --no-deps --format-version 1 --locked \
+          | jq -r '.packages[].targets[] | select(.kind | index("bin")) | .name' | sort -u)
+        if [ "${#files[@]}" -eq 0 ]; then
+          echo "::error::The workspace defines no binary target."
+          exit 1
+        fi
+        for doc in LICENSE NOTICE README.md; do
+          [ -f "${doc}" ] && files+=(--file "${doc}")
+        done
+        python_bin="$(command -v python3 || command -v python)"
+        "${python_bin}" .github/scripts/package.py \
+          --name "undenia-${VERSION}-${TARGET}" --out dist "${files[@]}"

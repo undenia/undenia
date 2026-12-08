@@ -1,0 +1,85 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug.
+
+        **Security issue?** Do not file it here. Use
+        [private vulnerability reporting](https://github.com/undenia/undenia/security/advisories/new)
+        or email contact@undenia.com.
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Sensor (Linux)
+        - Sensor (Windows)
+        - Sensor (macOS)
+        - Gateway (LLM / MCP)
+        - Verifier (CLI or WebAssembly)
+        - SDK (Python)
+        - SDK (TypeScript)
+        - Community server
+        - Installer / packaging
+        - Specification
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Undenia version
+      description: Output of `undenia --version`, or the commit SHA.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and version
+      placeholder: Ubuntu 24.04, kernel 6.8 / Windows 11 24H2 / macOS 15.2
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start the sensor with ...
+        2. Run the agent ...
+        3. Run `undenia verify ...`
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or output
+      description: >-
+        Remove tokens, keys, prompts, file contents, hostnames and any personal
+        data before pasting. Logs are shown publicly.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed every secret and personal data from this report.
+          required: true

@@ -1,0 +1,42 @@
+name: ui
+on:
+  pull_request:
+    paths: ['ui/**', 'package.json', 'package-lock.json', '.github/workflows/ui.yml']
+  push:
+    branches: [main]
+    paths: ['ui/**', 'package.json', 'package-lock.json', '.github/workflows/ui.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ui-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+      # --ignore-scripts: no dependency may run code at install time.
+      - run: npm ci --ignore-scripts
+      - name: Licenses of dependencies
+        run: npm run licenses:check -w ui
+      - name: Lint and formatting
+        run: npm run lint -w ui
+      - name: Type check
+        run: npm run typecheck -w ui
+      - name: Translations (missing or orphan keys fail)
+        run: npm run i18n:check -w ui
+      - name: Tests, including axe accessibility checks
+        run: npm test -w ui
+      - name: Build
+        run: npm run build -w ui
+      - name: Package contents
+        run: npm pack --dry-run -w ui
+      - name: Audit runtime dependencies
+        run: npm audit --omit=dev --audit-level=high
