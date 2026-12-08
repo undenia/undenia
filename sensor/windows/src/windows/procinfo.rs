@@ -27,9 +27,13 @@ use crate::paths::DeviceMap;
 /// system never returns more than 64 KiB of characters).
 const MAX_CMDLINE_BUFFER: usize = 70 * 1024;
 
-/// Queries the live system.
+/// Queries the live system (`enabled = false` answers nothing:
+/// `windows.process_details = false`).
 #[derive(Clone, Copy, Debug, Default)]
-pub struct SystemQuery;
+pub struct SystemQuery {
+    /// Whether to query processes.
+    pub enabled: bool,
+}
 
 fn open(pid: u32) -> Option<Handle> {
     // SAFETY: plain call; the returned handle is owned by `Handle`.
@@ -123,6 +127,9 @@ pub fn user_rid(process: &Handle) -> Option<u32> {
 
 impl ProcessQuery for SystemQuery {
     fn details(&self, pid: u32) -> ProcessDetails {
+        if !self.enabled {
+            return ProcessDetails::default();
+        }
         match open(pid) {
             Some(h) => ProcessDetails {
                 command_line: command_line(&h),

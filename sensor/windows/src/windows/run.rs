@@ -177,7 +177,9 @@ pub async fn run(
     let decoder = Decoder::new(
         cfg.core.rule_set()?,
         devices.clone(),
-        SystemQuery,
+        SystemQuery {
+            enabled: cfg.windows.process_details,
+        },
         DecoderConfig {
             max_open_files: cfg.windows.max_open_files,
             max_tracked_processes: cfg.core.agents.max_tracked_processes,
