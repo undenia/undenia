@@ -10,9 +10,9 @@ Every key and identifier derives from the public seed
 undenia/v1/test-vectors/NOT-SECRET-DO-NOT-USE
 ```
 
-The Ed25519 secret key seed of key `<name>` is `SHA-256(seed || 0x00 || "key/<name>")`. Keys used: `s1` and `s2` (registered, see `keys.json`), `s1-next` (introduced by rotation) and `attacker` (never registered). **These keys are public. Never use them outside tests.**
+The Ed25519 secret key seed of key `<name>` is `SHA-256(seed || 0x00 || "key/<name>")`. Keys used: `s1` and `s2` (registered, see `keys.json`), `s1-next` (introduced by rotation), `s3` and `s3-next` (registered with validity periods: `s3` for seq 0–4, `s3-next` from seq 5) and `attacker` (never registered). **These keys are public. Never use them outside tests.**
 
-`keys.json` registers `s1` for sensor `s1` and `s2` for sensor `s2`, in the format accepted by `undenia-verify --keys`.
+`keys.json` (version 2, SPEC §7) registers `s1` for sensor `s1` and `s2` for sensor `s2` at every position, and for sensor `s3` the key `s3` for seq 0–4 and `s3-next` from seq 5, in the format accepted by `undenia-verify --keys`.
 
 ## Exports
 
@@ -43,8 +43,11 @@ The reference chain is sensor `s1`: ten events (seq 0–9) with checkpoints afte
 | `incomplete-sensor-gap.jsonl` | Seq 5–6 missing, declared by a signed `sensor.gap` at seq 8. | incomplete | incomplete |
 | `incomplete-anchored-gap.jsonl` | Seq 5–6 missing; the next segment starts at a valid checkpoint at seq 6. | incomplete | incomplete |
 | `incomplete-truncated.jsonl` | Seq 8–9 removed while the checkpoint at seq 9 is kept. | incomplete | incomplete |
+| `valid-retired-key-rotation.jsonl` | Sensor `s3` rotates from `s3` to `s3-next` at seq 5, as `keys.json` says. | intact | intact |
+| `tampered-retired-key.jsonl` | Only a segment from seq 7 of sensor `s3`, anchored at seq 6 and signed at seq 9 by `s3`, which `keys.json` retired after seq 4; the export does not show the rotation. | **intact** | tampered |
+| `tampered-retired-key-after-rotation.jsonl` | `s3` up to seq 6 (rotation at 5), then a segment from seq 8 anchored at seq 7 and signed by the retired `s3`. | tampered | tampered |
 
-`tampered-untrusted-key.jsonl` shows why auditors should pass the registered keys: without them a verifier can only prove that the export is consistent, not who signed it.
+`tampered-untrusted-key.jsonl` and `tampered-retired-key.jsonl` show why auditors should pass the registered keys, with their validity periods: without them a verifier can only prove that the export is consistent, not who signed it.
 
 ## Other files
 

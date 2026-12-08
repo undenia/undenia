@@ -76,8 +76,8 @@ pub use json::{MAX_DEPTH, MAX_LINE_BYTES, MAX_SAFE_INTEGER};
 pub use line::{Line, LineReader, RawLine};
 pub use merkle::InclusionProof;
 pub use verify::{
-    verify_export, verify_reader, Finding, FindingCode, Report, SensorReport, Severity, Status,
-    TrustedKeys, Verifier, VerifyError, VerifyOptions,
+    verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report, SensorReport,
+    Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,
 };
 
 /// Re-exported so that users sign with the same version of the library.

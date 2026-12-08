@@ -18,11 +18,15 @@ cargo install --path verifier/cli
 undenia-verify export.jsonl --keys keys.json
 ```
 
-`keys.json` lists the public key registered for each sensor:
+`keys.json` lists the public keys registered for each sensor and the positions each key may sign (the server's **Export → keys.json** writes it):
 
 ```json
-{"sensors": {"0193a1b2-c3d4-7fff-bfff-ffffffffffff": ["u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA"]}}
+{"v": 2, "sensors": {"0193a1b2-c3d4-7fff-bfff-ffffffffffff": [
+  {"key": "u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA", "from_seq": 0, "until_seq": null}
+]}}
 ```
+
+After a key rotation, the old key gets an `until_seq`: a checkpoint it signs later is reported as tampered (`retired_key`), even if the export leaves out the rotation. An older keys file without periods (`{"sensors": {"<uuid>": ["<key>"]}}`) still works, but the report then says `pinned_legacy`, because it cannot catch a retired key.
 
 Without `--keys` the verifier checks the signatures against the keys written in the export itself. That proves the export is consistent, not who signed it, so the result says the keys were not pinned.
 

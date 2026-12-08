@@ -27,7 +27,9 @@ struct Cli {
     /// Export to verify (JSON Lines). Use `-` for standard input.
     export: PathBuf,
 
-    /// Registered sensor keys: {"sensors": {"<sensor uuid>": ["<base64url key>", ...]}}.
+    /// Registered sensor keys with their validity periods:
+    /// {"v": 2, "sensors": {"<sensor uuid>": [{"key": "<base64url>", "from_seq": 0, "until_seq": null}, ...]}}
+    /// (version 1, {"sensors": {"<uuid>": ["<key>", ...]}}, is still read).
     /// Without it, signatures are only checked against the keys embedded in the export.
     #[arg(long, value_name = "KEYS_JSON")]
     keys: Option<PathBuf>,
@@ -213,6 +215,14 @@ fn human(r: &Report, pinned: bool) -> String {
         if r.findings_omitted > 0 {
             let _ = writeln!(s, "  … and {} more", r.findings_omitted);
         }
+    }
+    if r.key_source == "pinned_legacy" {
+        let _ = writeln!(
+            s,
+            "\nNote: the keys file (version 1) has no validity periods: a key retired by a \
+             rotation that is not in this export would still be accepted. Use a version 2 \
+             keys file."
+        );
     }
     if !pinned {
         let _ = writeln!(

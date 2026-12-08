@@ -33,6 +33,7 @@ export const TAMPERED_CODES: ReadonlySet<string> = new Set([
   "bad_signature",
   "untrusted_key",
   "key_mismatch",
+  "retired_key",
   "head_mismatch",
   "fork",
   "checkpoint_rollback",
@@ -75,7 +76,23 @@ export class VerifyInputError extends Error {
 }
 
 /** Registered keys: sensor UUID -> base64url Ed25519 public keys. */
-export type TrustedKeys = Readonly<Record<string, readonly string[]>>;
+/**
+ * A registered key and the positions it may sign, `from_seq` to `until_seq`
+ * inclusive (`null`: no end). See SPEC §5 and §7.
+ */
+export interface KeyValidity {
+  readonly key: string;
+  readonly from_seq: number;
+  readonly until_seq: number | null;
+}
+
+/**
+ * Registered keys per sensor: plain base64url keys (valid at every position,
+ * keys file version 1) or {@link KeyValidity} entries (keys file version 2).
+ */
+export type TrustedKeys = Readonly<Record<string, readonly (string | KeyValidity)[]>>;
+
+const validityContains = (v: KeyValidity, seq: number): boolean => seq >= v.from_seq && (v.until_seq === null || seq <= v.until_seq);
 
 /** One finding. `code` is stable; `message` is for humans (sanitized). */
 export interface Finding {
@@ -105,7 +122,7 @@ export interface SensorReport {
 
 /** Result of a verification (`undenia-verify-report/1`). */
 export class Report {
-  keySource: "embedded" | "pinned" = "embedded";
+  keySource: "embedded" | "pinned" | "pinned_legacy" = "embedded";
   lines = 0;
   events = 0;
   checkpoints = 0;
@@ -227,6 +244,10 @@ class SensorState {
   pendingOverflow = false;
   keyHistory: KeyEntry[] = [];
   keysSeen = new Set<string>();
+  /** Key in force at the end of the previous segment: accepted for the first checkpoint of a new segment even if not pinned. */
+  carriedKey: string | null = null;
+  /** Keys replaced by a valid rotation: never accepted again. */
+  retired = new Set<string>();
   holes: Hole[] = [];
   declared: Declared[] = [];
 
@@ -326,7 +347,8 @@ export interface VerifyOptions {
 
 /** Streaming verifier: feed lines with {@link Verifier.pushLine}, then call {@link Verifier.finish}. */
 export class Verifier {
-  private readonly trusted: Map<string, Set<string>> | null;
+  private readonly trusted: Map<string, Map<string, KeyValidity[]>> | null;
+  private readonly legacyKeys: boolean = false;
   private readonly maxFindings: number;
   private readonly sensors = new Map<string, SensorState>();
   private findings: Finding[] = [];
@@ -338,9 +360,20 @@ export class Verifier {
   private checkpoints = 0;
 
   constructor(options: VerifyOptions = {}) {
-    this.trusted = options.trustedKeys
-      ? new Map(Object.entries(options.trustedKeys).map(([s, keys]) => [s, new Set(keys)]))
-      : null;
+    if (options.trustedKeys) {
+      this.trusted = new Map();
+      for (const [sensor, keys] of Object.entries(options.trustedKeys)) {
+        const registered = new Map<string, KeyValidity[]>();
+        for (const k of keys) {
+          const v: KeyValidity = typeof k === "string" ? { key: k, from_seq: 0, until_seq: null } : k;
+          if (typeof k === "string") this.legacyKeys = true;
+          registered.set(v.key, [...(registered.get(v.key) ?? []), v]);
+        }
+        this.trusted.set(sensor, registered);
+      }
+    } else {
+      this.trusted = null;
+    }
     this.maxFindings = options.maxFindings ?? DEFAULT_MAX_FINDINGS;
   }
 
@@ -363,13 +396,30 @@ export class Verifier {
     return this.trusted?.get(sensor)?.has(key) ?? false;
   }
 
-  private checkKey(st: SensorState, seq: number, key: string): [string, string] | null {
+  private allows(sensor: string, key: string, seq: number): boolean {
+    return (this.trusted?.get(sensor)?.get(key) ?? []).some((v) => validityContains(v, seq));
+  }
+
+  private static retiredMessage(seq: number, key: string): string {
+    return `the checkpoint at seq ${seq} is signed by key ${key}, which the keys file does not allow at that position (retired or not yet valid)`;
+  }
+
+  private checkKey(st: SensorState, seq: number, key: string, validAt: number = seq): [string, string] | null {
+    // A registered key signs only within its validity period, whatever the
+    // export shows (it may hide the rotation that retired the key).
+    if (this.isRegistered(st.id, key) && !this.allows(st.id, key, validAt)) {
+      return ["retired_key", Verifier.retiredMessage(seq, key)];
+    }
     const entry = st.keyEntry(seq);
     if (entry.key !== null) {
       if (entry.key === key) return null;
       return ["key_mismatch", `the checkpoint at seq ${seq} is signed by key ${key}, but the key in force is ${entry.key}`];
     }
-    if (this.trusted !== null && !this.isRegistered(st.id, key)) {
+    const carried = st.carriedKey === key;
+    if (!carried && st.retired.has(key)) {
+      return ["key_mismatch", `the checkpoint at seq ${seq} is signed by key ${key}, which a key rotation retired`];
+    }
+    if (this.trusted !== null && !carried && !this.isRegistered(st.id, key)) {
       return ["untrusted_key", `key ${key} is not registered for sensor ${st.id}`];
     }
     entry.key = key;
@@ -543,6 +593,7 @@ export class Verifier {
       st.windowStart = m;
       st.windowOverflow = false;
       st.segments.push({ start: m, end: m, signedUpto: null });
+      st.carriedKey = st.last === null ? null : st.keyEntry(st.last[0]).key;
       st.keyHistory.push({ start: Math.max(m - (anchored ? 1 : 0), 0), key: null });
       if (anchor) {
         const problem = this.checkKey(st, anchor.seq, anchor.key);
@@ -586,12 +637,13 @@ export class Verifier {
       if (!(await verifyKeyRotation(sensor, data))) {
         out.push(["invalid_key_rotation", m, null, `the key rotation at seq ${m} (line ${line}) is invalid: bad keys or signature`]);
       } else {
-        const problem = this.checkKey(st, m, data.old_key as string);
+        const problem = this.checkKey(st, m, data.old_key as string, Math.max(m - 1, 0));
         if (problem) {
           const code = problem[0] === "key_mismatch" ? "invalid_key_rotation" : problem[0];
           out.push([code, m, null, `the key rotation at seq ${m} (line ${line}): ${problem[1]}`]);
         } else {
           st.keyHistory.push({ start: m, key: data.new_key as string });
+          st.retired.add(data.old_key as string);
           st.keysSeen.add(data.new_key as string);
         }
       }
@@ -633,7 +685,7 @@ export class Verifier {
       .map(([f]) => f);
     const status = this.tampered ? Status.TAMPERED : this.incomplete ? Status.INCOMPLETE : Status.INTACT;
     const r = new Report(status);
-    r.keySource = this.trusted === null ? "embedded" : "pinned";
+    r.keySource = this.trusted === null ? "embedded" : this.legacyKeys ? "pinned_legacy" : "pinned";
     r.lines = this.lines;
     r.events = this.events;
     r.checkpoints = this.checkpoints;
@@ -703,6 +755,10 @@ export class Verifier {
     }
     const last = st.last?.[0] ?? null;
     for (const p of st.pending) {
+      if (this.isRegistered(id, p.key) && !this.allows(id, p.key, p.seq)) {
+        deferred.push(["retired_key", p.line, id, p.seq, null, Verifier.retiredMessage(p.seq, p.key)]);
+        continue;
+      }
       if (this.trusted !== null && !(this.isRegistered(id, p.key) || st.keyHistory.some((e) => e.key === p.key))) {
         deferred.push(["untrusted_key", p.line, id, p.seq, null, `key ${p.key} is not registered for sensor ${id}`]);
         continue;
@@ -793,8 +849,32 @@ export function verifyExport(input: Uint8Array | string, options: VerifyOptions 
   return verifyItems(splitLines(input, options.maxLineBytes), options);
 }
 
-/** Parse a keys file: `{"sensors": {"<uuid>": ["<base64url key>", ...]}}`. Throws `RangeError`. */
-export function loadTrustedKeys(data: Uint8Array | string): Record<string, string[]> {
+function checkKeyText(key: unknown): string {
+  if (typeof key !== "string") throw new RangeError("key must be a string");
+  let raw: Uint8Array;
+  try {
+    raw = b64urlDecode(key, 32);
+  } catch (e) {
+    throw new RangeError("a key is not base64url of 32 bytes", { cause: e });
+  }
+  if (isSmallOrderEncoding(raw)) throw new RangeError("a key is a weak (small-order) Ed25519 key");
+  return key;
+}
+
+function seqMember(entry: JsonObject, name: string, nullable: boolean): number | null {
+  if (!(name in entry)) throw new RangeError(`${name} is required`);
+  const v = entry[name];
+  if (v === null && nullable) return null;
+  if (typeof v !== "number" || !Number.isSafeInteger(v) || v < 0) throw new RangeError(`${name} must be an integer from 0 to 2^53-1`);
+  return v;
+}
+
+/**
+ * Parse a keys file (SPEC §7). Version 2, `{"v": 2, "sensors": {"<uuid>": [{"key", "from_seq", "until_seq"}]}}`,
+ * gives {@link KeyValidity} entries; version 1, `{"sensors": {"<uuid>": ["<key>", ...]}}`, gives plain keys valid at
+ * every position (reported as `pinned_legacy`). Throws `RangeError`.
+ */
+export function loadTrustedKeys(data: Uint8Array | string): Record<string, (string | KeyValidity)[]> {
   const bytes = typeof data === "string" ? textEncoder.encode(data) : data;
   if (bytes.length > MAX_LINE_BYTES) throw new RangeError(`keys file is larger than ${MAX_LINE_BYTES} bytes`);
   let root: unknown;
@@ -803,26 +883,32 @@ export function loadTrustedKeys(data: Uint8Array | string): Record<string, strin
   } catch (e) {
     throw new RangeError(`invalid JSON: ${(e as Error).message}`, { cause: e });
   }
-  if (typeof root !== "object" || root === null || Array.isArray(root) || Object.keys(root).join() !== "sensors") {
-    throw new RangeError('expected {"sensors": {"<sensor uuid>": ["<key>", ...]}}');
-  }
+  if (typeof root !== "object" || root === null || Array.isArray(root)) throw new RangeError("expected a JSON object");
+  const members = Object.keys(root).sort().join();
+  let version: 1 | 2;
+  if (members === "sensors") version = 1;
+  else if (members === "sensors,v" && (root as JsonObject).v === 2) version = 2;
+  else throw new RangeError('expected {"v": 2, "sensors": {"<sensor uuid>": [...]}}');
   const sensors = (root as JsonObject).sensors;
   if (typeof sensors !== "object" || sensors === null || Array.isArray(sensors)) throw new RangeError("sensors must be an object");
-  const out: Record<string, string[]> = {};
+  const out: Record<string, (string | KeyValidity)[]> = {};
   for (const [sensor, keys] of Object.entries(sensors)) {
     if (!isUuidV7(sensor)) throw new RangeError("invalid sensor id");
     if (!Array.isArray(keys)) throw new RangeError("keys must be an array");
-    const list: string[] = [];
+    const list: (string | KeyValidity)[] = [];
     for (const key of keys) {
-      if (typeof key !== "string") throw new RangeError("key must be a string");
-      let raw: Uint8Array;
-      try {
-        raw = b64urlDecode(key, 32);
-      } catch (e) {
-        throw new RangeError("a key is not base64url of 32 bytes", { cause: e });
+      if (version === 1) {
+        list.push(checkKeyText(key));
+        continue;
       }
-      if (isSmallOrderEncoding(raw)) throw new RangeError("a key is a weak (small-order) Ed25519 key");
-      list.push(key);
+      if (typeof key !== "object" || key === null || Array.isArray(key) || Object.keys(key).sort().join() !== "from_seq,key,until_seq") {
+        throw new RangeError("a key must be an object with key, from_seq and until_seq");
+      }
+      const entry = key;
+      const fromSeq = seqMember(entry, "from_seq", false) ?? 0;
+      const untilSeq = seqMember(entry, "until_seq", true);
+      if (untilSeq !== null && untilSeq < fromSeq) throw new RangeError("until_seq must not be lower than from_seq");
+      list.push({ key: checkKeyText(entry.key), from_seq: fromSeq, until_seq: untilSeq });
     }
     out[sensor] = [...(out[sensor] ?? []), ...list];
   }
@@ -872,6 +958,11 @@ export function describe(report: Report): string {
     out.push("\nFindings:");
     for (const f of report.findings) out.push(`  [${f.severity}] ${f.line === null ? "" : `line ${f.line}: `}${f.code}: ${f.message}`);
     if (report.findingsOmitted) out.push(`  … and ${report.findingsOmitted} more`);
+  }
+  if (report.keySource === "pinned_legacy") {
+    out.push(
+      "\nNote: the keys file (version 1) has no validity periods: a key retired by a rotation that is not in this export would still be accepted. Use a version 2 keys file.",
+    );
   }
   if (report.keySource === "embedded") {
     out.push(

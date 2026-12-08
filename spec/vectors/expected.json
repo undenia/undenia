@@ -399,6 +399,62 @@
         "exit_code": 1,
         "status": "incomplete"
       }
+    },
+    {
+      "description": "Sensor s3 rotates its key at seq 5; keys.json gives s3 the positions 0 to 4 and s3-next the positions from 5.",
+      "file": "valid-retired-key-rotation.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "A segment from seq 7, anchored at seq 6 and signed at seq 9 by s3, which keys.json retired after seq 4: consistent on its own, rejected with the keys file.",
+      "file": "tampered-retired-key.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "retired_key",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "The chain of s3 up to seq 6 (rotation to s3-next at seq 5), then a segment from seq 8 anchored at seq 7 and signed by the retired key s3.",
+      "file": "tampered-retired-key-after-rotation.jsonl",
+      "first_tampered_line": 11,
+      "with_keys": {
+        "codes": [
+          "anchored_gap",
+          "retired_key",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "anchored_gap",
+          "key_mismatch",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
     }
   ]
 }

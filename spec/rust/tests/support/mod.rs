@@ -11,8 +11,8 @@ use serde_json::{json, Map, Value};
 use sha2::{Digest, Sha256};
 use undenia_format::ed25519_dalek::SigningKey;
 use undenia_format::{
-    Agent, ChainWriter, Checkpoint, Event, EventDraft, Hash256, KeyRotation, Kind, PublicKey,
-    Timestamp, TrustedKeys, Uuid7,
+    Agent, ChainWriter, Checkpoint, Event, EventDraft, Hash256, KeyRotation, KeyValidity, Kind,
+    PublicKey, Timestamp, TrustedKeys, Uuid7,
 };
 
 /// Public, non-secret seed of every key and identifier in the vectors.
@@ -260,7 +260,66 @@ pub fn keys_file() -> TrustedKeys {
     let mut t = TrustedKeys::new();
     t.insert(sensor("s1"), pk("s1"));
     t.insert(sensor("s2"), pk("s2"));
+    // Sensor s3 rotated from s3 to s3-next at seq 5: s3 may sign positions
+    // 0 to 4 only.
+    t.insert_range(
+        sensor("s3"),
+        pk("s3"),
+        KeyValidity {
+            from_seq: 0,
+            until_seq: Some(4),
+        },
+    );
+    t.insert_range(
+        sensor("s3"),
+        pk("s3-next"),
+        KeyValidity {
+            from_seq: 5,
+            until_seq: None,
+        },
+    );
     t
+}
+
+/// Sensor s3: the standard events with a rotation from s3 to s3-next at seq 5.
+pub fn s3_rotated() -> Vec<Event> {
+    let mut specs = standard_events();
+    let rot = KeyRotation::sign(&sensor("s3"), &key("s3"), pk("s3-next"));
+    specs[5] = (Kind::SensorKeyRotated, rot.to_data());
+    build_chain("s3", specs)
+}
+
+/// Events forged for `sensor_name` from `start_seq`, chained after `prev`.
+pub fn forged_segment(sensor_name: &str, start_seq: u64, prev: Hash256, n: u64) -> Vec<Event> {
+    let mut w = ChainWriter::resume(sensor(sensor_name), start_seq, prev).unwrap();
+    (start_seq..start_seq + n)
+        .map(|i| {
+            w.append(EventDraft {
+                id: uuid(
+                    &format!("forged/{sensor_name}/{i}"),
+                    BASE_NS / 1_000_000 + i * 10,
+                ),
+                time: time(i * 10),
+                kind: Kind::ProcessExec,
+                agent: agent(),
+                data: obj(json!({"pid": 666, "ppid": 1, "path": "/bin/innocent",
+                                 "argv": ["innocent"], "uid": 1000, "cwd": "/"})),
+            })
+            .unwrap()
+        })
+        .collect()
+}
+
+/// A checkpoint at `seq` with an arbitrary head.
+pub fn checkpoint_head(sensor_name: &str, seq: u64, head: Hash256, key_name: &str) -> Checkpoint {
+    Checkpoint::sign(
+        sensor(sensor_name),
+        seq,
+        head,
+        time(seq * 10 + 5),
+        &key(key_name),
+    )
+    .unwrap()
 }
 
 /// Re-encodes a checkpoint line with one signature bit flipped.
@@ -515,6 +574,51 @@ pub fn vectors() -> Vec<Vector> {
         name: "incomplete-truncated.jsonl",
         description: "Events at seq 8 and 9 were removed but the checkpoint at seq 9 is still there: signed events are missing.",
         content: export(&tr),
+    });
+
+    // Sensor s3 rotated from s3 to s3-next at seq 5 (keys.json says so).
+    let r3 = s3_rotated();
+    let mut r3_lines = Vec::new();
+    for e in &r3[..5] {
+        r3_lines.push(L::E(e.clone()));
+    }
+    r3_lines.push(L::C(checkpoint_at(&r3, 4, "s3")));
+    for e in &r3[5..] {
+        r3_lines.push(L::E(e.clone()));
+    }
+    r3_lines.push(L::C(checkpoint_at(&r3, 9, "s3-next")));
+    v.push(Vector {
+        name: "valid-retired-key-rotation.jsonl",
+        description: "Sensor s3 rotates its key at seq 5; keys.json gives s3 the positions 0 to 4 and s3-next the positions from 5.",
+        content: export(&r3_lines),
+    });
+
+    // Only a forged segment, signed by the retired key s3: nothing in the
+    // export shows the rotation, the keys file does.
+    let fake = Hash256(derive("forged-head"));
+    let forged = forged_segment("s3", 7, fake, 3);
+    let mut f_lines = vec![L::C(checkpoint_head("s3", 6, fake, "s3"))];
+    f_lines.extend(forged.iter().cloned().map(L::E));
+    f_lines.push(L::C(checkpoint_at(&forged, 9, "s3")));
+    v.push(Vector {
+        name: "tampered-retired-key.jsonl",
+        description: "A segment from seq 7, anchored at seq 6 and signed at seq 9 by s3, which keys.json retired after seq 4: consistent on its own, rejected with the keys file.",
+        content: export(&f_lines),
+    });
+
+    // The real chain up to the rotation, then a hole and history forged
+    // with the retired key.
+    let mut rf: Vec<L> = r3_lines[..7].to_vec(); // e0..e4, cp4 (s3), e5 (rotation)
+    rf.push(L::E(r3[6].clone()));
+    rf.push(L::C(checkpoint_at(&r3, 6, "s3-next")));
+    let forged = forged_segment("s3", 8, fake, 2);
+    rf.push(L::C(checkpoint_head("s3", 7, fake, "s3")));
+    rf.extend(forged.iter().cloned().map(L::E));
+    rf.push(L::C(checkpoint_at(&forged, 9, "s3")));
+    v.push(Vector {
+        name: "tampered-retired-key-after-rotation.jsonl",
+        description: "The chain of s3 up to seq 6 (rotation to s3-next at seq 5), then a segment from seq 8 anchored at seq 7 and signed by the retired key s3.",
+        content: export(&rf),
     });
 
     v

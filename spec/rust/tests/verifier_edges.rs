@@ -366,6 +366,70 @@ fn keys_file_parsing() {
 }
 
 #[test]
+fn keys_file_versions() {
+    let s1 = sensor("s1");
+    let key = pk("s1").to_b64();
+    // Version 1: every key valid everywhere, marked legacy.
+    let v1 = TrustedKeys::from_json(format!(r#"{{"sensors": {{"{s1}": ["{key}"]}}}}"#).as_bytes())
+        .unwrap();
+    assert!(v1.is_legacy());
+    assert!(v1.allows(&s1, &pk("s1"), 1 << 40));
+    // Version 2: periods, inclusive.
+    let v2 = TrustedKeys::from_json(
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 3, "until_seq": 7}}]}}}}"#)
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(!v2.is_legacy());
+    assert!(!v2.allows(&s1, &pk("s1"), 2));
+    assert!(v2.allows(&s1, &pk("s1"), 3) && v2.allows(&s1, &pk("s1"), 7));
+    assert!(!v2.allows(&s1, &pk("s1"), 8));
+    assert_eq!(TrustedKeys::from_json(v2.to_json().as_bytes()).unwrap(), v2);
+    for bad in [
+        r#"{"v": 3, "sensors": {}}"#.to_string(),
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": ["{key}"]}}}}"#),
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}"}}]}}}}"#),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 5, "until_seq": 4}}]}}}}"#
+        ),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 0, "until_seq": null, "x": 1}}]}}}}"#
+        ),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": -1, "until_seq": null}}]}}}}"#
+        ),
+        format!(
+            r#"{{"sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 0, "until_seq": null}}]}}}}"#
+        ),
+    ] {
+        assert!(TrustedKeys::from_json(bad.as_bytes()).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn legacy_keys_file_is_marked_in_the_report() {
+    let bytes = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../vectors/valid-chain.jsonl"),
+    )
+    .unwrap();
+    let s1 = sensor("s1");
+    let v1 = TrustedKeys::from_json(
+        format!(r#"{{"sensors": {{"{s1}": ["{}"]}}}}"#, pk("s1").to_b64()).as_bytes(),
+    )
+    .unwrap();
+    let r = verify_export(
+        &bytes,
+        VerifyOptions {
+            trusted_keys: Some(v1),
+            ..VerifyOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(r.status, Status::Intact);
+    assert_eq!(r.key_source, "pinned_legacy");
+}
+
+#[test]
 fn rotated_key_carries_over_a_declared_gap() {
     // Rotation at seq 3, events 5..6 lost and declared at seq 8, checkpoint at
     // 9 signed by the new key, which is not in keys.json.

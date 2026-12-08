@@ -96,6 +96,7 @@ Rules:
 - Verification MUST be strict (RFC 8032 §5.1.7 with the cofactorless equation, non-canonical `S` rejected, small-order public keys rejected), as `verify_strict` in `ed25519-dalek` 2.
 
 - `key` MUST match a public key registered for `sensor`. Key registration and rotation are recorded as `sensor.key_rotated` events signed by the previous key (§6).
+- A registered key has a validity period: the positions `from_seq … until_seq` it may sign. A key registered at enrolment starts at the first position the platform accepted; a key introduced by a rotation at `seq = r` starts at `r`, and the key it replaces ends at `r − 1`. The platform publishes these periods (keys file, §7). A checkpoint whose `seq` lies outside the period of its key is invalid, even when the rotation that retired the key is not in the export; the `sensor.key_rotated` event at `r` itself is checked against the period of the old key at `r − 1`.
 - The key in force at position `c` is the key in force at the start of the chain (or segment), replaced by `new_key` at each `sensor.key_rotated` event with `seq ≤ c`. A checkpoint at `seq = c` MUST be signed by the key in force at `c`; in particular a checkpoint at the `seq` of a rotation event or later uses the new key. A key replaced by a rotation MUST NOT be accepted again for that sensor. After a hole in the chain (§7), the first checkpoint MAY be signed by the key in force before the hole or by a registered key.
 - The sensor private key SHOULD live in a hardware-backed store (TPM 2.0, Secure Enclave, or OS keystore) and MUST NOT leave the host.
 - Verifiers MUST reject a checkpoint whose `seq` is lower than a previously verified checkpoint for the same sensor and key, or whose `head` disagrees with a previously verified checkpoint at the same `seq` (fork detection).
@@ -150,13 +151,24 @@ A verifier:
 
 The verifier exits non-zero on any failure. Its output MUST distinguish "tampered" (hash or signature mismatch, fork) from "incomplete" (unsigned tail, declared gap). Precisely:
 
-- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned) or not in force; a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; or missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains.
+- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned), not in force, or used outside its validity period (`retired_key`); a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; or missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains.
 - **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events; holes whose next segment starts at a valid checkpoint; valid checkpoints whose events are absent from the export.
 - **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export, such as anchors (§8) or the platform's stored `seq`.
 
 A `sensor.gap` event explains a hole only if it is itself covered by a valid checkpoint.
 
 When the verifier is not given the registered keys, it checks signatures against the keys embedded in the export; it MUST then say that the keys were not pinned, because such a result proves consistency but not origin.
+
+The registered keys are given as a keys file (JSON, version 2):
+
+```json
+{"v": 2, "sensors": {"<sensor uuid>": [
+  {"key": "<base64url Ed25519 key>", "from_seq": 0, "until_seq": 41},
+  {"key": "<base64url Ed25519 key>", "from_seq": 42, "until_seq": null}
+]}}
+```
+
+`from_seq` and `until_seq` are inclusive; `until_seq = null` means the key is still in force. A key MAY appear more than once (several periods). With a keys file, a checkpoint signed by a listed key at a `seq` outside every period of that key is **tampered** (`retired_key`). A key introduced by a valid `sensor.key_rotated` event in the export is accepted from the rotation on without being listed (§6). Version 1 files, `{"sensors": {"<sensor uuid>": ["<key>", …]}}`, give no periods: every listed key is valid at every position. Verifiers MUST still read them but MUST say so in the report (`key_source = "pinned_legacy"`), because a key retired by a rotation that is absent from the export is then accepted.
 
 The reference verifier `undenia-verify` exits with `0` (intact), `1` (incomplete), `2` (tampered) or `3` (input error: unreadable file, invalid keys file, empty export). Its JSON report format is `undenia-verify-report/1` (see `verifier/README.md`).
 
@@ -207,5 +219,6 @@ Clarifications made while writing the reference implementation (`rust/`), always
 
 Additions in draft 3 (compatible):
 
+- §5, §7: validity periods of registered keys; keys file version 2; `retired_key`; version 1 keys files reported as `pinned_legacy`.
 - §6: kind `sensor.tamper`, already emitted by the sensors.
 - §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token.

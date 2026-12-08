@@ -8,7 +8,7 @@
  */
 import { readLines, readTrustedKeys, verifyFile } from "./node.js";
 import { b64urlDecode, isUuidV7 } from "./encoding.js";
-import { DEFAULT_MAX_FINDINGS, describe, isEmpty, type Report, Status, verifyItems } from "./verify.js";
+import { DEFAULT_MAX_FINDINGS, describe, isEmpty, type KeyValidity, type Report, Status, verifyItems } from "./verify.js";
 import { VERSION } from "./version.js";
 
 const PROG = "undenia-verify-js";
@@ -58,7 +58,7 @@ export async function main(argv: string[]): Promise<number> {
     else return fail(`unexpected argument ${arg}\n${USAGE}`);
   }
   if (path === undefined) return fail(`missing EXPORT\n${USAGE}`);
-  let trustedKeys: Record<string, string[]> | undefined;
+  let trustedKeys: Record<string, (string | KeyValidity)[]> | undefined;
   try {
     if (keysPath !== undefined) trustedKeys = readTrustedKeys(keysPath);
   } catch (e) {

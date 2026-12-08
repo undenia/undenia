@@ -17,6 +17,7 @@ from .encoding import EncodingError, b64url_decode, is_uuid_v7
 from .verify import (
     DEFAULT_MAX_FINDINGS,
     MAX_LINE_BYTES,
+    KeyValidity,
     Report,
     Status,
     describe,
@@ -67,8 +68,8 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _keys(args: argparse.Namespace) -> dict[str, list[str]] | None:
-    keys: dict[str, list[str]] | None = None
+def _keys(args: argparse.Namespace) -> dict[str, list[str | KeyValidity]] | None:
+    keys: dict[str, list[str | KeyValidity]] | None = None
     if args.keys is not None:
         with open(args.keys, "rb") as handle:
             data = handle.read(MAX_LINE_BYTES + 1)

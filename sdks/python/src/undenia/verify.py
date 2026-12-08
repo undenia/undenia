@@ -49,6 +49,7 @@ __all__ = [
     "REPORT_FORMAT",
     "TAMPERED_CODES",
     "Finding",
+    "KeyValidity",
     "Report",
     "SensorReport",
     "Status",
@@ -73,6 +74,7 @@ MAX_UNSIGNED_WINDOW = 1 << 20
 MAX_PENDING_CHECKPOINTS = 1024
 MAX_LINE_BYTES = 1 << 20
 MAX_GAP_REASON_BYTES = 1024
+_MAX_SAFE = 2**53 - 1
 
 TAMPERED_CODES = frozenset(
     {
@@ -84,6 +86,7 @@ TAMPERED_CODES = frozenset(
         "bad_signature",
         "untrusted_key",
         "key_mismatch",
+        "retired_key",
         "head_mismatch",
         "fork",
         "checkpoint_rollback",
@@ -102,8 +105,24 @@ INCOMPLETE_CODES = frozenset(
     }
 )
 
-TrustedKeys = Mapping[str, Iterable[str]]
-"""Registered keys: sensor UUID -> base64url Ed25519 public keys."""
+
+@dataclass(frozen=True)
+class KeyValidity:
+    """A registered key and the positions it may sign, ``from_seq`` to
+    ``until_seq`` inclusive (``None``: no end). See SPEC §5 and §7."""
+
+    key: str
+    from_seq: int = 0
+    until_seq: int | None = None
+
+    def contains(self, seq: int) -> bool:
+        return seq >= self.from_seq and (self.until_seq is None or seq <= self.until_seq)
+
+
+TrustedKeys = Mapping[str, Iterable["str | KeyValidity"]]
+"""Registered keys: sensor UUID -> base64url Ed25519 public keys (valid at
+every position, keys file version 1) or :class:`KeyValidity` entries (keys
+file version 2)."""
 
 _Out = tuple[str, int | None, int | None, str]
 
@@ -311,6 +330,11 @@ class _Sensor:
         # Key in force from a position (None: not known yet).
         self.key_history: list[_KeyEntry] = []
         self.keys_seen: set[str] = set()
+        # Key in force at the end of the previous segment: accepted for the
+        # first checkpoint of a new segment even if not pinned.
+        self.carried_key: str | None = None
+        # Keys replaced by a valid rotation: never accepted again.
+        self.retired: set[str] = set()
         self.holes: list[_Hole] = []
         self.declared: list[_Declared] = []
 
@@ -389,9 +413,18 @@ class Verifier:
         *,
         max_findings: int = DEFAULT_MAX_FINDINGS,
     ) -> None:
-        self.trusted: dict[str, set[str]] | None = (
-            None if trusted_keys is None else {s: set(k) for s, k in trusted_keys.items()}
-        )
+        self.trusted: dict[str, dict[str, list[KeyValidity]]] | None = None
+        self.legacy_keys = False
+        if trusted_keys is not None:
+            self.trusted = {}
+            for sensor, keys in trusted_keys.items():
+                registered = self.trusted.setdefault(sensor, {})
+                for k in keys:
+                    if isinstance(k, KeyValidity):
+                        registered.setdefault(k.key, []).append(k)
+                    else:
+                        self.legacy_keys = True
+                        registered.setdefault(k, []).append(KeyValidity(k))
         self.max_findings = max_findings
         self.sensors: dict[str, _Sensor] = {}
         self.findings: list[Finding] = []
@@ -430,9 +463,27 @@ class Verifier:
             self._report(code, line, sensor, seq, to_seq, message)
 
     def _is_registered(self, sensor: str, key: str) -> bool:
-        return self.trusted is not None and key in self.trusted.get(sensor, set())
+        return self.trusted is not None and key in self.trusted.get(sensor, {})
 
-    def _check_key(self, st: _Sensor, seq: int, key: str) -> tuple[str, str] | None:
+    def _allows(self, sensor: str, key: str, seq: int) -> bool:
+        if self.trusted is None:
+            return False
+        return any(v.contains(seq) for v in self.trusted.get(sensor, {}).get(key, []))
+
+    def _retired_message(self, seq: int, key: str) -> str:
+        return (
+            f"the checkpoint at seq {seq} is signed by key {key}, which the keys file does not "
+            "allow at that position (retired or not yet valid)"
+        )
+
+    def _check_key(
+        self, st: _Sensor, seq: int, key: str, valid_at: int | None = None
+    ) -> tuple[str, str] | None:
+        # A registered key signs only within its validity period, whatever the
+        # export shows (it may hide the rotation that retired the key).
+        at = seq if valid_at is None else valid_at
+        if self._is_registered(st.id, key) and not self._allows(st.id, key, at):
+            return ("retired_key", self._retired_message(seq, key))
         entry = st.key_entry(seq)
         current = entry.key
         if current is not None:
@@ -443,7 +494,13 @@ class Verifier:
                 f"the checkpoint at seq {seq} is signed by key {key}, but the key in force is "
                 f"{current}",
             )
-        if self.trusted is not None and not self._is_registered(st.id, key):
+        carried = st.carried_key == key
+        if not carried and key in st.retired:
+            return (
+                "key_mismatch",
+                f"the checkpoint at seq {seq} is signed by key {key}, which a key rotation retired",
+            )
+        if self.trusted is not None and not carried and not self._is_registered(st.id, key):
             return ("untrusted_key", f"key {key} is not registered for sensor {st.id}")
         entry.key = key
         st.keys_seen.add(key)
@@ -675,6 +732,7 @@ class Verifier:
             st.window_start = m
             st.window_overflow = False
             st.segments.append(_Segment(m, m))
+            st.carried_key = None if st.last is None else st.key_entry(st.last[0]).key
             st.key_history.append(_KeyEntry(max(m - int(anchored), 0)))
             if anchor is not None:
                 problem = self._check_key(st, anchor.seq, anchor.key)
@@ -738,7 +796,7 @@ class Verifier:
                     )
                 )
             else:
-                problem = self._check_key(st, m, data["old_key"])
+                problem = self._check_key(st, m, data["old_key"], valid_at=max(m - 1, 0))
                 if problem is not None:
                     code = "invalid_key_rotation" if problem[0] == "key_mismatch" else problem[0]
                     out.append(
@@ -746,6 +804,7 @@ class Verifier:
                     )
                 else:
                     st.key_history.append(_KeyEntry(m, data["new_key"]))
+                    st.retired.add(data["old_key"])
                     st.keys_seen.add(data["new_key"])
 
         # Checkpoints that were waiting for this event.
@@ -794,7 +853,13 @@ class Verifier:
             status = Status.INTACT
         return Report(
             status=status,
-            key_source="embedded" if self.trusted is None else "pinned",
+            key_source=(
+                "embedded"
+                if self.trusted is None
+                else "pinned_legacy"
+                if self.legacy_keys
+                else "pinned"
+            ),
             lines=self.lines,
             events=self.events,
             checkpoints=self.checkpoints,
@@ -878,6 +943,18 @@ class Verifier:
         last = st.last[0] if st.last is not None else None
         for p in st.pending:
             # Signed checkpoints beyond the last event present.
+            if self._is_registered(sensor_id, p.key) and not self._allows(sensor_id, p.key, p.seq):
+                deferred.append(
+                    (
+                        "retired_key",
+                        p.line,
+                        sensor_id,
+                        p.seq,
+                        None,
+                        self._retired_message(p.seq, p.key),
+                    )
+                )
+                continue
             if self.trusted is not None and not (
                 self._is_registered(sensor_id, p.key)
                 or any(entry.key == p.key for entry in st.key_history)
@@ -1041,9 +1118,35 @@ def verify_lines(
     return _run(Verifier(trusted_keys, max_findings=max_findings), items())
 
 
-def load_trusted_keys(data: bytes) -> dict[str, list[str]]:
-    """Parse a keys file ``{"sensors": {"<uuid>": ["<base64url key>", ...]}}``.
+def _check_key_text(key: object) -> str:
+    if not isinstance(key, str):
+        raise ValueError("key must be a string")  # noqa: TRY004 - one error type for callers
+    try:
+        raw = b64url_decode(key, length=32)
+    except EncodingError as exc:
+        raise ValueError("a key is not base64url of 32 bytes") from exc
+    if is_small_order_encoding(raw):
+        raise ValueError("a key is a weak (small-order) Ed25519 key")
+    return key
 
+
+def _seq_member(entry: dict[str, Any], name: str, *, nullable: bool) -> int | None:
+    if name not in entry:
+        raise ValueError(f"{name} is required")
+    value = entry[name]
+    if value is None and nullable:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int) or not 0 <= value <= _MAX_SAFE:
+        raise ValueError(f"{name} must be an integer from 0 to 2^53-1")
+    return value
+
+
+def load_trusted_keys(data: bytes) -> dict[str, list[str | KeyValidity]]:
+    """Parse a keys file (SPEC §7).
+
+    Version 2, ``{"v": 2, "sensors": {"<uuid>": [{"key", "from_seq", "until_seq"}]}}``,
+    gives :class:`KeyValidity` entries. Version 1, ``{"sensors": {"<uuid>": ["<key>"]}}``,
+    gives plain keys, valid at every position (reported as ``pinned_legacy``).
     Raises ``ValueError`` with a reason for anything else.
     """
     if len(data) > MAX_LINE_BYTES:
@@ -1052,28 +1155,37 @@ def load_trusted_keys(data: bytes) -> dict[str, list[str]]:
         root = parse(data)
     except JcsError as exc:
         raise ValueError(f"invalid JSON: {exc}") from exc
-    if not isinstance(root, dict) or set(root) != {"sensors"}:
-        raise ValueError('expected {"sensors": {"<sensor uuid>": ["<key>", ...]}}')
+    if not isinstance(root, dict):
+        raise ValueError("expected a JSON object")  # noqa: TRY004 - one error type for callers
+    if "v" in root:
+        if root["v"] != 2 or isinstance(root["v"], bool):
+            raise ValueError("unsupported keys file version")
+        version = 2
+    else:
+        version = 1
+    if set(root) - {"v"} != {"sensors"}:
+        raise ValueError('expected {"v": 2, "sensors": {"<sensor uuid>": [...]}}')
     sensors = root["sensors"]
     if not isinstance(sensors, dict):
         raise ValueError("sensors must be an object")  # noqa: TRY004 - one error type for callers
-    out: dict[str, list[str]] = {}
+    out: dict[str, list[str | KeyValidity]] = {}
     for sensor, keys in sensors.items():
         if not is_uuid_v7(sensor):
             raise ValueError("invalid sensor id")
         if not isinstance(keys, list):
             raise ValueError("keys must be an array")  # noqa: TRY004 - one error type for callers
+        entries = out.setdefault(sensor, [])
         for key in keys:
-            if not isinstance(key, str):
-                raise ValueError("key must be a string")  # noqa: TRY004 - one error type for callers
-            try:
-                raw = b64url_decode(key, length=32)
-            except EncodingError as exc:
-                raise ValueError("a key is not base64url of 32 bytes") from exc
-            if is_small_order_encoding(raw):
-                raise ValueError("a key is a weak (small-order) Ed25519 key")
-            out.setdefault(sensor, []).append(key)
-        out.setdefault(sensor, [])
+            if version == 1:
+                entries.append(_check_key_text(key))
+                continue
+            if not isinstance(key, dict) or set(key) != {"key", "from_seq", "until_seq"}:
+                raise ValueError("a key must be an object with key, from_seq and until_seq")
+            from_seq = _seq_member(key, "from_seq", nullable=False) or 0
+            until_seq = _seq_member(key, "until_seq", nullable=True)
+            if until_seq is not None and until_seq < from_seq:
+                raise ValueError("until_seq must not be lower than from_seq")
+            entries.append(KeyValidity(_check_key_text(key["key"]), from_seq, until_seq))
     return out
 
 
@@ -1140,6 +1252,12 @@ def describe(report: Report) -> str:
             out.append(f"  [{f.severity}] {where}{f.code}: {f.message}")
         if report.findings_omitted:
             out.append(f"  … and {report.findings_omitted} more")
+    if report.key_source == "pinned_legacy":
+        out.append(
+            "\nNote: the keys file (version 1) has no validity periods: a key retired by a "
+            "rotation that is not in this export would still be accepted. Use a version 2 "
+            "keys file."
+        )
     if report.key_source == "embedded":
         out.append(
             "\nNote: signatures were checked against the keys embedded in the export. "

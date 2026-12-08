@@ -99,8 +99,11 @@ mod tests {
         let r = parse(&verify_bytes(b"", Some("  ".into())));
         assert_eq!(r["status"], "incomplete");
         assert_eq!(r["key_source"], "embedded");
-        let r = parse(&verify_json(b"", Some(r#"{"sensors":{}}"#)));
+        let r = parse(&verify_json(b"", Some(r#"{"v":2,"sensors":{}}"#)));
         assert_eq!(r["key_source"], "pinned");
+        // Version 1 keys files have no validity periods.
+        let r = parse(&verify_json(b"", Some(r#"{"sensors":{}}"#)));
+        assert_eq!(r["key_source"], "pinned_legacy");
         assert!(!version().is_empty());
     }
 

@@ -62,34 +62,116 @@ pub enum VerifyError {
     Keys(FormatError),
 }
 
-/// Public keys registered for each sensor, from a keys file:
-/// `{"sensors": {"<sensor uuid>": ["<base64url key>", ...]}}`.
+/// Positions at which a registered key may sign: `from_seq ..= until_seq`
+/// (`until_seq = None`: no end). See SPEC §5 and §7.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct KeyValidity {
+    /// First position the key may sign.
+    pub from_seq: u64,
+    /// Last position the key may sign; `None` while the key is in force.
+    pub until_seq: Option<u64>,
+}
+
+impl KeyValidity {
+    /// Valid from position 0 with no end (keys files version 1).
+    pub const ALWAYS: Self = Self {
+        from_seq: 0,
+        until_seq: None,
+    };
+
+    /// Whether the key may sign position `seq`.
+    pub fn contains(&self, seq: u64) -> bool {
+        seq >= self.from_seq && self.until_seq.is_none_or(|u| seq <= u)
+    }
+}
+
+/// Public keys registered for each sensor, with the positions each key may
+/// sign, from a keys file (SPEC §7):
+///
+/// - version 2: `{"v": 2, "sensors": {"<sensor uuid>": [{"key": "<base64url>",
+///   "from_seq": 0, "until_seq": 41 | null}, ...]}}`;
+/// - version 1 (legacy): `{"sensors": {"<sensor uuid>": ["<base64url>", ...]}}`,
+///   every key valid at every position. A retired key is then accepted
+///   wherever the export does not show its rotation; reports say so
+///   (`key_source = "pinned_legacy"`).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TrustedKeys {
-    sensors: BTreeMap<Uuid7, BTreeSet<PublicKey>>,
+    sensors: BTreeMap<Uuid7, BTreeMap<PublicKey, BTreeSet<KeyValidity>>>,
+    legacy: bool,
+}
+
+fn take_seq(
+    m: &mut serde_json::Map<String, Value>,
+    name: &'static str,
+) -> Result<Option<u64>, FormatError> {
+    match m.remove(name) {
+        None => Err(FormatError::field(name, "is required")),
+        Some(Value::Null) => Ok(None),
+        Some(v) => match v.as_u64() {
+            Some(n) if n <= crate::json::MAX_SAFE_INTEGER => Ok(Some(n)),
+            _ => Err(FormatError::field(
+                name,
+                "must be an integer from 0 to 2^53-1",
+            )),
+        },
+    }
 }
 
 impl TrustedKeys {
-    /// An empty set.
+    /// An empty set (version 2).
     pub fn new() -> Self {
         Self::default()
     }
 
-    /// Registers `key` for `sensor`.
+    /// Registers `key` for `sensor` at every position.
     pub fn insert(&mut self, sensor: Uuid7, key: PublicKey) {
-        self.sensors.entry(sensor).or_default().insert(key);
+        self.insert_range(sensor, key, KeyValidity::ALWAYS);
     }
 
-    /// Whether `key` is registered for `sensor`.
+    /// Registers `key` for `sensor` for the positions of `validity`.
+    pub fn insert_range(&mut self, sensor: Uuid7, key: PublicKey, validity: KeyValidity) {
+        self.sensors
+            .entry(sensor)
+            .or_default()
+            .entry(key)
+            .or_default()
+            .insert(validity);
+    }
+
+    /// Whether `key` is registered for `sensor` (at any position).
     pub fn contains(&self, sensor: &Uuid7, key: &PublicKey) -> bool {
-        self.sensors.get(sensor).is_some_and(|s| s.contains(key))
+        self.sensors
+            .get(sensor)
+            .is_some_and(|s| s.contains_key(key))
     }
 
-    /// Parses a keys file (strict JSON, every key must be a valid Ed25519 point).
+    /// The positions at which `key` may sign for `sensor`, if registered.
+    pub fn validity(&self, sensor: &Uuid7, key: &PublicKey) -> Option<&BTreeSet<KeyValidity>> {
+        self.sensors.get(sensor).and_then(|s| s.get(key))
+    }
+
+    /// Whether `key` is registered for `sensor` and may sign position `seq`.
+    pub fn allows(&self, sensor: &Uuid7, key: &PublicKey, seq: u64) -> bool {
+        self.validity(sensor, key)
+            .is_some_and(|v| v.iter().any(|r| r.contains(seq)))
+    }
+
+    /// True when read from a version 1 keys file (no validity periods).
+    pub fn is_legacy(&self) -> bool {
+        self.legacy
+    }
+
+    /// Parses a keys file, version 2 or 1 (strict JSON, every key must be a
+    /// valid Ed25519 point, `from_seq <= until_seq`).
     pub fn from_json(bytes: &[u8]) -> Result<Self, FormatError> {
         let v = parse_strict(bytes)?;
         let Value::Object(mut root) = v else {
             return Err(FormatError::field("keys", "must be a JSON object"));
+        };
+        let version = match root.remove("v") {
+            None => 1,
+            Some(v) if v.as_u64() == Some(2) => 2,
+            Some(_) => return Err(FormatError::field("v", "unsupported keys file version")),
         };
         let sensors = match root.remove("sensors") {
             Some(Value::Object(s)) => s,
@@ -98,34 +180,87 @@ impl TrustedKeys {
         if !root.is_empty() {
             return Err(FormatError::field("keys", "unknown top-level member"));
         }
-        let mut out = Self::new();
+        let mut out = Self {
+            legacy: version == 1,
+            ..Self::default()
+        };
         for (sensor, keys) in sensors {
             let sensor = Uuid7::parse(&sensor, "sensors")?;
             let Value::Array(keys) = keys else {
                 return Err(FormatError::field("sensors", "keys must be an array"));
             };
+            out.sensors.entry(sensor).or_default();
             for k in keys {
-                let Value::String(k) = k else {
-                    return Err(FormatError::field("sensors", "key must be a string"));
+                let (k, validity) = match (version, k) {
+                    (1, Value::String(k)) => (k, KeyValidity::ALWAYS),
+                    (2, Value::Object(mut m)) => {
+                        let Some(Value::String(k)) = m.remove("key") else {
+                            return Err(FormatError::field("key", "must be a string"));
+                        };
+                        let from_seq = take_seq(&mut m, "from_seq")?
+                            .ok_or(FormatError::field("from_seq", "must be an integer"))?;
+                        let until_seq = take_seq(&mut m, "until_seq")?;
+                        if !m.is_empty() {
+                            return Err(FormatError::field("sensors", "unknown key member"));
+                        }
+                        if until_seq.is_some_and(|u| u < from_seq) {
+                            return Err(FormatError::field(
+                                "until_seq",
+                                "must not be lower than from_seq",
+                            ));
+                        }
+                        (
+                            k,
+                            KeyValidity {
+                                from_seq,
+                                until_seq,
+                            },
+                        )
+                    }
+                    (1, _) => return Err(FormatError::field("sensors", "key must be a string")),
+                    _ => {
+                        return Err(FormatError::field(
+                            "sensors",
+                            "key must be an object with key, from_seq and until_seq",
+                        ))
+                    }
                 };
                 let key = PublicKey::from_b64(&k)?;
                 key.to_verifying_key()?;
-                out.insert(sensor, key);
+                out.insert_range(sensor, key, validity);
             }
         }
         Ok(out)
     }
 
-    /// The keys file form (canonical JSON).
+    /// The keys file form, version 2 (canonical JSON). Keys are listed by
+    /// `from_seq`, then key.
     pub fn to_json(&self) -> String {
         let mut sensors = serde_json::Map::new();
         for (s, keys) in &self.sensors {
+            let mut entries: Vec<(KeyValidity, &PublicKey)> = keys
+                .iter()
+                .flat_map(|(k, vs)| vs.iter().map(move |v| (*v, k)))
+                .collect();
+            entries.sort();
             sensors.insert(
                 s.to_string(),
-                Value::Array(keys.iter().map(|k| Value::String(k.to_b64())).collect()),
+                Value::Array(
+                    entries
+                        .into_iter()
+                        .map(|(v, k)| {
+                            serde_json::json!({
+                                "key": k.to_b64(),
+                                "from_seq": v.from_seq,
+                                "until_seq": v.until_seq,
+                            })
+                        })
+                        .collect(),
+                ),
             );
         }
         let mut root = serde_json::Map::new();
+        root.insert("v".into(), Value::from(2));
         root.insert("sensors".into(), Value::Object(sensors));
         crate::jcs::to_string(&Value::Object(root))
     }
@@ -195,6 +330,9 @@ pub enum FindingCode {
     UntrustedKey,
     /// A checkpoint is signed by a key other than the one in force.
     KeyMismatch,
+    /// A checkpoint is signed by a registered key outside the positions the
+    /// keys file allows it to sign (a retired or not yet valid key).
+    RetiredKey,
     /// A checkpoint's `head` differs from the computed entry hash.
     HeadMismatch,
     /// Two valid checkpoints disagree on the head at the same `seq`.
@@ -227,7 +365,7 @@ impl FindingCode {
         use FindingCode::*;
         match self {
             MalformedLine | LineTooLong | ChainBroken | OutOfOrder | UndeclaredGap
-            | BadSignature | UntrustedKey | KeyMismatch | HeadMismatch | Fork
+            | BadSignature | UntrustedKey | KeyMismatch | RetiredKey | HeadMismatch | Fork
             | CheckpointRollback | InvalidKeyRotation => Severity::Tampered,
             UnsignedEvents | DeclaredGap | AnchoredGap | MissingSignedEvents
             | MalformedGapEvent | LimitReached | NoEvents => Severity::Incomplete,
@@ -339,7 +477,8 @@ pub struct Report {
     pub format: String,
     /// Overall result.
     pub status: Status,
-    /// `pinned` when a keys file was given, else `embedded`.
+    /// `pinned` when a keys file (version 2) was given, `pinned_legacy` for a
+    /// version 1 keys file (no validity periods), else `embedded`.
     pub key_source: String,
     /// Lines read, including blank lines.
     pub lines: u64,
@@ -634,7 +773,30 @@ impl Verifier {
         seq: u64,
         key: PublicKey,
     ) -> Option<(FindingCode, String)> {
+        Self::check_key_at(trusted, st, seq, seq, key)
+    }
+
+    /// [`Self::check_key`] where the keys file period is checked at
+    /// `valid_at`: a rotation at `seq` is signed by the key in force just
+    /// before it, at `seq − 1`.
+    fn check_key_at(
+        trusted: Option<&TrustedKeys>,
+        st: &mut SensorState,
+        seq: u64,
+        valid_at: u64,
+        key: PublicKey,
+    ) -> Option<(FindingCode, String)> {
         let id = st.id;
+        // A registered key signs only within its validity period, whatever
+        // the export shows (it may hide the rotation that retired the key).
+        if let Some(t) = trusted {
+            if t.contains(&id, &key) && !t.allows(&id, &key, valid_at) {
+                return Some((
+                    FindingCode::RetiredKey,
+                    format!("the checkpoint at seq {seq} is signed by key {key}, which the keys file does not allow at that position (retired or not yet valid)"),
+                ));
+            }
+        }
         match *st.key_entry_at(seq) {
             Some(k) if k == key => None,
             Some(k) => Some((
@@ -934,9 +1096,13 @@ impl Verifier {
                         format!("the key rotation at seq {m} (line {line}) is invalid: {err}"),
                     )),
                     Ok(r) => {
-                        if let Some((code, msg)) =
-                            Self::check_key(trusted.as_ref(), st, m, r.old_key)
-                        {
+                        if let Some((code, msg)) = Self::check_key_at(
+                            trusted.as_ref(),
+                            st,
+                            m,
+                            m.saturating_sub(1),
+                            r.old_key,
+                        ) {
                             let code = if code == FindingCode::KeyMismatch {
                                 FindingCode::InvalidKeyRotation
                             } else {
@@ -1086,6 +1252,22 @@ impl Verifier {
             let last = st.last.map(|(s, _)| s);
             for p in &st.pending {
                 // Signed checkpoints beyond the last event present.
+                if let Some(t) = &trusted {
+                    if t.contains(&id, &p.key) && !t.allows(&id, &p.key, p.seq) {
+                        deferred.push((
+                            FindingCode::RetiredKey,
+                            Some(p.line),
+                            id,
+                            Some(p.seq),
+                            None,
+                            format!(
+                                "the checkpoint at seq {} is signed by key {}, which the keys file does not allow at that position (retired or not yet valid)",
+                                p.seq, p.key
+                            ),
+                        ));
+                        continue;
+                    }
+                }
                 let key_ok = match &trusted {
                     Some(t) => {
                         t.contains(&id, &p.key)
@@ -1167,10 +1349,10 @@ impl Verifier {
         Report {
             format: REPORT_FORMAT.into(),
             status,
-            key_source: if self.opts.trusted_keys.is_some() {
-                "pinned"
-            } else {
-                "embedded"
+            key_source: match &self.opts.trusted_keys {
+                Some(t) if t.is_legacy() => "pinned_legacy",
+                Some(_) => "pinned",
+                None => "embedded",
             }
             .into(),
             lines: self.lines,

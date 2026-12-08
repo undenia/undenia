@@ -144,6 +144,24 @@ fn expectations() -> Vec<Expect> {
             (I, &["missing_signed_events", "unsigned_events"]),
             None,
         ),
+        e(
+            "valid-retired-key-rotation.jsonl",
+            (OK, &[]),
+            (OK, &[]),
+            None,
+        ),
+        e(
+            "tampered-retired-key.jsonl",
+            (OK, &[]),
+            (T, &["retired_key", "unsigned_events"]),
+            None,
+        ),
+        e(
+            "tampered-retired-key-after-rotation.jsonl",
+            (T, &["anchored_gap", "key_mismatch", "unsigned_events"]),
+            (T, &["anchored_gap", "retired_key", "unsigned_events"]),
+            Some(11),
+        ),
     ]
 }
 
