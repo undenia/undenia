@@ -238,3 +238,32 @@ pub fn snapshot() -> Vec<RunningProcess> {
     out.sort_by_key(|p| p.created);
     out
 }
+
+/// Resource usage of this process, in the form of the core's
+/// `health::Usage` (CPU time and resident set). The core samples Linux only
+/// for now; this is the Windows sampler to plug in once the core accepts a
+/// platform sampler.
+pub fn self_usage() -> undenia_sensor_core::health::Usage {
+    use windows_sys::Win32::System::ProcessStatus::{
+        K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS,
+    };
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    // SAFETY: pseudo-handle of the current process; never closed.
+    let h = unsafe { GetCurrentProcess() };
+    let zero = FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    };
+    let (mut c, mut e, mut k, mut u) = (zero, zero, zero, zero);
+    // SAFETY: valid pseudo-handle and four writable FILETIMEs.
+    let ok = unsafe { GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u) };
+    let ft = |t: FILETIME| (u64::from(t.dwHighDateTime) << 32) | u64::from(t.dwLowDateTime);
+    let cpu_us = if ok != 0 { (ft(k) + ft(u)) / 10 } else { 0 };
+    // SAFETY: PROCESS_MEMORY_COUNTERS is plain data; `cb` is set to its size.
+    let mut m: PROCESS_MEMORY_COUNTERS = unsafe { std::mem::zeroed() };
+    m.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+    // SAFETY: valid pseudo-handle and a writable structure of `cb` bytes.
+    let ok = unsafe { K32GetProcessMemoryInfo(h, &mut m, m.cb) };
+    let rss_bytes = if ok != 0 { m.WorkingSetSize as u64 } else { 0 };
+    undenia_sensor_core::health::Usage { cpu_us, rss_bytes }
+}
