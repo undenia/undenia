@@ -1,0 +1,23 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -e
+
+if [ "$1" = "configure" ]; then
+    systemd-sysusers undenia-sensor.conf >/dev/null 2>&1 || {
+        getent group undenia-sdk >/dev/null || addgroup --system undenia-sdk
+        getent passwd undenia >/dev/null || adduser --system --group --no-create-home \
+            --home /var/lib/undenia --shell /usr/sbin/nologin undenia
+    }
+    systemd-tmpfiles --create undenia-sensor.conf >/dev/null 2>&1 || true
+    chown root:undenia /etc/undenia/sensor.toml
+    chmod 0640 /etc/undenia/sensor.toml
+    # Creates the sensor id and keys on first install; prints the id and
+    # public key used for enrollment.
+    /usr/bin/undenia-sensor --config /etc/undenia/sensor.toml init || true
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null || true
+        systemctl enable undenia-sensor.service >/dev/null || true
+        systemctl restart undenia-sensor.service || true
+    fi
+fi
+exit 0

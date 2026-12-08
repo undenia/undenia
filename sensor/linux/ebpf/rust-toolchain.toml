@@ -1,0 +1,4 @@
+# eBPF programs need a nightly toolchain (-Z build-std=core) and bpf-linker.
+[toolchain]
+channel = "nightly"
+components = ["rust-src"]

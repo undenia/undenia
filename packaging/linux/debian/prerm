@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+set -e
+if [ -d /run/systemd/system ] && [ "$1" = "remove" ]; then
+    systemctl stop undenia-sensor.service >/dev/null || true
+    systemctl disable undenia-sensor.service >/dev/null || true
+fi
+exit 0

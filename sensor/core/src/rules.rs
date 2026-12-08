@@ -100,12 +100,15 @@ impl AgentRule {
         let names_ok = self.exe_names.is_empty() || {
             let file = basename(&exec.path);
             let arg0 = exec.argv.first().map(|a| basename(a));
-            self.exe_names
-                .iter()
-                .any(|p| glob_match(p, file) || arg0.is_some_and(|a| glob_match(p, a)))
+            self.exe_names.iter().any(|p| {
+                glob_match_platform(p, file) || arg0.is_some_and(|a| glob_match_platform(p, a))
+            })
         };
-        let paths_ok =
-            self.exe_paths.is_empty() || self.exe_paths.iter().any(|p| glob_match(p, &exec.path));
+        let paths_ok = self.exe_paths.is_empty()
+            || self
+                .exe_paths
+                .iter()
+                .any(|p| glob_match_platform(p, &exec.path));
         let argv_ok = self.argv_contains.is_empty()
             || exec
                 .argv
@@ -229,9 +232,34 @@ pub fn builtin_rules() -> Vec<AgentRule> {
     ]
 }
 
-/// File name part of a path.
+/// Whether names and paths compare case-insensitively on this platform
+/// (Windows and macOS file systems are case-insensitive by default).
+pub const CASE_INSENSITIVE: bool = cfg!(any(windows, target_os = "macos"));
+
+/// File name part of a path. On Windows, `\\` also separates components and
+/// a trailing `.exe` is removed so that `claude.exe` matches `claude`.
 pub fn basename(path: &str) -> &str {
-    path.rsplit('/').next().unwrap_or(path)
+    let name = if cfg!(windows) {
+        path.rsplit(['/', '\\']).next().unwrap_or(path)
+    } else {
+        path.rsplit('/').next().unwrap_or(path)
+    };
+    if cfg!(windows) {
+        let n = name.len();
+        if n > 4 && name.is_char_boundary(n - 4) && name[n - 4..].eq_ignore_ascii_case(".exe") {
+            return &name[..n - 4];
+        }
+    }
+    name
+}
+
+/// [`glob_match`] with the platform's case rule.
+pub fn glob_match_platform(pattern: &str, text: &str) -> bool {
+    if CASE_INSENSITIVE {
+        glob_match(&pattern.to_lowercase(), &text.to_lowercase())
+    } else {
+        glob_match(pattern, text)
+    }
 }
 
 /// Glob matching with `*` (any run of characters, `/` included) and `?` (one
@@ -279,6 +307,7 @@ mod tests {
             argv_truncated: false,
             cwd: None,
             cgroup: None,
+            preexisting: false,
         }
     }
 
@@ -352,6 +381,17 @@ mod tests {
         // Shebang scripts are reported with the script path, but argv[0]
         // may also carry the name.
         assert!(rs.find(&exec("/usr/bin/env", &["claude"])).is_some());
+    }
+
+    #[test]
+    fn basename_per_platform() {
+        assert_eq!(basename("/usr/bin/claude"), "claude");
+        if cfg!(windows) {
+            assert_eq!(basename(r"C:\Users\u\AppData\claude.EXE"), "claude");
+        } else {
+            assert_eq!(basename(r"dir\claude.exe"), r"dir\claude.exe");
+        }
+        assert_eq!(glob_match_platform("Claude", "claude"), CASE_INSENSITIVE);
     }
 
     #[test]

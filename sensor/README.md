@@ -14,4 +14,4 @@ Observes what an agent really does on its machine and emits signed events. One s
 
 The sensor runs with elevated privileges. Keep the attack surface minimal: no listening port, no remote command execution, signed configuration only.
 
-Status: not started. See the [roadmap](../ROADMAP.md).
+Status: the core and the Linux capture layer are in development (see [`core/`](core/README.md) and [`linux/`](linux/README.md)); Windows and macOS are not started. See the [roadmap](../ROADMAP.md).

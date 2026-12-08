@@ -44,8 +44,11 @@ tonic-prost-build = "0.14"
 
 [dev-dependencies]
 proptest.workspace = true
+serde_json.workspace = true
 tempfile = "3"
 tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util"] }
+tokio-stream = { version = "0.1", features = ["net"] }
+tonic = { version = "0.14", default-features = false, features = ["transport", "codegen", "router", "server"] }
 
 [lints]
 workspace = true

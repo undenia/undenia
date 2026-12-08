@@ -141,6 +141,10 @@ pub struct PipelineConfig {
     pub protected_paths: Vec<String>,
     /// Process id of the sensor.
     pub sensor_pid: u32,
+    /// Resource usage sampler for `sensor.health`. Defaults to
+    /// [`health::sample`] (procfs on Linux); other platform layers provide
+    /// theirs (e.g. `GetProcessTimes` on Windows, `proc_pid_rusage` on macOS).
+    pub usage: fn() -> health::Usage,
 }
 
 impl Default for PipelineConfig {
@@ -158,6 +162,7 @@ impl Default for PipelineConfig {
             redact_argv: true,
             protected_paths: Vec::new(),
             sensor_pid: std::process::id(),
+            usage: health::sample,
         }
     }
 }
@@ -220,6 +225,7 @@ impl Pipeline {
         };
         let mut tracker = tracker;
         tracker.ignore_pid(cfg.sensor_pid);
+        let last_usage = (cfg.usage)();
         let mut p = Self {
             cfg,
             chain,
@@ -233,7 +239,7 @@ impl Pipeline {
             last_checkpoint_seq: None,
             last_checkpoint_ms: mono_ms,
             last_health_ms: mono_ms,
-            last_usage: health::sample(),
+            last_usage,
             pending_lost: 0,
             lag_marks: VecDeque::new(),
             tamper_kind: Kind::parse(KIND_TAMPER)?,
@@ -242,11 +248,11 @@ impl Pipeline {
             Stats::set(&p.stats.head_seq, seq);
         }
         for &(from, to) in &recovery.holes {
-            p.write_gap(from, to, "buffer_corruption", 0, now)?;
+            p.write_gap(from, to, "buffer_corruption", 0, now, true)?;
         }
         if !recovery.fresh && !recovery.clean_shutdown {
             let s = p.chain.next_seq();
-            p.write_gap(s, s, "crash", 0, now)?;
+            p.write_gap(s, s, "crash", 0, now, true)?;
         }
         let mut data = p.sensor_data();
         data.insert("resumed".into(), Value::Bool(recovery.head.is_some()));
@@ -293,6 +299,7 @@ impl Pipeline {
         reason: &str,
         lost: u64,
         now: Timestamp,
+        priority: bool,
     ) -> Result<bool> {
         let gap = DeclaredGap {
             from_seq: from,
@@ -303,15 +310,21 @@ impl Pipeline {
         if lost > 0 {
             data.insert("lost".into(), Value::from(lost));
         }
-        let ok = self.append(Kind::SensorGap, self.sensor_agent.clone(), data, now, true)?;
+        let ok = self.append(
+            Kind::SensorGap,
+            self.sensor_agent.clone(),
+            data,
+            now,
+            priority,
+        )?;
         if ok {
             Stats::add(&self.stats.gaps, 1);
         }
         Ok(ok)
     }
 
-    /// Appends one event. Returns `Ok(false)` if the journal is full (the
-    /// event is then counted as lost and declared later).
+    /// Appends one event. Returns `Ok(false)` if the journal is full; the
+    /// caller decides whether that is a lost observation.
     fn append(
         &mut self,
         kind: Kind,
@@ -340,8 +353,6 @@ impl Pipeline {
             ok
         };
         if !written {
-            self.pending_lost += 1;
-            Stats::add(&self.stats.lost, 1);
             return Ok(false);
         }
         self.chain = next;
@@ -366,12 +377,14 @@ impl Pipeline {
         now: Timestamp,
         mono_ms: u64,
     ) -> Result<()> {
-        if self.pending_lost > 0 {
-            // Declare earlier losses before anything new.
-            self.flush_lost(now)?;
-        }
-        if self.append(kind, agent, data, now, false)? {
+        // Declare earlier losses before anything new; while the buffer is
+        // still full this fails and the new observation is lost as well.
+        self.flush_lost(now, false)?;
+        if self.pending_lost == 0 && self.append(kind, agent, data, now, false)? {
             Stats::add(&self.stats.recorded, 1);
+        } else {
+            self.pending_lost += 1;
+            Stats::add(&self.stats.lost, 1);
         }
         if self.since_checkpoint >= self.cfg.checkpoint_every_events {
             self.checkpoint(now, mono_ms)?;
@@ -379,16 +392,38 @@ impl Pipeline {
         Ok(())
     }
 
-    fn flush_lost(&mut self, now: Timestamp) -> Result<()> {
+    /// Records an event that may use the reserve (tampering attempts).
+    fn record_important(
+        &mut self,
+        kind: Kind,
+        agent: Agent,
+        data: Map<String, Value>,
+        now: Timestamp,
+        mono_ms: u64,
+    ) -> Result<()> {
+        self.flush_lost(now, true)?;
+        if self.append(kind, agent, data, now, true)? {
+            Stats::add(&self.stats.recorded, 1);
+        } else {
+            self.pending_lost += 1;
+            Stats::add(&self.stats.lost, 1);
+        }
+        if self.since_checkpoint >= self.cfg.checkpoint_every_events {
+            self.checkpoint(now, mono_ms)?;
+        }
+        Ok(())
+    }
+
+    /// Writes a `sensor.gap` for pending losses. `priority` lets it use the
+    /// reserve (shutdown); otherwise it waits until the buffer has room.
+    fn flush_lost(&mut self, now: Timestamp, priority: bool) -> Result<()> {
         let n = self.pending_lost;
         if n == 0 {
             return Ok(());
         }
         let s = self.chain.next_seq();
-        // Reset before writing: a failed write re-increments it.
-        self.pending_lost = 0;
-        if !self.write_gap(s, s, "buffer_overflow", n, now)? {
-            self.pending_lost += n;
+        if self.write_gap(s, s, "buffer_overflow", n, now, priority)? {
+            self.pending_lost = 0;
         }
         Ok(())
     }
@@ -473,10 +508,16 @@ impl Pipeline {
                 if info.argv_truncated {
                     data.insert("argv_truncated".into(), Value::Bool(true));
                 }
+                if info.preexisting {
+                    data.insert("preexisting".into(), Value::Bool(true));
+                }
                 if let Some(c) = &info.cgroup {
                     data.insert("cgroup".into(), Value::String(c.clone()));
                 }
                 self.record(Kind::ProcessExec, session.agent.clone(), data, now, mono_ms)?;
+            }
+            Capture::ThreadExit { tid } => {
+                self.tracker.on_exit(tid);
             }
             Capture::Exit { pid, code } => match self.tracker.on_exit(pid) {
                 Some(s) => {
@@ -511,7 +552,7 @@ impl Pipeline {
                     }
                     Stats::add(&self.stats.tamper, 1);
                     let kind = self.tamper_kind.clone();
-                    self.record(kind, s.agent.clone(), data, now, mono_ms)?;
+                    self.record_important(kind, s.agent.clone(), data, now, mono_ms)?;
                 }
                 if self.exclude(&op.path) && new_path.is_none_or(|p| self.exclude(p)) {
                     Stats::add(&self.stats.filtered, 1);
@@ -578,7 +619,7 @@ impl Pipeline {
                     "target_pid": sig.target_pid,
                 }));
                 let kind = self.tamper_kind.clone();
-                self.record(kind, agent, data, now, mono_ms)?;
+                self.record_important(kind, agent, data, now, mono_ms)?;
                 // Make it durable at once: the next signal may be SIGKILL.
                 self.lock()?.sync()?;
             }
@@ -627,7 +668,7 @@ impl Pipeline {
             self.pending_lost += lost;
             Stats::add(&self.stats.lost, lost);
         }
-        self.flush_lost(now)?;
+        self.flush_lost(now, false)?;
         let has_new = self
             .chain
             .head()
@@ -644,6 +685,7 @@ impl Pipeline {
         let mut j = self.lock()?;
         j.sync()?;
         Stats::set(&self.stats.buffer_bytes, j.bytes());
+        Stats::set(&self.stats.last_tick_ms, ids::unix_ms());
         Ok(())
     }
 
@@ -652,7 +694,7 @@ impl Pipeline {
             .saturating_sub(self.last_health_ms)
             .saturating_mul(1000);
         self.last_health_ms = mono_ms;
-        let usage = health::sample();
+        let usage = (self.cfg.usage)();
         let cpu = health::cpu_pct_x100(self.last_usage, usage, wall_us);
         self.last_usage = usage;
         let acked = Stats::get(&self.stats.acked_seq);
@@ -692,7 +734,7 @@ impl Pipeline {
     /// Records the stop, signs the final checkpoint and marks a clean
     /// shutdown.
     pub fn shutdown(&mut self, reason: &str, now: Timestamp, mono_ms: u64) -> Result<()> {
-        self.flush_lost(now)?;
+        self.flush_lost(now, true)?;
         let mut data = self.sensor_data();
         data.insert(
             "reason".into(),

@@ -31,6 +31,9 @@ pub struct ExecInfo {
     pub cwd: Option<String>,
     /// Control group path (cgroup v2) of the process, when known.
     pub cgroup: Option<String>,
+    /// The process was already running when the sensor started (found by
+    /// the start-up scan, not observed at exec time).
+    pub preexisting: bool,
 }
 
 /// What happened to a file.
@@ -145,6 +148,11 @@ pub enum Capture {
     },
     /// A process executed a new program.
     Exec(ExecInfo),
+    /// A thread of a tracked process ended (no event, only bookkeeping).
+    ThreadExit {
+        /// Thread id.
+        tid: u32,
+    },
     /// A process exited.
     Exit {
         /// Process id.

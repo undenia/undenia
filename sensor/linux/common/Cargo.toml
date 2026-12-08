@@ -1,0 +1,16 @@
+[package]
+name = "undenia-sensor-ebpf-common"
+version = "0.1.0"
+description = "Record layouts shared by the Undenia eBPF programs and the Linux sensor"
+edition = "2021"
+license = "Apache-2.0"
+repository = "https://github.com/undenia/undenia"
+homepage = "https://undenia.com"
+authors = ["The Undenia Authors"]
+publish = false
+
+[lib]
+path = "src/lib.rs"
+
+# No workspace inheritance: this crate is also built by the eBPF crate,
+# which lives outside the Cargo workspace (nightly, bpfel-unknown-none).

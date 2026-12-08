@@ -1,0 +1,7 @@
+[build]
+target = "bpfel-unknown-none"
+# BTF for the maps and programs (bpf-linker).
+rustflags = ["-C", "debuginfo=2", "-C", "link-arg=--btf"]
+
+[unstable]
+build-std = ["core"]
