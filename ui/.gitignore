@@ -1,0 +1,6 @@
+dist/
+coverage/
+node_modules/
+# Copied from the repository root at build time for the npm package.
+/LICENSE
+/NOTICE
