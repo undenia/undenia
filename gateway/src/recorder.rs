@@ -92,6 +92,8 @@ pub struct Recorder {
     redactor: Redactor,
     /// Woken when lines are queued.
     pub wake: Notify,
+    /// Exclusive lock on the data directory, held for the recorder's life.
+    _lock: File,
 }
 
 impl std::fmt::Debug for Recorder {
@@ -112,6 +114,18 @@ impl Recorder {
         redactor: Redactor,
     ) -> Result<Arc<Self>, RecordError> {
         create_private_dir(data_dir)?;
+        // One recorder per data directory: two writers would fork the chain.
+        let lock = OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(data_dir.join("lock"))?;
+        lock.try_lock().map_err(|_| {
+            std::io::Error::new(
+                std::io::ErrorKind::WouldBlock,
+                "data directory is in use by another gateway",
+            )
+        })?;
         let jdir = data_dir.join("journal");
         create_private_dir(&jdir)?;
         let blobs = match (cfg.store_bodies, body_key) {
@@ -150,6 +164,7 @@ impl Recorder {
             blobs,
             redactor,
             wake: Notify::new(),
+            _lock: lock,
         });
         Ok(rec)
     }
@@ -774,5 +789,28 @@ mod tests {
         );
         let report = verify_export(&export, VerifyOptions::default()).unwrap();
         assert_eq!(report.status, Status::Intact, "{report:?}");
+    }
+
+    #[test]
+    fn data_dir_is_locked() {
+        let dir = tempfile::tempdir().unwrap();
+        let first = open(dir.path());
+        let second = Recorder::open(
+            dir.path(),
+            Zeroizing::new([3u8; 32]),
+            cfg(),
+            Some(Zeroizing::new([4u8; 32])),
+            Redactor::disabled(),
+        );
+        assert!(second.is_err());
+        drop(first);
+        assert!(Recorder::open(
+            dir.path(),
+            Zeroizing::new([3u8; 32]),
+            cfg(),
+            Some(Zeroizing::new([4u8; 32])),
+            Redactor::disabled(),
+        )
+        .is_ok());
     }
 }

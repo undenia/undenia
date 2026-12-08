@@ -68,8 +68,8 @@ enum Cmd {
         #[arg(long, default_value_t = 3600)]
         ttl: u64,
     },
-    /// Print the gateway sensor identifier and public key, for registration
-    /// and for `undenia-verify --keys`.
+    /// Print the gateway sensor identifier (empty before the first start) and
+    /// public key, for registration and for `undenia-verify --keys`.
     Identity {
         /// Configuration file.
         #[arg(long, short)]
@@ -199,10 +199,20 @@ async fn run(cmd: Cmd) -> Result<(), String> {
         }
         Cmd::Identity { config } => {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
-            let gw = Gateway::build(cfg).map_err(|e| e.to_string())?;
+            let seed = cfg
+                .identity
+                .signing_key
+                .load_key32()
+                .map_err(|e| e.to_string())?;
+            let public = ed25519_dalek::SigningKey::from_bytes(&seed)
+                .verifying_key()
+                .to_bytes();
+            let sensor = std::fs::read_to_string(cfg.data_dir.join("sensor_id"))
+                .map(|s| s.trim().to_owned())
+                .unwrap_or_default();
             let out = serde_json::json!({
-                "sensor": gw.state.rec.sensor().to_string(),
-                "public_key": gw.state.rec.public_key().to_b64(),
+                "sensor": sensor,
+                "public_key": URL_SAFE_NO_PAD.encode(public),
             });
             println!("{out}");
             Ok(())

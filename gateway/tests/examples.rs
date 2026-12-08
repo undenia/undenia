@@ -16,7 +16,10 @@ fn example_config_and_policy_are_valid() {
     assert_eq!(cfg.upstreams.len(), 3);
     let policy = cfg.mcp.policy.unwrap();
     assert_eq!(policy.decide("github", "delete_repository"), Action::Deny);
-    assert_eq!(policy.decide("filesystem", "write_file"), Action::RequireApproval);
+    assert_eq!(
+        policy.decide("filesystem", "write_file"),
+        Action::RequireApproval
+    );
     assert_eq!(policy.decide("filesystem", "move_file"), Action::Deny);
     let p = PolicyFile::load(&dir.join("policy.yaml")).unwrap();
     assert_eq!(p.decide("postgres", "query"), Action::RequireApproval);
