@@ -328,6 +328,18 @@ impl Gateway {
         b?;
 
         let _ = ticker.await;
+        // Wait (bounded) for deferred records such as stream responses, so
+        // that no evidence is lost between the last request and the stop.
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        while rec.pending() > 0 && tokio::time::Instant::now() < deadline {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        if rec.pending() > 0 {
+            tracing::error!(
+                pending = rec.pending(),
+                "stopping with records still in flight"
+            );
+        }
         if let Err(e) = rec.shutdown() {
             tracing::error!(error = %e, "final checkpoint failed");
         }

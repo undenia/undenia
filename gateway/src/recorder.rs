@@ -94,6 +94,22 @@ pub struct Recorder {
     pub wake: Notify,
     /// Exclusive lock on the data directory, held for the recorder's life.
     _lock: File,
+    /// Events being finalized off the request path (for example the response
+    /// record written after a stream ends). Shutdown waits for them so that
+    /// no evidence is lost when the gateway stops.
+    pending: std::sync::atomic::AtomicUsize,
+}
+
+/// Keeps [`Recorder::pending`] raised while a deferred record is in flight.
+#[derive(Debug)]
+pub struct PendingRecord(Arc<Recorder>);
+
+impl Drop for PendingRecord {
+    fn drop(&mut self) {
+        self.0
+            .pending
+            .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
 }
 
 impl std::fmt::Debug for Recorder {
@@ -165,6 +181,7 @@ impl Recorder {
             redactor,
             wake: Notify::new(),
             _lock: lock,
+            pending: std::sync::atomic::AtomicUsize::new(0),
         });
         Ok(rec)
     }
@@ -392,6 +409,18 @@ impl Recorder {
     /// Whether the recorder still accepts events.
     pub fn is_open(&self) -> bool {
         !self.lock().closed
+    }
+
+    /// Marks a deferred record as in flight until the guard is dropped.
+    pub fn begin_pending(self: &Arc<Self>) -> PendingRecord {
+        self.pending
+            .fetch_add(1, std::sync::atomic::Ordering::AcqRel);
+        PendingRecord(Arc::clone(self))
+    }
+
+    /// Number of deferred records still in flight.
+    pub fn pending(&self) -> usize {
+        self.pending.load(std::sync::atomic::Ordering::Acquire)
     }
 
     /// Lines waiting for the sink.

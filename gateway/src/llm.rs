@@ -349,6 +349,7 @@ pub async fn handle(State(st): State<Arc<AppState>>, req: Request) -> Response {
         idle: Box::pin(tokio::time::sleep(idle)),
         cap: Capture::new(st.limits.max_capture_bytes, is_sse),
         fin: Some(Finalizer {
+            pending: rec.begin_pending(),
             rec,
             meta,
             status: status.as_u16(),
@@ -428,11 +429,15 @@ struct Finalizer {
     rec: Arc<Recorder>,
     meta: ReqMeta,
     status: u16,
+    /// Holds shutdown until the response event is recorded.
+    pending: crate::recorder::PendingRecord,
 }
 
 impl Finalizer {
     fn run(self, mut cap: Capture, outcome: &'static str) {
         let mut job = move || {
+            // Moved into the job so shutdown waits until the record is written.
+            let _pending = &self.pending;
             let usage = match &mut cap.sse {
                 Some(s) => {
                     s.finish();
