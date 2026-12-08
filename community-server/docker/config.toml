@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Configuration baked into the container image. Mount your own file over
+# /etc/undenia/config.toml to change it (see ../config.example.toml).
+data_dir = "/var/lib/undenia"
+
+[http]
+listen = "0.0.0.0:8443"
+
+[grpc]
+listen = "0.0.0.0:7443"
+client_auth = "optional"
+
+[tls]
+mode = "auto"
+hostnames = ["localhost", "127.0.0.1", "::1", "undenia"]
+
+[rules]
+# Mount a checkout of https://github.com/undenia/rules here (read-only).
+dir = "/etc/undenia/rules"
