@@ -634,7 +634,7 @@ impl Verifier {
                 let k = *k;
                 Some((
                     FindingCode::KeyMismatch,
-                    format!("checkpoint at seq {seq} is signed by key {key}, but the key in force is {k}"),
+                    format!("the checkpoint at seq {seq} is signed by key {key}, but the key in force is {k}"),
                 ))
             }
             None => {
@@ -666,7 +666,7 @@ impl Verifier {
                 Some(&sensor),
                 Some(cp.seq),
                 None,
-                &format!("checkpoint at seq {} (line {line}): {why}", cp.seq),
+                &format!("the checkpoint at seq {} (line {line}): {why}", cp.seq),
             );
             return Ok(());
         }
@@ -681,7 +681,7 @@ impl Verifier {
                     Some(cp.seq),
                     None,
                     format!(
-                        "checkpoint at seq {} (line {line}) comes after a checkpoint at seq {ms}",
+                        "the checkpoint at seq {} (line {line}) comes after a checkpoint at seq {ms}",
                         cp.seq
                     ),
                 ));
@@ -722,7 +722,7 @@ impl Verifier {
                         Some(cp.seq),
                         None,
                         format!(
-                            "checkpoint at seq {} (line {line}) does not match the event at that seq: the event or an earlier one was modified",
+                            "the checkpoint at seq {} (line {line}) does not match the event at that seq: the event or an earlier one was modified",
                             cp.seq
                         ),
                     )),
@@ -731,7 +731,7 @@ impl Verifier {
                         Some(cp.seq),
                         None,
                         format!(
-                            "checkpoint at seq {} (line {line}) cannot be checked: it comes after later events of another segment, or after too many unsigned events",
+                            "the checkpoint at seq {} (line {line}) cannot be checked: it comes after later events of another segment, or after too many unsigned events",
                             cp.seq
                         ),
                     )),
@@ -789,7 +789,7 @@ impl Verifier {
                     FindingCode::OutOfOrder,
                     Some(m),
                     None,
-                    format!("event seq {m} (line {line}) comes after seq {last}: lines were reordered, duplicated or inserted"),
+                    format!("the event at seq {m} (line {line}) comes after seq {last}: lines were reordered, duplicated or inserted"),
                 ));
                 return self.flush(line, &sensor, out);
             }
@@ -800,7 +800,7 @@ impl Verifier {
                         Some(m),
                         None,
                         format!(
-                            "event seq {m} (line {line}) does not link to seq {last}: one of them was modified, or an event was replaced"
+                            "the event at seq {m} (line {line}) does not link to seq {last}: one of them was modified, or an event was replaced"
                         ),
                     ));
                 }
@@ -815,7 +815,7 @@ impl Verifier {
                             FindingCode::ChainBroken,
                             Some(m),
                             None,
-                            format!("event seq 0 (line {line}) must have a zero prev"),
+                            format!("the event at seq 0 (line {line}) must have a zero prev"),
                         ));
                     }
                 } else if let Some(a) = &anchor {
@@ -826,7 +826,7 @@ impl Verifier {
                             Some(m),
                             None,
                             format!(
-                                "event seq {m} (line {line}) does not link to the checkpoint at seq {} (line {})",
+                                "the event at seq {m} (line {line}) does not link to the checkpoint at seq {} (line {})",
                                 a.seq, a.line
                             ),
                         ));
@@ -908,7 +908,7 @@ impl Verifier {
                     FindingCode::MalformedGapEvent,
                     Some(m),
                     None,
-                    format!("sensor.gap event seq {m} (line {line}) is invalid: {err}"),
+                    format!("the sensor.gap event at seq {m} (line {line}) is invalid: {err}"),
                 )),
             },
             Kind::SensorKeyRotated => {
@@ -919,7 +919,7 @@ impl Verifier {
                         FindingCode::InvalidKeyRotation,
                         Some(m),
                         None,
-                        format!("key rotation at seq {m} (line {line}) is invalid: {err}"),
+                        format!("the key rotation at seq {m} (line {line}) is invalid: {err}"),
                     )),
                     Ok(r) => {
                         if let Some((code, msg)) =
@@ -934,7 +934,7 @@ impl Verifier {
                                 code,
                                 Some(m),
                                 None,
-                                format!("key rotation at seq {m} (line {line}): {msg}"),
+                                format!("the key rotation at seq {m} (line {line}): {msg}"),
                             ));
                         } else {
                             st.key_history.push((m, Some(r.new_key)));
@@ -957,7 +957,7 @@ impl Verifier {
                     Some(m),
                     None,
                     format!(
-                        "checkpoint at seq {m} (line {}) does not match the event at line {line}: the event or an earlier one was modified",
+                        "the checkpoint at seq {m} (line {}) does not match the event at line {line}: the event or an earlier one was modified",
                         p.line
                     ),
                 ));
@@ -1000,9 +1000,8 @@ impl Verifier {
                     Some(d.from),
                     Some(d.to),
                     format!(
-                        "the sensor declared lost events {}..={} (reason: {}){}",
-                        d.from,
-                        d.to,
+                        "the sensor declared that {} lost (reason: {}){}",
+                        seqs(d.from, d.to),
                         d.reason,
                         if d.signed {
                             ""
@@ -1028,7 +1027,10 @@ impl Verifier {
                         id,
                         Some(hole.from),
                         Some(hole.to),
-                        format!("events {}..={} are not in the export (the next segment is anchored by a valid checkpoint)", hole.from, hole.to),
+                        format!(
+                            "{} not in the export; the next segment starts at a valid checkpoint",
+                            seqs(hole.from, hole.to)
+                        ),
                     )),
                     GapKind::Undeclared => deferred.push((
                         FindingCode::UndeclaredGap,
@@ -1037,8 +1039,9 @@ impl Verifier {
                         Some(hole.from),
                         Some(hole.to),
                         format!(
-                            "events {}..={} are missing before line {} and nothing signed explains it: they were deleted",
-                            hole.from, hole.to, hole.line
+                            "{} missing before line {} and nothing signed explains it: deleted",
+                            seqs(hole.from, hole.to),
+                            hole.line
                         ),
                     )),
                     GapKind::Declared => {}
@@ -1063,10 +1066,7 @@ impl Verifier {
                         id,
                         Some(from),
                         Some(seg.to),
-                        format!(
-                            "events {}..={} are not covered by any valid checkpoint",
-                            from, seg.to
-                        ),
+                        format!("{} not covered by any valid checkpoint", seqs(from, seg.to)),
                     ));
                 }
             }
@@ -1142,6 +1142,8 @@ impl Verifier {
                 "the export contains no events",
             );
         }
+        // Sorted by line (stable), findings without a line last.
+        self.findings.sort_by_key(|f| f.line.unwrap_or(u64::MAX));
         let status = if self.tampered > 0 {
             Status::Tampered
         } else if self.incomplete > 0 {
@@ -1167,6 +1169,15 @@ impl Verifier {
             findings: self.findings,
             findings_omitted: self.omitted,
         }
+    }
+}
+
+/// "the event at seq 6 is" / "the events at seq 5 to 9 are".
+fn seqs(from: u64, to: u64) -> String {
+    if from == to {
+        format!("the event at seq {from} is")
+    } else {
+        format!("the events at seq {from} to {to} are")
     }
 }
 

@@ -118,7 +118,7 @@ fn range(from: u64, to: u64) -> String {
     if from == to {
         format!("{from}")
     } else {
-        format!("{from}..={to}")
+        format!("{from} to {to}")
     }
 }
 
@@ -150,6 +150,12 @@ fn human(r: &Report, pinned: bool) -> String {
         match (sr.first_seq, sr.last_seq) {
             (Some(a), Some(b)) => {
                 let _ = writeln!(s, "  events:      {} (seq {})", sr.events, range(a, b));
+                if a > 0 && !sr.gaps.iter().any(|g| g.from == 0) {
+                    let _ = writeln!(
+                        s,
+                        "  starts at:   seq {a}, anchored by a checkpoint (earlier events are not in this export)"
+                    );
+                }
             }
             _ => {
                 let _ = writeln!(s, "  events:      none");
