@@ -1,0 +1,44 @@
+# Publishes @undenia/ui to npm when a tag `ui-vX.Y.Z` is pushed.
+# Uses npm trusted publishing (OIDC): no npm token is stored in GitHub.
+# The trusted publisher (this repository + this workflow file) must be
+# configured once on npmjs.com for the package. Provenance is attached.
+name: ui-publish
+on:
+  push:
+    tags: ['ui-v*.*.*']
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC token for trusted publishing and provenance
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci --ignore-scripts
+      - name: Tag matches package version
+        run: |
+          version="$(node -p "require('./ui/package.json').version")"
+          if [ "ui-v${version}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match ui/package.json version ${version}"
+            exit 1
+          fi
+      - run: npm run licenses:check -w ui
+      - run: npm run lint -w ui
+      - run: npm run typecheck -w ui
+      - run: npm test -w ui
+      - run: npm run build -w ui
+      - name: Publish with provenance
+        run: npm publish --provenance --access public --ignore-scripts
+        working-directory: ui

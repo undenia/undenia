@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+.ud-root,
+.ud-root *,
+.ud-root *::before,
+.ud-root *::after {
+  box-sizing: border-box;
+}
+
+.ud-root {
+  background: var(--ud-color-bg);
+  color: var(--ud-color-text);
+  font-family: var(--ud-font-sans);
+  font-size: var(--ud-font-size-md);
+  line-height: var(--ud-line-height-normal);
+  -webkit-font-smoothing: antialiased;
+}
+
+.ud-root a {
+  color: var(--ud-color-accent-text);
+  text-underline-offset: 3px;
+}
+
+.ud-root a:hover {
+  color: var(--ud-color-text);
+}
+
+.ud-root :focus-visible {
+  outline: 2px solid var(--ud-color-focus);
+  outline-offset: 2px;
+}
+
+.ud-visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+.ud-eyebrow {
+  margin: 0;
+  font-family: var(--ud-font-mono);
+  font-size: var(--ud-font-size-2xs);
+  letter-spacing: var(--ud-letter-spacing-eyebrow);
+  text-transform: uppercase;
+  color: var(--ud-color-text-muted);
+}
+
+.ud-display {
+  margin: 0;
+  font-family: var(--ud-font-display);
+  font-weight: var(--ud-font-weight-regular);
+  font-size: var(--ud-font-size-display);
+  line-height: var(--ud-line-height-tight);
+  letter-spacing: var(--ud-letter-spacing-display);
+}
+
+.ud-display em {
+  color: var(--ud-color-accent-text);
+}

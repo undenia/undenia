@@ -27,6 +27,7 @@ updates:
 
   - package-ecosystem: npm
     directories:
+      - /
       - /ui
       - /sdks/typescript
     schedule:
