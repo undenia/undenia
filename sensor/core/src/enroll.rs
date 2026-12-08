@@ -68,7 +68,8 @@ pub struct Enrolled {
     pub key_file: PathBuf,
     /// Client certificate (PEM).
     pub cert_file: PathBuf,
-    /// CA that issued it, to pin for ingestion (PEM), when returned.
+    /// CA to pin for ingestion (PEM), when the platform returned it (the
+    /// community server's server CA is configured separately).
     pub ca_file: Option<PathBuf>,
 }
 
@@ -227,7 +228,10 @@ pub fn parse_response(api: EnrollApi, body: &[u8]) -> Result<(String, Option<Str
             "the service returned no client certificate (is mutual TLS enabled on it?)".into(),
         )
     })?;
-    Ok((cert, pem_certificates(ca, v.get(ca))?))
+    let ca = pem_certificates(ca, v.get(ca))?;
+    // The community server returns the CA that issues client certificates,
+    // not the one of its server certificate: never offer it for pinning.
+    Ok((cert, ca.filter(|_| api == EnrollApi::Platform)))
 }
 
 /// Enrols the sensor and writes its TLS material. See the module docs.
@@ -429,6 +433,9 @@ mod tests {
         let (c, ca) = parse_response(EnrollApi::Platform, body.as_bytes()).unwrap();
         assert_eq!(c, cert);
         assert_eq!(ca.as_deref(), Some(cert));
+        let cbody = json!({"client_cert_pem": cert, "client_ca_pem": cert}).to_string();
+        let (_, ca) = parse_response(EnrollApi::Community, cbody.as_bytes()).unwrap();
+        assert_eq!(ca, None, "a client CA is not the server CA");
         let body = json!({"client_cert_pem": null}).to_string();
         assert!(parse_response(EnrollApi::Community, body.as_bytes()).is_err());
         let bad =

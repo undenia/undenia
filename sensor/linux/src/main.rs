@@ -59,8 +59,13 @@ enum Command {
         tls_dir: Option<PathBuf>,
         /// Replace an existing client key and certificate (re-enrolment with
         /// a token issued for this sensor).
-        #[arg(long)]
+        #[arg(long, conflicts_with = "if_needed")]
         force: bool,
+        /// Exit successfully without contacting the service when a client
+        /// key and certificate already exist (for init containers that run
+        /// at every start).
+        #[arg(long)]
+        if_needed: bool,
     },
     /// Exit 0 if the running sensor is live and its chain has started (for
     /// liveness and readiness probes; reads the status file, opens no port).
@@ -99,6 +104,7 @@ fn main() -> ExitCode {
             ref os,
             ref tls_dir,
             force,
+            if_needed,
         } => enroll(
             &cli.config,
             url,
@@ -108,6 +114,7 @@ fn main() -> ExitCode {
             os,
             tls_dir.clone(),
             force,
+            if_needed,
         ),
     };
     match r {
@@ -133,7 +140,7 @@ fn health(path: &std::path::Path) -> Result<(), String> {
     Ok(())
 }
 
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::fn_params_excessive_bools)]
 fn enroll(
     config: &std::path::Path,
     url: &str,
@@ -143,11 +150,17 @@ fn enroll(
     os: &str,
     tls_dir: Option<PathBuf>,
     force: bool,
+    if_needed: bool,
 ) -> Result<(), String> {
     use undenia_sensor_core::enroll::{self as en, EnrollApi, EnrollRequest};
     use undenia_sensor_core::runtime;
     let e = |x: undenia_sensor_core::error::SensorError| x.to_string();
     let cfg = undenia_sensor_core::config::Config::load(config).map_err(e)?;
+    let tls_dir = tls_dir.unwrap_or_else(|| cfg.sensor.state_dir.join("tls"));
+    if if_needed && tls_dir.join(en::KEY_FILE).exists() && tls_dir.join(en::CERT_FILE).exists() {
+        tracing::info!(dir = %tls_dir.display(), "already enrolled");
+        return Ok(());
+    }
     let token = en::read_token(token_file).map_err(e)?;
     let sensor = runtime::load_identity(&cfg, true).map_err(e)?;
     let secrets = runtime::load_secrets(&cfg, true).map_err(e)?;
@@ -158,7 +171,7 @@ fn enroll(
             Api::Community => EnrollApi::Community,
         },
         ca_file,
-        tls_dir: tls_dir.unwrap_or_else(|| cfg.sensor.state_dir.join("tls")),
+        tls_dir,
         force,
         host: cfg.sensor.host.clone().unwrap_or_else(runtime::hostname),
         os: os.to_owned(),
