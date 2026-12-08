@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "community-server",
     "spec/rust",
     "verifier/cli",
     "verifier/wasm",

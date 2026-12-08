@@ -1,0 +1,78 @@
+[package]
+name = "undenia-server"
+version = "0.1.0"
+description = "Undenia Community server: self-hosted ingestion, verification, detection and dashboard for one organization on one machine"
+readme = "README.md"
+keywords = ["audit", "evidence", "ai-agents", "self-hosted"]
+categories = ["command-line-utilities", "cryptography"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version = "1.85"
+build = "build.rs"
+
+[lib]
+name = "undenia_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "undenia-server"
+path = "src/main.rs"
+
+[features]
+default = ["opentimestamps"]
+# Optional, free Bitcoin anchoring through public OpenTimestamps calendars.
+# Disabled at runtime unless `[anchoring] enabled = true`.
+opentimestamps = ["dep:reqwest"]
+
+[dependencies]
+undenia-format.workspace = true
+base64.workspace = true
+clap = { workspace = true, features = ["env"] }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+argon2 = { version = "0.5", default-features = false, features = ["std", "password-hash"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "query", "tokio", "matched-path", "original-uri"] }
+getrandom = "0.3"
+hyper = { version = "1", features = ["server", "http1", "http2"] }
+hyper-util = { version = "0.1", features = ["tokio", "server-auto", "service"] }
+mime_guess = { version = "2", default-features = false }
+prost = "0.14"
+rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
+regex = { version = "1", default-features = false, features = ["std", "perf", "unicode"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "http2"], optional = true }
+rust-embed = { version = "8", features = ["interpolate-folder-path"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "logging"] }
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+subtle = "2"
+time = { version = "0.3", default-features = false, features = ["std"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "fs", "time", "sync"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
+tokio-stream = "0.1"
+toml = { version = "0.8", default-features = false, features = ["parse"] }
+tonic = { version = "0.14", default-features = false, features = ["server", "codegen"] }
+tonic-prost = "0.14"
+tower = { version = "0.5", default-features = false, features = ["util"] }
+tower-http = { version = "0.6", default-features = false, features = ["limit", "set-header", "timeout"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi", "std"] }
+utoipa = { version = "5", features = ["preserve_order"] }
+yaml-rust2 = { version = "0.10", default-features = false }
+
+[build-dependencies]
+protox = "0.9"
+tonic-prost-build = { version = "0.14", default-features = false }
+
+[dev-dependencies]
+http-body-util = "0.1"
+proptest.workspace = true
+tempfile = "3"
+tonic = { version = "0.14", default-features = false, features = ["channel", "tls-aws-lc"] }
+
+[lints]
+workspace = true
