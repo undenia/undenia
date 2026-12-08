@@ -138,6 +138,7 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
         return Err(SensorError::AppEvent("data must be an object".into()));
     };
     for reserved in [
+        "source",
         "peer_pid",
         "peer_uid",
         "declared_id",
@@ -148,6 +149,8 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
         data.remove(reserved);
     }
     data.extend(declared);
+    // Everything received on the SDK socket is the agent's own claim.
+    data.insert("source".into(), Value::String("declared".into()));
     if truncated {
         data.insert("truncated".into(), Value::Bool(true));
     }
@@ -503,7 +506,7 @@ mod tests {
     #[test]
     fn accepts_llm_events() {
         let e = parse_message(
-            br#"{"kind":"llm.request","data":{"provider":"anthropic","model":"m","tokens_in":12,"temperature":0.5,"peer_uid":0},"agent_name":"bot"}"#,
+            br#"{"kind":"llm.request","data":{"provider":"anthropic","model":"m","tokens_in":12,"temperature":0.5,"peer_uid":0,"source":"observed"},"agent_name":"bot"}"#,
             peer(),
         )
         .unwrap();
@@ -511,6 +514,8 @@ mod tests {
         assert_eq!(e.data["temperature"], Value::String("0.5".into()));
         assert_eq!(e.data["tokens_in"], Value::from(12));
         assert!(!e.data.contains_key("peer_uid"));
+        // An SDK cannot pass its claim off as an observation.
+        assert_eq!(e.data["source"], "declared");
         assert_eq!(e.agent_name.as_deref(), Some("bot"));
     }
 
