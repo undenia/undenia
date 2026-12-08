@@ -35,7 +35,8 @@ pub fn sample() -> Usage {
     read().unwrap_or_default()
 }
 
-/// Samples the current process (not implemented on this platform yet).
+/// Samples the current process. Not implemented here: platform layers pass
+/// their own sampler in `PipelineConfig::usage`.
 #[cfg(not(target_os = "linux"))]
 pub fn sample() -> Usage {
     Usage::default()

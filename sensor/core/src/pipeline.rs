@@ -141,6 +141,10 @@ pub struct PipelineConfig {
     pub protected_paths: Vec<String>,
     /// Process id of the sensor.
     pub sensor_pid: u32,
+    /// Resource usage sampler for `sensor.health`. Defaults to
+    /// [`health::sample`] (procfs on Linux); other platform layers provide
+    /// theirs (e.g. `GetProcessTimes` on Windows, `proc_pid_rusage` on macOS).
+    pub usage: fn() -> health::Usage,
 }
 
 impl Default for PipelineConfig {
@@ -158,6 +162,7 @@ impl Default for PipelineConfig {
             redact_argv: true,
             protected_paths: Vec::new(),
             sensor_pid: std::process::id(),
+            usage: health::sample,
         }
     }
 }
@@ -220,6 +225,7 @@ impl Pipeline {
         };
         let mut tracker = tracker;
         tracker.ignore_pid(cfg.sensor_pid);
+        let last_usage = (cfg.usage)();
         let mut p = Self {
             cfg,
             chain,
@@ -233,7 +239,7 @@ impl Pipeline {
             last_checkpoint_seq: None,
             last_checkpoint_ms: mono_ms,
             last_health_ms: mono_ms,
-            last_usage: health::sample(),
+            last_usage,
             pending_lost: 0,
             lag_marks: VecDeque::new(),
             tamper_kind: Kind::parse(KIND_TAMPER)?,
@@ -688,7 +694,7 @@ impl Pipeline {
             .saturating_sub(self.last_health_ms)
             .saturating_mul(1000);
         self.last_health_ms = mono_ms;
-        let usage = health::sample();
+        let usage = (self.cfg.usage)();
         let cpu = health::cpu_pct_x100(self.last_usage, usage, wall_us);
         self.last_usage = usage;
         let acked = Stats::get(&self.stats.acked_seq);

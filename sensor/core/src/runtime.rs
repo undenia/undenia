@@ -229,6 +229,7 @@ pub fn pipeline_config(cfg: &Config, os: String) -> PipelineConfig {
         redact_argv: cfg.capture.redact_argv,
         protected_paths: cfg.capture.protected_paths.clone(),
         sensor_pid: std::process::id(),
+        usage: crate::health::sample,
     }
 }
 

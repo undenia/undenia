@@ -25,14 +25,13 @@
 //!   connections are closed, floats are converted to strings and long
 //!   strings are truncated (SPEC §3).
 
-use std::sync::Arc;
 use std::time::Duration;
 
 use serde_json::{Map, Value};
-use undenia_format::{Kind, Timestamp};
+use undenia_format::Kind;
 
 use crate::error::{Result, SensorError};
-use crate::model::{AppEvent, Capture, Observed, PeerCred};
+use crate::model::{AppEvent, PeerCred};
 
 /// Kind families accepted from SDKs.
 pub const ALLOWED_PREFIXES: &[&str] = &["llm.", "mcp.", "approval."];
@@ -245,44 +244,48 @@ pub fn resolve_group(group: &str) -> Option<u32> {
     })
 }
 
-/// Token bucket.
-#[derive(Debug)]
-struct Bucket {
-    tokens: f64,
-    rate: f64,
-    last: tokio::time::Instant,
-}
-
-impl Bucket {
-    fn new(rate: u32) -> Self {
-        Self {
-            tokens: f64::from(rate),
-            rate: f64::from(rate),
-            last: tokio::time::Instant::now(),
-        }
-    }
-
-    fn take(&mut self) -> bool {
-        let now = tokio::time::Instant::now();
-        let dt = now.duration_since(self.last).as_secs_f64();
-        self.last = now;
-        self.tokens = (self.tokens + dt * self.rate).min(self.rate);
-        if self.tokens >= 1.0 {
-            self.tokens -= 1.0;
-            true
-        } else {
-            false
-        }
-    }
-}
-
 #[cfg(unix)]
 pub use server::{bind, serve};
 
 #[cfg(unix)]
 mod server {
     use super::*;
+    use crate::model::{Capture, Observed};
     use crate::pipeline::CaptureSender;
+    use std::sync::Arc;
+    use undenia_format::Timestamp;
+
+    /// Token bucket.
+    #[derive(Debug)]
+    struct Bucket {
+        tokens: f64,
+        rate: f64,
+        last: tokio::time::Instant,
+    }
+
+    impl Bucket {
+        fn new(rate: u32) -> Self {
+            Self {
+                tokens: f64::from(rate),
+                rate: f64::from(rate),
+                last: tokio::time::Instant::now(),
+            }
+        }
+
+        fn take(&mut self) -> bool {
+            let now = tokio::time::Instant::now();
+            let dt = now.duration_since(self.last).as_secs_f64();
+            self.last = now;
+            self.tokens = (self.tokens + dt * self.rate).min(self.rate);
+            if self.tokens >= 1.0 {
+                self.tokens -= 1.0;
+                true
+            } else {
+                false
+            }
+        }
+    }
+
     use crate::stats::Stats;
     use std::os::unix::fs::{FileTypeExt, PermissionsExt};
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -487,6 +490,7 @@ mod server {
 mod tests {
     use super::*;
     use proptest::prelude::*;
+    use undenia_format::Timestamp;
 
     fn peer() -> PeerCred {
         PeerCred {
