@@ -361,22 +361,22 @@
       }
     },
     {
-      "description": "Events at seq 5 and 6 are not in the export, but the next segment starts at a valid checkpoint at seq 6.",
-      "file": "incomplete-anchored-gap.jsonl",
-      "first_tampered_line": null,
+      "description": "Events at seq 5 and 6 were removed; the next segment starts at the valid checkpoint at seq 6, but nothing signed explains the hole: an unexplained deletion.",
+      "file": "tampered-anchored-gap.jsonl",
+      "first_tampered_line": 8,
       "with_keys": {
         "codes": [
-          "anchored_gap"
+          "unexplained_deletion"
         ],
-        "exit_code": 1,
-        "status": "incomplete"
+        "exit_code": 2,
+        "status": "tampered"
       },
       "without_keys": {
         "codes": [
-          "anchored_gap"
+          "unexplained_deletion"
         ],
-        "exit_code": 1,
-        "status": "incomplete"
+        "exit_code": 2,
+        "status": "tampered"
       }
     },
     {
@@ -439,8 +439,8 @@
       "first_tampered_line": 11,
       "with_keys": {
         "codes": [
-          "anchored_gap",
           "retired_key",
+          "unexplained_deletion",
           "unsigned_events"
         ],
         "exit_code": 2,
@@ -448,8 +448,8 @@
       },
       "without_keys": {
         "codes": [
-          "anchored_gap",
           "key_mismatch",
+          "unexplained_deletion",
           "unsigned_events"
         ],
         "exit_code": 2,

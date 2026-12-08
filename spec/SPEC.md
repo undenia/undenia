@@ -151,9 +151,25 @@ A verifier:
 
 The verifier exits non-zero on any failure. Its output MUST distinguish "tampered" (hash or signature mismatch, fork) from "incomplete" (unsigned tail, declared gap). Precisely:
 
-- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned), not in force, or used outside its validity period (`retired_key`); a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; or missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains.
-- **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events; holes whose next segment starts at a valid checkpoint; valid checkpoints whose events are absent from the export.
-- **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export, such as anchors (§8) or the platform's stored `seq`.
+- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned), not in force, or used outside its validity period (`retired_key`); a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains (`undeclared_gap`); a hole between two segments that no signed `sensor.gap` covers, even when the next segment starts at a valid checkpoint (`unexplained_deletion`: the remaining events are authentic, but a signed range was removed); or an export shorter than a platform receipt (see below).
+- **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events (with the holes they cover); valid checkpoints whose events are absent from the export.
+- **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export: anchors (§8) or platform receipts (below).
+
+An export that starts at `s > 0` with an anchor checkpoint at `s − 1` (for example after retention removed older events) is not a hole: nothing before `s` is claimed. A hole *between* two segments always means that someone removed signed events from the middle of the history; only a signed `sensor.gap` explains it.
+
+**Platform receipts.** Next to an export, the platform MAY publish `receipts.jsonl`: one receipt per line, the platform's signed statement of what it stored for a sensor:
+
+```json
+{"v": 1, "type": "receipt", "sensor": "<uuid>", "last_seq": 41, "last_cp_seq": 40,
+ "head": "<base64url entry_hash of event 41>", "time": "2026-12-08T16:21:10.000000000Z",
+ "key": "<base64url platform Ed25519 key>", "sig": "<base64url>"}
+```
+
+```
+sig = Ed25519-Sign( platform_sk, "undenia/v1/receipt" || 0x00 || JCS(receipt without "sig") )
+```
+
+`last_cp_seq ≤ last_seq`; members, encodings and parsing follow §2 and §3. The platform key is published out of band and pinned by the verifier (`undenia-verify --receipts receipts.jsonl --platform-key <base64url>`). With receipts, for each valid receipt: an export with no event of the sensor, or whose last event is before `last_seq`, or whose last signed position is before `last_cp_seq`, is **tampered** (`shorter_than_receipt`); an export whose event at `last_seq` has another entry hash than `head` is **tampered** (`receipt_mismatch`); a line that is not a receipt signed by the pinned key is **tampered** (`bad_receipt`). An export that goes beyond a receipt is normal (the receipt is older).
 
 A `sensor.gap` event explains a hole only if it is itself covered by a valid checkpoint.
 
@@ -220,5 +236,6 @@ Clarifications made while writing the reference implementation (`rust/`), always
 Additions in draft 3 (compatible):
 
 - §5, §7: validity periods of registered keys; keys file version 2; `retired_key`; version 1 keys files reported as `pinned_legacy`.
+- §7: a hole between two segments that no signed `sensor.gap` covers is tampered (`unexplained_deletion`), even when the next segment starts at a valid checkpoint (it was incomplete in draft 2); platform receipts (`receipts.jsonl`) and the `shorter_than_receipt`, `receipt_mismatch` and `bad_receipt` findings.
 - §6: kind `sensor.tamper`, already emitted by the sensors.
 - §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token.

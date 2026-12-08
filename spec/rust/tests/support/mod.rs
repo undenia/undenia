@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use undenia_format::ed25519_dalek::SigningKey;
 use undenia_format::{
     Agent, ChainWriter, Checkpoint, Event, EventDraft, Hash256, KeyRotation, KeyValidity, Kind,
-    PublicKey, Timestamp, TrustedKeys, Uuid7,
+    PublicKey, Receipt, Timestamp, TrustedKeys, Uuid7,
 };
 
 /// Public, non-secret seed of every key and identifier in the vectors.
@@ -279,6 +279,22 @@ pub fn keys_file() -> TrustedKeys {
         },
     );
     t
+}
+
+/// Platform receipts: sensor s1 stored up to seq 9, checkpoint at seq 9
+/// (valid-chain.jsonl), signed by the `platform` key.
+pub fn receipts_file() -> String {
+    let ev = s1();
+    let r = Receipt::sign(
+        sensor("s1"),
+        9,
+        9,
+        ev[9].entry_hash(),
+        time(200),
+        &key("platform"),
+    )
+    .unwrap();
+    format!("{}\n", String::from_utf8(r.to_jcs()).unwrap())
 }
 
 /// Sensor s3: the standard events with a rotation from s3 to s3-next at seq 5.
@@ -562,8 +578,8 @@ pub fn vectors() -> Vec<Vector> {
     ag.push(L::C(checkpoint_at(&ev, 6, "s1")));
     ag.extend(std_lines[8..].iter().cloned());
     v.push(Vector {
-        name: "incomplete-anchored-gap.jsonl",
-        description: "Events at seq 5 and 6 are not in the export, but the next segment starts at a valid checkpoint at seq 6.",
+        name: "tampered-anchored-gap.jsonl",
+        description: "Events at seq 5 and 6 were removed; the next segment starts at the valid checkpoint at seq 6, but nothing signed explains the hole: an unexplained deletion.",
         content: export(&ag),
     });
 

@@ -162,3 +162,54 @@ fn hostile_text_is_escaped() {
     assert!(!out.stdout.contains(&0x1b));
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn receipts_reveal_a_cut_export() {
+    let key = std::fs::read_to_string(vectors().join("platform-key.txt")).unwrap();
+    let receipts = path("receipts.jsonl");
+    let full = path("valid-chain.jsonl");
+    let ok = run(&[&full, "--receipts", &receipts, "--platform-key", key.trim()]);
+    assert_eq!(
+        ok.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&ok.stdout)
+    );
+    // The same export cut at the checkpoint at seq 4 verifies on its own...
+    let dir = tempfile_dir();
+    let cut = dir.join("cut.jsonl");
+    let text = std::fs::read_to_string(&full).unwrap();
+    let head: String = text.lines().take(6).map(|l| format!("{l}\n")).collect();
+    std::fs::write(&cut, head).unwrap();
+    let cut = cut.to_string_lossy().into_owned();
+    assert_eq!(run(&[&cut]).status.code(), Some(0));
+    // ...but not against the platform receipt.
+    let out = run(&[
+        &cut,
+        "--json",
+        "--receipts",
+        &receipts,
+        "--platform-key",
+        key.trim(),
+    ]);
+    assert_eq!(out.status.code(), Some(2));
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(report["findings"][0]["code"], "shorter_than_receipt");
+    // Receipts need the platform key, and a wrong key is an input error.
+    assert_eq!(
+        run(&[&full, "--receipts", &receipts]).status.code(),
+        Some(3)
+    );
+    assert_eq!(
+        run(&[&full, "--receipts", &receipts, "--platform-key", "nope"])
+            .status
+            .code(),
+        Some(3)
+    );
+}
+
+fn tempfile_dir() -> PathBuf {
+    let d = std::env::temp_dir().join(format!("undenia-verify-cli-{}", std::process::id()));
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}

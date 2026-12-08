@@ -34,6 +34,7 @@ export const TAMPERED_CODES: ReadonlySet<string> = new Set([
   "untrusted_key",
   "key_mismatch",
   "retired_key",
+  "unexplained_deletion",
   "head_mismatch",
   "fork",
   "checkpoint_rollback",
@@ -43,7 +44,6 @@ export const TAMPERED_CODES: ReadonlySet<string> = new Set([
 export const INCOMPLETE_CODES: ReadonlySet<string> = new Set([
   "unsigned_events",
   "declared_gap",
-  "anchored_gap",
   "missing_signed_events",
   "malformed_gap_event",
   "limit_reached",
@@ -720,18 +720,18 @@ export class Verifier {
     const gaps: SensorReport["gaps"] = [];
     for (const hole of st.holes) {
       let kind: "anchored" | "declared" | "undeclared";
-      if (hole.anchored) {
+      if (covered(signedDeclared, hole.start, hole.end)) {
+        kind = "declared";
+      } else if (hole.anchored) {
         kind = "anchored";
         deferred.push([
-          "anchored_gap",
+          "unexplained_deletion",
           hole.line,
           id,
           hole.start,
           hole.end,
-          `${seqs(hole.start, hole.end)} not in the export; the next segment starts at a valid checkpoint`,
+          `${seqs(hole.start, hole.end)} removed between two signed segments (the next one starts at a valid checkpoint) and no signed sensor.gap explains it: unexplained deletion`,
         ]);
-      } else if (covered(signedDeclared, hole.start, hole.end)) {
-        kind = "declared";
       } else {
         kind = "undeclared";
         deferred.push([
@@ -917,7 +917,7 @@ export function loadTrustedKeys(data: Uint8Array | string): Record<string, (stri
 
 const rng = (a: number, b: number): string => (a === b ? String(a) : `${a} to ${b}`);
 const GAP_LABELS = {
-  anchored: "missing from the export (next segment anchored)",
+  anchored: "REMOVED between signed segments (unexplained deletion)",
   declared: "lost, declared by the sensor",
   undeclared: "DELETED (not declared)",
 } as const;

@@ -133,10 +133,10 @@ fn expectations() -> Vec<Expect> {
             None,
         ),
         e(
-            "incomplete-anchored-gap.jsonl",
-            (I, &["anchored_gap"]),
-            (I, &["anchored_gap"]),
-            None,
+            "tampered-anchored-gap.jsonl",
+            (T, &["unexplained_deletion"]),
+            (T, &["unexplained_deletion"]),
+            Some(8),
         ),
         e(
             "incomplete-truncated.jsonl",
@@ -158,8 +158,14 @@ fn expectations() -> Vec<Expect> {
         ),
         e(
             "tampered-retired-key-after-rotation.jsonl",
-            (T, &["anchored_gap", "key_mismatch", "unsigned_events"]),
-            (T, &["anchored_gap", "retired_key", "unsigned_events"]),
+            (
+                T,
+                &["key_mismatch", "unexplained_deletion", "unsigned_events"],
+            ),
+            (
+                T,
+                &["retired_key", "unexplained_deletion", "unsigned_events"],
+            ),
             Some(11),
         ),
     ]
@@ -231,6 +237,12 @@ fn generated() -> Vec<(String, String)> {
     ));
     let keys: Value = serde_json::from_str(&keys_file().to_json()).unwrap();
     files.push(("keys.json".into(), pretty(&keys)));
+    // Platform receipts for valid-chain.jsonl (sensor s1 stored up to seq 9).
+    files.push(("receipts.jsonl".into(), receipts_file()));
+    files.push((
+        "platform-key.txt".into(),
+        format!("{}\n", pk("platform").to_b64()),
+    ));
 
     // Per-line canonical forms and hashes.
     let mut hashes = Vec::new();
@@ -474,4 +486,31 @@ fn rfc8785_appendix_b_numbers() {
             "{bits:016x}"
         );
     }
+}
+
+#[test]
+fn receipts_detect_a_cut_export() {
+    let platform = undenia_format::Receipts::from_jsonl(
+        &fs::read(dir().join("receipts.jsonl")).unwrap(),
+        pk("platform"),
+    )
+    .unwrap();
+    let full = fs::read(dir().join("valid-chain.jsonl")).unwrap();
+    let opts = || VerifyOptions {
+        receipts: Some(platform.clone()),
+        ..VerifyOptions::default()
+    };
+    assert_eq!(verify_export(&full, opts()).unwrap().status, Status::Intact);
+    // Cut at the checkpoint at seq 4: intact on its own, tampered with the receipt.
+    let text = String::from_utf8(full).unwrap();
+    let cut: String = text.lines().take(6).map(|l| format!("{l}\n")).collect();
+    assert_eq!(
+        verify_export(cut.as_bytes(), VerifyOptions::default())
+            .unwrap()
+            .status,
+        Status::Intact
+    );
+    let r = verify_export(cut.as_bytes(), opts()).unwrap();
+    assert_eq!(r.status, Status::Tampered);
+    assert_eq!(codes(&r), vec!["shorter_than_receipt"]);
 }

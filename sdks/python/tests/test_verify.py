@@ -208,11 +208,12 @@ def test_unanchored_segment_is_tampered() -> None:
     assert report.codes == ["undeclared_gap"]
 
 
-def test_anchored_gap_is_incomplete() -> None:
+def test_range_removed_between_anchored_segments_is_tampered() -> None:
     export = build_export(10, checkpoints_at=[2, 6, 9])
     report = run([r for r in export.records if is_cp(r) or r["seq"] not in (4, 5, 6)])
-    assert report.status is Status.INCOMPLETE, describe(report)
-    assert report.codes == ["anchored_gap", "unsigned_events"]
+    assert report.status is Status.TAMPERED, describe(report)
+    assert report.codes == ["unexplained_deletion", "unsigned_events"]
+    assert "unexplained deletion" in describe(report)
     assert report.sensors[0].gaps == [{"from": 4, "to": 6, "kind": "anchored", "line": 7}]
     assert report.sensors[0].unsigned == [{"from": 3, "to": 3}]
 

@@ -79,7 +79,9 @@ describe("verification", () => {
     expect(tail.sensors[0]!.unsigned).toEqual([{ from: 6, to: 9 }]);
     const exp = buildExport(10, { checkpointsAt: [2, 6, 9] });
     const gap = await run(exp.records.filter((r) => isCp(r) || ![4, 5, 6].includes(seq(r))));
-    expect(gap.codes).toEqual(["anchored_gap", "unsigned_events"]);
+    // A signed range removed between two anchored segments: unexplained deletion.
+    expect(gap.status).toBe(Status.TAMPERED);
+    expect(gap.codes).toEqual(["unexplained_deletion", "unsigned_events"]);
     expect(gap.sensors[0]!.gaps).toEqual([{ from: 4, to: 6, kind: "anchored", line: 7 }]);
     const trunc = await run(exp.records.filter((r) => isCp(r) || seq(r) <= 7));
     expect(trunc.codes).toEqual(["missing_signed_events", "unsigned_events"]);

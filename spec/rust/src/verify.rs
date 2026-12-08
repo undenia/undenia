@@ -9,10 +9,12 @@
 //! Classification:
 //! - **tampered**: something present is inconsistent: malformed line, broken
 //!   hash link, bad or untrusted signature, head mismatch, fork, rollback,
-//!   lines out of order, or events missing without a signed explanation;
+//!   lines out of order, events missing without a signed explanation
+//!   (including a signed range removed between two anchored segments: an
+//!   unexplained deletion), or an export shorter than a platform receipt;
 //! - **incomplete**: everything present is authentic but evidence is missing:
-//!   unsigned events, gaps declared by the sensor, gaps between anchored
-//!   segments, checkpoints whose events are not in the export;
+//!   unsigned events, gaps declared by the sensor, checkpoints whose events
+//!   are not in the export;
 //! - **intact**: neither.
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
@@ -30,6 +32,7 @@ use crate::event::{Event, Kind};
 use crate::ids::Uuid7;
 use crate::json::parse_strict;
 use crate::line::{Line, LineReader, RawLine};
+use crate::receipt::Receipts;
 
 /// Identifier of the report format.
 pub const REPORT_FORMAT: &str = "undenia-verify-report/1";
@@ -274,6 +277,9 @@ pub struct VerifyOptions {
     pub trusted_keys: Option<TrustedKeys>,
     /// Maximum number of findings kept in the report.
     pub max_findings: usize,
+    /// Platform receipts (`receipts.jsonl`) with the pinned platform key: an
+    /// export that ends before a receipt is tampered.
+    pub receipts: Option<Receipts>,
 }
 
 impl Default for VerifyOptions {
@@ -281,6 +287,7 @@ impl Default for VerifyOptions {
         Self {
             trusted_keys: None,
             max_findings: DEFAULT_MAX_FINDINGS,
+            receipts: None,
         }
     }
 }
@@ -341,14 +348,24 @@ pub enum FindingCode {
     CheckpointRollback,
     /// A `sensor.key_rotated` event is malformed or its signature is invalid.
     InvalidKeyRotation,
+    /// Events are missing between two segments, the later one anchored by a
+    /// valid checkpoint, and no signed `sensor.gap` explains them. The
+    /// remaining events are authentic, but whoever produced the export
+    /// removed a signed range: an unexplained deletion.
+    UnexplainedDeletion,
+    /// The export ends before what a platform receipt says was stored (or
+    /// lacks a sensor, or signed events, a receipt covers): it was cut.
+    ShorterThanReceipt,
+    /// The event at a receipt's `last_seq` is not the one the platform stored.
+    ReceiptMismatch,
+    /// A line of the receipts file is invalid or not signed by the pinned
+    /// platform key.
+    BadReceipt,
     // --- incomplete ---
     /// Events not covered by any valid checkpoint.
     UnsignedEvents,
     /// The sensor declared lost events (`sensor.gap`).
     DeclaredGap,
-    /// Events are missing between two segments, the later one anchored by a
-    /// valid checkpoint.
-    AnchoredGap,
     /// A valid checkpoint signs events that are not in the export.
     MissingSignedEvents,
     /// A `sensor.gap` event has an invalid payload.
@@ -366,9 +383,10 @@ impl FindingCode {
         match self {
             MalformedLine | LineTooLong | ChainBroken | OutOfOrder | UndeclaredGap
             | BadSignature | UntrustedKey | KeyMismatch | RetiredKey | HeadMismatch | Fork
-            | CheckpointRollback | InvalidKeyRotation => Severity::Tampered,
-            UnsignedEvents | DeclaredGap | AnchoredGap | MissingSignedEvents
-            | MalformedGapEvent | LimitReached | NoEvents => Severity::Incomplete,
+            | CheckpointRollback | InvalidKeyRotation | UnexplainedDeletion
+            | ShorterThanReceipt | ReceiptMismatch | BadReceipt => Severity::Tampered,
+            UnsignedEvents | DeclaredGap | MissingSignedEvents | MalformedGapEvent
+            | LimitReached | NoEvents => Severity::Incomplete,
         }
     }
 }
@@ -405,7 +423,8 @@ pub struct SeqRange {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GapKind {
-    /// The next segment starts at a valid checkpoint (incomplete).
+    /// The next segment starts at a valid checkpoint, but nothing signed
+    /// explains the missing events (tampered: `unexplained_deletion`).
     Anchored,
     /// A signed `sensor.gap` event covers it (incomplete).
     Declared,
@@ -1150,6 +1169,79 @@ impl Verifier {
         self.flush(line, &sensor, out)
     }
 
+    /// Compares the export with the platform receipts (§7).
+    fn check_receipts(&mut self, receipts: &Receipts, deferred: &mut Vec<Deferred>) {
+        for (n, r) in &receipts.lines {
+            let r = match r {
+                Ok(r) => r,
+                Err(why) => {
+                    self.report(
+                        FindingCode::BadReceipt,
+                        None,
+                        None,
+                        None,
+                        None,
+                        &format!("line {n} of the receipts file is not a receipt signed by the platform key: {why}"),
+                    );
+                    continue;
+                }
+            };
+            let id = r.sensor;
+            let Some(st) = self.sensors.get(&id) else {
+                deferred.push((
+                    FindingCode::ShorterThanReceipt,
+                    None,
+                    id,
+                    Some(r.last_seq),
+                    None,
+                    format!(
+                        "the platform receipt (receipts line {n}) says events up to seq {} were stored, but the export has no event of this sensor",
+                        r.last_seq
+                    ),
+                ));
+                continue;
+            };
+            let cut = st.last.is_none_or(|(last, _)| last < r.last_seq);
+            match st.last {
+                Some((last, _)) if last < r.last_seq => deferred.push((
+                    FindingCode::ShorterThanReceipt,
+                    None,
+                    id,
+                    Some(last.saturating_add(1)),
+                    Some(r.last_seq),
+                    format!(
+                        "the export stops at seq {last}, but the platform receipt (receipts line {n}) says events up to seq {} were stored: the export was cut",
+                        r.last_seq
+                    ),
+                )),
+                Some((last, h)) if last == r.last_seq && h != r.head => deferred.push((
+                    FindingCode::ReceiptMismatch,
+                    None,
+                    id,
+                    Some(last),
+                    None,
+                    format!("the event at seq {last} is not the one the platform receipt (receipts line {n}) says was stored"),
+                )),
+                _ => {}
+            }
+            let signed = st.segments.iter().filter_map(|s| s.signed_upto).max();
+            if !cut && signed.is_none_or(|s| s < r.last_cp_seq) {
+                deferred.push((
+                    FindingCode::ShorterThanReceipt,
+                    None,
+                    id,
+                    Some(r.last_cp_seq),
+                    None,
+                    format!(
+                        "the platform receipt (receipts line {n}) says a checkpoint at seq {} was stored, but the export is signed only up to {}",
+                        r.last_cp_seq,
+                        signed.map_or("nothing".to_owned(), |s| format!("seq {s}"))
+                    ),
+                ));
+            }
+        }
+    }
+
     /// Ends verification and builds the report.
     pub fn finish(mut self) -> Report {
         let trusted = self.opts.trusted_keys.clone();
@@ -1192,22 +1284,22 @@ impl Verifier {
             }
             let mut gaps = Vec::new();
             for hole in &st.holes {
-                let kind = if hole.anchored {
-                    GapKind::Anchored
-                } else if covered(&signed_declared, hole.from, hole.to) {
+                let kind = if covered(&signed_declared, hole.from, hole.to) {
                     GapKind::Declared
+                } else if hole.anchored {
+                    GapKind::Anchored
                 } else {
                     GapKind::Undeclared
                 };
                 match kind {
                     GapKind::Anchored => deferred.push((
-                        FindingCode::AnchoredGap,
+                        FindingCode::UnexplainedDeletion,
                         Some(hole.line),
                         id,
                         Some(hole.from),
                         Some(hole.to),
                         format!(
-                            "{} not in the export; the next segment starts at a valid checkpoint",
+                            "{} removed between two signed segments (the next one starts at a valid checkpoint) and no signed sensor.gap explains it: unexplained deletion",
                             seqs(hole.from, hole.to)
                         ),
                     )),
@@ -1323,6 +1415,9 @@ impl Verifier {
                 declared_gaps: st.declared.clone(),
                 unsigned,
             });
+        }
+        if let Some(receipts) = self.opts.receipts.clone() {
+            self.check_receipts(&receipts, &mut deferred);
         }
         for (code, line, id, seq, to, msg) in deferred {
             self.report(code, line, Some(&id), seq, to, &msg);

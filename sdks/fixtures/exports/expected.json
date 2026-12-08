@@ -426,19 +426,19 @@
     ]
   },
   "gap-bounded-by-checkpoint.jsonl": {
-    "status": "incomplete",
-    "exit_code": 1,
-    "cli_exit_code": 1,
+    "status": "tampered",
+    "exit_code": 2,
+    "cli_exit_code": 2,
     "codes": [
-      "anchored_gap"
+      "unexplained_deletion"
     ],
-    "first_tampered_line": null,
+    "first_tampered_line": 7,
     "counts": [
       11,
       8,
       3,
-      0,
-      1
+      1,
+      0
     ],
     "sensors": [
       {
@@ -851,8 +851,8 @@
     "exit_code": 2,
     "cli_exit_code": 2,
     "codes": [
-      "anchored_gap",
       "malformed_line",
+      "unexplained_deletion",
       "unsigned_events"
     ],
     "first_tampered_line": 4,
@@ -860,8 +860,8 @@
       15,
       11,
       3,
-      1,
-      2
+      2,
+      1
     ],
     "sensors": [
       {

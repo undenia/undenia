@@ -6,10 +6,12 @@ This is an independent implementation of the reference verifier
 report (``undenia-verify-report/1``) and same exit codes:
 
 * ``0`` intact — every event is present, linked and signed by a key in force;
-* ``1`` incomplete — nothing was forged, but evidence is unsigned, declared
-  lost, or missing between anchored segments;
-* ``2`` tampered — an event was modified, inserted, reordered or deleted, a
-  signature is invalid or untrusted, or the sensor signed two histories;
+* ``1`` incomplete — nothing was forged, but evidence is unsigned or declared
+  lost;
+* ``2`` tampered — an event was modified, inserted, reordered or deleted
+  (including a signed range removed between anchored segments), a signature
+  is invalid, untrusted or by a retired key, or the sensor signed two
+  histories;
 * ``3`` input error — unreadable file, invalid keys file, empty export.
 
 Lines are read one at a time and memory is bounded per sensor (at most
@@ -91,13 +93,13 @@ TAMPERED_CODES = frozenset(
         "fork",
         "checkpoint_rollback",
         "invalid_key_rotation",
+        "unexplained_deletion",
     }
 )
 INCOMPLETE_CODES = frozenset(
     {
         "unsigned_events",
         "declared_gap",
-        "anchored_gap",
         "missing_signed_events",
         "malformed_gap_event",
         "limit_reached",
@@ -896,21 +898,22 @@ class Verifier:
             )
         gaps: list[dict[str, Any]] = []
         for hole in st.holes:
-            if hole.anchored:
+            if _covered(signed_declared, hole.start, hole.end):
+                kind = "declared"
+            elif hole.anchored:
                 kind = "anchored"
                 deferred.append(
                     (
-                        "anchored_gap",
+                        "unexplained_deletion",
                         hole.line,
                         sensor_id,
                         hole.start,
                         hole.end,
-                        f"{_seqs(hole.start, hole.end)} not in the export; the next segment "
-                        "starts at a valid checkpoint",
+                        f"{_seqs(hole.start, hole.end)} removed between two signed segments (the "
+                        "next one starts at a valid checkpoint) and no signed sensor.gap explains "
+                        "it: unexplained deletion",
                     )
                 )
-            elif _covered(signed_declared, hole.start, hole.end):
-                kind = "declared"
             else:
                 kind = "undeclared"
                 deferred.append(
@@ -1194,7 +1197,7 @@ def _range(a: int, b: int) -> str:
 
 
 _GAP_LABELS = {
-    "anchored": "missing from the export (next segment anchored)",
+    "anchored": "REMOVED between signed segments (unexplained deletion)",
     "declared": "lost, declared by the sensor",
     "undeclared": "DELETED (not declared)",
 }

@@ -61,6 +61,7 @@ pub mod jcs;
 pub mod json;
 pub mod line;
 pub mod merkle;
+pub mod receipt;
 pub mod verify;
 
 pub use bytes::{Hash256, PublicKey, SignatureBytes};
@@ -75,6 +76,7 @@ pub use ids::{Timestamp, Uuid7};
 pub use json::{MAX_DEPTH, MAX_LINE_BYTES, MAX_SAFE_INTEGER};
 pub use line::{Line, LineReader, RawLine};
 pub use merkle::InclusionProof;
+pub use receipt::{Receipt, Receipts, RECEIPT_DOMAIN};
 pub use verify::{
     verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report, SensorReport,
     Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,

@@ -23,6 +23,7 @@ undenia-verify <EXPORT> [--keys <KEYS_JSON>] [--json] [--max-findings <N>]
   `{"v": 2, "sensors": {"<sensor uuid>": [{"key": "<base64url Ed25519 key>", "from_seq": 0, "until_seq": 41}, {"key": "…", "from_seq": 42, "until_seq": null}]}}`.
   A checkpoint signed by a listed key outside its period is **tampered** (`retired_key`), even when the export hides the rotation that retired the key. Version 1 files (`{"sensors": {"<uuid>": ["<key>", ...]}}`, no periods) are still read; the report then says `"key_source": "pinned_legacy"` and a retired key is only refused when its rotation is in the export.
   Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys. Keys introduced by a `sensor.key_rotated` event inside the export are accepted without being listed; list every key a sensor has used if the export may start after a rotation.
+- `--receipts` and `--platform-key` — platform receipts (`receipts.jsonl`, SPEC §7) and the platform's public key (base64url), obtained out of band. An export that ends before what a receipt says was stored is **tampered** (`shorter_than_receipt`), even when it ends exactly at a checkpoint, which nothing inside an export can reveal.
 - `--json` — print the report as JSON (format `undenia-verify-report/1`).
 - `--max-findings` — how many findings to list (default 1000; all are counted).
 
@@ -70,7 +71,7 @@ First problem: the event at seq 6 is missing before line 8 and nothing signed ex
 }
 ```
 
-Finding codes — tampered: `malformed_line`, `line_too_long`, `chain_broken`, `out_of_order`, `undeclared_gap`, `bad_signature`, `untrusted_key`, `key_mismatch`, `retired_key`, `head_mismatch`, `fork`, `checkpoint_rollback`, `invalid_key_rotation`. Incomplete: `unsigned_events`, `declared_gap`, `anchored_gap`, `missing_signed_events`, `malformed_gap_event`, `limit_reached`, `no_events`. Findings are sorted by line.
+Finding codes — tampered: `malformed_line`, `line_too_long`, `chain_broken`, `out_of_order`, `undeclared_gap`, `bad_signature`, `untrusted_key`, `key_mismatch`, `retired_key`, `head_mismatch`, `fork`, `checkpoint_rollback`, `invalid_key_rotation`, `unexplained_deletion` (a signed range removed between two segments: the next one starts at a valid checkpoint but no signed `sensor.gap` explains the hole), `shorter_than_receipt`, `receipt_mismatch`, `bad_receipt`. Incomplete: `unsigned_events`, `declared_gap`, `missing_signed_events`, `malformed_gap_event`, `limit_reached`, `no_events`. Findings are sorted by line.
 
 Messages are sanitized: control and bidirectional-override characters from the export are escaped, so a malicious export cannot inject terminal sequences.
 
