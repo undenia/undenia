@@ -19,7 +19,7 @@
 use std::path::Path;
 
 use ed25519_dalek::{Signer as _, SigningKey};
-use undenia_format::{Checkpoint, Hash256, PublicKey, SignatureBytes, Timestamp, Uuid7};
+use undenia_format::{PublicKey, SignatureBytes};
 use zeroize::Zeroizing;
 
 use crate::error::{Result, SensorError};
@@ -103,36 +103,39 @@ impl CheckpointSigner for FileSigner {
     }
 }
 
-/// Builds and signs a checkpoint through a [`CheckpointSigner`], then checks
-/// the signature before returning it.
-///
-/// `undenia_format::Checkpoint::sign` needs the secret key in memory; this
-/// function builds the same structure but asks the signer for the signature,
-/// so that hardware-backed keys can be used.
-pub fn sign_checkpoint(
-    signer: &dyn CheckpointSigner,
-    sensor: Uuid7,
-    seq: u64,
-    head: Hash256,
-    time: Timestamp,
-) -> Result<Checkpoint> {
-    let mut cp = Checkpoint {
-        v: undenia_format::FORMAT_VERSION,
-        sensor,
-        seq,
-        head,
-        time,
-        key: signer.public_key(),
-        sig: SignatureBytes([0u8; 64]),
-    };
-    cp.sig = SignatureBytes(signer.sign(&cp.signing_message())?);
-    cp.verify_signature()?;
-    Ok(cp)
+// Checkpoints are signed with `undenia_format::Checkpoint::sign_with`, which
+// accepts any `undenia_format::CheckpointSigner` and verifies the signature
+// before returning the checkpoint. These impls bridge the sensor's signers
+// (object-safe, `Send + Sync`, sensor errors) to it.
+
+impl undenia_format::CheckpointSigner for dyn CheckpointSigner {
+    type Error = SensorError;
+
+    fn public_key(&self) -> Result<PublicKey> {
+        Ok(CheckpointSigner::public_key(self))
+    }
+
+    fn sign_message(&self, message: &[u8]) -> Result<SignatureBytes> {
+        CheckpointSigner::sign(self, message).map(SignatureBytes)
+    }
+}
+
+impl undenia_format::CheckpointSigner for FileSigner {
+    type Error = SensorError;
+
+    fn public_key(&self) -> Result<PublicKey> {
+        Ok(CheckpointSigner::public_key(self))
+    }
+
+    fn sign_message(&self, message: &[u8]) -> Result<SignatureBytes> {
+        CheckpointSigner::sign(self, message).map(SignatureBytes)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use undenia_format::{Checkpoint, Hash256, Timestamp, Uuid7};
 
     #[test]
     fn signer_checkpoint_matches_reference() {
@@ -140,9 +143,34 @@ mod tests {
         let s = FileSigner::from_key(key.clone());
         let sensor = Uuid7::from_parts(1, [1; 10]);
         let t = Timestamp::from_unix_nanos(5).unwrap();
-        let a = sign_checkpoint(&s, sensor, 3, Hash256([9; 32]), t).unwrap();
-        let b = Checkpoint::sign(sensor, 3, Hash256([9; 32]), t, &key).unwrap();
-        assert_eq!(a, b);
+        let reference = Checkpoint::sign(sensor, 3, Hash256([9; 32]), t, &key).unwrap();
+        let a = Checkpoint::sign_with(sensor, 3, Hash256([9; 32]), t, &s).unwrap();
+        assert_eq!(a, reference);
+        let d: &dyn CheckpointSigner = &s;
+        let b = Checkpoint::sign_with(sensor, 3, Hash256([9; 32]), t, d).unwrap();
+        assert_eq!(b, reference);
+    }
+
+    /// A signer whose output does not verify never yields a checkpoint.
+    #[test]
+    fn faulty_signer_is_refused() {
+        struct Faulty(FileSigner);
+        impl CheckpointSigner for Faulty {
+            fn public_key(&self) -> PublicKey {
+                CheckpointSigner::public_key(&self.0)
+            }
+            fn sign(&self, message: &[u8]) -> Result<[u8; 64]> {
+                let mut sig = CheckpointSigner::sign(&self.0, message)?;
+                sig[10] ^= 1;
+                Ok(sig)
+            }
+        }
+        let f = Faulty(FileSigner::from_key(SigningKey::from_bytes(&[7u8; 32])));
+        let d: &dyn CheckpointSigner = &f;
+        let sensor = Uuid7::from_parts(1, [1; 10]);
+        let t = Timestamp::from_unix_nanos(5).unwrap();
+        let r = Checkpoint::sign_with(sensor, 3, Hash256([9; 32]), t, d);
+        assert!(matches!(r, Err(SensorError::Format(_))), "{r:?}");
     }
 
     #[test]

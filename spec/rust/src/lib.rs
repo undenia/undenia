@@ -8,8 +8,10 @@
 //! - strict parsing of untrusted lines ([`json`], [`Line`], [`Event`], [`Checkpoint`]);
 //! - RFC 8785 canonical JSON ([`jcs`]) and entry hashes ([`Event::entry_hash`]);
 //! - chain construction ([`ChainWriter`]) and checks ([`verify_segment`]);
-//! - Ed25519 checkpoints ([`Checkpoint::sign`], [`Checkpoint::verify_signature`])
-//!   and key rotation ([`KeyRotation`]);
+//! - Ed25519 checkpoints ([`Checkpoint::sign`], [`Checkpoint::verify_signature`]),
+//!   signed with a key held outside the process through [`CheckpointSigner`]
+//!   ([`Checkpoint::sign_with`]) or [`UnsignedCheckpoint`], and key rotation
+//!   ([`KeyRotation`]);
 //! - a streaming export verifier ([`Verifier`], [`verify_reader`]) that tells
 //!   tampered exports from incomplete ones;
 //! - RFC 6962 Merkle trees for anchoring ([`merkle`]).
@@ -63,7 +65,9 @@ pub mod verify;
 
 pub use bytes::{Hash256, PublicKey, SignatureBytes};
 pub use chain::{verify_segment, ChainError, ChainWriter};
-pub use checkpoint::{Checkpoint, ANCHOR_LEAF_DOMAIN, CHECKPOINT_DOMAIN};
+pub use checkpoint::{
+    Checkpoint, CheckpointSigner, UnsignedCheckpoint, ANCHOR_LEAF_DOMAIN, CHECKPOINT_DOMAIN,
+};
 pub use control::{DeclaredGap, KeyRotation, KEY_ROTATION_DOMAIN};
 pub use error::{FormatError, Result};
 pub use event::{Agent, Event, EventDraft, Kind, ENTRY_DOMAIN, FORMAT_VERSION, MAX_EVENT_BYTES};

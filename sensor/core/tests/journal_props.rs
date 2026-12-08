@@ -14,8 +14,10 @@ use common::*;
 use ed25519_dalek::SigningKey;
 use proptest::prelude::*;
 use undenia_sensor_core::journal::{Journal, JournalKey, JournalLimits, Record};
-use undenia_sensor_core::keys::{sign_checkpoint, FileSigner};
-use undenia_sensor_core::undenia_format::{Agent, ChainWriter, EventDraft, Kind, Status, Uuid7};
+use undenia_sensor_core::keys::FileSigner;
+use undenia_sensor_core::undenia_format::{
+    Agent, ChainWriter, Checkpoint, EventDraft, Kind, Status, Uuid7,
+};
 
 fn limits() -> JournalLimits {
     JournalLimits {
@@ -63,7 +65,7 @@ proptest! {
                 written.push(r);
                 if (i + 1) % cp_every == 0 {
                     let (seq, head) = chain.head().unwrap();
-                    let cp = sign_checkpoint(&sk, sensor, seq, head, ts(i as u64)).unwrap();
+                    let cp = Checkpoint::sign_with(sensor, seq, head, ts(i as u64), &sk).unwrap();
                     let r = Record::Checkpoint { seq, jcs: cp.to_jcs() };
                     prop_assert!(j.append(&r, true).unwrap());
                     written.push(r);
@@ -106,7 +108,7 @@ proptest! {
                 g.append(&Record::Event { seq: e.seq, jcs: e.to_jcs() }, false).unwrap();
             }
             let (seq, head) = chain.head().unwrap();
-            let cp = sign_checkpoint(&sk, sensor, seq, head, ts(5000)).unwrap();
+            let cp = Checkpoint::sign_with(sensor, seq, head, ts(5000), &sk).unwrap();
             g.append(&Record::Checkpoint { seq, jcs: cp.to_jcs() }, true).unwrap();
         }
         let report = verify(&export_journal(&j));

@@ -40,8 +40,83 @@ pub struct Checkpoint {
     pub sig: SignatureBytes,
 }
 
+/// Something that holds a sensor's Ed25519 key and signs checkpoint
+/// messages with it, without necessarily exposing the secret key: a TPM,
+/// a Secure Enclave, an OS keystore, a remote signer.
+///
+/// Implemented for [`SigningKey`] (key in memory).
+pub trait CheckpointSigner {
+    /// Error of the signing backend. It must accept format errors, as
+    /// [`Checkpoint::sign_with`] also validates the checkpoint.
+    type Error: From<FormatError>;
+
+    /// The public key that verifies the signatures.
+    fn public_key(&self) -> core::result::Result<PublicKey, Self::Error>;
+
+    /// Signs `message` with pure Ed25519 (RFC 8032, no prehash).
+    fn sign_message(&self, message: &[u8]) -> core::result::Result<SignatureBytes, Self::Error>;
+}
+
+impl CheckpointSigner for SigningKey {
+    type Error = FormatError;
+
+    fn public_key(&self) -> Result<PublicKey> {
+        Ok(PublicKey::from(&self.verifying_key()))
+    }
+
+    fn sign_message(&self, message: &[u8]) -> Result<SignatureBytes> {
+        Ok(SignatureBytes(self.sign(message).to_bytes()))
+    }
+}
+
+/// A checkpoint whose signature is still to be made, for signers that are
+/// not a [`CheckpointSigner`] (for example an asynchronous or remote one).
+///
+/// Give [`UnsignedCheckpoint::signing_message`] to the signer, then attach
+/// the signature with [`UnsignedCheckpoint::with_signature`], which verifies
+/// it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct UnsignedCheckpoint(Checkpoint);
+
+impl UnsignedCheckpoint {
+    /// Validates the members of a checkpoint signed by `key`.
+    pub fn new(
+        sensor: Uuid7,
+        seq: u64,
+        head: Hash256,
+        time: Timestamp,
+        key: PublicKey,
+    ) -> Result<Self> {
+        check_seq(seq)?;
+        key.to_verifying_key()?;
+        Ok(Self(Checkpoint {
+            v: FORMAT_VERSION,
+            sensor,
+            seq,
+            head,
+            time,
+            key,
+            sig: SignatureBytes([0u8; 64]),
+        }))
+    }
+
+    /// The message to sign: `"undenia/v1/checkpoint" || 0x00 || JCS(checkpoint without "sig")`.
+    pub fn signing_message(&self) -> Vec<u8> {
+        self.0.signing_message()
+    }
+
+    /// Attaches `sig` and verifies it strictly against the checkpoint's key,
+    /// so a faulty signer can never produce a checkpoint that does not verify.
+    pub fn with_signature(self, sig: SignatureBytes) -> Result<Checkpoint> {
+        let mut cp = self.0;
+        cp.sig = sig;
+        cp.verify_signature()?;
+        Ok(cp)
+    }
+}
+
 impl Checkpoint {
-    /// Signs the head of a chain.
+    /// Signs the head of a chain with a key in memory.
     pub fn sign(
         sensor: Uuid7,
         seq: u64,
@@ -62,6 +137,20 @@ impl Checkpoint {
         let sig = signing_key.sign(&cp.signing_message());
         cp.sig = SignatureBytes(sig.to_bytes());
         Ok(cp)
+    }
+
+    /// Signs the head of a chain through a [`CheckpointSigner`], and verifies
+    /// the signature before returning the checkpoint.
+    pub fn sign_with<S: CheckpointSigner + ?Sized>(
+        sensor: Uuid7,
+        seq: u64,
+        head: Hash256,
+        time: Timestamp,
+        signer: &S,
+    ) -> core::result::Result<Self, S::Error> {
+        let unsigned = UnsignedCheckpoint::new(sensor, seq, head, time, signer.public_key()?)?;
+        let sig = signer.sign_message(&unsigned.signing_message())?;
+        Ok(unsigned.with_signature(sig)?)
     }
 
     /// The checkpoint as JSON, without `sig`.
@@ -208,6 +297,82 @@ mod tests {
         assert_eq!(serde_json::to_vec(&c).unwrap(), c.to_jcs());
         assert!(c.signing_message().starts_with(b"undenia/v1/checkpoint\0{"));
         assert_ne!(c.anchor_leaf(), Hash256::ZERO);
+    }
+
+    /// A signer that only exposes signatures, like a hardware key.
+    struct Opaque {
+        key: SigningKey,
+        corrupt: bool,
+    }
+
+    impl CheckpointSigner for Opaque {
+        type Error = FormatError;
+        fn public_key(&self) -> Result<PublicKey> {
+            Ok(PublicKey::from(&self.key.verifying_key()))
+        }
+        fn sign_message(&self, message: &[u8]) -> Result<SignatureBytes> {
+            let mut sig = self.key.sign(message).to_bytes();
+            if self.corrupt {
+                sig[0] ^= 1;
+            }
+            Ok(SignatureBytes(sig))
+        }
+    }
+
+    #[test]
+    fn sign_with_matches_sign() {
+        let c = cp();
+        let opaque = Opaque {
+            key: key(),
+            corrupt: false,
+        };
+        let a = Checkpoint::sign_with(c.sensor, c.seq, c.head, c.time, &opaque).unwrap();
+        assert_eq!(a, c);
+        let b = Checkpoint::sign_with(c.sensor, c.seq, c.head, c.time, &key()).unwrap();
+        assert_eq!(b, c);
+        let dynamic: &dyn CheckpointSigner<Error = FormatError> = &opaque;
+        let d = Checkpoint::sign_with(c.sensor, c.seq, c.head, c.time, dynamic).unwrap();
+        assert_eq!(d, c);
+    }
+
+    #[test]
+    fn sign_with_rejects_bad_signers_and_members() {
+        let c = cp();
+        let bad = Opaque {
+            key: key(),
+            corrupt: true,
+        };
+        assert_eq!(
+            Checkpoint::sign_with(c.sensor, c.seq, c.head, c.time, &bad),
+            Err(FormatError::BadSignature)
+        );
+        assert!(Checkpoint::sign_with(c.sensor, 1 << 53, c.head, c.time, &key()).is_err());
+    }
+
+    #[test]
+    fn unsigned_then_signature() {
+        let c = cp();
+        let u = UnsignedCheckpoint::new(c.sensor, c.seq, c.head, c.time, c.key).unwrap();
+        assert_eq!(u.signing_message(), c.signing_message());
+        let sig = SignatureBytes(key().sign(&u.signing_message()).to_bytes());
+        assert_eq!(u.clone().with_signature(sig).unwrap(), c);
+        // A signature by another key, or over another message, is refused.
+        let other = SigningKey::from_bytes(&[8u8; 32]);
+        let wrong = SignatureBytes(other.sign(&u.signing_message()).to_bytes());
+        assert_eq!(
+            u.clone().with_signature(wrong),
+            Err(FormatError::BadSignature)
+        );
+        let wrong = SignatureBytes(key().sign(b"something else").to_bytes());
+        assert!(u.with_signature(wrong).is_err());
+        assert!(UnsignedCheckpoint::new(c.sensor, 1 << 53, c.head, c.time, c.key).is_err());
+        // Small-order keys are rejected up front.
+        let identity = PublicKey({
+            let mut b = [0u8; 32];
+            b[0] = 1;
+            b
+        });
+        assert!(UnsignedCheckpoint::new(c.sensor, c.seq, c.head, c.time, identity).is_err());
     }
 
     #[test]

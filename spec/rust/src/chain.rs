@@ -6,7 +6,7 @@ use ed25519_dalek::SigningKey;
 use thiserror::Error;
 
 use crate::bytes::Hash256;
-use crate::checkpoint::Checkpoint;
+use crate::checkpoint::{Checkpoint, CheckpointSigner};
 use crate::error::{FormatError, Result};
 use crate::event::{Event, EventDraft, FORMAT_VERSION};
 use crate::ids::{Timestamp, Uuid7};
@@ -98,6 +98,19 @@ impl ChainWriter {
             .head()
             .ok_or(FormatError::field("seq", "cannot sign an empty chain"))?;
         Checkpoint::sign(self.sensor, seq, head, time, signing_key)
+    }
+
+    /// Signs the current head through a [`CheckpointSigner`] (for example a
+    /// hardware-backed key). Fails on an empty chain.
+    pub fn checkpoint_with<S: CheckpointSigner + ?Sized>(
+        &self,
+        time: Timestamp,
+        signer: &S,
+    ) -> core::result::Result<Checkpoint, S::Error> {
+        let (seq, head) = self
+            .head()
+            .ok_or(FormatError::field("seq", "cannot sign an empty chain"))?;
+        Checkpoint::sign_with(self.sensor, seq, head, time, signer)
     }
 }
 
@@ -213,6 +226,10 @@ mod tests {
         assert_eq!(cp.seq, 4);
         assert_eq!(cp.head, ev[4].entry_hash());
         cp.verify_signature().unwrap();
+        let via_signer = w
+            .checkpoint_with(Timestamp::from_unix_nanos(9).unwrap(), &key)
+            .unwrap();
+        assert_eq!(via_signer, cp);
     }
 
     #[test]
@@ -222,6 +239,9 @@ mod tests {
         let key = SigningKey::from_bytes(&[1; 32]);
         assert!(w
             .checkpoint(Timestamp::from_unix_nanos(9).unwrap(), &key)
+            .is_err());
+        assert!(w
+            .checkpoint_with(Timestamp::from_unix_nanos(9).unwrap(), &key)
             .is_err());
         assert_eq!(w.sensor(), Uuid7::from_parts(9, [9; 10]));
     }
