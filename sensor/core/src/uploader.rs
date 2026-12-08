@@ -7,7 +7,8 @@
 //! uploader learns the highest stored position and starts after it.
 //! `BatchAck.has_stored` tells "event 0 stored" from "nothing stored"; a
 //! service that does not set it answers an ambiguous `stored_seq` of 0, and
-//! position 0 is then re-sent; services deduplicate.
+//! position 0 is then re-sent (services deduplicate) and never trimmed from
+//! the journal on that answer alone.
 //! Checkpoints are re-sent only when their position is above the resume
 //! point: a later checkpoint always covers an earlier one.
 //!
@@ -323,14 +324,14 @@ impl<T: Transport> Uploader<T> {
             tokio::select! {
                 biased;
                 a = acks.next() => match a {
-                    // Once events were sent, an ambiguous 0 means event 0
-                    // is stored: acknowledgements follow the batches.
-                    Some(Ok(Ack::ZeroOrNothing)) if last_sent.is_none() => {}
-                    Some(Ok(a)) => {
-                        let a = match a {
-                            Ack::Upto(a) => a,
-                            Ack::ZeroOrNothing => 0,
-                        };
+                    // `stored_seq = 0` without `has_stored` may mean that
+                    // nothing is stored: never trim the journal on it. The
+                    // service answered, so the session is alive; the next
+                    // unambiguous acknowledgement covers event 0.
+                    Some(Ok(Ack::ZeroOrNothing)) => {
+                        last_progress = Instant::now();
+                    }
+                    Some(Ok(Ack::Upto(a))) => {
                         if last_sent.is_some_and(|s| a > s) {
                             self.check_stored(a)?;
                         }
