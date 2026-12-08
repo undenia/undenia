@@ -5,7 +5,7 @@ Thank you for helping make AI agents accountable. This guide explains how to pro
 ## Ground rules
 
 - Be kind and assume good faith. Our [Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere.
-- Security vulnerabilities go to contact@undenia.com, never to public issues. See [SECURITY.md](SECURITY.md).
+- Security vulnerabilities are reported privately through [GitHub private vulnerability reporting](https://github.com/undenia/undenia/security/advisories/new) or to contact@undenia.com, never in public issues. See [SECURITY.md](SECURITY.md).
 - Anything that changes the event format, the cryptography or the trust model needs a design proposal first (see below).
 
 ## Developer Certificate of Origin (DCO)
@@ -16,7 +16,7 @@ Every commit must be signed off. By signing off you certify the [Developer Certi
 git commit -s -m "sensor: add file rename events on Linux"
 ```
 
-This adds a line like `Signed-off-by: Jane Doe <jane@example.com>` to the commit message. A check on every pull request rejects commits without it. To fix a branch: `git rebase --signoff main`.
+This adds a line like `Signed-off-by: Jane Doe <jane@example.com>` to the commit message. A check on every pull request rejects commits without it, or whose sign-off does not match the commit author's email. To fix a branch: `git rebase --signoff main`.
 
 We do not require a Contributor License Agreement.
 
@@ -37,7 +37,7 @@ We do not require a Contributor License Agreement.
 
 ### Commit messages
 
-Use the component as a prefix and the imperative mood:
+Write in English, in the imperative mood, with the component as a prefix:
 
 ```
 sensor/linux: capture renameat2 events
@@ -45,17 +45,72 @@ spec: add sequence gap event
 docs: explain offline verification
 ```
 
+Common prefixes besides component paths: `ci` (workflows), `build` (toolchain,
+lint and policy configuration), `deps` (dependency updates), `docs`, `test`.
+Keep the subject under 72 characters, explain *why* in the body, and reference
+issues with `Closes #123`. Every commit ends with its `Signed-off-by` trailer.
+
+### Source files
+
+- Every source file starts with an SPDX header:
+  `// SPDX-License-Identifier: Apache-2.0` (or `#` for scripts and YAML).
+- Rust: edition 2021, `#![forbid(unsafe_code)]` wherever possible; any `unsafe`
+  block carries a `// SAFETY:` comment. Errors use `thiserror`; no `unwrap()` or
+  `expect()` outside tests.
+- Never commit a secret, key, token or personal data, not even in tests: test
+  keys are generated at runtime. gitleaks runs on every pull request.
+- Formatting follows [`.editorconfig`](.editorconfig) and each language's
+  formatter.
+
+### Checks
+
+Every pull request runs these checks; run the relevant ones locally first.
+
+| Check | Workflow | Local command |
+| --- | --- | --- |
+| Formatting | `rust.yml` | `cargo fmt --all --check` |
+| Lints | `rust.yml` | `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
+| Tests (Linux, Windows, macOS) | `rust.yml` | `cargo test --workspace --all-features` |
+| Coverage (80 % of lines minimum) | `rust.yml` | `cargo llvm-cov --workspace --all-features` |
+| Dependency policy | `deny.yml` | `cargo deny check` (see [`deny.toml`](deny.toml)) |
+| Known vulnerabilities | `audit.yml` | `cargo audit` |
+| Secrets | `gitleaks.yml` | `gitleaks git --config .gitleaks.toml --redact` |
+| TypeScript packages | `node.yml` | `pnpm lint && pnpm typecheck && pnpm test` |
+| Python packages | `python.yml` | `ruff check . && ruff format --check . && pytest` |
+| Workflows | `actionlint.yml` | `actionlint` |
+| Sign-off | `dco.yml` | `git log` shows `Signed-off-by` on each commit |
+
+CodeQL, OpenSSF Scorecard and dependency review also run while the repository
+is public.
+
+### Dependencies
+
+Add a dependency only when it is necessary, maintained and widely used. Its
+license must be compatible with Apache-2.0: Apache-2.0, MIT, BSD-2-Clause,
+BSD-3-Clause, ISC, Unicode, Zlib, or MPL-2.0 for crates used unmodified. GPL,
+AGPL, LGPL, SSPL and BSL are refused. Crates come from crates.io only.
+TLS and cryptography use rustls, `ring`/`aws-lc-rs`, `sha2` and `ed25519-dalek`:
+no OpenSSL and no custom cryptography.
+
+### Workflows
+
+Changes to `.github/workflows/` follow the same rules as the existing ones:
+`permissions: {}` at the top and the minimum per job, actions pinned to a full
+commit SHA with the version in a comment, `persist-credentials: false` on
+checkout, a `timeout-minutes` on every job, untrusted values passed through
+`env:` rather than interpolated in scripts, and never `pull_request_target`.
+
 ### Toolchains
 
 | Component | Toolchain |
 | --- | --- |
-| Rust crates (`sensor`, `gateway`, `verifier`, `community-server`) | Rust stable, `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` |
+| Rust crates (`sensor`, `gateway`, `verifier`, `community-server`) | Rust stable, pinned by [`rust-toolchain.toml`](rust-toolchain.toml) (rustup installs it automatically) |
 | Linux eBPF programs | Aya, kernel 5.8 or newer for tests |
 | Windows driver | Windows Driver Kit, Visual Studio |
 | macOS extension | Xcode, Swift |
-| Python SDK | Python 3.10+, `uv`, `ruff`, `pytest` |
-| TypeScript SDK | Node 20+, `pnpm`, `eslint`, `vitest` |
-| Docs | Starlight (Astro), English, French and Spanish |
+| Python SDK | Python 3.11+, `uv`, `ruff`, `pytest` |
+| TypeScript SDK and `ui/` | Node 22+, `pnpm`, `eslint`, `vitest` |
+| Docs | Markdown sources in `docs/`, published with Starlight (see [`docs/README.md`](docs/README.md)) |
 
 ## Design proposals
 

@@ -21,7 +21,7 @@ undenia-verify <EXPORT> [--keys <KEYS_JSON>] [--json] [--max-findings <N>]
 - `EXPORT` — the export (JSON Lines), or `-` for standard input. It is read line by line; lines over 1 MiB are rejected without being loaded.
 - `--keys` — the sensors' registered public keys:
   `{"sensors": {"<sensor uuid>": ["<base64url Ed25519 key>", ...]}}`.
-  Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys.
+  Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys. Keys introduced by a `sensor.key_rotated` event inside the export are accepted without being listed; list every key a sensor has used if the export may start after a rotation.
 - `--json` — print the report as JSON (format `undenia-verify-report/1`).
 - `--max-findings` — how many findings to list (default 1000; all are counted).
 
@@ -87,6 +87,13 @@ import init, { verify, verifyBytes, version } from "./undenia_verify_wasm.js";
 await init();
 const report = JSON.parse(verify(exportText, keysJsonText /* or undefined */));
 // report.status: "intact" | "incomplete" | "tampered" | "error"
+```
+
+Check the WebAssembly build against the test vectors (requires `wasm-bindgen-cli` matching the `wasm-bindgen` version in `Cargo.lock`, and Node.js):
+
+```bash
+wasm-bindgen --target nodejs --out-dir pkg target/wasm32-unknown-unknown/release-wasm/undenia_verify_wasm.wasm
+node verifier/wasm/tests/node-vectors.cjs pkg spec/vectors
 ```
 
 `verify` returns the same JSON report as `undenia-verify --json`; on an input error it returns `{"format": "undenia-verify-report/1", "status": "error", "error": "..."}`. Use `verifyBytes(Uint8Array, keys)` to avoid any text decoding by the browser. Exports over 256 MiB are refused in the browser. Everything runs locally: nothing is uploaded.

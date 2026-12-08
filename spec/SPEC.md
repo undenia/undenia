@@ -96,7 +96,7 @@ Rules:
 - Verification MUST be strict (RFC 8032 §5.1.7 with the cofactorless equation, non-canonical `S` rejected, small-order public keys rejected), as `verify_strict` in `ed25519-dalek` 2.
 
 - `key` MUST match a public key registered for `sensor`. Key registration and rotation are recorded as `sensor.key_rotated` events signed by the previous key (§6).
-- The key in force at position `c` is the key in force at the start of the chain (or segment), replaced by `new_key` at each `sensor.key_rotated` event with `seq ≤ c`. A checkpoint at `seq = c` MUST be signed by the key in force at `c`; in particular a checkpoint at the `seq` of a rotation event or later uses the new key.
+- The key in force at position `c` is the key in force at the start of the chain (or segment), replaced by `new_key` at each `sensor.key_rotated` event with `seq ≤ c`. A checkpoint at `seq = c` MUST be signed by the key in force at `c`; in particular a checkpoint at the `seq` of a rotation event or later uses the new key. A key replaced by a rotation MUST NOT be accepted again for that sensor. After a hole in the chain (§7), the first checkpoint MAY be signed by the key in force before the hole or by a registered key.
 - The sensor private key SHOULD live in a hardware-backed store (TPM 2.0, Secure Enclave, or OS keystore) and MUST NOT leave the host.
 - Verifiers MUST reject a checkpoint whose `seq` is lower than a previously verified checkpoint for the same sensor and key, or whose `head` disagrees with a previously verified checkpoint at the same `seq` (fork detection).
 

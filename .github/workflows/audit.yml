@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+# Daily RustSec audit of Cargo.lock, so new advisories surface even without a
+# code change.
+name: cargo-audit
+
+on:
+  schedule:
+    - cron: "43 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "**/Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/audit.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  audit:
+    name: cargo audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Look for Cargo.toml
+        id: detect
+        env:
+          HAS_CARGO: ${{ hashFiles('Cargo.toml') != '' }}
+        run: |
+          echo "rust=${HAS_CARGO}" >> "$GITHUB_OUTPUT"
+          if [ "${HAS_CARGO}" != "true" ]; then
+            echo "::notice::No Cargo.toml at the repository root: cargo-audit is skipped."
+          fi
+      - name: Install toolchain (rust-toolchain.toml)
+        if: steps.detect.outputs.rust == 'true'
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Install cargo-audit
+        if: steps.detect.outputs.rust == 'true'
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: cargo-audit@0.23.0
+      - name: Generate a lockfile if none is committed
+        if: steps.detect.outputs.rust == 'true'
+        run: if [ ! -f Cargo.lock ]; then cargo generate-lockfile; fi
+      - name: cargo audit
+        if: steps.detect.outputs.rust == 'true'
+        # Unmaintained, unsound and yanked crates fail the run like vulnerabilities.
+        run: cargo audit --deny warnings

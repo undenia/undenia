@@ -1,4 +1,7 @@
-# Verify a log
+---
+title: Verify a log
+description: Verify an evidence bundle offline, without an account.
+---
 
 Anyone can verify an Undenia export, without an account and without trusting us. You need the export (a `.jsonl` file) and, ideally, the public keys of the sensors that recorded it.
 

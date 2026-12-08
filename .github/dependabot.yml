@@ -1,14 +1,102 @@
+# SPDX-License-Identifier: Apache-2.0
+# Weekly, grouped dependency updates. Minor and patch updates of an ecosystem
+# arrive as one pull request; major updates arrive one by one for review.
+# New releases wait a few days (cooldown) before being proposed, which keeps
+# freshly compromised versions out of the tree. Security updates are not
+# delayed.
 version: 2
+
 updates:
   - package-ecosystem: cargo
     directory: /
-    schedule: { interval: weekly }
-  - package-ecosystem: pip
-    directory: /sdks/python
-    schedule: { interval: weekly }
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    commit-message:
+      prefix: deps
+    labels: [dependencies, rust]
+    groups:
+      cargo-minor-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: npm
-    directory: /sdks/typescript
-    schedule: { interval: weekly }
+    directories:
+      - /
+      - /ui
+      - /sdks/typescript
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 10
+    versioning-strategy: increase-if-necessary
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    commit-message:
+      prefix: deps
+    labels: [dependencies, javascript]
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: pip
+    directories:
+      - /sdks/python
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 10
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    commit-message:
+      prefix: deps
+    labels: [dependencies, python]
+    groups:
+      pip-minor-patch:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
-    directory: /
-    schedule: { interval: weekly }
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: ci
+    labels: [dependencies, ci]
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker
+    directories:
+      - /packaging/container
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 5
+    commit-message:
+      prefix: deps
+    labels: [dependencies, docker]
+    groups:
+      docker:
+        patterns: ["*"]
