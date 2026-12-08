@@ -1,0 +1,404 @@
+{
+  "about": "Expected verification result of each export. 'with_keys' uses keys.json. 'codes' is the sorted set of finding codes.",
+  "seed": "undenia/v1/test-vectors/NOT-SECRET-DO-NOT-USE",
+  "vectors": [
+    {
+      "description": "Ten events of one sensor with checkpoints at seq 4 and 9.",
+      "file": "valid-chain.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "Two sensors whose lines are interleaved; each chain is verified separately.",
+      "file": "valid-two-sensors.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "Unicode keys and strings, control characters, integers at ±(2^53−1), unknown kinds and unknown data members.",
+      "file": "valid-jcs-edge-cases.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "A segment starting at seq 5, anchored by the checkpoint at seq 4.",
+      "file": "valid-segment.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "The sensor rotates its key at seq 5 (sensor.key_rotated signed by the old key); the checkpoint at seq 9 uses the new key, which is not in keys.json.",
+      "file": "valid-key-rotation.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "dst_port of the event at seq 3 (line 4) changed from 443 to 22: the event at seq 4 (line 5) no longer links to it.",
+      "file": "tampered-modified.jsonl",
+      "first_tampered_line": 5,
+      "with_keys": {
+        "codes": [
+          "chain_broken"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "chain_broken"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "The exit code of the last event (seq 9, line 11) changed: the checkpoint at line 12 no longer matches.",
+      "file": "tampered-modified-last.jsonl",
+      "first_tampered_line": 12,
+      "with_keys": {
+        "codes": [
+          "head_mismatch",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "head_mismatch",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "The event at seq 6 (line 8) was deleted.",
+      "file": "tampered-deleted.jsonl",
+      "first_tampered_line": 8,
+      "with_keys": {
+        "codes": [
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "A forged event with seq 6 was inserted at line 8, before the real event at seq 6 (now line 9).",
+      "file": "tampered-inserted.jsonl",
+      "first_tampered_line": 9,
+      "with_keys": {
+        "codes": [
+          "chain_broken",
+          "out_of_order"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "chain_broken",
+          "out_of_order"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "The events at seq 6 and 7 (lines 8 and 9) were swapped.",
+      "file": "tampered-reordered.jsonl",
+      "first_tampered_line": 8,
+      "with_keys": {
+        "codes": [
+          "out_of_order",
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "out_of_order",
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "One bit of the signature of the checkpoint at seq 9 (line 12) was flipped.",
+      "file": "tampered-bad-signature.jsonl",
+      "first_tampered_line": 12,
+      "with_keys": {
+        "codes": [
+          "bad_signature",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "bad_signature",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "Two checkpoints signed by the sensor key disagree on the head at seq 9 (lines 12 and 13): the sensor signed two different histories.",
+      "file": "tampered-fork.jsonl",
+      "first_tampered_line": 13,
+      "with_keys": {
+        "codes": [
+          "fork"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "fork"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "A checkpoint at seq 4 (line 13) appears after the checkpoint at seq 9.",
+      "file": "tampered-rollback.jsonl",
+      "first_tampered_line": 13,
+      "with_keys": {
+        "codes": [
+          "checkpoint_rollback"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "checkpoint_rollback"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "The export starts at seq 5 without the checkpoint at seq 4: events 0 to 4 were cut without anchor.",
+      "file": "tampered-unanchored-segment.jsonl",
+      "first_tampered_line": 1,
+      "with_keys": {
+        "codes": [
+          "undeclared_gap"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "undeclared_gap"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "Valid chain, but every checkpoint is signed by a key that is not registered for the sensor. Intact without --keys (embedded keys), tampered with keys.json.",
+      "file": "tampered-untrusted-key.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "unsigned_events",
+          "untrusted_key"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [],
+        "exit_code": 0,
+        "status": "intact"
+      }
+    },
+    {
+      "description": "The checkpoint at seq 9 (line 12) is signed by another key without a sensor.key_rotated event.",
+      "file": "tampered-key-mismatch.jsonl",
+      "first_tampered_line": 12,
+      "with_keys": {
+        "codes": [
+          "key_mismatch",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "key_mismatch",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "The event at seq 2 (line 3) has an extra top-level member, which the format forbids.",
+      "file": "tampered-malformed-line.jsonl",
+      "first_tampered_line": 3,
+      "with_keys": {
+        "codes": [
+          "malformed_line",
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      },
+      "without_keys": {
+        "codes": [
+          "malformed_line",
+          "undeclared_gap",
+          "unsigned_events"
+        ],
+        "exit_code": 2,
+        "status": "tampered"
+      }
+    },
+    {
+      "description": "No checkpoint after seq 4: events 5 to 9 are not signed.",
+      "file": "incomplete-unsigned-tail.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "unsigned_events"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      },
+      "without_keys": {
+        "codes": [
+          "unsigned_events"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      }
+    },
+    {
+      "description": "Events at seq 5 and 6 are missing; the sensor declared their loss with a signed sensor.gap event at seq 8.",
+      "file": "incomplete-sensor-gap.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "declared_gap"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      },
+      "without_keys": {
+        "codes": [
+          "declared_gap"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      }
+    },
+    {
+      "description": "Events at seq 5 and 6 are not in the export, but the next segment starts at a valid checkpoint at seq 6.",
+      "file": "incomplete-anchored-gap.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "anchored_gap"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      },
+      "without_keys": {
+        "codes": [
+          "anchored_gap"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      }
+    },
+    {
+      "description": "Events at seq 8 and 9 were removed but the checkpoint at seq 9 is still there: signed events are missing.",
+      "file": "incomplete-truncated.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "missing_signed_events",
+          "unsigned_events"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      },
+      "without_keys": {
+        "codes": [
+          "missing_signed_events",
+          "unsigned_events"
+        ],
+        "exit_code": 1,
+        "status": "incomplete"
+      }
+    }
+  ]
+}

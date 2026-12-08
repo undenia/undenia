@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 15f65ddc7471fa49bfcb605b8f22938b15dcb19a61fe2e7cb7b612d347f1e3aa # shrinks to spec = Spec { datas: [{}, {}], cps: [true, false], key_seed: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 23, 70, 208, 216, 118, 142, 26, 88, 96, 155, 248, 173, 90, 194, 44, 191, 213, 138], sensor_rand: [240, 249, 30, 79, 130, 220, 53, 241, 210, 72] }, pick = Index(5954718808322790909)
