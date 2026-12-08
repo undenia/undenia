@@ -174,6 +174,14 @@ impl McpProxy {
         if let Some(a) = &self.agent {
             return Ok(a.clone());
         }
+        if matches!(self.guard, Guard::Remote(_)) {
+            // The daemon attributes the call to the token's agent.
+            return Ok(AgentIdentity {
+                id: "remote".into(),
+                name: String::new(),
+                token_id: String::new(),
+            });
+        }
         ctx.extensions
             .get::<http::request::Parts>()
             .and_then(|p| p.extensions.get::<AgentIdentity>())
