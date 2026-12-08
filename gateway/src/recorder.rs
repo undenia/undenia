@@ -389,6 +389,11 @@ impl Recorder {
         }
     }
 
+    /// Whether the recorder still accepts events.
+    pub fn is_open(&self) -> bool {
+        !self.lock().closed
+    }
+
     /// Lines waiting for the sink.
     pub fn queued(&self) -> usize {
         self.lock().queue.len()

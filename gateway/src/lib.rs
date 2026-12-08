@@ -15,6 +15,7 @@
 pub mod approval;
 pub mod blob;
 pub mod config;
+pub mod declared;
 pub mod error;
 pub mod llm;
 pub mod mcp;

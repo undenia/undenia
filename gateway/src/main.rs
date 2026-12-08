@@ -39,7 +39,8 @@ enum LogFormat {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Run the gateway.
+    /// Run the gateway (alias: `run`).
+    #[command(alias = "run")]
     Serve {
         /// Configuration file.
         #[arg(long, short)]

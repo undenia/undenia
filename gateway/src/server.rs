@@ -231,7 +231,8 @@ impl Gateway {
 
         let mut agent_router = Router::new()
             .route(CALL_PATH, post(mcp_call))
-            .route(RESULT_PATH, post(mcp_result));
+            .route(RESULT_PATH, post(mcp_result))
+            .route("/v1/declared", post(declared_events));
         let allowed_hosts = if cfg.mcp.allowed_hosts.is_empty() {
             vec![
                 "localhost".to_owned(),
@@ -269,6 +270,7 @@ impl Gateway {
             .layer(middleware::from_fn_with_state(state.clone(), agent_auth))
             .layer(DefaultBodyLimit::max(cfg.limits.max_request_bytes))
             .route("/healthz", get(healthz))
+            .route("/readyz", get(readyz))
             .with_state(state.clone());
 
         let admin_router = Router::new()
@@ -278,6 +280,7 @@ impl Gateway {
             .layer(middleware::from_fn_with_state(state.clone(), admin_auth))
             .layer(DefaultBodyLimit::max(64 * 1024))
             .route("/healthz", get(healthz))
+            .route("/readyz", get(readyz))
             .with_state(state.clone());
 
         Ok(Self {
@@ -341,6 +344,41 @@ impl Gateway {
 
 async fn healthz() -> &'static str {
     "ok"
+}
+
+/// Ready when the recorder accepts events (no evidence, no traffic).
+async fn readyz(State(st): State<Arc<AppState>>) -> Response {
+    if st.rec.is_open() {
+        (StatusCode::OK, "ready").into_response()
+    } else {
+        error_response(StatusCode::SERVICE_UNAVAILABLE, "recorder closed")
+    }
+}
+
+/// Records events declared by the SDKs, attributed to the token's agent.
+async fn declared_events(
+    State(st): State<Arc<AppState>>,
+    axum::Extension(agent): axum::Extension<AgentIdentity>,
+    body: axum::body::Bytes,
+) -> Response {
+    let events = match crate::declared::parse_batch(&body) {
+        Ok(v) => v,
+        Err(m) => return error_response(StatusCode::BAD_REQUEST, &m),
+    };
+    let rec = st.rec.clone();
+    let n = events.len();
+    let ag = undenia_format::Agent::new(agent.id.clone(), agent.name.clone());
+    let res = tokio::task::spawn_blocking(move || {
+        for e in events {
+            rec.record(e.kind, &ag, e.data)?;
+        }
+        Ok::<(), crate::error::RecordError>(())
+    })
+    .await;
+    match res {
+        Ok(Ok(())) => (StatusCode::ACCEPTED, Json(json!({ "accepted": n }))).into_response(),
+        _ => error_response(StatusCode::SERVICE_UNAVAILABLE, "recording unavailable"),
+    }
 }
 
 /// Authenticates agents with gateway tokens and applies the rate limit.

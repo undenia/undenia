@@ -202,6 +202,18 @@ With Codex: `command = "undenia-gateway"`, `args = [...]` and `env = { UNDENIA_G
 under `[mcp_servers.filesystem]`. If the gateway cannot be reached, the
 wrapper refuses every tool call.
 
+### Undenia SDKs (declared events)
+
+The Python and TypeScript SDKs can send what the application *declares*
+(LLM calls, MCP calls, approvals) to the gateway: set the SDK endpoint to the
+gateway URL and `UNDENIA_TOKEN` to the gateway token. The gateway accepts
+`POST /v1/declared` with `{"events":[...]}` (SDK envelope
+`{"v":1,"type":"declared",...}`, at most 1,000 events), only `llm.*`, `mcp.*`
+and `approval.*` kinds, and chains each event attributed to the token's agent,
+with `data.source = "declared"` and the claimed `id`, `time`, `agent.id` and
+`sdk` kept as `declared_id`, `declared_time`, `declared_agent_id` and `sdk`,
+as the sensor does for its local SDK socket. Answers `202 {"accepted":n}`.
+
 ## MCP policy and approvals
 
 The policy is a YAML file (`mcp.policy_file`), validated at startup; unknown
@@ -244,6 +256,9 @@ decision and the approver are recorded in `approval.decided`. Without a
 decision before `approvals.timeout_secs`, the call is denied
 (`timeout_denied`); beyond `approvals.max_pending` waiting calls, new ones are
 denied at once (`overload_denied`).
+
+`GET /healthz` (process alive) and `GET /readyz` (recorder accepting events)
+are public on both listeners; `undenia-gateway run` is an alias of `serve`.
 
 `GET /v1/identity` on the administration API returns the gateway's sensor
 identifier and public key, to register it with the platform or to build the

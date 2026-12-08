@@ -402,3 +402,49 @@ async fn unreachable_upstream_is_a_recorded_502() {
         .iter()
         .any(|e| e.kind == Kind::LlmResponse && e.data["outcome"] == "upstream_error"));
 }
+
+#[tokio::test]
+async fn sdk_declared_events_are_chained_and_attributed() {
+    let gw = start_gateway(GatewayOptions::default()).await;
+    let token = gw.token("sdk-agent", 600);
+    let body = json!({"events": [{
+        "v": 1, "type": "declared", "id": "0190a5b2-0000-7000-8000-000000000001",
+        "time": "2026-12-08T16:21:00.000000000Z", "kind": "llm.request",
+        "agent": {"id": "someone-else", "name": "x"},
+        "data": {"provider": "openai", "model": "gpt-4o", "request_id": "r1",
+                 "body_sha256": "47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU", "tokens_in": 3, "tokens_out": 0},
+        "sdk": {"name": "undenia-python", "version": "0.1.0"}
+    }]});
+    let c = client();
+    let r = c
+        .post(gw.url("/v1/declared"))
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 401);
+    let r = c
+        .post(gw.url("/v1/declared"))
+        .bearer_auth(&token)
+        .json(&body)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 202);
+    let bad = json!({"events": [{"v": 1, "type": "declared", "kind": "process.exec", "data": {}}]});
+    let r = c
+        .post(gw.url("/v1/declared"))
+        .bearer_auth(&token)
+        .json(&bad)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 400);
+    assert_eq!(c.get(gw.url("/readyz")).send().await.unwrap().status(), 200);
+    let (report, events) = gw.stop_and_verify().await;
+    assert_eq!(report.status, Status::Intact);
+    let e = events.iter().find(|e| e.kind == Kind::LlmRequest).unwrap();
+    assert_eq!(e.agent.id, "sdk-agent");
+    assert_eq!(e.data["source"], "declared");
+    assert_eq!(e.data["declared_agent_id"], "someone-else");
+}
