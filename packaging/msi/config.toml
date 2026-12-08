@@ -1,0 +1,24 @@
+# Undenia Sensor configuration (Windows).
+# Installed once; never overwritten by upgrades. Reference:
+# https://github.com/undenia/undenia/tree/main/sensor/windows
+#
+# Only SYSTEM and Administrators can read or change this file.
+
+[upload]
+# "platform" (mutual TLS to the Undenia platform), "community" (community
+# server), "file" (JSON Lines exports, verifiable offline) or "none".
+mode = "file"
+dir = 'C:\ProgramData\Undenia\export'
+
+# Platform example (certificates issued at enrollment):
+# mode = "platform"
+# endpoint = "https://ingest.example.com:443"
+# ca_file = 'C:\ProgramData\Undenia\state\keys\ca.pem'
+# cert_file = 'C:\ProgramData\Undenia\state\keys\client.pem'
+# key_file = 'C:\ProgramData\Undenia\state\keys\client.key'
+
+[windows]
+# "auto" (TPM 2.0 when present, else DPAPI), "tpm" or "dpapi".
+key_protection = "auto"
+# Refuse to start without the anti-tampering driver.
+driver_required = false

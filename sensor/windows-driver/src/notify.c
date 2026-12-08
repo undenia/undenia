@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/*
+ * undenia-filter: asynchronous notifications to the sensor service.
+ *
+ * Callbacks never block on the service: they copy what they report into a
+ * pool buffer and queue a generic work item that sends it with a short
+ * timeout. At most UNDENIA_MAX_INFLIGHT notifications are queued; beyond
+ * that they are dropped and counted (an attacker hammering a protected file
+ * cannot exhaust pool memory). The protection itself never depends on the
+ * notification being delivered.
+ */
+
+#include "undenia_filter.h"
+
+typedef struct _UNDENIA_WORK {
+    PFLT_GENERIC_WORKITEM Item;
+    UNDENIA_NOTIFICATION  Message;
+} UNDENIA_WORK, *PUNDENIA_WORK;
+
+static FLT_GENERIC_WORKITEM_ROUTINE UndeniaSendWork;
+
+#ifdef ALLOC_PRAGMA
+#pragma alloc_text(PAGE, UndeniaSendWork)
+#pragma alloc_text(PAGE, UndeniaWaitForNotifications)
+#endif
+
+/* Copies as much of Source as fits at Names[*Used], returns the bytes copied. */
+static USHORT UndeniaCopyName(_Inout_ PUNDENIA_NOTIFICATION Message, _Inout_ PULONG Used,
+                              _In_opt_ PCUNICODE_STRING Source)
+{
+    ULONG room;
+    ULONG n;
+    if (Source == NULL || Source->Buffer == NULL || Source->Length == 0) {
+        return 0;
+    }
+    room = sizeof(Message->Names) - *Used;
+    n = min((ULONG)Source->Length, room) & ~1u;
+    RtlCopyMemory((PUCHAR)Message->Names + *Used, Source->Buffer, n);
+    *Used += n;
+    return (USHORT)n;
+}
+
+_Use_decl_annotations_
+VOID UndeniaNotify(
+    UNDENIA_OPERATION Operation,
+    HANDLE ProcessId,
+    BOOLEAN Blocked,
+    ACCESS_MASK DesiredAccess,
+    PCUNICODE_STRING Path,
+    PCUNICODE_STRING Target)
+{
+    PUNDENIA_WORK work;
+    LARGE_INTEGER now;
+    ULONG used = 0;
+
+    if (InterlockedIncrement(&Globals.InFlight) > UNDENIA_MAX_INFLIGHT ||
+        InterlockedCompareExchange(&Globals.Unloading, 0, 0) != 0 ||
+        Globals.Filter == NULL ||
+        InterlockedCompareExchangePointer((PVOID volatile *)&Globals.ClientPort, NULL, NULL) == NULL) {
+        InterlockedDecrement(&Globals.InFlight);
+        InterlockedIncrement(&Globals.Dropped);
+        return;
+    }
+    work = (PUNDENIA_WORK)ExAllocatePool2(POOL_FLAG_PAGED, sizeof(*work), UNDENIA_TAG);
+    if (work == NULL) {
+        goto drop;
+    }
+    work->Item = FltAllocateGenericWorkItem();
+    if (work->Item == NULL) {
+        ExFreePoolWithTag(work, UNDENIA_TAG);
+        goto drop;
+    }
+    KeQuerySystemTimePrecise(&now);
+    work->Message.Version = UNDENIA_PROTOCOL_VERSION;
+    work->Message.Operation = (unsigned long)Operation;
+    work->Message.ProcessId = HandleToULong(ProcessId);
+    work->Message.Blocked = Blocked ? 1 : 0;
+    work->Message.Time = now.QuadPart;
+    work->Message.DesiredAccess = DesiredAccess;
+    work->Message.PathBytes = UndeniaCopyName(&work->Message, &used, Path);
+    work->Message.TargetBytes = UndeniaCopyName(&work->Message, &used, Target);
+
+    if (!NT_SUCCESS(FltQueueGenericWorkItem(work->Item, Globals.Filter, UndeniaSendWork,
+                                            DelayedWorkQueue, work))) {
+        FltFreeGenericWorkItem(work->Item);
+        ExFreePoolWithTag(work, UNDENIA_TAG);
+        goto drop;
+    }
+    return;
+
+drop:
+    InterlockedIncrement(&Globals.Dropped);
+    InterlockedDecrement(&Globals.InFlight);
+}
+
+_Use_decl_annotations_
+static VOID UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID Context)
+{
+    PUNDENIA_WORK work = (PUNDENIA_WORK)Context;
+    LARGE_INTEGER timeout;
+    NTSTATUS status;
+
+    UNREFERENCED_PARAMETER(FltObject);
+    PAGED_CODE();
+
+    timeout.QuadPart = -(LONGLONG)UNDENIA_SEND_TIMEOUT_MS * 10 * 1000;
+    /* FltSendMessage synchronizes with FltCloseClientPort through the
+     * address of the port variable: no lock is held here. */
+    status = FltSendMessage(Globals.Filter, &Globals.ClientPort, &work->Message,
+                            sizeof(work->Message), NULL, NULL, &timeout);
+    if (status != STATUS_SUCCESS) {
+        InterlockedIncrement(&Globals.Dropped);
+    }
+    FltFreeGenericWorkItem(Item);
+    ExFreePoolWithTag(work, UNDENIA_TAG);
+    InterlockedDecrement(&Globals.InFlight);
+}
+
+_Use_decl_annotations_
+VOID UndeniaWaitForNotifications(VOID)
+{
+    LARGE_INTEGER delay;
+    PAGED_CODE();
+    delay.QuadPart = -10 * 1000 * 10; /* 10 ms */
+    while (InterlockedCompareExchange(&Globals.InFlight, 0, 0) > 0) {
+        KeDelayExecutionThread(KernelMode, FALSE, &delay);
+    }
+}

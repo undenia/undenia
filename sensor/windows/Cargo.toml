@@ -1,0 +1,73 @@
+[package]
+name = "undenia-sensor-windows"
+version = "0.1.0"
+description = "Windows capture layer of the Undenia sensor: ETW consumer, Windows service, DPAPI/TPM key protection and SDK named pipe"
+readme = "README.md"
+keywords = ["audit", "evidence", "sensor", "etw", "ai-agents"]
+categories = ["os::windows-apis"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version = "1.85"
+
+[[bin]]
+name = "undenia-sensor"
+path = "src/main.rs"
+
+[lib]
+name = "undenia_sensor_windows"
+path = "src/lib.rs"
+
+[dependencies]
+undenia-sensor-core = { path = "../core" }
+ed25519-dalek.workspace = true
+getrandom = { version = "0.3", features = ["std"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+tracing = "0.1"
+zeroize = "1.8"
+
+[target.'cfg(windows)'.dependencies]
+ferrisetw = "1.2"
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+windows-service = "0.8"
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_Storage_InstallableFileSystems",
+    "Win32_System_Diagnostics_ToolHelp",
+    "Win32_System_EventLog",
+    "Win32_System_IO",
+    "Win32_System_Memory",
+    "Win32_System_Pipes",
+    "Win32_System_SystemInformation",
+    "Win32_System_Threading",
+    "Win32_System_ProcessStatus",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Wdk_System_Threading",
+] }
+
+[dev-dependencies]
+proptest.workspace = true
+
+# FFI with Windows requires `unsafe`; every block carries a `// SAFETY:`
+# comment and is confined to the `#[cfg(windows)]` modules. The workspace
+# lints forbid it, so they are repeated here with `deny` instead.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+undocumented_unsafe_blocks = "deny"

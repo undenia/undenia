@@ -1,0 +1,71 @@
+; SPDX-License-Identifier: Apache-2.0
+;
+; undenia-filter: anti-tampering minifilter of the Undenia sensor.
+; Primitive driver package (no PnP device), installed by the MSI with
+; DefaultInstall / DefaultUninstall, or manually:
+;   pnputil /add-driver undenia-filter.inf /install
+;
+; The altitude below is PROVISIONAL (FSFilter Security Enhancer range,
+; 380000-389999). An official altitude must be requested from Microsoft
+; before any public release; see README.md.
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = "SecurityEnhancer"
+ClassGuid   = {d02bc3da-0c8e-4945-9bd5-f1883c226c8c}
+Provider    = %ManufacturerName%
+DriverVer   = 12/08/2026,0.1.0.0
+CatalogFile = undenia-filter.cat
+PnpLockdown = 1
+
+[SourceDisksNames]
+1 = %DiskName%,,,""
+
+[SourceDisksFiles]
+undenia-filter.sys = 1,,
+
+[DestinationDirs]
+UndeniaFilter.CopyDriver = 13 ; driver store (Windows 10 1709+)
+
+[DefaultInstall.NTamd64]
+OptionDesc = %ServiceDescription%
+CopyFiles  = UndeniaFilter.CopyDriver
+
+[DefaultInstall.NTamd64.Services]
+AddService = %ServiceName%,,UndeniaFilter.Service
+
+[DefaultUninstall.NTamd64]
+LegacyUninstall = 1
+
+[DefaultUninstall.NTamd64.Services]
+DelService = %ServiceName%,0x200 ; SPSVCINST_STOPSERVICE
+
+[UndeniaFilter.CopyDriver]
+undenia-filter.sys
+
+[UndeniaFilter.Service]
+DisplayName    = %ServiceName%
+Description    = %ServiceDescription%
+ServiceBinary  = %13%\undenia-filter.sys
+Dependencies   = "FltMgr"
+ServiceType    = 2  ; SERVICE_FILE_SYSTEM_DRIVER
+StartType      = 1  ; SERVICE_SYSTEM_START: protection from boot
+ErrorControl   = 1  ; SERVICE_ERROR_NORMAL
+LoadOrderGroup = "FSFilter Security Enhancer"
+AddReg         = UndeniaFilter.AddRegistry
+
+[UndeniaFilter.AddRegistry]
+HKR,"Parameters","SupportedFeatures",0x00010001,0x3
+HKR,"Parameters\Instances","DefaultInstance",0x00000000,%DefaultInstance%
+HKR,"Parameters\Instances\"%Instance1.Name%,"Altitude",0x00000000,%Instance1.Altitude%
+HKR,"Parameters\Instances\"%Instance1.Name%,"Flags",0x00010001,%Instance1.Flags%
+
+[Strings]
+ManufacturerName   = "Undenia"
+DiskName           = "Undenia Sensor Driver"
+ServiceName        = "UndeniaFilter"
+ServiceDescription = "Protects the files, registry keys and process of the Undenia sensor."
+DefaultInstance    = "Undenia Instance"
+Instance1.Name     = "Undenia Instance"
+Instance1.Altitude = "385100"
+Instance1.Flags    = 0x0
