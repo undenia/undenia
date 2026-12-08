@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "gateway",
     "spec/rust",
     "verifier/cli",
     "verifier/wasm",

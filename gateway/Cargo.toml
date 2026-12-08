@@ -1,0 +1,72 @@
+[package]
+name = "undenia-gateway"
+version = "0.1.0"
+description = "LLM and MCP gateway that records every model and tool call as Undenia evidence and enforces tool policies"
+readme = "README.md"
+keywords = ["audit", "llm", "mcp", "proxy", "evidence"]
+categories = ["command-line-utilities", "network-programming"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+
+[lib]
+name = "undenia_gateway"
+path = "src/lib.rs"
+
+[[bin]]
+name = "undenia-gateway"
+path = "src/main.rs"
+
+[dependencies]
+undenia-format.workspace = true
+base64.workspace = true
+clap.workspace = true
+ed25519-dalek.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+aes-gcm = { version = "0.10", default-features = false, features = ["aes", "alloc", "getrandom"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "tokio", "query"] }
+bytes = "1"
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+getrandom = { version = "0.2", features = ["std"] }
+hmac = "0.12"
+http = "1"
+http-body-util = "0.1"
+prost = { version = "0.14", default-features = false, features = ["std", "derive"] }
+regex = { version = "1.11", default-features = false, features = ["std", "perf", "unicode-perl"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "stream", "http2", "json"] }
+rmcp = { version = "3.12", default-features = false, features = [
+    "base64",
+    "server",
+    "client",
+    "transport-io",
+    "transport-child-process",
+    "transport-streamable-http-server",
+    "transport-streamable-http-client-reqwest",
+    "reqwest",
+] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12", "logging"] }
+serde-saphyr = "3"
+subtle = "2.6"
+tokio = { version = "1.40", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "fs", "io-util", "io-std", "process"] }
+tokio-stream = { version = "0.1", default-features = false }
+tokio-util = { version = "0.7", default-features = false }
+tonic = { version = "0.14", default-features = false, features = ["transport", "codegen", "tls-aws-lc"] }
+tonic-prost = { version = "0.14", default-features = false }
+tower = { version = "0.5", default-features = false, features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["std", "fmt", "env-filter", "ansi", "json"] }
+zeroize = { version = "1.8", features = ["std"] }
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile = "3"
+tokio = { version = "1.40", features = ["test-util"] }
+
+[lints]
+workspace = true
