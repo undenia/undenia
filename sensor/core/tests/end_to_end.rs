@@ -4,6 +4,7 @@
 //! client -> pipeline -> encrypted journal -> uploader -> export file or
 //! gRPC ingestion -> reference verifier.
 
+#![cfg(unix)]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, missing_docs)]
 
 mod common;
@@ -141,6 +142,18 @@ async fn file_export_verifies_across_restarts() {
     assert_eq!(replies[0], r#"{"ok":true}"#);
     assert!(replies[1].contains("\"ok\":false"));
     assert!(replies[2].contains("\"ok\":false"));
+    // SDK clients write their batch and close without reading answers.
+    {
+        use std::io::Write;
+        let mut c = std::os::unix::net::UnixStream::connect(&socket).unwrap();
+        for i in 0..3 {
+            let line = format!(
+                r#"{{"v":1,"type":"declared","id":"id-{i}","time":"2026-12-08T16:21:00.000000000Z","kind":"mcp.call","agent":{{"id":"a","name":"Bot"}},"data":{{"server":"fs","tool":"read","call_id":"{i}"}},"sdk":{{"name":"undenia-python","version":"0.1.0"}}}}"#
+            );
+            c.write_all(line.as_bytes()).unwrap();
+            c.write_all(b"\n").unwrap();
+        }
+    }
     tokio::time::sleep(Duration::from_millis(400)).await;
     wait_acked(&running).await;
     let sensor = running.sensor;
@@ -155,6 +168,10 @@ async fn file_export_verifies_across_restarts() {
     let llm = events_of_kind(&lines, "llm.request");
     assert_eq!(llm.len(), 1);
     assert_eq!(llm[0]["data"]["peer_pid"], std::process::id());
+    let mcp = events_of_kind(&lines, "mcp.call");
+    assert_eq!(mcp.len(), 3);
+    assert_eq!(mcp[2]["data"]["declared_id"], "id-2");
+    assert_eq!(mcp[0]["agent"]["name"], "Bot");
     assert_eq!(events_of_kind(&lines, "process.exec").len(), 3);
     assert_eq!(lines.last().unwrap()["type"], "checkpoint");
 

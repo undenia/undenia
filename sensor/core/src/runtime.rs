@@ -408,6 +408,31 @@ pub fn start(args: StartArgs) -> Result<Running> {
             shutdown_rx.clone(),
         )));
     }
+    {
+        // Status file for `undenia-sensor health` (probes without a port).
+        let path = dir.join(crate::health::STATUS_FILE);
+        let stats = stats.clone();
+        let mut stop = shutdown_rx.clone();
+        tasks.push(tokio::spawn(async move {
+            let mut every = tokio::time::interval(Duration::from_secs(2));
+            loop {
+                tokio::select! {
+                    _ = every.tick() => {
+                        let text = stats.status_json(ids::unix_ms());
+                        let p = path.clone();
+                        let r = tokio::task::spawn_blocking(move || secure_file::write_atomic(&p, text.as_bytes(), 0o600)).await;
+                        if let Ok(Err(e)) = r {
+                            tracing::warn!(error = %e, "status file not written");
+                        }
+                    }
+                    _ = stop.changed() => {
+                        let _ = std::fs::remove_file(&path);
+                        return Ok(());
+                    }
+                }
+            }
+        }));
+    }
     if let Some(l) = listeners.metrics {
         tasks.push(tokio::spawn(crate::metrics::serve(
             l,

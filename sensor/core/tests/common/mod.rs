@@ -35,6 +35,7 @@ pub fn exec(pid: u32, ppid: u32, path: &str, argv: &[&str]) -> Capture {
         argv_truncated: false,
         cwd: Some("/home/dev/project".into()),
         cgroup: None,
+        preexisting: false,
     })
 }
 

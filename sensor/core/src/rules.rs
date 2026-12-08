@@ -279,6 +279,7 @@ mod tests {
             argv_truncated: false,
             cwd: None,
             cgroup: None,
+            preexisting: false,
         }
     }
 

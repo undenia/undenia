@@ -11,8 +11,9 @@
 //! {"kind": "llm.request", "data": {"provider": "anthropic", "model": "…", "request_id": "…", "body_sha256": "…", "tokens_in": 812, "tokens_out": 0}}
 //! ```
 //!
-//! Optional members: `"agent_name"` (display name hint). The sensor answers
-//! each line with `{"ok":true}` or `{"ok":false,"error":"…"}`.
+//! or the SDK envelope `{"v":1,"type":"declared",…}` (see
+//! [`parse_message`]). The sensor answers each line with `{"ok":true}` or
+//! `{"ok":false,"error":"…"}`; clients may ignore the answers.
 //!
 //! Security:
 //!
@@ -41,6 +42,15 @@ pub const MAX_STRING_BYTES: usize = 64 * 1024;
 pub const MAX_DEPTH: usize = 16;
 
 /// Turns one SDK line into an application event.
+///
+/// Two forms are accepted:
+///
+/// - the SDK envelope (`sdks/python/src/undenia/client.py`):
+///   `{"v":1,"type":"declared","id":…,"time":…,"kind":…,"agent":{"id":…,"name":…},"data":{…},"sdk":{"name":…,"version":…}}`.
+///   `id`, `time`, `agent.id` and `sdk` are what the agent *declares*; they
+///   are kept in `data` under `declared_id`, `declared_time`,
+///   `declared_agent_id` and `sdk`, never trusted for attribution;
+/// - the short form `{"kind":…,"data":{…},"agent_name":…}`.
 pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
     // Lenient parse (floats allowed, converted below); serde_json bounds the
     // nesting depth.
@@ -49,6 +59,63 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
     let Value::Object(mut m) = v else {
         return Err(SensorError::AppEvent("not a JSON object".into()));
     };
+    let mut declared = Map::new();
+    let mut agent_name = None;
+    if m.contains_key("type") {
+        match (m.remove("v"), m.remove("type")) {
+            (Some(Value::Number(n)), Some(Value::String(t)))
+                if n.as_u64() == Some(1) && t == "declared" => {}
+            _ => {
+                return Err(SensorError::AppEvent(
+                    "unsupported envelope (expected v 1, type declared)".into(),
+                ))
+            }
+        }
+        let short = |v: Option<Value>, field: &str| -> Result<Option<String>> {
+            match v {
+                None => Ok(None),
+                Some(Value::String(s)) if s.len() <= 256 => Ok(Some(s)),
+                Some(_) => Err(SensorError::AppEvent(format!(
+                    "{field} must be a short string"
+                ))),
+            }
+        };
+        if let Some(id) = short(m.remove("id"), "id")? {
+            declared.insert("declared_id".into(), Value::String(id));
+        }
+        if let Some(t) = short(m.remove("time"), "time")? {
+            declared.insert("declared_time".into(), Value::String(t));
+        }
+        match m.remove("agent") {
+            None => {}
+            Some(Value::Object(mut a)) => {
+                if let Some(id) = short(a.remove("id"), "agent.id")? {
+                    declared.insert("declared_agent_id".into(), Value::String(id));
+                }
+                agent_name = short(a.remove("name"), "agent.name")?;
+            }
+            Some(_) => return Err(SensorError::AppEvent("agent must be an object".into())),
+        }
+        match m.remove("sdk") {
+            None => {}
+            Some(Value::Object(sdk)) => {
+                let mut clean = Map::new();
+                for k in ["name", "version"] {
+                    if let Some(v) = short(sdk.get(k).cloned(), "sdk")? {
+                        clean.insert(k.into(), Value::String(v));
+                    }
+                }
+                declared.insert("sdk".into(), Value::Object(clean));
+            }
+            Some(_) => return Err(SensorError::AppEvent("sdk must be an object".into())),
+        }
+    } else {
+        match m.remove("agent_name") {
+            Some(Value::String(n)) => agent_name = Some(n),
+            None => {}
+            Some(_) => return Err(SensorError::AppEvent("agent_name must be a string".into())),
+        }
+    }
     let kind = match m.remove("kind") {
         Some(Value::String(k)) => k,
         _ => return Err(SensorError::AppEvent("missing kind".into())),
@@ -62,11 +129,6 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
         None => Map::new(),
         Some(_) => return Err(SensorError::AppEvent("data must be an object".into())),
     };
-    let agent_name = match m.remove("agent_name") {
-        Some(Value::String(n)) => Some(n.chars().take(256).collect()),
-        None => None,
-        Some(_) => return Err(SensorError::AppEvent("agent_name must be a string".into())),
-    };
     if !m.is_empty() {
         return Err(SensorError::AppEvent("unknown member".into()));
     }
@@ -76,9 +138,17 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
     let Value::Object(mut data) = data else {
         return Err(SensorError::AppEvent("data must be an object".into()));
     };
-    for reserved in ["peer_pid", "peer_uid"] {
+    for reserved in [
+        "peer_pid",
+        "peer_uid",
+        "declared_id",
+        "declared_time",
+        "declared_agent_id",
+        "sdk",
+    ] {
         data.remove(reserved);
     }
+    data.extend(declared);
     if truncated {
         data.insert("truncated".into(), Value::Bool(true));
     }
@@ -86,7 +156,7 @@ pub fn parse_message(line: &[u8], peer: PeerCred) -> Result<AppEvent> {
         peer,
         kind,
         data,
-        agent_name,
+        agent_name: agent_name.map(|n| n.chars().take(256).collect()),
     })
 }
 
@@ -329,6 +399,7 @@ mod server {
         let (rd, mut wr) = stream.into_split();
         let mut rd = BufReader::new(rd);
         let mut bucket = Bucket::new(s.max_messages_per_sec);
+        let mut replies = true;
         let mut line = Vec::new();
         loop {
             line.clear();
@@ -365,12 +436,16 @@ mod server {
                     }
                 }
             };
-            wr.write_all(reply.as_bytes())
-                .await
-                .map_err(|e| SensorError::io("sdk reply", e))?;
-            wr.write_all(b"\n")
-                .await
-                .map_err(|e| SensorError::io("sdk reply", e))?;
+            // Replies are a courtesy: the SDKs write and close without
+            // reading, so a failed reply must not drop the lines still
+            // buffered from that client.
+            if replies {
+                let mut out = reply.into_bytes();
+                out.push(b'\n');
+                if wr.write_all(&out).await.is_err() {
+                    replies = false;
+                }
+            }
         }
     }
 
@@ -433,6 +508,30 @@ mod tests {
         assert_eq!(e.data["tokens_in"], Value::from(12));
         assert!(!e.data.contains_key("peer_uid"));
         assert_eq!(e.agent_name.as_deref(), Some("bot"));
+    }
+
+    #[test]
+    fn accepts_sdk_envelope() {
+        let line = br#"{"agent":{"id":"agent-7","name":"Bot"},"data":{"model":"m","prompt_sha256":"x","temperature":"0.7"},"id":"0190a5d8-0000-7000-8000-000000000000","kind":"llm.request","sdk":{"name":"undenia-python","version":"0.1.0","extra":"x"},"time":"2026-12-08T16:21:00.000000000Z","type":"declared","v":1}"#;
+        let e = parse_message(line, peer()).unwrap();
+        assert_eq!(e.kind.as_str(), "llm.request");
+        assert_eq!(e.agent_name.as_deref(), Some("Bot"));
+        assert_eq!(e.data["declared_agent_id"], "agent-7");
+        assert_eq!(
+            e.data["declared_id"],
+            "0190a5d8-0000-7000-8000-000000000000"
+        );
+        assert_eq!(e.data["sdk"]["name"], "undenia-python");
+        assert!(e.data["sdk"].get("extra").is_none());
+        assert_eq!(e.data["model"], "m");
+        for bad in [
+            &br#"{"v":2,"type":"declared","kind":"llm.request","data":{}}"#[..],
+            br#"{"v":1,"type":"observed","kind":"llm.request","data":{}}"#,
+            br#"{"v":1,"type":"declared","kind":"process.exec","data":{}}"#,
+            br#"{"v":1,"type":"declared","kind":"llm.request","agent":"x"}"#,
+        ] {
+            assert!(parse_message(bad, peer()).is_err());
+        }
     }
 
     #[test]

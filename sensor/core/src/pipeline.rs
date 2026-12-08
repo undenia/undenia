@@ -502,10 +502,16 @@ impl Pipeline {
                 if info.argv_truncated {
                     data.insert("argv_truncated".into(), Value::Bool(true));
                 }
+                if info.preexisting {
+                    data.insert("preexisting".into(), Value::Bool(true));
+                }
                 if let Some(c) = &info.cgroup {
                     data.insert("cgroup".into(), Value::String(c.clone()));
                 }
                 self.record(Kind::ProcessExec, session.agent.clone(), data, now, mono_ms)?;
+            }
+            Capture::ThreadExit { tid } => {
+                self.tracker.on_exit(tid);
             }
             Capture::Exit { pid, code } => match self.tracker.on_exit(pid) {
                 Some(s) => {
@@ -673,6 +679,7 @@ impl Pipeline {
         let mut j = self.lock()?;
         j.sync()?;
         Stats::set(&self.stats.buffer_bytes, j.bytes());
+        Stats::set(&self.stats.last_tick_ms, ids::unix_ms());
         Ok(())
     }
 

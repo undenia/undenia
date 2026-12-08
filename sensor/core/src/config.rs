@@ -19,7 +19,7 @@ use crate::rules::{AgentRule, RuleSet};
 pub const MAX_CONFIG_BYTES: u64 = 1024 * 1024;
 
 /// Top-level configuration.
-#[derive(Clone, Debug, Default, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields, default)]
 pub struct Config {
     /// Identity and state.
@@ -40,6 +40,9 @@ pub struct Config {
     pub agents: AgentsSection,
     /// Capture filtering.
     pub capture: CaptureSection,
+    /// Settings of the platform capture layer (e.g. `[platform]` of the
+    /// Linux sensor), validated by that layer.
+    pub platform: toml::Table,
 }
 
 /// `[sensor]`
@@ -328,6 +331,11 @@ impl Config {
 
     /// Reads, parses and validates a configuration file.
     pub fn load(path: &Path) -> Result<Self> {
+        if path.extension().is_some_and(|e| e == "yaml" || e == "yml") {
+            return Err(SensorError::Config(
+                "the sensor reads TOML configuration (see sensor/linux/README.md); YAML is not supported".into(),
+            ));
+        }
         let meta = std::fs::metadata(path)
             .map_err(|e| SensorError::io(format!("reading {}", path.display()), e))?;
         if meta.len() > MAX_CONFIG_BYTES {

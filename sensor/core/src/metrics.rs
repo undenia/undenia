@@ -5,7 +5,8 @@
 //! Disabled by default: the sensor has no listening port unless
 //! `metrics.listen` is set, and then only on loopback unless explicitly
 //! allowed. The server answers `GET /metrics` with the text exposition format
-//! and nothing else; requests are bounded in size and time.
+//! plus `/healthz` (pipeline live) and `/readyz` (live and chain started);
+//! requests are bounded in size and time.
 
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -21,6 +22,8 @@ use crate::stats::Stats;
 const MAX_REQUEST: usize = 8192;
 const TIMEOUT: Duration = Duration::from_secs(5);
 const MAX_CONNECTIONS: usize = 8;
+/// The pipeline must have run its housekeeping this recently to be live.
+pub const LIVE_MS: u64 = 10_000;
 
 /// Builds the HTTP response for a request head.
 pub fn respond(request: &[u8], stats: &Stats) -> Vec<u8> {
@@ -33,6 +36,17 @@ pub fn respond(request: &[u8], stats: &Stats) -> Vec<u8> {
             "200 OK",
             "text/plain; version=0.0.4",
             stats.render_prometheus(),
+        ),
+        ("GET", "/healthz") if stats.is_live(crate::ids::unix_ms(), LIVE_MS) => {
+            ("200 OK", "text/plain", "ok\n".into())
+        }
+        ("GET", "/readyz") if stats.is_ready(crate::ids::unix_ms(), LIVE_MS) => {
+            ("200 OK", "text/plain", "ready\n".into())
+        }
+        ("GET", "/healthz" | "/readyz") => (
+            "503 Service Unavailable",
+            "text/plain",
+            "unavailable\n".into(),
         ),
         ("GET", _) => ("404 Not Found", "text/plain", "not found\n".into()),
         _ => (
@@ -108,6 +122,14 @@ mod tests {
         assert!(r.contains("undenia_sensor_recorded 0"));
         let r = String::from_utf8(respond(b"GET / HTTP/1.1\r\n\r\n", &s)).unwrap();
         assert!(r.starts_with("HTTP/1.1 404"));
+        let r = String::from_utf8(respond(b"GET /healthz HTTP/1.1\r\n\r\n", &s)).unwrap();
+        assert!(r.starts_with("HTTP/1.1 503"));
+        Stats::set(&s.last_tick_ms, crate::ids::unix_ms());
+        Stats::set(&s.head_seq, 0);
+        let r = String::from_utf8(respond(b"GET /healthz HTTP/1.1\r\n\r\n", &s)).unwrap();
+        assert!(r.starts_with("HTTP/1.1 200"));
+        let r = String::from_utf8(respond(b"GET /readyz HTTP/1.1\r\n\r\n", &s)).unwrap();
+        assert!(r.starts_with("HTTP/1.1 200"));
         let r = String::from_utf8(respond(b"POST /metrics HTTP/1.1\r\n\r\n", &s)).unwrap();
         assert!(r.starts_with("HTTP/1.1 405"));
     }

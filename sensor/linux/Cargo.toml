@@ -1,0 +1,90 @@
+[package]
+name = "undenia-sensor"
+version = "0.1.0"
+description = "Undenia sensor for Linux: eBPF capture of AI agent activity, signed and chained"
+readme = "README.md"
+keywords = ["audit", "evidence", "ebpf", "ai-agents", "sensor"]
+categories = ["command-line-utilities", "os::linux-apis"]
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+rust-version = "1.85"
+
+[lib]
+name = "undenia_sensor_linux"
+path = "src/lib.rs"
+
+[[bin]]
+name = "undenia-sensor"
+path = "src/main.rs"
+
+[features]
+# Embed the compiled eBPF object in the binary (release builds). Requires
+# UNDENIA_EBPF_OBJECT to point to it at build time; see README.md.
+embed-bpf = []
+
+[dependencies]
+undenia-sensor-core = { path = "../core", version = "0.1.0" }
+undenia-sensor-ebpf-common = { path = "common", version = "0.1.0" }
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+aya = "0.14"
+rustix = { version = "1", features = ["process", "thread", "fs", "system"] }
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile = "3"
+
+[lints]
+workspace = true
+
+[[test]]
+name = "privileges"
+harness = false
+
+[package.metadata.deb]
+name = "undenia-sensor"
+maintainer = "The Undenia Authors <security@undenia.com>"
+copyright = "The Undenia Authors"
+license-file = ["../../LICENSE", "0"]
+extended-description = "Records what AI agents do on this machine (processes, files, network) with eBPF, chains and signs the events, and sends them to Undenia or a self-hosted server."
+section = "admin"
+priority = "optional"
+depends = "$auto, adduser"
+maintainer-scripts = "../../packaging/linux/debian/"
+conf-files = ["/etc/undenia/sensor.toml"]
+assets = [
+    ["target/release/undenia-sensor", "usr/bin/", "755"],
+    ["../../packaging/linux/sensor.toml", "etc/undenia/sensor.toml", "640"],
+    ["../../packaging/linux/undenia-sensor.service", "usr/lib/systemd/system/", "644"],
+    ["../../packaging/linux/undenia-sensor.sysusers", "usr/lib/sysusers.d/undenia-sensor.conf", "644"],
+    ["../../packaging/linux/undenia-sensor.tmpfiles", "usr/lib/tmpfiles.d/undenia-sensor.conf", "644"],
+    ["README.md", "usr/share/doc/undenia-sensor/README.md", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "undenia-sensor"
+license = "Apache-2.0"
+summary = "Undenia sensor for Linux (eBPF)"
+post_install_script = "../../packaging/linux/rpm/postinstall.sh"
+pre_uninstall_script = "../../packaging/linux/rpm/preuninstall.sh"
+assets = [
+    { source = "target/release/undenia-sensor", dest = "/usr/bin/undenia-sensor", mode = "755" },
+    { source = "../../packaging/linux/sensor.toml", dest = "/etc/undenia/sensor.toml", mode = "640", config = "noreplace" },
+    { source = "../../packaging/linux/undenia-sensor.service", dest = "/usr/lib/systemd/system/undenia-sensor.service", mode = "644" },
+    { source = "../../packaging/linux/undenia-sensor.sysusers", dest = "/usr/lib/sysusers.d/undenia-sensor.conf", mode = "644" },
+    { source = "../../packaging/linux/undenia-sensor.tmpfiles", dest = "/usr/lib/tmpfiles.d/undenia-sensor.conf", mode = "644" },
+]
+[package.metadata.generate-rpm.requires]
+systemd = "*"
+
