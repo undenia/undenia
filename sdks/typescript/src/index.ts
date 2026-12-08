@@ -9,7 +9,14 @@
 export * from "./chain.js";
 export * from "./checkpoint.js";
 export * from "./client.js";
-export { ed25519Backend, isSmallOrderEncoding, verifyEd25519 } from "./ed25519.js";
+export {
+  ed25519Backend,
+  ed25519PublicKey,
+  ed25519RandomSecretKey,
+  isSmallOrderEncoding,
+  signEd25519,
+  verifyEd25519,
+} from "./ed25519.js";
 export * from "./encoding.js";
 export * from "./integrations.js";
 export * from "./jcs.js";

@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
 name = "undenia"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Undenia SDK: emit declared agent events and verify Undenia evidence logs independently."
 readme = "README.md"
 license = "Apache-2.0"
@@ -47,6 +47,9 @@ dev = [
   "mypy>=1.10",
   "ruff>=0.6",
 ]
+
+[tool.hatch.version]
+path = "src/undenia/_version.py"
 
 [tool.hatch.build.targets.sdist]
 include = ["src/undenia", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]

@@ -10,6 +10,6 @@ export default defineConfig({
   target: "es2022",
   platform: "neutral",
   external: ["@noble/ed25519", "@noble/hashes", /^node:/],
-  splitting: false,
+  splitting: true,
   treeshake: true,
 });
