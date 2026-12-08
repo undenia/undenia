@@ -50,7 +50,7 @@ etw_buffer_kib = 256
 
 Windows defaults: state in `%ProgramData%\Undenia\state`, protected paths `%ProgramData%\Undenia\` and `%ProgramFiles%\Undenia\`. `sdk.socket` and `sdk.group` do not apply (use `windows.pipe_*`).
 
-The SDK pipe accepts one JSON object per line, either the envelope of the Undenia SDKs (`{"v":1,"type":"declared","kind":…,"agent":…,"data":…}`) or the core's local form (`{"kind":…,"data":…}`), and answers `{"ok":true}` or `{"ok":false,"error":…}`.
+The SDK pipe accepts one JSON object per line, in the formats of the core (`sensor/core/src/sdk.rs`: the envelope of the Undenia SDKs or the local form), and answers `{"ok":true}` or `{"ok":false,"error":…}`.
 
 ## Permissions and protection
 

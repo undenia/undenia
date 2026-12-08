@@ -165,6 +165,22 @@ impl EtwSession {
         }
     }
 
+    /// Records the processes already running (start-up scan) so that agents
+    /// started before the sensor are followed.
+    pub fn seed(&self, procs: &[super::procinfo::RunningProcess], sender: &CaptureSender) {
+        let Ok(mut d) = self.decoder.lock() else {
+            return;
+        };
+        for p in procs {
+            if let Some(exec) = d.preexisting(p.pid, Some(p.ppid), &p.image) {
+                let _ = sender.send(Observed {
+                    time: undenia_sensor_core::ids::now(),
+                    capture: undenia_sensor_core::model::Capture::Exec(exec),
+                });
+            }
+        }
+    }
+
     /// Decoder counters.
     pub fn stats(&self) -> Option<decode::DecoderStats> {
         self.decoder.lock().ok().map(|d| d.stats)

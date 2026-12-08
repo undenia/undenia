@@ -32,7 +32,6 @@ pub mod driver_proto;
 pub mod error;
 pub mod keystore;
 pub mod paths;
-pub mod sdk_envelope;
 pub mod security;
 
 #[cfg(windows)]

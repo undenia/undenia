@@ -9,14 +9,18 @@ use std::ptr::null_mut;
 use windows_sys::Wdk::System::Threading::{
     NtQueryInformationProcess, ProcessCommandLineInformation,
 };
-use windows_sys::Win32::Foundation::{STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING};
+use windows_sys::Win32::Foundation::{FILETIME, STATUS_INFO_LENGTH_MISMATCH, UNICODE_STRING};
 use windows_sys::Win32::Security::{
     GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, TokenUser, TOKEN_QUERY,
     TOKEN_USER,
 };
 use windows_sys::Win32::Storage::FileSystem::QueryDosDeviceW;
+use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION,
+    GetProcessTimes, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW,
+    PROCESS_QUERY_LIMITED_INFORMATION,
 };
 
 use super::util::{wide, Handle};
@@ -163,4 +167,74 @@ pub fn device_map() -> DeviceMap {
     }
     let root = std::env::var("SystemRoot").unwrap_or_else(|_| r"C:\Windows".into());
     DeviceMap::new(entries).with_system_root(root)
+}
+
+/// A process found by the start-up scan.
+#[derive(Clone, Debug)]
+pub struct RunningProcess {
+    /// Process id.
+    pub pid: u32,
+    /// Parent process id.
+    pub ppid: u32,
+    /// Image path (Win32 form when available, else the file name).
+    pub image: String,
+    /// Creation time (FILETIME), for parent-before-child ordering.
+    pub created: u64,
+}
+
+fn image_and_time(pid: u32) -> Option<(String, u64)> {
+    let h = open(pid)?;
+    let mut buf = vec![0u16; 32 * 1024];
+    let mut n = buf.len() as u32;
+    // SAFETY: valid handle, writable buffer whose size is passed in `n`.
+    let ok = unsafe { QueryFullProcessImageNameW(h.raw(), 0, buf.as_mut_ptr(), &mut n) };
+    let image = if ok != 0 {
+        String::from_utf16_lossy(&buf[..(n as usize).min(buf.len())])
+    } else {
+        return None;
+    };
+    let mut times = [FILETIME {
+        dwLowDateTime: 0,
+        dwHighDateTime: 0,
+    }; 4];
+    let [c, e, k, u] = &mut times;
+    // SAFETY: valid handle and four writable FILETIMEs.
+    let ok = unsafe { GetProcessTimes(h.raw(), c, e, k, u) };
+    let created = if ok != 0 {
+        (u64::from(c.dwHighDateTime) << 32) | u64::from(c.dwLowDateTime)
+    } else {
+        0
+    };
+    Some((image, created))
+}
+
+/// Lists running processes, oldest first.
+pub fn snapshot() -> Vec<RunningProcess> {
+    // SAFETY: plain call; the handle is owned by `Handle`.
+    let snap = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) };
+    let Ok(snap) = Handle::new(snap, "CreateToolhelp32Snapshot") else {
+        return Vec::new();
+    };
+    // SAFETY: PROCESSENTRY32W is plain data; zero is a valid value.
+    let mut e: PROCESSENTRY32W = unsafe { std::mem::zeroed() };
+    e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+    let mut out = Vec::new();
+    // SAFETY: valid snapshot handle and entry with dwSize set.
+    let mut ok = unsafe { Process32FirstW(snap.raw(), &mut e) };
+    while ok != 0 && out.len() < 1 << 20 {
+        if e.th32ProcessID > 4 {
+            let name = super::util::from_wide(&e.szExeFile);
+            let (image, created) = image_and_time(e.th32ProcessID).unwrap_or((name, 0));
+            out.push(RunningProcess {
+                pid: e.th32ProcessID,
+                ppid: e.th32ParentProcessID,
+                image,
+                created,
+            });
+        }
+        // SAFETY: as above.
+        ok = unsafe { Process32NextW(snap.raw(), &mut e) };
+    }
+    out.sort_by_key(|p| p.created);
+    out
 }

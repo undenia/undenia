@@ -184,7 +184,7 @@ impl Folders {
 }
 
 /// The complete Windows configuration.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct WinConfig {
     /// Core configuration (validated).
     pub core: Config,
@@ -423,6 +423,7 @@ mod tests {
             argv_truncated: false,
             cwd: None,
             cgroup: None,
+            preexisting: false,
         };
         assert!(rs
             .find(&exec(r"C:\Users\a\.local\bin\claude.exe", &["claude"]))

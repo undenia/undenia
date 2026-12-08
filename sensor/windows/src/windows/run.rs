@@ -201,6 +201,10 @@ pub async fn run(
         }
     };
 
+    // Agents started before the sensor (ETW is already running, so nothing
+    // started after the scan is missed).
+    etw.seed(&procinfo::snapshot(), &sender);
+
     // Tamper protection.
     let mut port = None;
     if cfg.windows.driver {

@@ -210,7 +210,7 @@ async fn connection(
             Stats::add(&stats.sdk_rejected, 1);
             r#"{"ok":false,"error":"message too large"}"#.to_owned()
         } else {
-            match crate::sdk_envelope::parse_line(trimmed, peer) {
+            match undenia_sensor_core::sdk::parse_message(trimmed, peer) {
                 Ok(app) => {
                     if !sender.send(Observed {
                         time: undenia_sensor_core::ids::now(),

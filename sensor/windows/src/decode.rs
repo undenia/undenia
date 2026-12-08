@@ -405,6 +405,37 @@ impl<Q: ProcessQuery> Decoder<Q> {
         self.tracker.declare(pid, rule_id, name);
     }
 
+    /// Records a process that was already running when the sensor started
+    /// (start-up scan). Returns the exec to forward to the core, or `None`
+    /// when the process is already followed.
+    pub fn preexisting(&mut self, pid: u32, ppid: Option<u32>, image: &str) -> Option<ExecInfo> {
+        if pid == self.sensor_pid || self.tracker.session_of(pid).is_some() {
+            return None;
+        }
+        let path = self.devices.to_win32(image);
+        let d = self.query.details(pid);
+        let (argv, argv_truncated) = match &d.command_line {
+            Some(c) if !c.is_empty() => {
+                let a = cmdline::split(c);
+                (a.args, a.truncated)
+            }
+            _ => (vec![path.clone()], false),
+        };
+        let exec = ExecInfo {
+            pid,
+            ppid,
+            uid: d.user_rid.unwrap_or(UNKNOWN_UID),
+            path,
+            argv,
+            argv_truncated,
+            cwd: None,
+            cgroup: None,
+            preexisting: true,
+        };
+        self.tracker.on_exec(&exec);
+        Some(exec)
+    }
+
     /// Decodes one record into zero or more captures.
     pub fn decode(&mut self, r: &dyn EtwRecord) -> Vec<(Timestamp, Capture)> {
         self.stats.seen += 1;
@@ -457,6 +488,7 @@ impl<Q: ProcessQuery> Decoder<Q> {
                     argv_truncated,
                     cwd: None,
                     cgroup: None,
+                    preexisting: false,
                 };
                 if let ExecDecision::Ignore = self.tracker.on_exec(&exec) {
                     // The core makes the same decision; still forward it so
@@ -1149,6 +1181,25 @@ mod tests {
         assert!(caps(&mut d, &send).is_empty());
         send.ft += 61 * 10_000_000;
         assert_eq!(caps(&mut d, &send).len(), 1);
+    }
+
+    #[test]
+    fn preexisting_processes() {
+        let mut d = decoder();
+        let e = d.preexisting(100, Some(1), r"C:\Tools\claude.exe").unwrap();
+        assert!(e.preexisting);
+        assert_eq!(e.argv[0], r"C:\Tools\claude.exe");
+        assert_eq!(d.tracked(), 1);
+        // Already followed, or the sensor itself: skipped.
+        assert!(d
+            .preexisting(100, Some(1), r"C:\Tools\claude.exe")
+            .is_none());
+        assert!(d.preexisting(SENSOR, None, r"C:\x.exe").is_none());
+        let child = d
+            .preexisting(101, Some(100), r"C:\Windows\cmd.exe")
+            .unwrap();
+        assert!(!child.argv.is_empty());
+        assert_eq!(d.tracked(), 2);
     }
 
     #[test]
