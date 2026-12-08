@@ -15,7 +15,7 @@ use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
 
 use super::proto::Batch;
-use super::{BoxFuture, Session, Transport};
+use super::{Ack, BoxFuture, Session, Transport};
 use crate::error::{Result, SensorError};
 use crate::secure_file;
 
@@ -106,7 +106,7 @@ impl Transport for FileTransport {
         Box::pin(async move {
             let resume = this.stored(&this.sensor);
             let (tx, mut rx) = mpsc::channel::<Batch>(16);
-            let (ack_tx, ack_rx) = mpsc::channel::<Result<u64>>(16);
+            let (ack_tx, ack_rx) = mpsc::channel::<Result<Ack>>(16);
             tokio::spawn(async move {
                 while let Some(b) = rx.recv().await {
                     let t = this.clone();
@@ -115,7 +115,7 @@ impl Transport for FileTransport {
                         .map_err(|e| SensorError::Transport(e.to_string()))
                         .and_then(|r| r);
                     let msg = match r {
-                        Ok(Some(s)) => Ok(s),
+                        Ok(Some(s)) => Ok(Ack::Upto(s)),
                         // Nothing stored yet: no acknowledgement.
                         Ok(None) => continue,
                         Err(e) => Err(e),

@@ -57,9 +57,18 @@ describe("verification", () => {
 
   it("pins keys", async () => {
     const exp = buildExport(10, { checkpointsAt: [4, 9] });
-    const pinned = await run(exp.records, { trustedKeys: { [exp.sensor]: [exp.publicKey] } });
+    const pinned = await run(exp.records, { trustedKeys: { [exp.sensor]: [{ key: exp.publicKey, from_seq: 0, until_seq: null }] } });
     expect(pinned.status).toBe(Status.INTACT);
     expect(pinned.keySource).toBe("pinned");
+    // Plain keys carry no validity period (keys file version 1).
+    const legacy = await run(exp.records, { trustedKeys: { [exp.sensor]: [exp.publicKey] } });
+    expect(legacy.status).toBe(Status.INTACT);
+    expect(legacy.keySource).toBe("pinned_legacy");
+    expect(describeReport(legacy)).toContain("version 2");
+    // Outside its period, a registered key is refused.
+    const retired = await run(exp.records, { trustedKeys: { [exp.sensor]: [{ key: exp.publicKey, from_seq: 0, until_seq: 3 }] } });
+    expect(retired.status).toBe(Status.TAMPERED);
+    expect(retired.codes).toContain("retired_key");
     const other = await run(exp.records, { trustedKeys: { [exp.sensor]: [publicKeyB64(ed25519RandomSecretKey())] } });
     expect(other.codes).toEqual(["unsigned_events", "untrusted_key"]);
   });
@@ -70,7 +79,9 @@ describe("verification", () => {
     expect(tail.sensors[0]!.unsigned).toEqual([{ from: 6, to: 9 }]);
     const exp = buildExport(10, { checkpointsAt: [2, 6, 9] });
     const gap = await run(exp.records.filter((r) => isCp(r) || ![4, 5, 6].includes(seq(r))));
-    expect(gap.codes).toEqual(["anchored_gap", "unsigned_events"]);
+    // A signed range removed between two anchored segments: unexplained deletion.
+    expect(gap.status).toBe(Status.TAMPERED);
+    expect(gap.codes).toEqual(["unexplained_deletion", "unsigned_events"]);
     expect(gap.sensors[0]!.gaps).toEqual([{ from: 4, to: 6, kind: "anchored", line: 7 }]);
     const trunc = await run(exp.records.filter((r) => isCp(r) || seq(r) <= 7));
     expect(trunc.codes).toEqual(["missing_signed_events", "unsigned_events"]);
@@ -283,6 +294,70 @@ describe("verification", () => {
     ]) {
       expect(() => loadTrustedKeys(bad)).toThrow(RangeError);
     }
+  });
+
+  it("loads version 2 keys files", () => {
+    const exp = buildExport(1);
+    const k = exp.publicKey;
+    const s = exp.sensor;
+    expect(loadTrustedKeys(JSON.stringify({ v: 2, sensors: { [s]: [{ key: k, from_seq: 3, until_seq: 7 }] } }))).toEqual({
+      [s]: [{ key: k, from_seq: 3, until_seq: 7 }],
+    });
+    for (const bad of [
+      { v: 3, sensors: {} },
+      { v: true, sensors: {} },
+      { v: 2, sensors: { [s]: [k] } },
+      { v: 2, sensors: { [s]: [{ key: k }] } },
+      { v: 2, sensors: { [s]: [{ key: k, from_seq: 5, until_seq: 4 }] } },
+      { v: 2, sensors: { [s]: [{ key: k, from_seq: -1, until_seq: null }] } },
+      { v: 2, sensors: { [s]: [{ key: k, from_seq: null, until_seq: null }] } },
+      { v: 2, sensors: { [s]: [{ key: k, from_seq: 0, until_seq: null, x: 1 }] } },
+      { sensors: { [s]: [{ key: k, from_seq: 0, until_seq: null }] } },
+    ]) {
+      expect(() => loadTrustedKeys(JSON.stringify(bad))).toThrow(RangeError);
+    }
+  });
+
+  it("refuses a retired key inside and outside the export (audit PoC)", async () => {
+    const old = ed25519RandomSecretKey();
+    const next = ed25519RandomSecretKey();
+    const w = new ChainWriter();
+    const s = w.sensor;
+    const real: JsonObject[] = [];
+    for (let i = 0; i < 5; i++) {
+      real.push(
+        i === 3
+          ? w.append("sensor.key_rotated", signKeyRotation(old, { sensor: s, newKey: publicKeyB64(next) }), { agentId: "a" })
+          : w.append("process.exec", { pid: i }, { agentId: "a" }),
+      );
+      if (i === 2) real.push(signCheckpoint(old, { sensor: s, seq: 2, head: w.head }));
+    }
+    real.push(signCheckpoint(next, { sensor: s, seq: 4, head: w.head }));
+    const fake = new Uint8Array(32).fill(0x11);
+    const fw = new ChainWriter({ sensor: s, startSeq: 7, prev: fake });
+    const forged: JsonObject[] = [signCheckpoint(old, { sensor: s, seq: 6, head: fake })];
+    for (let i = 0; i < 3; i++) forged.push(fw.append("process.exec", { pid: 666 }, { agentId: "a" }));
+    forged.push(signCheckpoint(old, { sensor: s, seq: 9, head: fw.head }));
+    // The rotation is in the export: refused even without periods.
+    for (const keys of [undefined, { [s]: [publicKeyB64(old)] }]) {
+      const r = await run([...real, ...forged], keys ? { trustedKeys: keys } : {});
+      expect(r.status).toBe(Status.TAMPERED);
+      expect(r.codes).toContain("key_mismatch");
+    }
+    // Only the forged part: version 1 cannot tell (reported), version 2 refuses it.
+    const legacy = await run(forged, { trustedKeys: { [s]: [publicKeyB64(old)] } });
+    expect(legacy.status).toBe(Status.INTACT);
+    expect(legacy.keySource).toBe("pinned_legacy");
+    const periods = {
+      [s]: [
+        { key: publicKeyB64(old), from_seq: 0, until_seq: 2 },
+        { key: publicKeyB64(next), from_seq: 3, until_seq: null },
+      ],
+    };
+    const refused = await run(forged, { trustedKeys: periods });
+    expect(refused.status).toBe(Status.TAMPERED);
+    expect(refused.codes).toContain("retired_key");
+    expect((await run(real, { trustedKeys: periods })).status).toBe(Status.INTACT);
   });
 });
 

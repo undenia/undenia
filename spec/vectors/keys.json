@@ -1,10 +1,31 @@
 {
   "sensors": {
     "01a2514e-f9e0-704c-ab7d-180c186fef05": [
-      "u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA"
+      {
+        "from_seq": 0,
+        "key": "u55ueJpU-vwB6QEPiDTkQqKMjnxaey-gH546PJ4f9OA",
+        "until_seq": null
+      }
+    ],
+    "01a2514e-f9e0-7982-853e-cc1de3d58baa": [
+      {
+        "from_seq": 0,
+        "key": "R1YuUOzffOdkDekrxUPjor23l7AcF4Q7KLFN0jxD738",
+        "until_seq": 4
+      },
+      {
+        "from_seq": 5,
+        "key": "YHesdLCc1Imcvptwg9_CT2HEnol6U354m-isoHpbDG0",
+        "until_seq": null
+      }
     ],
     "01a2514e-f9e0-7dcb-a4e0-16d395f0719e": [
-      "GZKDU-I2JopQuCHWBFKjp-KBlxoRPAUlJEiHmbXm-so"
+      {
+        "from_seq": 0,
+        "key": "GZKDU-I2JopQuCHWBFKjp-KBlxoRPAUlJEiHmbXm-so",
+        "until_seq": null
+      }
     ]
-  }
+  },
+  "v": 2
 }

@@ -578,6 +578,13 @@ impl Ingestor {
         let Some(request_id) = str_field("request_id") else {
             return Ok(());
         };
+        // Approval state only follows what an enforcement point observed.
+        // An event declared by the agent (gateway /v1/declared, sensor SDK
+        // socket) is kept in the chain as evidence of the claim, but never
+        // creates, decides or annotates an approval.
+        if is_declared(e) {
+            return Ok(());
+        }
         match e.kind {
             Kind::ApprovalRequested => {
                 let action = str_field("action").unwrap_or_default();
@@ -655,6 +662,23 @@ impl Ingestor {
         }
         Ok(())
     }
+}
+
+/// True for an event declared by the agent rather than observed: marked
+/// `data.source = "declared"`, or carrying the members that the sensor's SDK
+/// socket and the gateway add to declared events (sensors that predate the
+/// `source` marker).
+fn is_declared(e: &Event) -> bool {
+    e.data.get("source").and_then(Value::as_str) == Some("declared")
+        || [
+            "peer_uid",
+            "peer_pid",
+            "sdk",
+            "declared_id",
+            "declared_agent_id",
+        ]
+        .iter()
+        .any(|k| e.data.contains_key(*k))
 }
 
 /// The key in force at `seq`: the one registered from the highest position

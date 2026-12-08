@@ -1,6 +1,6 @@
 # Undenia Evidence Format — version 1
 
-Status: Draft 2 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
+Status: Draft 3 (normative). Every Undenia component that produces, stores, or verifies evidence MUST follow this document and MUST pass the test vectors in `vectors/`.
 
 The key words MUST, MUST NOT, SHOULD, and MAY are to be interpreted as described in RFC 2119.
 
@@ -96,6 +96,7 @@ Rules:
 - Verification MUST be strict (RFC 8032 §5.1.7 with the cofactorless equation, non-canonical `S` rejected, small-order public keys rejected), as `verify_strict` in `ed25519-dalek` 2.
 
 - `key` MUST match a public key registered for `sensor`. Key registration and rotation are recorded as `sensor.key_rotated` events signed by the previous key (§6).
+- A registered key has a validity period: the positions `from_seq … until_seq` it may sign. A key registered at enrolment starts at the first position the platform accepted; a key introduced by a rotation at `seq = r` starts at `r`, and the key it replaces ends at `r − 1`. The platform publishes these periods (keys file, §7). A checkpoint whose `seq` lies outside the period of its key is invalid, even when the rotation that retired the key is not in the export; the `sensor.key_rotated` event at `r` itself is checked against the period of the old key at `r − 1`.
 - The key in force at position `c` is the key in force at the start of the chain (or segment), replaced by `new_key` at each `sensor.key_rotated` event with `seq ≤ c`. A checkpoint at `seq = c` MUST be signed by the key in force at `c`; in particular a checkpoint at the `seq` of a rotation event or later uses the new key. A key replaced by a rotation MUST NOT be accepted again for that sensor. After a hole in the chain (§7), the first checkpoint MAY be signed by the key in force before the hole or by a registered key.
 - The sensor private key SHOULD live in a hardware-backed store (TPM 2.0, Secure Enclave, or OS keystore) and MUST NOT leave the host.
 - Verifiers MUST reject a checkpoint whose `seq` is lower than a previously verified checkpoint for the same sensor and key, or whose `head` disagrees with a previously verified checkpoint at the same `seq` (fork detection).
@@ -115,6 +116,7 @@ Rules:
 | `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` — see below |
 | `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash); see below |
 | `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms` |
+| `sensor.tamper` | `action` (`"file"` or `"signal"`); for `file`: `pid`, `path`, `new_path` (rename only); for `signal`: `signal`, `sender_pid`, `target_pid` — see below |
 
 New kinds MAY be added in minor revisions. Verifiers MUST accept unknown kinds and verify them like any other event.
 
@@ -127,6 +129,8 @@ Ed25519-Sign( old_sk, "undenia/v1/key-rotation" || 0x00 || JCS({"new_key": …, 
 `old_key` MUST be the key in force just before the rotation event. A verifier that pins registered keys accepts `new_key` without it being registered, because the old key authorized it.
 
 `sensor.gap`: `from_seq ≤ to_seq ≤` the `seq` of the `sensor.gap` event, and `reason` is at most 1,024 bytes (e.g. `buffer_overflow`, `crash`). When the lost events had already received chain positions, `from_seq … to_seq` names those positions and the chain has a hole there: the event after the hole cannot be linked to its predecessor, and only a signed `sensor.gap` covering the hole (or an anchor, §7) keeps the export from being reported as tampered. When events were lost before receiving a position (for example in a kernel ring buffer), the chain has no hole: the sensor sets `from_seq = to_seq =` the `seq` of the `sensor.gap` event itself and MAY add `lost` (the number of lost events).
+
+`sensor.tamper`: an attempt to stop or alter the sensor. With `action = "file"`, a process changed (wrote, deleted or renamed) a path the sensor protects (its configuration, keys, buffer, binary or service definition); `pid` is that process, `path` its target and `new_path` the destination of a rename; the event is attributed to the agent that owns the process. With `action = "signal"`, a process sent the sensor (`target_pid`) a signal that stops or suspends it; `signal` is the POSIX signal number (`1`, `2`, `3`, `6`, `9`, `15`, `19`, `20` on Linux), and an attempt to obtain terminate rights on the sensor process where signals do not exist (Windows) is recorded as `9`; the event is attributed to the agent that owns `sender_pid`, or to the sensor itself when the sender is not an agent. The sensor SHOULD make a `sensor.tamper` event durable before handling the next observation, as the next signal may stop it.
 
 Large or sensitive content (prompts, file contents) is never placed inline: only its SHA-256 is chained, and the content is stored as a separate blob. This lets a customer delete personal data (GDPR erasure) without breaking the chain.
 
@@ -147,13 +151,40 @@ A verifier:
 
 The verifier exits non-zero on any failure. Its output MUST distinguish "tampered" (hash or signature mismatch, fork) from "incomplete" (unsigned tail, declared gap). Precisely:
 
-- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned) or not in force; a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; or missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains.
-- **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events; holes whose next segment starts at a valid checkpoint; valid checkpoints whose events are absent from the export.
-- **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export, such as anchors (§8) or the platform's stored `seq`.
+- **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned), not in force, or used outside its validity period (`retired_key`); a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains (`undeclared_gap`); a hole between two segments that no signed `sensor.gap` covers, even when the next segment starts at a valid checkpoint (`unexplained_deletion`: the remaining events are authentic, but a signed range was removed); or an export shorter than a platform receipt (see below).
+- **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events (with the holes they cover); valid checkpoints whose events are absent from the export.
+- **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export: anchors (§8) or platform receipts (below).
+
+An export that starts at `s > 0` with an anchor checkpoint at `s − 1` (for example after retention removed older events) is not a hole: nothing before `s` is claimed. A hole *between* two segments always means that someone removed signed events from the middle of the history; only a signed `sensor.gap` explains it.
+
+**Platform receipts.** Next to an export, the platform MAY publish `receipts.jsonl`: one receipt per line, the platform's signed statement of what it stored for a sensor:
+
+```json
+{"v": 1, "type": "receipt", "sensor": "<uuid>", "last_seq": 41, "last_cp_seq": 40,
+ "head": "<base64url entry_hash of event 41>", "time": "2026-12-08T16:21:10.000000000Z",
+ "key": "<base64url platform Ed25519 key>", "sig": "<base64url>"}
+```
+
+```
+sig = Ed25519-Sign( platform_sk, "undenia/v1/receipt" || 0x00 || JCS(receipt without "sig") )
+```
+
+`last_cp_seq ≤ last_seq`; members, encodings and parsing follow §2 and §3. The platform key is published out of band and pinned by the verifier (`undenia-verify --receipts receipts.jsonl --platform-key <base64url>`). With receipts, for each valid receipt: an export with no event of the sensor, or whose last event is before `last_seq`, or whose last signed position is before `last_cp_seq`, is **tampered** (`shorter_than_receipt`); an export whose event at `last_seq` has another entry hash than `head` is **tampered** (`receipt_mismatch`); a line that is not a receipt signed by the pinned key is **tampered** (`bad_receipt`). An export that goes beyond a receipt is normal (the receipt is older).
 
 A `sensor.gap` event explains a hole only if it is itself covered by a valid checkpoint.
 
 When the verifier is not given the registered keys, it checks signatures against the keys embedded in the export; it MUST then say that the keys were not pinned, because such a result proves consistency but not origin.
+
+The registered keys are given as a keys file (JSON, version 2):
+
+```json
+{"v": 2, "sensors": {"<sensor uuid>": [
+  {"key": "<base64url Ed25519 key>", "from_seq": 0, "until_seq": 41},
+  {"key": "<base64url Ed25519 key>", "from_seq": 42, "until_seq": null}
+]}}
+```
+
+`from_seq` and `until_seq` are inclusive; `until_seq = null` means the key is still in force. A key MAY appear more than once (several periods). With a keys file, a checkpoint signed by a listed key at a `seq` outside every period of that key is **tampered** (`retired_key`). A key introduced by a valid `sensor.key_rotated` event in the export is accepted from the rotation on without being listed (§6). Version 1 files, `{"sensors": {"<sensor uuid>": ["<key>", …]}}`, give no periods: every listed key is valid at every position. Verifiers MUST still read them but MUST say so in the report (`key_source = "pinned_legacy"`), because a key retired by a rotation that is absent from the export is then accepted.
 
 The reference verifier `undenia-verify` exits with `0` (intact), `1` (incomplete), `2` (tampered) or `3` (input error: unreadable file, invalid keys file, empty export). Its JSON report format is `undenia-verify-report/1` (see `verifier/README.md`).
 
@@ -176,6 +207,17 @@ The leaf inputs `d` are the 32-byte `anchor_leaf` values, in the order chosen by
 
 Between components, events travel as Protobuf (`proto/undenia/v1/event.proto`) for efficiency. The Protobuf form is a transport only: hashing and signatures always use the JSON form defined above. Converting Protobuf to JSON MUST be lossless.
 
+Ingestion (`undenia.v1.Ingest/Send`) is a bidirectional stream between one authenticated sensor (mTLS client certificate; a bearer token where the service allows it) and the service:
+
+- Every `Batch` carries lines of the authenticated sensor only, in the order of §7. The service answers every batch, in order, with one `BatchAck`, or ends the stream with an error status; a rejected batch is not stored at all.
+- A `Batch` with no events and no checkpoints is a **hello**. The service stores nothing and answers with its current position. A sensor sends a hello first on every stream and resumes with the event after the acknowledged position.
+- `BatchAck.stored_seq` is the highest `seq` durably stored (WORM) for the sensor. `BatchAck.has_stored` is `true` when at least one event of the sensor is stored. Services MUST set it. Because Protobuf does not distinguish `0` from "absent", a client that receives `stored_seq = 0` with `has_stored = false` (nothing stored, or a service that predates `has_stored` and holds only event 0) MUST re-send from `seq = 0`; a client that receives `stored_seq > 0` MUST treat it as a position whatever `has_stored` says.
+- A client that receives a position above its own chain head MUST stop sending: the service holds a chain the client does not know.
+- A **retransmission** — an event whose `seq` is already stored and whose `entry_hash` equals the stored one — is accepted without being stored again, and acknowledged. An event whose `seq` is already stored with a different `entry_hash` is a **fork**: the batch is rejected as tampered (§7). Checkpoints follow §5: a checkpoint already stored is a retransmission; one that disagrees with a stored checkpoint or event at its `seq`, or that goes backwards, is rejected.
+- A batch whose first new event does not follow the stored chain (`seq` gap or `prev` mismatch) is rejected; the sensor reconnects and resumes from the acknowledged position.
+
+Enrolment is not part of the gRPC API, because a sensor has no client certificate yet. It is an HTTPS request (TLS 1.3, server authenticated) with a single-use, short-lived enrolment token issued by an administrator: the sensor sends the token, its sensor id, its Ed25519 public key (§5) and, optionally, a PKCS #10 certificate request and a signed checkpoint of events recorded before enrolment. The service consumes the token atomically (a second use fails), registers the key, and returns the credentials for ingestion (a client certificate issued from the CSR, and its CA, and/or a bearer token, shown only once) and the next `seq` it expects. The Community server implements it as `POST /v1/enroll` (see `community-server/README.md` and its OpenAPI document).
+
 ## 10. Versioning
 
 `v` changes only for incompatible changes. The platform accepts the current and the previous major version. Additive changes (new kinds, new optional `data` members) do not change `v`.
@@ -190,3 +232,10 @@ Clarifications made while writing the reference implementation (`rust/`), always
 - §6: message signed by `sig_by_old`; meaning of `from_seq` and `to_seq` in `sensor.gap`; `mcp.call` and `mcp.result` members.
 - §7: line order within an export; exact tampered / incomplete / intact classification; unpinned keys; exit codes.
 - §8: exact anchor leaf and Merkle tree hashing, inclusion proof form.
+
+Additions in draft 3 (compatible):
+
+- §5, §7: validity periods of registered keys; keys file version 2; `retired_key`; version 1 keys files reported as `pinned_legacy`.
+- §7: a hole between two segments that no signed `sensor.gap` covers is tampered (`unexplained_deletion`), even when the next segment starts at a valid checkpoint (it was incomplete in draft 2); platform receipts (`receipts.jsonl`) and the `shorter_than_receipt`, `receipt_mismatch` and `bad_receipt` findings.
+- §6: kind `sensor.tamper`, already emitted by the sensors.
+- §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token.

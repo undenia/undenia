@@ -1,5 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Publishes @undenia/sdk to npm with trusted publishing and provenance: no token.
+# The build job (dependencies, tests, build) runs without OIDC; the publish
+# job only holds id-token: write and only publishes the tarball built above,
+# without installing dependencies or running package scripts.
 name: Release TypeScript SDK
 on:
   push:
@@ -7,12 +10,10 @@ on:
 permissions:
   contents: read
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment: npm
     permissions:
       contents: read
-      id-token: write # OIDC for npm trusted publishing and provenance
     defaults:
       run:
         working-directory: sdks/typescript
@@ -26,9 +27,40 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-          registry-url: "https://registry.npmjs.org"
       - name: Tag matches the package version
         run: test "sdk-typescript-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - run: npm publish --provenance --access public
+      - name: Pack
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pkg"
+          npm pack --ignore-scripts --pack-destination "${RUNNER_TEMP}/pkg"
+          ls -l "${RUNNER_TEMP}/pkg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+      - name: Publish the built tarball
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(pkg/*.tgz)
+          test "${#files[@]}" -eq 1
+          npm publish "${files[0]}" --provenance --access public --ignore-scripts

@@ -214,6 +214,13 @@ struct MockIngest {
     lines: Arc<Mutex<Vec<Vec<u8>>>>,
     stored: Arc<Mutex<Option<u64>>>,
     batches: Arc<Mutex<u64>>,
+    /// Retransmitted events received.
+    duplicates: Arc<Mutex<u64>>,
+    /// Behave like a service that predates `BatchAck.has_stored`.
+    legacy: bool,
+    /// Store nothing and always answer `stored_seq = 0` without
+    /// `has_stored` (a service that accepted nothing).
+    black_hole: bool,
 }
 
 type AckStream = Pin<Box<dyn Stream<Item = Result<BatchAck, tonic::Status>> + Send>>;
@@ -231,12 +238,19 @@ impl Ingest for MockIngest {
         let out = async_stream_from(move |tx| async move {
             while let Some(Ok(b)) = input.next().await {
                 *this.batches.lock().unwrap() += 1;
+                if this.black_hole {
+                    if tx.send(Ok(BatchAck::default())).await.is_err() {
+                        break;
+                    }
+                    continue;
+                }
                 {
                     let mut stored = this.stored.lock().unwrap();
                     let mut lines = this.lines.lock().unwrap();
                     for e in &b.events {
                         let ev = Event::parse(&e.event_jcs).unwrap();
                         if stored.is_some_and(|s| ev.seq <= s) {
+                            *this.duplicates.lock().unwrap() += 1;
                             continue; // duplicate
                         }
                         assert_eq!(
@@ -251,8 +265,12 @@ impl Ingest for MockIngest {
                         lines.push(c.checkpoint_jcs.clone());
                     }
                 }
-                let s = this.stored.lock().unwrap().unwrap_or(0);
-                if tx.send(Ok(BatchAck { stored_seq: s })).await.is_err() {
+                let stored = *this.stored.lock().unwrap();
+                let ack = BatchAck {
+                    stored_seq: stored.unwrap_or(0),
+                    has_stored: stored.is_some() && !this.legacy,
+                };
+                if tx.send(Ok(ack)).await.is_err() {
                     break;
                 }
             }
@@ -378,6 +396,69 @@ async fn grpc_server_ahead_of_sensor_is_refused() {
     let _ = stop.send(());
     // Nothing was sent past the hello, nothing was trimmed locally.
     assert!(mock.lines.lock().unwrap().is_empty());
+    let export = export_journal(&journal);
+    assert_eq!(verify(&export).status, Status::Intact);
+}
+
+/// With `has_stored`, a service holding only event 0 is not sent it again;
+/// a service that predates it gets event 0 again and deduplicates it.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn grpc_has_stored_disambiguates_position_zero() {
+    for legacy in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path();
+        let mock = MockIngest {
+            legacy,
+            ..MockIngest::default()
+        };
+        *mock.stored.lock().unwrap() = Some(0);
+        let (url, stop) = serve(mock.clone()).await;
+        let cfg = config(base, &format!("mode = \"community\"\nendpoint = \"{url}\""));
+        let running = start(&cfg);
+        // More events than event 0: with a legacy service, event 0 alone
+        // is never acknowledged (its answer is ambiguous).
+        let sender = running.sender();
+        for o in observed(scenario()) {
+            sender.send(o);
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        wait_acked(&running).await;
+        assert_eq!(Stats::get(&running.stats.upload_errors), 0);
+        running.stop("test").await.unwrap();
+        let _ = stop.send(());
+        let dups = *mock.duplicates.lock().unwrap();
+        assert_eq!(dups, u64::from(legacy), "legacy = {legacy}");
+    }
+}
+
+/// An ambiguous `stored_seq = 0` (no `has_stored`) never trims the journal:
+/// the service may have stored nothing.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn grpc_ambiguous_zero_never_acknowledges() {
+    let tmp = tempfile::tempdir().unwrap();
+    let base = tmp.path();
+    let mock = MockIngest {
+        black_hole: true,
+        ..MockIngest::default()
+    };
+    let (url, stop) = serve(mock.clone()).await;
+    let cfg = config(base, &format!("mode = \"community\"\nendpoint = \"{url}\""));
+    let running = start(&cfg);
+    let sender = running.sender();
+    for o in observed(scenario()) {
+        sender.send(o);
+    }
+    tokio::time::sleep(Duration::from_millis(800)).await;
+    assert!(*mock.batches.lock().unwrap() >= 2, "events were sent");
+    assert_eq!(
+        Stats::get(&running.stats.acked_seq),
+        undenia_sensor_core::stats::NONE
+    );
+    let journal = running.journal.clone();
+    running.stop("test").await.unwrap();
+    let _ = stop.send(());
+    assert_eq!(journal.lock().unwrap().acked(), None);
+    // Everything is still in the local buffer.
     let export = export_journal(&journal);
     assert_eq!(verify(&export).status, Status::Intact);
 }

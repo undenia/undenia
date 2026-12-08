@@ -28,9 +28,13 @@ describe("undenia-verify-js", () => {
     expect(await main([ok])).toBe(0);
     expect(out.join("")).toContain("INTACT");
     const keys = join(dir, "keys.json");
-    writeFileSync(keys, JSON.stringify({ sensors: { [exp.sensor]: [exp.publicKey] } }));
+    writeFileSync(keys, JSON.stringify({ v: 2, sensors: { [exp.sensor]: [{ key: exp.publicKey, from_seq: 0, until_seq: null }] } }));
     expect(await main(["--json", "--keys", keys, ok])).toBe(0);
     expect(JSON.parse(out.at(-1)!).key_source).toBe("pinned");
+    // A version 1 keys file has no validity periods: reported as legacy.
+    writeFileSync(keys, JSON.stringify({ sensors: { [exp.sensor]: [exp.publicKey] } }));
+    expect(await main(["--json", "--keys", keys, ok])).toBe(0);
+    expect(JSON.parse(out.at(-1)!).key_source).toBe("pinned_legacy");
     expect(await main(["--key", `${exp.sensor}=${exp.publicKey}`, "--max-findings", "5", ok])).toBe(0);
     const tail = join(dir, "tail.jsonl");
     writeFileSync(tail, lines(buildExport(4, { checkpointsAt: [1] }).records).join("\n"));

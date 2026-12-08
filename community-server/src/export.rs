@@ -12,7 +12,7 @@ use std::collections::BTreeMap;
 use serde_json::{json, Value};
 use sqlx::SqlitePool;
 use tokio::sync::mpsc;
-use undenia_format::{PublicKey, Report, TrustedKeys, Uuid7, Verifier, VerifyOptions};
+use undenia_format::{KeyValidity, PublicKey, Report, TrustedKeys, Uuid7, Verifier, VerifyOptions};
 
 /// Rows read per query.
 const PAGE: i64 = 1000;
@@ -84,19 +84,48 @@ pub async fn export_lines(
     Ok(())
 }
 
-/// Registered public keys of every sensor, in the verifier's keys format.
+/// Registered public keys of every sensor, in the verifier's keys format
+/// (version 2): each key may sign from the position it was registered at
+/// until the position before the next key of that sensor, so that a retired
+/// key is refused even where an export does not show the rotation.
 pub async fn trusted_keys(pool: &SqlitePool) -> Result<TrustedKeys, sqlx::Error> {
-    let rows: Vec<(String, String)> =
-        sqlx::query_as("SELECT sensor, key FROM sensor_keys ORDER BY sensor, from_seq")
-            .fetch_all(pool)
-            .await?;
+    let rows: Vec<(String, String, i64)> = sqlx::query_as(
+        "SELECT sensor, key, from_seq FROM sensor_keys ORDER BY sensor, from_seq, added_at",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(keys_with_periods(rows))
+}
+
+/// Builds validity periods from `(sensor, key, from_seq)` rows sorted by
+/// sensor then `from_seq`.
+fn keys_with_periods(rows: Vec<(String, String, i64)>) -> TrustedKeys {
     let mut keys = TrustedKeys::new();
-    for (s, k) in rows {
-        if let (Ok(s), Ok(k)) = (Uuid7::parse(&s, "sensor"), PublicKey::from_b64(&k)) {
-            keys.insert(s, k);
-        }
+    let parsed: Vec<(Uuid7, PublicKey, u64)> = rows
+        .into_iter()
+        .filter_map(|(s, k, from)| {
+            Some((
+                Uuid7::parse(&s, "sensor").ok()?,
+                PublicKey::from_b64(&k).ok()?,
+                u64::try_from(from).ok()?,
+            ))
+        })
+        .collect();
+    for (i, (s, k, from)) in parsed.iter().enumerate() {
+        let until = parsed
+            .get(i + 1)
+            .filter(|(next_s, _, next_from)| next_s == s && next_from > from)
+            .map(|(_, _, next_from)| next_from - 1);
+        keys.insert_range(
+            *s,
+            *k,
+            KeyValidity {
+                from_seq: *from,
+                until_seq: until,
+            },
+        );
     }
-    Ok(keys)
+    keys
 }
 
 /// Anchoring proofs, one JSON object per line (`anchors.jsonl`).
@@ -152,4 +181,37 @@ pub async fn verify_stored(pool: &SqlitePool, sensor: Option<&str>) -> Result<Re
         .map_err(|e| sqlx::Error::Protocol(format!("verification task failed: {e}")))?;
     produced?;
     Ok(report)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn keys_get_periods_from_rotations() {
+        let s = "01a2514e-f9e0-704c-ab7d-180c186fef05".to_owned();
+        let t = "01a2514e-f9e0-7dcb-a4e0-16d395f0719e".to_owned();
+        let k = |b: u8| {
+            PublicKey::from(
+                &undenia_format::ed25519_dalek::SigningKey::from_bytes(&[b; 32]).verifying_key(),
+            )
+        };
+        let keys = keys_with_periods(vec![
+            (s.clone(), k(1).to_b64(), 0),
+            (s.clone(), k(2).to_b64(), 5),
+            (s.clone(), k(3).to_b64(), 9),
+            (t.clone(), k(4).to_b64(), 0),
+        ]);
+        let (s, t) = (
+            Uuid7::parse(&s, "s").unwrap(),
+            Uuid7::parse(&t, "t").unwrap(),
+        );
+        assert!(keys.allows(&s, &k(1), 4) && !keys.allows(&s, &k(1), 5));
+        assert!(keys.allows(&s, &k(2), 5) && keys.allows(&s, &k(2), 8));
+        assert!(!keys.allows(&s, &k(2), 9));
+        assert!(keys.allows(&s, &k(3), 1 << 40));
+        assert!(keys.allows(&t, &k(4), 1 << 40));
+        assert!(!keys.is_legacy());
+        assert!(keys.to_json().contains(r#""v":2"#));
+    }
 }

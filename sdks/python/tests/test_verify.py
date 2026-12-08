@@ -22,6 +22,7 @@ from undenia.verify import (
     MAX_PENDING_CHECKPOINTS,
     MAX_SENSORS,
     REPORT_FORMAT,
+    KeyValidity,
     Report,
     Status,
     Verifier,
@@ -69,10 +70,24 @@ def test_intact_export(export10: Export) -> None:
 
 
 def test_pinned_keys(export10: Export) -> None:
-    report = verify_lines(export10.lines(), trusted_keys={export10.sensor: [export10.public_key]})
+    report = verify_lines(
+        export10.lines(), trusted_keys={export10.sensor: [KeyValidity(export10.public_key)]}
+    )
     assert report.status is Status.INTACT
     assert report.key_source == "pinned"
     assert "--keys" not in describe(report)
+    # Plain keys carry no validity period (keys file version 1).
+    report = verify_lines(export10.lines(), trusted_keys={export10.sensor: [export10.public_key]})
+    assert report.status is Status.INTACT
+    assert report.key_source == "pinned_legacy"
+    assert "version 2" in describe(report)
+    # Outside its period, a registered key is refused.
+    report = verify_lines(
+        export10.lines(),
+        trusted_keys={export10.sensor: [KeyValidity(export10.public_key, 0, 3)]},
+    )
+    assert report.status is Status.TAMPERED
+    assert "retired_key" in report.codes
     other = public_key_b64(Ed25519PrivateKey.generate())
     report = verify_lines(export10.lines(), trusted_keys={export10.sensor: [other]})
     assert report.status is Status.TAMPERED
@@ -193,11 +208,12 @@ def test_unanchored_segment_is_tampered() -> None:
     assert report.codes == ["undeclared_gap"]
 
 
-def test_anchored_gap_is_incomplete() -> None:
+def test_range_removed_between_anchored_segments_is_tampered() -> None:
     export = build_export(10, checkpoints_at=[2, 6, 9])
     report = run([r for r in export.records if is_cp(r) or r["seq"] not in (4, 5, 6)])
-    assert report.status is Status.INCOMPLETE, describe(report)
-    assert report.codes == ["anchored_gap", "unsigned_events"]
+    assert report.status is Status.TAMPERED, describe(report)
+    assert report.codes == ["unexplained_deletion", "unsigned_events"]
+    assert "unexplained deletion" in describe(report)
     assert report.sensors[0].gaps == [{"from": 4, "to": 6, "kind": "anchored", "line": 7}]
     assert report.sensors[0].unsigned == [{"from": 3, "to": 3}]
 
@@ -473,6 +489,67 @@ def test_load_trusted_keys(export10: Export) -> None:
     ]:
         with pytest.raises(ValueError, match=r"."):
             load_trusted_keys(bad)
+
+
+def test_load_trusted_keys_v2(export10: Export) -> None:
+    k = export10.public_key
+    entry = {"key": k, "from_seq": 3, "until_seq": 7}
+    good = json.dumps({"v": 2, "sensors": {export10.sensor: [entry]}}).encode()
+    assert load_trusted_keys(good) == {export10.sensor: [KeyValidity(k, 3, 7)]}
+    assert KeyValidity(k, 3, 7).contains(3) and KeyValidity(k, 3, 7).contains(7)
+    assert not KeyValidity(k, 3, 7).contains(8) and not KeyValidity(k, 3, 7).contains(2)
+    s = export10.sensor
+    for bad in [
+        {"v": 3, "sensors": {}},
+        {"v": True, "sensors": {}},
+        {"v": 2, "sensors": {s: [k]}},
+        {"v": 2, "sensors": {s: [{"key": k}]}},
+        {"v": 2, "sensors": {s: [{"key": k, "from_seq": 5, "until_seq": 4}]}},
+        {"v": 2, "sensors": {s: [{"key": k, "from_seq": -1, "until_seq": None}]}},
+        {"v": 2, "sensors": {s: [{"key": k, "from_seq": None, "until_seq": None}]}},
+        {"v": 2, "sensors": {s: [{"key": k, "from_seq": 0, "until_seq": None, "x": 1}]}},
+        {"sensors": {s: [{"key": k, "from_seq": 0, "until_seq": None}]}},
+    ]:
+        with pytest.raises(ValueError, match=r"."):
+            load_trusted_keys(json.dumps(bad).encode())
+
+
+def test_retired_key_is_refused_inside_and_outside_the_export() -> None:
+    """Audit PoC: history forged after a hole with a key retired by rotation."""
+    old = Ed25519PrivateKey.from_private_bytes(b"A" * 32)
+    new = Ed25519PrivateKey.from_private_bytes(b"B" * 32)
+    w = ChainWriter()
+    s = w.sensor
+    ev = [w.append("sensor.started", {"version": "1", "host": "h", "os": "linux"}, agent_id="a")]
+    ev += [w.append("process.exec", {"pid": i}, agent_id="a") for i in (1, 2)]
+    rotation = sign_key_rotation(old, sensor=s, new_key=new.public_key())
+    ev.append(w.append("sensor.key_rotated", rotation, agent_id="a"))
+    ev.append(w.append("process.exec", {"pid": 4}, agent_id="a"))
+    real = [*ev[:3], sign_checkpoint(old, sensor=s, seq=2, head=entry_hash(ev[2])), *ev[3:5]]
+    real.append(sign_checkpoint(new, sensor=s, seq=4, head=entry_hash(ev[4])))
+    fw = ChainWriter(s, start_seq=7, prev=b"\x11" * 32)
+    forged_events = [fw.append("process.exec", {"pid": 666}, agent_id="a") for _ in range(3)]
+    forged = [sign_checkpoint(old, sensor=s, seq=6, head=b"\x11" * 32), *forged_events]
+    forged.append(sign_checkpoint(old, sensor=s, seq=9, head=entry_hash(forged_events[-1])))
+
+    def lines(records: list[dict[str, Any]]) -> list[str]:
+        return [json.dumps(r, separators=(",", ":")) for r in records]
+
+    # The rotation is in the export: the retired key is refused even with a
+    # version 1 keys file, and without keys.
+    for keys in (None, {s: [public_key_b64(old)]}):
+        report = verify_lines(lines(real + forged), trusted_keys=keys)
+        assert report.status is Status.TAMPERED, report.codes
+        assert "key_mismatch" in report.codes
+    # Only the forged part: a version 1 file cannot tell (legacy, reported);
+    # a version 2 file with periods refuses it.
+    legacy = verify_lines(lines(forged), trusted_keys={s: [public_key_b64(old)]})
+    assert legacy.status is Status.INTACT and legacy.key_source == "pinned_legacy"
+    periods = {s: [KeyValidity(public_key_b64(old), 0, 2), KeyValidity(public_key_b64(new), 3)]}
+    report = verify_lines(lines(forged), trusted_keys=periods)
+    assert report.status is Status.TAMPERED
+    assert "retired_key" in report.codes
+    assert verify_lines(lines(real), trusted_keys=periods).status is Status.INTACT
 
 
 def test_streaming_api(export10: Export) -> None:

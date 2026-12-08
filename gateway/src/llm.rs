@@ -171,11 +171,26 @@ pub fn split_path(path: &str) -> Option<(&str, &str)> {
     if rest.starts_with('/')
         || rest.split('/').any(|s| s == ".." || s == ".")
         || rest.contains("//")
-        || rest.contains('\\')
+        || rest.contains(['\\', '#', '?'])
+        || has_encoded_separator(rest)
     {
         return None;
     }
     Some((name, rest))
+}
+
+/// True when `s` holds a percent-encoded dot, slash or backslash (`%2e`,
+/// `%2f`, `%5c`, any case). URL parsers decode `%2e%2e` into `..` and would
+/// leave the base path; no provider API needs these in a path.
+fn has_encoded_separator(s: &str) -> bool {
+    let b = s.as_bytes();
+    b.windows(3).any(|w| {
+        w[0] == b'%'
+            && matches!(
+                (w[1].to_ascii_lowercase(), w[2].to_ascii_lowercase()),
+                (b'2', b'e') | (b'2', b'f') | (b'5', b'c')
+            )
+    })
 }
 
 /// Builds the upstream URL; the authority always comes from the base URL.
@@ -191,12 +206,22 @@ pub fn upstream_url(base: &str, rest: &str, query: Option<&str>) -> Option<reqwe
         s.push_str(q);
     }
     let url = reqwest::Url::parse(&s).ok()?;
+    // The parsed (normalized) path must stay under the base path.
+    let base_path = base_url.path().trim_end_matches('/');
+    let under_base = url.path() == base_path
+        || url.path() == "/" && base_path.is_empty()
+        || url
+            .path()
+            .strip_prefix(base_path)
+            .is_some_and(|r| r.starts_with('/'));
     (url.scheme() == base_url.scheme()
         && url.host_str() == base_url.host_str()
         && url.port_or_known_default() == base_url.port_or_known_default()
         && url.username().is_empty()
-        && url.password().is_none())
-    .then_some(url)
+        && url.password().is_none()
+        && url.fragment().is_none()
+        && under_base)
+        .then_some(url)
 }
 
 fn agent_of(id: &AgentIdentity) -> Agent {
@@ -563,6 +588,35 @@ impl IntoResponse for crate::token::TokenError {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn encoded_traversal_never_leaves_the_base_path() {
+        let base = "https://myres.openai.azure.com/openai/deployments/gpt-4o-allowed";
+        for p in [
+            "/azure/%2e%2e/%2E%2E/%2e%2e/admin/keys",
+            "/azure/.%2e/other-deployment/chat/completions",
+            "/azure/%2E./x",
+            "/azure/a%2fb",
+            "/azure/a%2Fb",
+            "/azure/a%5cb",
+            "/azure/x#frag/../../y",
+            "/azure/x?y",
+        ] {
+            assert!(super::split_path(p).is_none(), "{p} must be refused");
+        }
+        let (_, rest) = super::split_path("/azure/chat/completions").unwrap();
+        let u = super::upstream_url(base, rest, Some("api-version=1")).unwrap();
+        assert_eq!(
+            u.as_str(),
+            "https://myres.openai.azure.com/openai/deployments/gpt-4o-allowed/chat/completions?api-version=1"
+        );
+        // Even if a traversal reached upstream_url, the base path is kept.
+        assert!(super::upstream_url(base, "%2e%2e/%2e%2e/admin", None).is_none());
+        assert!(super::upstream_url(base, "..%2f..%2fadmin", None)
+            .is_some_and(|u| u.path().starts_with("/openai/deployments/gpt-4o-allowed/")));
+        assert!(super::upstream_url("https://api.openai.com", "v1/models", None).is_some());
+        assert!(super::upstream_url("https://api.openai.com/", "v1/models", None).is_some());
+    }
+
     use super::*;
     use proptest::prelude::*;
 

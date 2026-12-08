@@ -232,7 +232,13 @@ type ApprovalRow = (
     Option<i64>,
 );
 
-const APPROVAL_COLUMNS: &str = "request_id, sensor, action, agent_id, details, requested_at, requested_seq, expires_at, status, decided_by, decided_at, reason, recorded_seq";
+/// Column list shared by the approval queries. A macro rather than a `const`
+/// so the queries stay `&'static str` literals (no runtime string building).
+macro_rules! approval_columns {
+    () => {
+        "request_id, sensor, action, agent_id, details, requested_at, requested_seq, expires_at, status, decided_by, decided_at, reason, recorded_seq"
+    };
+}
 
 /// Converts a row.
 pub(crate) fn approval(r: ApprovalRow) -> Approval {
@@ -255,8 +261,10 @@ pub(crate) fn approval(r: ApprovalRow) -> Approval {
 
 /// Fetches one approval.
 pub(crate) async fn fetch_approval(st: &AppState, id: &str) -> Result<Option<Approval>, ApiError> {
-    let row: Option<ApprovalRow> = sqlx::query_as(&format!(
-        "SELECT {APPROVAL_COLUMNS} FROM approvals WHERE request_id = ?"
+    let row: Option<ApprovalRow> = sqlx::query_as(concat!(
+        "SELECT ",
+        approval_columns!(),
+        " FROM approvals WHERE request_id = ?"
     ))
     .bind(id)
     .fetch_optional(&st.pool)
@@ -276,8 +284,10 @@ pub async fn list_approvals(
         check_status(s, &["pending", "approved", "denied", "expired"])?;
     }
     crate::tasks::expire_approvals(&st.pool).await?;
-    let rows: Vec<ApprovalRow> = sqlx::query_as(&format!(
-        "SELECT {APPROVAL_COLUMNS} FROM approvals WHERE (? IS NULL OR status = ?) \
+    let rows: Vec<ApprovalRow> = sqlx::query_as(concat!(
+        "SELECT ",
+        approval_columns!(),
+        " FROM approvals WHERE (? IS NULL OR status = ?) \
          ORDER BY status = 'pending' DESC, requested_at DESC LIMIT 1000"
     ))
     .bind(&q.status)

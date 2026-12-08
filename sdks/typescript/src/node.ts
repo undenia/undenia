@@ -11,7 +11,7 @@ import * as net from "node:net";
 import { platform } from "node:process";
 
 import { Client, type ClientOptions, SDK_NAME, type Transport, TransportError } from "./client.js";
-import { type LineItem, loadTrustedKeys, MAX_LINE_BYTES, Report, verifyItems, type VerifyOptions } from "./verify.js";
+import { type KeyValidity, type LineItem, loadTrustedKeys, MAX_LINE_BYTES, Report, verifyItems, type VerifyOptions } from "./verify.js";
 import { VERSION } from "./version.js";
 
 export * from "./index.js";
@@ -238,7 +238,7 @@ export async function verifyFile(path: string, options: VerifyOptions = {}): Pro
 }
 
 /** Read and parse a keys file (`{"sensors": {...}}`). Throws `RangeError` or a file system error. */
-export function readTrustedKeys(path: string): Record<string, string[]> {
+export function readTrustedKeys(path: string): Record<string, (string | KeyValidity)[]> {
   const data = readFileSync(path);
   return loadTrustedKeys(data);
 }

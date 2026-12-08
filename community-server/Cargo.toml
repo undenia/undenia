@@ -10,7 +10,7 @@ license.workspace = true
 repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
-rust-version = "1.85"
+rust-version = "1.94"
 build = "build.rs"
 
 [lib]
@@ -48,7 +48,12 @@ regex = { version = "1", default-features = false, features = ["std", "perf", "u
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"], optional = true }
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "logging"] }
-sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite", "migrate", "macros"] }
+# `sqlite-bundled` only: no runtime extension loading.
+sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio", "sqlite-bundled", "migrate", "macros"] }
+# Not used directly: pins the SQLite bundled through sqlx to 3.54.1+, which
+# fixes CVE-2026-119375 (RUSTSEC-2026-0459). sqlx-sqlite 0.9 accepts any
+# libsqlite3-sys in 0.30..0.41; without this floor an older one could resolve.
+libsqlite3-sys = { version = "0.40", default-features = false }
 subtle = "2"
 time = { version = "0.3", default-features = false, features = ["std"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "fs", "time", "sync"] }

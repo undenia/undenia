@@ -28,11 +28,16 @@ def test_intact_and_json(
     assert main([str(path)]) == 0
     assert "INTACT" in capsys.readouterr().out
     keys = tmp_path / "keys.json"
-    keys.write_text(json.dumps({"sensors": {export10.sensor: [export10.public_key]}}))
+    entry = {"key": export10.public_key, "from_seq": 0, "until_seq": None}
+    keys.write_text(json.dumps({"v": 2, "sensors": {export10.sensor: [entry]}}))
     assert main([str(path), "--json", "--keys", str(keys)]) == 0
     report = json.loads(capsys.readouterr().out)
     assert report["status"] == "intact"
     assert report["key_source"] == "pinned"
+    # A version 1 keys file has no validity periods: reported as legacy.
+    keys.write_text(json.dumps({"sensors": {export10.sensor: [export10.public_key]}}))
+    assert main([str(path), "--json", "--keys", str(keys)]) == 0
+    assert json.loads(capsys.readouterr().out)["key_source"] == "pinned_legacy"
     assert main([str(path), "--key", f"{export10.sensor}={export10.public_key}"]) == 0
     capsys.readouterr()
 

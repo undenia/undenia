@@ -4,9 +4,11 @@
 //! acknowledgement.
 //!
 //! Resumption follows `BatchAck.stored_seq`: after each (re)connection the
-//! uploader learns the highest stored position and starts after it. A
-//! `stored_seq` of 0 is ambiguous in Protobuf (nothing stored, or position 0
-//! stored), so position 0 is re-sent in that case; services deduplicate.
+//! uploader learns the highest stored position and starts after it.
+//! `BatchAck.has_stored` tells "event 0 stored" from "nothing stored"; a
+//! service that does not set it answers an ambiguous `stored_seq` of 0, and
+//! position 0 is then re-sent (services deduplicate) and never trimmed from
+//! the journal on that answer alone.
 //! Checkpoints are re-sent only when their position is above the resume
 //! point: a later checkpoint always covers an earlier one.
 //!
@@ -26,7 +28,7 @@ use crate::error::{Result, SensorError};
 use crate::journal::{Cursor, Journal, Record};
 use crate::stats::{Stats, NONE};
 use crate::transport::proto::{Batch, CheckpointEnvelope, EventEnvelope};
-use crate::transport::{Session, Transport};
+use crate::transport::{Ack, Session, Transport};
 
 /// Maximum bytes of canonical JSON per batch.
 pub const MAX_BATCH_BYTES: usize = 4 * 1024 * 1024;
@@ -201,14 +203,10 @@ impl<T: Transport> Uploader<T> {
     fn check_stored(&self, stored: u64) -> Result<()> {
         let head = Stats::get(&self.stats.head_seq);
         if head == NONE || stored > head {
-            // Position 0 with an empty local chain is the ambiguous
-            // "nothing stored" answer.
-            if !(stored == 0 && head == NONE) {
-                return Err(SensorError::ChainDiverged {
-                    stored,
-                    local: (head != NONE).then_some(head),
-                });
-            }
+            return Err(SensorError::ChainDiverged {
+                stored,
+                local: (head != NONE).then_some(head),
+            });
         }
         Ok(())
     }
@@ -238,11 +236,9 @@ impl<T: Transport> Uploader<T> {
                     .await
                     .map_err(|_| SensorError::Transport("session closed".into()))?;
                 match timeout(self.cfg.timeout, acks.next()).await {
-                    Ok(Some(Ok(0))) => {
-                        self.check_stored(0)?;
-                        None
-                    }
-                    Ok(Some(Ok(a))) => Some(a),
+                    // Nothing stored, or only event 0 (re-sent, deduplicated).
+                    Ok(Some(Ok(Ack::ZeroOrNothing))) => None,
+                    Ok(Some(Ok(Ack::Upto(a)))) => Some(a),
                     Ok(Some(Err(e))) => return Err(e),
                     Ok(None) => return Ok(End::Closed),
                     Err(_) => return Err(SensorError::Transport("no answer to hello".into())),
@@ -328,7 +324,14 @@ impl<T: Transport> Uploader<T> {
             tokio::select! {
                 biased;
                 a = acks.next() => match a {
-                    Some(Ok(a)) => {
+                    // `stored_seq = 0` without `has_stored` may mean that
+                    // nothing is stored: never trim the journal on it. The
+                    // service answered, so the session is alive; the next
+                    // unambiguous acknowledgement covers event 0.
+                    Some(Ok(Ack::ZeroOrNothing)) => {
+                        last_progress = Instant::now();
+                    }
+                    Some(Ok(Ack::Upto(a))) => {
                         if last_sent.is_some_and(|s| a > s) {
                             self.check_stored(a)?;
                         }

@@ -18,11 +18,12 @@
 #     -v /etc/undenia/sensor.toml:/etc/undenia/sensor.toml:ro \
 #     undenia/sensor
 #
-# Base images are referenced by tag here; the release pipeline pins them by
-# digest (see release-signing).
+# Base images are pinned by digest below (tag kept for readability).
 
 # ---------------------------------------------------------------- eBPF ----
-FROM docker.io/library/rust:1-bookworm AS ebpf
+# Pinned by digest (multi-arch index, resolved 2026-12-08); Dependabot updates it.
+# rust:1-bookworm = Rust 1.100.1
+FROM docker.io/library/rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS ebpf
 ARG NIGHTLY=nightly
 ARG BPF_LINKER_VERSION=0.13.0
 RUN rustup toolchain install "${NIGHTLY}" --profile minimal --component rust-src \
@@ -40,7 +41,8 @@ RUN cd sensor/linux/ebpf \
  && cp target/bpfel-unknown-none/release/undenia-sensor-ebpf /undenia-sensor.bpf.o
 
 # ----------------------------------------------------------- userspace ----
-FROM docker.io/library/rust:1-bookworm AS build
+# rust:1-bookworm = Rust 1.100.1 (same digest as above)
+FROM docker.io/library/rust:1-bookworm@sha256:e8e9a26557403bec5a37ba8b0c3f57ec0992f984ade7dee820071ab418a86b85 AS build
 WORKDIR /src
 COPY . .
 COPY --from=ebpf /undenia-sensor.bpf.o /undenia-sensor.bpf.o
@@ -51,7 +53,8 @@ RUN UNDENIA_EBPF_OBJECT=/undenia-sensor.bpf.o \
 
 # --------------------------------------------------------------- final ----
 # distroless/cc: glibc and libgcc only, no shell, no package manager.
-FROM gcr.io/distroless/cc-debian12
+# distroless/cc-debian12:latest
+FROM gcr.io/distroless/cc-debian12@sha256:e5d81ddde149641e2a9ba55be4545bc125c67de07508b03ba4c22e6eb0ded5aa
 COPY --from=build /out/ /
 LABEL org.opencontainers.image.title="undenia-sensor" \
       org.opencontainers.image.description="Undenia sensor for Linux (eBPF)" \

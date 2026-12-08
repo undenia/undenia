@@ -21,20 +21,21 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Map, Value};
-use undenia_format::{Agent, ChainWriter, DeclaredGap, EventDraft, Kind, Timestamp, Uuid7};
+use undenia_format::{
+    Agent, ChainWriter, Checkpoint, DeclaredGap, EventDraft, Kind, Timestamp, Uuid7,
+};
 
 use crate::error::{Result, SensorError};
 use crate::health;
 use crate::ids;
 use crate::journal::{Journal, Record, Recovery};
-use crate::keys::{sign_checkpoint, CheckpointSigner};
+use crate::keys::CheckpointSigner;
 use crate::model::{Capture, FileAction, Observed};
 use crate::redact::redact_argv;
 use crate::stats::{Stats, NONE};
 use crate::tracker::{ExecDecision, ProcessTracker};
 
-/// Kind used for tampering attempts against the sensor (extension of SPEC §6,
-/// accepted by verifiers as an unknown kind).
+/// Kind used for tampering attempts against the sensor (SPEC §6).
 pub const KIND_TAMPER: &str = "sensor.tamper";
 
 /// Agent id used for the sensor's own events.
@@ -437,7 +438,7 @@ impl Pipeline {
         if self.last_checkpoint_seq == Some(seq) {
             return Ok(());
         }
-        let cp = sign_checkpoint(self.signer.as_ref(), self.chain.sensor(), seq, head, now)?;
+        let cp = Checkpoint::sign_with(self.chain.sensor(), seq, head, now, self.signer.as_ref())?;
         let ok = self.lock()?.append(
             &Record::Checkpoint {
                 seq,

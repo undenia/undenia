@@ -15,7 +15,8 @@ use std::process::ExitCode;
 use clap::Parser;
 use undenia_format::verify::{GapKind, DEFAULT_MAX_FINDINGS};
 use undenia_format::{
-    verify_reader, Report, Severity, Status, TrustedKeys, VerifyOptions, MAX_LINE_BYTES,
+    verify_reader, PublicKey, Receipts, Report, Severity, Status, TrustedKeys, VerifyOptions,
+    MAX_LINE_BYTES,
 };
 
 const EXIT_INPUT_ERROR: u8 = 3;
@@ -27,7 +28,9 @@ struct Cli {
     /// Export to verify (JSON Lines). Use `-` for standard input.
     export: PathBuf,
 
-    /// Registered sensor keys: {"sensors": {"<sensor uuid>": ["<base64url key>", ...]}}.
+    /// Registered sensor keys with their validity periods:
+    /// {"v": 2, "sensors": {"<sensor uuid>": [{"key": "<base64url>", "from_seq": 0, "until_seq": null}, ...]}}
+    /// (version 1, {"sensors": {"<uuid>": ["<key>", ...]}}, is still read).
     /// Without it, signatures are only checked against the keys embedded in the export.
     #[arg(long, value_name = "KEYS_JSON")]
     keys: Option<PathBuf>,
@@ -39,6 +42,42 @@ struct Cli {
     /// Maximum number of findings listed (all are counted).
     #[arg(long, value_name = "N", default_value_t = DEFAULT_MAX_FINDINGS)]
     max_findings: usize,
+
+    /// Platform receipts (JSON Lines, SPEC §7): an export that ends before
+    /// what a receipt says was stored is tampered. Requires --platform-key.
+    #[arg(long, value_name = "RECEIPTS_JSONL", requires = "platform_key")]
+    receipts: Option<PathBuf>,
+
+    /// The platform's Ed25519 public key (base64url), obtained out of band,
+    /// that must have signed every receipt.
+    #[arg(long, value_name = "BASE64URL", requires = "receipts")]
+    platform_key: Option<String>,
+}
+
+/// Largest receipts file read.
+const MAX_RECEIPTS_BYTES: u64 = 64 << 20;
+
+fn read_receipts(cli: &Cli) -> Result<Option<Receipts>, String> {
+    let (Some(path), Some(key)) = (&cli.receipts, &cli.platform_key) else {
+        return Ok(None);
+    };
+    let key =
+        PublicKey::from_b64(key.trim()).map_err(|e| format!("invalid --platform-key: {e}"))?;
+    let file = File::open(path)
+        .map_err(|e| format!("cannot open receipts file {}: {e}", path.display()))?;
+    let mut buf = Vec::new();
+    file.take(MAX_RECEIPTS_BYTES + 1)
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("cannot read receipts file {}: {e}", path.display()))?;
+    if buf.len() as u64 > MAX_RECEIPTS_BYTES {
+        return Err(format!(
+            "receipts file {} is larger than {MAX_RECEIPTS_BYTES} bytes",
+            path.display()
+        ));
+    }
+    Receipts::from_jsonl(&buf, key)
+        .map(Some)
+        .map_err(|e| format!("invalid receipts file {}: {e}", path.display()))
 }
 
 fn main() -> ExitCode {
@@ -79,9 +118,11 @@ fn read_keys(path: &PathBuf) -> Result<TrustedKeys, String> {
 
 fn run(cli: &Cli) -> Result<u8, String> {
     let trusted_keys = cli.keys.as_ref().map(read_keys).transpose()?;
+    let receipts = read_receipts(cli)?;
     let opts = VerifyOptions {
         trusted_keys,
         max_findings: cli.max_findings,
+        receipts,
     };
     let report = if cli.export.as_os_str() == "-" {
         verify_reader(io::stdin().lock(), opts)
@@ -173,7 +214,7 @@ fn human(r: &Report, pinned: bool) -> String {
         }
         for g in &sr.gaps {
             let kind = match g.kind {
-                GapKind::Anchored => "missing from the export (next segment anchored)",
+                GapKind::Anchored => "REMOVED between signed segments (unexplained deletion)",
                 GapKind::Declared => "lost, declared by the sensor",
                 GapKind::Undeclared => "DELETED (not declared)",
             };
@@ -213,6 +254,14 @@ fn human(r: &Report, pinned: bool) -> String {
         if r.findings_omitted > 0 {
             let _ = writeln!(s, "  … and {} more", r.findings_omitted);
         }
+    }
+    if r.key_source == "pinned_legacy" {
+        let _ = writeln!(
+            s,
+            "\nNote: the keys file (version 1) has no validity periods: a key retired by a \
+             rotation that is not in this export would still be accepted. Use a version 2 \
+             keys file."
+        );
     }
     if !pinned {
         let _ = writeln!(

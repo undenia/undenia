@@ -87,6 +87,8 @@ updates:
   - package-ecosystem: docker
     directories:
       - /packaging/container
+      - /gateway
+      - /community-server
     schedule:
       interval: weekly
       day: monday

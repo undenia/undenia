@@ -60,7 +60,14 @@ allow = [
 ]
 confidence-threshold = 0.93
 # Per-crate exceptions need a reason and a maintainer approval.
-exceptions = []
+exceptions = [
+    # The Mozilla root certificate list as data (DER certificates), pulled in
+    # by rustls-platform-verifier through reqwest 0.13 (gateway, via rmcp).
+    # CDLA-Permissive-2.0 is a permissive data license: no copyleft, no
+    # restriction on redistribution with or without changes, compatible with
+    # distributing Undenia under Apache-2.0. Scoped to this crate only.
+    { allow = ["CDLA-Permissive-2.0"], crate = "webpki-root-certs" },
+]
 unused-allowed-license = "allow"
 
 [licenses.private]

@@ -11,7 +11,7 @@ use tokio_stream::StreamExt;
 use tonic::transport::{Certificate, Channel, ClientTlsConfig, Endpoint, Identity};
 
 use super::proto::ingest_client::IngestClient;
-use super::{BoxFuture, Session, Transport};
+use super::{Ack, BoxFuture, Session, Transport};
 use crate::error::{Result, SensorError};
 use crate::secure_file;
 
@@ -121,7 +121,7 @@ impl GrpcTransport {
             .await
             .map_err(|e| SensorError::Transport(format!("open stream: {}", e.code())))?;
         let acks = resp.into_inner().map(|r| {
-            r.map(|a| a.stored_seq)
+            r.map(|a| Ack::from_proto(&a))
                 .map_err(|e| SensorError::Transport(format!("ack stream: {}", e.code())))
         });
         Ok(Session {

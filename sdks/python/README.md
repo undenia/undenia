@@ -28,7 +28,7 @@ undenia-verify-py export.jsonl --keys keys.json
 | 2 | **tampered**: an event was modified, inserted, reordered or deleted, a signature is invalid or untrusted, or the sensor signed two histories |
 | 3 | input error: unreadable file, invalid keys file, empty export, invalid arguments |
 
-`keys.json` holds the sensors' registered public keys: `{"sensors": {"<sensor uuid>": ["<base64url Ed25519 key>"]}}`. Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys. `--json` prints the `undenia-verify-report/1` report of the reference verifier.
+`keys.json` holds the sensors' registered public keys and the positions each may sign (SPEC §7): `{"v": 2, "sensors": {"<sensor uuid>": [{"key": "<base64url Ed25519 key>", "from_seq": 0, "until_seq": null}]}}`; a key used outside its period is `retired_key` (tampered). Version 1 files (`{"sensors": {"<uuid>": ["<key>"]}}`) are still read and reported as `pinned_legacy`. Without it, signatures are checked against the keys embedded in the export, which proves that the export is consistent but not who signed it. Auditors should always pass the keys. `--json` prints the `undenia-verify-report/1` report of the reference verifier.
 
 From Python:
 

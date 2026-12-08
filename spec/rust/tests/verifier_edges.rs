@@ -314,6 +314,7 @@ fn findings_are_capped_but_counted() {
         VerifyOptions {
             trusted_keys: None,
             max_findings: 5,
+            receipts: None,
         },
     )
     .unwrap();
@@ -366,6 +367,70 @@ fn keys_file_parsing() {
 }
 
 #[test]
+fn keys_file_versions() {
+    let s1 = sensor("s1");
+    let key = pk("s1").to_b64();
+    // Version 1: every key valid everywhere, marked legacy.
+    let v1 = TrustedKeys::from_json(format!(r#"{{"sensors": {{"{s1}": ["{key}"]}}}}"#).as_bytes())
+        .unwrap();
+    assert!(v1.is_legacy());
+    assert!(v1.allows(&s1, &pk("s1"), 1 << 40));
+    // Version 2: periods, inclusive.
+    let v2 = TrustedKeys::from_json(
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 3, "until_seq": 7}}]}}}}"#)
+            .as_bytes(),
+    )
+    .unwrap();
+    assert!(!v2.is_legacy());
+    assert!(!v2.allows(&s1, &pk("s1"), 2));
+    assert!(v2.allows(&s1, &pk("s1"), 3) && v2.allows(&s1, &pk("s1"), 7));
+    assert!(!v2.allows(&s1, &pk("s1"), 8));
+    assert_eq!(TrustedKeys::from_json(v2.to_json().as_bytes()).unwrap(), v2);
+    for bad in [
+        r#"{"v": 3, "sensors": {}}"#.to_string(),
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": ["{key}"]}}}}"#),
+        format!(r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}"}}]}}}}"#),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 5, "until_seq": 4}}]}}}}"#
+        ),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 0, "until_seq": null, "x": 1}}]}}}}"#
+        ),
+        format!(
+            r#"{{"v": 2, "sensors": {{"{s1}": [{{"key": "{key}", "from_seq": -1, "until_seq": null}}]}}}}"#
+        ),
+        format!(
+            r#"{{"sensors": {{"{s1}": [{{"key": "{key}", "from_seq": 0, "until_seq": null}}]}}}}"#
+        ),
+    ] {
+        assert!(TrustedKeys::from_json(bad.as_bytes()).is_err(), "{bad}");
+    }
+}
+
+#[test]
+fn legacy_keys_file_is_marked_in_the_report() {
+    let bytes = std::fs::read(
+        std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../vectors/valid-chain.jsonl"),
+    )
+    .unwrap();
+    let s1 = sensor("s1");
+    let v1 = TrustedKeys::from_json(
+        format!(r#"{{"sensors": {{"{s1}": ["{}"]}}}}"#, pk("s1").to_b64()).as_bytes(),
+    )
+    .unwrap();
+    let r = verify_export(
+        &bytes,
+        VerifyOptions {
+            trusted_keys: Some(v1),
+            ..VerifyOptions::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(r.status, Status::Intact);
+    assert_eq!(r.key_source, "pinned_legacy");
+}
+
+#[test]
 fn rotated_key_carries_over_a_declared_gap() {
     // Rotation at seq 3, events 5..6 lost and declared at seq 8, checkpoint at
     // 9 signed by the new key, which is not in keys.json.
@@ -399,4 +464,61 @@ fn rotated_key_carries_over_a_declared_gap() {
     lines[n - 1] = L::C(checkpoint_at(&ev, 9, "s1"));
     let r = run(&lines, Some(keys_file()));
     assert_eq!(r.status, Status::Tampered, "{:?}", r.findings);
+}
+
+fn receipts(lines: &[(u64, u64, Hash256, &str)]) -> undenia_format::Receipts {
+    let mut file = Vec::new();
+    for (last, cp, head, k) in lines {
+        let r = undenia_format::Receipt::sign(sensor("s1"), *last, *cp, *head, time(500), &key(k))
+            .unwrap();
+        file.extend(r.to_jcs());
+        file.push(b'\n');
+    }
+    undenia_format::Receipts::from_jsonl(&file, pk("platform")).unwrap()
+}
+
+fn run_receipts(lines: &[L], r: undenia_format::Receipts) -> Report {
+    verify_export(
+        export(lines).as_bytes(),
+        VerifyOptions {
+            receipts: Some(r),
+            ..VerifyOptions::default()
+        },
+    )
+    .unwrap()
+}
+
+#[test]
+fn receipts_reveal_cuts_mismatches_and_bad_receipts() {
+    let ev = s1();
+    let lines = standard_lines(&ev, "s1");
+    let h9 = ev[9].entry_hash();
+    // Matching receipt: intact.
+    let r = run_receipts(&lines, receipts(&[(9, 9, h9, "platform")]));
+    assert_eq!(r.status, Status::Intact, "{:?}", r.findings);
+    // Export cut at the checkpoint at seq 4.
+    let r = run_receipts(&lines[..6], receipts(&[(9, 9, h9, "platform")]));
+    assert_eq!(codes(&r), vec![FindingCode::ShorterThanReceipt]);
+    // Another event at seq 9 than the one stored.
+    let r = run_receipts(&lines, receipts(&[(9, 9, Hash256([1; 32]), "platform")]));
+    assert_eq!(codes(&r), vec![FindingCode::ReceiptMismatch]);
+    // The last checkpoint was removed.
+    let r = run_receipts(&lines[..11], receipts(&[(9, 9, h9, "platform")]));
+    assert_eq!(r.status, Status::Tampered);
+    assert!(codes(&r).contains(&FindingCode::ShorterThanReceipt));
+    // A receipt signed by another key is reported, not trusted.
+    let r = run_receipts(&lines, receipts(&[(9, 9, h9, "attacker")]));
+    assert_eq!(codes(&r), vec![FindingCode::BadReceipt]);
+    // A receipt for a sensor absent from the export.
+    let e2 = s2();
+    let other: Vec<L> = e2
+        .iter()
+        .map(|e| L::E(e.clone()))
+        .chain(std::iter::once(L::C(checkpoint_at(&e2, 4, "s2"))))
+        .collect();
+    let r = run_receipts(&other, receipts(&[(9, 9, h9, "platform")]));
+    assert_eq!(codes(&r), vec![FindingCode::ShorterThanReceipt]);
+    // An export longer than an older receipt is fine.
+    let r = run_receipts(&lines, receipts(&[(4, 4, ev[4].entry_hash(), "platform")]));
+    assert_eq!(r.status, Status::Intact);
 }
