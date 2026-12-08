@@ -58,7 +58,8 @@ jobs:
             if printf '%s\n' "$trailers" | grep -Fqi "<${author_email}>"; then
               echo "ok   $sha"
             else
-              echo "::error::Commit $sha has no Signed-off-by trailer for its author <${author_email}>. Use 'git commit -s', or fix the branch with 'git rebase --signoff ${BASE_SHA}'."
+              msg="Commit $sha has no Signed-off-by trailer for its author <${author_email}>."
+              echo "::error::${msg} Use 'git commit -s', or fix the branch with 'git rebase --signoff ${BASE_SHA}'."
               failed=1
             fi
           done < <(git rev-list --no-merges "${BASE_SHA}..${HEAD_SHA}")
