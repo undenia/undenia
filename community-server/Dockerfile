@@ -9,9 +9,9 @@
 #
 # Release builds pin every base image by digest (see the release workflow).
 
-ARG NODE_IMAGE=node:22-bookworm-slim
-ARG RUST_IMAGE=rust:1-bookworm
-ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian12:nonroot
+ARG NODE_IMAGE=node:22-trixie-slim
+ARG RUST_IMAGE=rust:1-trixie
+ARG RUNTIME_IMAGE=gcr.io/distroless/cc-debian13:nonroot
 
 # --- Web interface ----------------------------------------------------------
 FROM ${NODE_IMAGE} AS web
