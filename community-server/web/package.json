@@ -1,0 +1,32 @@
+{
+  "name": "@undenia/community-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Web interface of the Undenia Community server, embedded in the undenia-server binary.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "i18n:check": "node scripts/check-messages.mjs",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@undenia/ui": "file:../../ui",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-intl": "^12.2.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.2"
+  }
+}
