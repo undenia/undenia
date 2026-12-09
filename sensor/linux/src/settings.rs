@@ -63,6 +63,8 @@ impl LinuxSettings {
 mod tests {
     use super::*;
 
+    // The defaults are Linux paths, which are not absolute on Windows.
+    #[cfg(unix)]
     #[test]
     fn defaults_and_validation() {
         assert_eq!(

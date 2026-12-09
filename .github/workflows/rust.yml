@@ -138,7 +138,7 @@ jobs:
       - name: cargo test
         run: |
           if [ -f Cargo.lock ]; then set -- --locked; fi
-          cargo test "$@" --workspace --all-targets --all-features
+          cargo test "$@" --workspace --all-targets --all-features --no-fail-fast
           # Doctests need at least one library target in the workspace.
           if cargo metadata --no-deps --format-version 1 \
             | jq -e '[.packages[].targets[].kind[]] | index("lib")' > /dev/null; then

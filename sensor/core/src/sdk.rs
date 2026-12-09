@@ -575,7 +575,11 @@ mod tests {
     #[test]
     fn group_numeric() {
         assert_eq!(resolve_group("1234"), Some(1234));
+        // The group with id 0 is "root" on Linux and "wheel" on macOS and BSDs.
+        #[cfg(target_os = "linux")]
         assert_eq!(resolve_group("root"), Some(0));
+        #[cfg(not(target_os = "linux"))]
+        assert_eq!(resolve_group("wheel"), Some(0));
     }
 
     proptest! {

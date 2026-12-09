@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Lint, type-check, test and build the JavaScript/TypeScript packages
-# (ui/ and sdks/*). Skipped cleanly when no package.json exists.
+# in sdks/* (ui/ has its own workflow, ui.yml). Skipped cleanly when no
+# package.json exists.
 name: Node
 
 on:
@@ -44,7 +45,8 @@ jobs:
           set -euo pipefail
           shopt -s nullglob
           dirs=()
-          for d in ui sdks/*/; do
+          # ui/ is covered by ui.yml (npm workspace at the repository root).
+          for d in sdks/*/; do
             d="${d%/}"
             # Directory names end up in the job matrix: accept safe names only.
             [[ "$d" =~ ^[A-Za-z0-9._/-]+$ ]] || continue
