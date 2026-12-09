@@ -33,7 +33,7 @@ aes-gcm = { version = "0.10", default-features = false, features = ["aes", "allo
 axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "tokio", "query"] }
 bytes = "1"
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
-getrandom = { version = "0.2", features = ["std"] }
+getrandom = { version = "0.4", features = ["std"] }
 hmac = "0.12"
 http = "1"
 http-body-util = "0.1"
