@@ -533,7 +533,10 @@ impl Config {
     }
 }
 
-#[cfg(test)]
+// The core's defaults are Unix paths (`/var/lib/undenia`, the SDK socket):
+// on Windows they are not absolute and the Windows sensor replaces them
+// (see `sensor/windows/src/config.rs` and its tests).
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 

@@ -390,14 +390,7 @@ mod server {
         sender: &CaptureSender,
         stats: &Stats,
     ) -> Result<()> {
-        let cred = stream
-            .peer_cred()
-            .map_err(|e| SensorError::io("SO_PEERCRED", e))?;
-        let peer = PeerCred {
-            pid: cred.pid().and_then(|p| u32::try_from(p).ok()),
-            uid: cred.uid(),
-            gid: cred.gid(),
-        };
+        let peer = peer_cred(&stream)?;
         if !s.allowed_uids.is_empty() && !s.allowed_uids.contains(&peer.uid) {
             Stats::add(&stats.sdk_rejected, 1);
             return Err(SensorError::AppEvent("uid not allowed".into()));
@@ -452,6 +445,38 @@ mod server {
                     replies = false;
                 }
             }
+        }
+    }
+
+    /// Identifies the peer from the kernel's view of the socket.
+    fn peer_cred(stream: &UnixStream) -> Result<PeerCred> {
+        match stream.peer_cred() {
+            Ok(cred) => Ok(PeerCred {
+                pid: cred.pid().and_then(|p| u32::try_from(p).ok()),
+                uid: cred.uid(),
+                gid: cred.gid(),
+            }),
+            // On macOS the peer's pid (LOCAL_PEEREPID) is only available
+            // while the peer is still connected, and the SDKs write their
+            // batch and close at once. Its uid and gid, recorded by the
+            // kernel at connect time, remain available through getpeereid:
+            // the lines are kept, without a pid.
+            #[cfg(target_os = "macos")]
+            Err(e) => {
+                let (uid, gid) = nix::unistd::getpeereid(stream).map_err(|errno| {
+                    SensorError::io(
+                        format!("LOCAL_PEEREPID ({e}), getpeereid"),
+                        std::io::Error::from(errno),
+                    )
+                })?;
+                Ok(PeerCred {
+                    pid: None,
+                    uid: uid.as_raw(),
+                    gid: gid.as_raw(),
+                })
+            }
+            #[cfg(not(target_os = "macos"))]
+            Err(e) => Err(SensorError::io("SO_PEERCRED", e)),
         }
     }
 
@@ -578,8 +603,11 @@ mod tests {
         // The group with id 0 is "root" on Linux and "wheel" on macOS and BSDs.
         #[cfg(target_os = "linux")]
         assert_eq!(resolve_group("root"), Some(0));
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(all(unix, not(target_os = "linux")))]
         assert_eq!(resolve_group("wheel"), Some(0));
+        // No /etc/group elsewhere: only numeric groups resolve.
+        #[cfg(not(unix))]
+        assert_eq!(resolve_group("root"), None);
     }
 
     proptest! {
