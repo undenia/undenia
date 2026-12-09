@@ -194,10 +194,12 @@ static NTSTATUS UndeniaQueryValue(
     _Outptr_result_bytebuffer_(*Bytes) PVOID *Data,
     _Out_ PULONG Bytes)
 {
+    const ULONG header = (ULONG)FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data);
     UNICODE_STRING name;
     PKEY_VALUE_PARTIAL_INFORMATION info;
-    ULONG size = FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data) + MaxBytes;
+    ULONG size = header + MaxBytes;
     ULONG got = 0;
+    ULONG bytes;
     NTSTATUS status;
     PVOID out;
 
@@ -208,26 +210,28 @@ static NTSTATUS UndeniaQueryValue(
     if (info == NULL) {
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    /* Zeroed so that every byte copied out below is defined, whatever the
-     * registry returned. */
-    RtlZeroMemory(info, size);
     status = ZwQueryValueKey(Key, &name, KeyValuePartialInformation, info, size, &got);
-    if (NT_SUCCESS(status) &&
-        (info->Type != Type || info->DataLength == 0 || info->DataLength > MaxBytes ||
-         got < (ULONG)FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data) + info->DataLength)) {
+    /* Only the first got bytes were written: the data length is taken from
+     * got and must agree with the header. */
+    if (NT_SUCCESS(status) && (got < header || got > size)) {
         status = STATUS_OBJECT_TYPE_MISMATCH;
     }
     if (!NT_SUCCESS(status)) {
         ExFreePoolWithTag(info, UNDENIA_TAG);
         return status;
     }
-    out = ExAllocatePool2(POOL_FLAG_PAGED, info->DataLength, UNDENIA_TAG);
+    bytes = got - header;
+    if (info->Type != Type || bytes == 0 || bytes > MaxBytes || info->DataLength != bytes) {
+        ExFreePoolWithTag(info, UNDENIA_TAG);
+        return STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    out = ExAllocatePool2(POOL_FLAG_PAGED, bytes, UNDENIA_TAG);
     if (out == NULL) {
         ExFreePoolWithTag(info, UNDENIA_TAG);
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    RtlCopyMemory(out, info->Data, info->DataLength);
-    *Bytes = info->DataLength;
+    RtlCopyMemory(out, info->Data, bytes);
+    *Bytes = bytes;
     *Data = out;
     ExFreePoolWithTag(info, UNDENIA_TAG);
     return STATUS_SUCCESS;

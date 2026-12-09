@@ -92,12 +92,16 @@
 
     <!-- Driver ====================================================== -->
     <ComponentGroup Id="Driver" Directory="DRIVERFOLDER">
-      <Component Id="DriverFiles" Bitness="always64">
-        <!-- The versioned .sys is the key path, so the component GUID can be
-             generated (the INF and catalog are unversioned). -->
+      <!-- One file per component: the driver binary has no version
+           resource, so components cannot share an automatic GUID. -->
+      <Component Id="DriverSys" Bitness="always64">
         <File Id="UndeniaFilterSys" Source="$(var.DriverDir)\undenia-filter.sys" KeyPath="yes" />
-        <File Id="UndeniaFilterInf" Source="$(var.DriverDir)\undenia-filter.inf" />
-        <File Id="UndeniaFilterCat" Source="$(var.DriverDir)\undenia-filter.cat" />
+      </Component>
+      <Component Id="DriverInf" Bitness="always64">
+        <File Id="UndeniaFilterInf" Source="$(var.DriverDir)\undenia-filter.inf" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverCat" Bitness="always64">
+        <File Id="UndeniaFilterCat" Source="$(var.DriverDir)\undenia-filter.cat" KeyPath="yes" />
       </Component>
       <Component Id="DriverParameters" Bitness="always64">
         <!-- Only this image may connect to the driver's port. -->
