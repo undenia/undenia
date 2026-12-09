@@ -17,7 +17,13 @@ typedef struct _UNDENIA_WORK {
     UNDENIA_NOTIFICATION  Message;
 } UNDENIA_WORK, *PUNDENIA_WORK;
 
-static FLT_GENERIC_WORKITEM_ROUTINE UndeniaSendWork;
+/* fltKernel.h only declares the pointer type PFLT_GENERIC_WORKITEM_ROUTINE,
+ * so the routine is declared with the same signature explicitly. */
+_IRQL_requires_max_(PASSIVE_LEVEL)
+static VOID FLTAPI UndeniaSendWork(
+    _In_ PFLT_GENERIC_WORKITEM Item,
+    _In_ PVOID FltObject,
+    _In_opt_ PVOID Context);
 
 #ifdef ALLOC_PRAGMA
 #pragma alloc_text(PAGE, UndeniaSendWork)
@@ -94,7 +100,7 @@ drop:
 }
 
 _Use_decl_annotations_
-static VOID UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID Context)
+static VOID FLTAPI UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID Context)
 {
     PUNDENIA_WORK work = (PUNDENIA_WORK)Context;
     LARGE_INTEGER timeout;
@@ -102,6 +108,14 @@ static VOID UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID C
 
     UNREFERENCED_PARAMETER(FltObject);
     PAGED_CODE();
+
+    if (work == NULL) {
+        /* Never queued without a context; keep the counters consistent. */
+        FltFreeGenericWorkItem(Item);
+        InterlockedIncrement(&Globals.Dropped);
+        InterlockedDecrement(&Globals.InFlight);
+        return;
+    }
 
     timeout.QuadPart = -(LONGLONG)UNDENIA_SEND_TIMEOUT_MS * 10 * 1000;
     /* FltSendMessage synchronizes with FltCloseClientPort through the
