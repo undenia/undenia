@@ -40,6 +40,19 @@ LegacyUninstall = 1
 [DefaultUninstall.NTamd64.Services]
 DelService = %ServiceName%,0x200 ; SPSVCINST_STOPSERVICE
 
+[DefaultInstall.NTarm64]
+OptionDesc = %ServiceDescription%
+CopyFiles  = UndeniaFilter.CopyDriver
+
+[DefaultInstall.NTarm64.Services]
+AddService = %ServiceName%,,UndeniaFilter.Service
+
+[DefaultUninstall.NTarm64]
+LegacyUninstall = 1
+
+[DefaultUninstall.NTarm64.Services]
+DelService = %ServiceName%,0x200
+
 [UndeniaFilter.CopyDriver]
 undenia-filter.sys
 

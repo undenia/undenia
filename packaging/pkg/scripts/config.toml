@@ -1,0 +1,10 @@
+# Undenia Sensor configuration (macOS).
+# Installed once by the package; never overwritten by upgrades.
+# Reference: https://github.com/undenia/undenia/tree/main/sensor/macos
+# Extension settings (Secure Enclave requirement, muted paths) are managed
+# preferences of the domain com.undenia.sensor (MDM profile).
+
+[upload]
+# "platform" (mutual TLS), "community", "file" (JSON Lines exports) or "none".
+mode = "file"
+dir = "/Library/Application Support/Undenia/export"
