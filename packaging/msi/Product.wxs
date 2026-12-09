@@ -92,14 +92,21 @@
 
     <!-- Driver ====================================================== -->
     <ComponentGroup Id="Driver" Directory="DRIVERFOLDER">
-      <Component Id="DriverFiles" Bitness="always64">
+      <!-- One file per component: the driver binary has no version
+           resource, so components cannot share an automatic GUID. -->
+      <Component Id="DriverSys" Bitness="always64">
+        <File Id="UndeniaFilterSys" Source="$(var.DriverDir)\undenia-filter.sys" KeyPath="yes" />
+      </Component>
+      <Component Id="DriverInf" Bitness="always64">
         <File Id="UndeniaFilterInf" Source="$(var.DriverDir)\undenia-filter.inf" KeyPath="yes" />
-        <File Id="UndeniaFilterSys" Source="$(var.DriverDir)\undenia-filter.sys" />
-        <File Id="UndeniaFilterCat" Source="$(var.DriverDir)\undenia-filter.cat" />
+      </Component>
+      <Component Id="DriverCat" Bitness="always64">
+        <File Id="UndeniaFilterCat" Source="$(var.DriverDir)\undenia-filter.cat" KeyPath="yes" />
       </Component>
       <Component Id="DriverParameters" Bitness="always64">
         <!-- Only this image may connect to the driver's port. -->
-        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\UndeniaFilter\Parameters">
+        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\UndeniaFilter\Parameters"
+                     ForceCreateOnInstall="yes">
           <RegistryValue Name="ServiceImagePath" Type="string" Value="[INSTALLFOLDER]undenia-sensor.exe" KeyPath="yes" />
           <PermissionEx Sddl="D:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)" />
         </RegistryKey>
@@ -134,11 +141,11 @@
          keys let a reinstalled sensor continue its chain); see README.md to
          remove them. -->
     <ComponentGroup Id="Data">
-      <Component Id="DataFolder" Directory="DATAFOLDER" Permanent="yes" Bitness="always64">
+      <Component Id="DataFolder" Directory="DATAFOLDER" Permanent="yes" NeverOverwrite="yes" Bitness="always64">
         <CreateFolder>
           <PermissionEx Sddl="D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)" />
         </CreateFolder>
-        <File Id="DefaultConfig" Source="config.toml" NeverOverwrite="yes" KeyPath="yes" />
+        <File Id="DefaultConfig" Source="config.toml" KeyPath="yes" />
       </Component>
       <Component Id="StateFolder" Directory="STATEFOLDER" Permanent="yes" Bitness="always64" Guid="0d6b8a5e-5c0e-4f3e-9b2a-1f6c3e7d8a41">
         <CreateFolder>

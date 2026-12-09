@@ -40,6 +40,10 @@ zeroize = "1.8"
 [target.'cfg(unix)'.dependencies]
 rustix = { version = "1", features = ["process", "fs", "param", "system"] }
 
+[target.'cfg(target_os = "macos")'.dependencies]
+# getpeereid: peer credentials of SDK clients that already closed.
+nix = { version = "0.32", default-features = false, features = ["socket", "user"] }
+
 [build-dependencies]
 protox = "0.9"
 tonic-prost-build = "0.14"

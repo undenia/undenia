@@ -26,11 +26,15 @@ static EX_CALLBACK_FUNCTION UndeniaRegistryCallback;
 #pragma alloc_text(PAGE, UndeniaUnregisterRegistryProtection)
 #endif
 
-/* Next backslash-separated component of *Rest, advancing *Rest. */
+/* Next backslash-separated component of *Rest, advancing *Rest. Component
+ * is only meaningful when TRUE is returned. */
+_Success_(return != FALSE)
 static BOOLEAN UndeniaNextComponent(_Inout_ PUNICODE_STRING Rest, _Out_ PUNICODE_STRING Component)
 {
     USHORT i = 0;
     USHORT n = Rest->Length / sizeof(WCHAR);
+
+    RtlZeroMemory(Component, sizeof(*Component));
     while (n > 0 && Rest->Buffer[0] == L'\\') {
         Rest->Buffer++;
         Rest->Length -= sizeof(WCHAR);

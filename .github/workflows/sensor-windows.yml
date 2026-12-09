@@ -89,8 +89,27 @@ jobs:
           persist-credentials: false
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
+        with:
+          # The WDK's InfVerif task loads <arch>\InfVerif.dll for the
+          # architecture of MSBuild; the WDK no longer ships x86\InfVerif.dll.
+          msbuild-architecture: x64
       - name: Build (Release x64, warnings as errors, Code Analysis)
         run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /m /nologo
+      - name: Verify the packaged INF (InfVerif, Windows driver rules)
+        shell: pwsh
+        run: |
+          # Recent WDKs ship InfVerif under Tools\<version>\x64, older ones under bin.
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $tool = Get-ChildItem -Path (Join-Path $kits 'Tools\10.*\x64\infverif.exe'),
+                                      (Join-Path $kits 'bin\10.*\x64\infverif.exe') -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $tool) {
+            Get-ChildItem -Path $kits -Recurse -Filter infverif.exe -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+            throw "infverif.exe (x64) not found under $kits"
+          }
+          Write-Host "Using $($tool.FullName)"
+          & $tool.FullName /v /w sensor\windows-driver\x64\Release\undenia-filter\undenia-filter.inf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload driver package (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -115,6 +134,23 @@ jobs:
           persist-credentials: false
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
+        with:
+          # The WDK's InfVerif task loads <arch>\InfVerif.dll for the
+          # architecture of MSBuild; the WDK no longer ships x86\InfVerif.dll.
+          msbuild-architecture: x64
+      # recommended.qls imports mustfix.qls, which selects queries from
+      # microsoft/cpp-queries@0.0.5 by version: that pack must be in the
+      # package cache before init resolves the suite (it is not a dependency
+      # that init downloads, and listing it under packs would run all of
+      # its queries, example filters included).
+      - name: Download the CodeQL packs used by the driver suites
+        shell: pwsh
+        run: |
+          $cli = Get-ChildItem -Path (Join-Path $env:RUNNER_TOOL_CACHE 'CodeQL\*\x64\codeql\codeql.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $cli) { throw "CodeQL CLI not found in the tool cache" }
+          & $cli.FullName pack download microsoft/cpp-queries@0.0.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -158,7 +194,8 @@ jobs:
           wix extension add --global WixToolset.Util.wixext/5.0.2
       - name: Build MSI
         shell: pwsh
-        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver -OutDir build/msi -Version 0.1.0
+        # The driver artifact keeps the package folder (undenia-filter\) next to the PDBs.
+        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver/undenia-filter -OutDir build/msi -Version 0.1.0
       - name: Upload MSI (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

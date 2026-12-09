@@ -17,12 +17,34 @@ typedef struct _UNDENIA_WORK {
     UNDENIA_NOTIFICATION  Message;
 } UNDENIA_WORK, *PUNDENIA_WORK;
 
-static FLT_GENERIC_WORKITEM_ROUTINE UndeniaSendWork;
+/* fltKernel.h only declares the pointer type PFLT_GENERIC_WORKITEM_ROUTINE,
+ * so the routine is declared with the same signature explicitly. */
+_IRQL_requires_max_(PASSIVE_LEVEL)
+static VOID FLTAPI UndeniaSendWork(
+    _In_ PFLT_GENERIC_WORKITEM Item,
+    _In_ PVOID FltObject,
+    _In_opt_ PVOID Context);
 
 #ifdef ALLOC_PRAGMA
 #pragma alloc_text(PAGE, UndeniaSendWork)
 #pragma alloc_text(PAGE, UndeniaWaitForNotifications)
 #endif
+
+/*
+ * Queues Work; on success the work item routine owns (and frees) it.
+ * FltQueueGenericWorkItem keeps Context but does not declare it with
+ * __drv_aliasesMem: this helper states the transfer of ownership for the
+ * analyzer (C6014 at the caller), hence C28194 here only.
+ */
+#pragma warning(push)
+#pragma warning(disable: 28194)
+_IRQL_requires_max_(APC_LEVEL)
+static NTSTATUS UndeniaQueueWork(_In_ __drv_aliasesMem PUNDENIA_WORK Work)
+{
+    return FltQueueGenericWorkItem(Work->Item, Globals.Filter, UndeniaSendWork,
+                                   DelayedWorkQueue, Work);
+}
+#pragma warning(pop)
 
 /* Copies as much of Source as fits at Names[*Used], returns the bytes copied. */
 static USHORT UndeniaCopyName(_Inout_ PUNDENIA_NOTIFICATION Message, _Inout_ PULONG Used,
@@ -80,8 +102,7 @@ VOID UndeniaNotify(
     work->Message.PathBytes = UndeniaCopyName(&work->Message, &used, Path);
     work->Message.TargetBytes = UndeniaCopyName(&work->Message, &used, Target);
 
-    if (!NT_SUCCESS(FltQueueGenericWorkItem(work->Item, Globals.Filter, UndeniaSendWork,
-                                            DelayedWorkQueue, work))) {
+    if (!NT_SUCCESS(UndeniaQueueWork(work))) {
         FltFreeGenericWorkItem(work->Item);
         ExFreePoolWithTag(work, UNDENIA_TAG);
         goto drop;
@@ -94,7 +115,7 @@ drop:
 }
 
 _Use_decl_annotations_
-static VOID UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID Context)
+static VOID FLTAPI UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID Context)
 {
     PUNDENIA_WORK work = (PUNDENIA_WORK)Context;
     LARGE_INTEGER timeout;
@@ -102,6 +123,14 @@ static VOID UndeniaSendWork(PFLT_GENERIC_WORKITEM Item, PVOID FltObject, PVOID C
 
     UNREFERENCED_PARAMETER(FltObject);
     PAGED_CODE();
+
+    if (work == NULL) {
+        /* Never queued without a context; keep the counters consistent. */
+        FltFreeGenericWorkItem(Item);
+        InterlockedIncrement(&Globals.Dropped);
+        InterlockedDecrement(&Globals.InFlight);
+        return;
+    }
 
     timeout.QuadPart = -(LONGLONG)UNDENIA_SEND_TIMEOUT_MS * 10 * 1000;
     /* FltSendMessage synchronizes with FltCloseClientPort through the

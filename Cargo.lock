@@ -1937,6 +1937,7 @@ dependencies = [
  "cfg-if",
  "cfg_aliases",
  "libc",
+ "memoffset",
 ]
 
 [[package]]
@@ -4150,6 +4151,7 @@ dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
  "getrandom 0.3.4",
+ "nix",
  "proptest",
  "prost",
  "protox",
