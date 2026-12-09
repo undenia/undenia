@@ -99,7 +99,8 @@
       </Component>
       <Component Id="DriverParameters" Bitness="always64">
         <!-- Only this image may connect to the driver's port. -->
-        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\UndeniaFilter\Parameters">
+        <RegistryKey Root="HKLM" Key="SYSTEM\CurrentControlSet\Services\UndeniaFilter\Parameters"
+                     ForceCreateOnInstall="yes">
           <RegistryValue Name="ServiceImagePath" Type="string" Value="[INSTALLFOLDER]undenia-sensor.exe" KeyPath="yes" />
           <PermissionEx Sddl="D:P(A;CI;KA;;;SY)(A;CI;KA;;;BA)" />
         </RegistryKey>

@@ -92,6 +92,27 @@ VOID UndeniaPathListFree(PUNDENIA_PATH_LIST List)
 }
 
 /*
+ * Case-insensitive equality of the first Bytes bytes of A and B, as
+ * RtlEqualUnicodeString(..., TRUE) compares them. Callable at APC_LEVEL,
+ * where the file callbacks may run: RtlEqualUnicodeString and
+ * RtlPrefixUnicodeString are PASSIVE_LEVEL only.
+ */
+_IRQL_requires_max_(APC_LEVEL)
+static BOOLEAN UndeniaEqualNoCase(
+    _In_reads_bytes_(Bytes) const WCHAR *A,
+    _In_reads_bytes_(Bytes) const WCHAR *B,
+    _In_ USHORT Bytes)
+{
+    ULONG i;
+    for (i = 0; UNDENIA_WCHAR_IN(i, Bytes); i++) {
+        if (A[i] != B[i] && RtlUpcaseUnicodeChar(A[i]) != RtlUpcaseUnicodeChar(B[i])) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/*
  * A name is protected when it equals a prefix (with or without the trailing
  * backslash: the directory itself) or starts with a prefix that ends with a
  * backslash. Comparison is case-insensitive, as NTFS names are by default.
@@ -102,32 +123,21 @@ BOOLEAN UndeniaPathIsProtected(const UNDENIA_PATH_LIST *List, PCUNICODE_STRING N
     ULONG i;
     for (i = 0; i < List->Count; i++) {
         const UNICODE_STRING *p = &List->Paths[i];
-        UNICODE_STRING dir;
-        UNICODE_STRING head;
         if (p->Length == 0) {
             continue;
         }
-        /* Prefix test as an equality on the first p->Length bytes of Name:
-         * RtlPrefixUnicodeString is PASSIVE_LEVEL only, and this runs at
-         * APC_LEVEL too (RtlEqualUnicodeString allows it). */
-        if (Name->Length >= p->Length) {
-            head.Buffer = Name->Buffer;
-            head.Length = p->Length;
-            head.MaximumLength = p->Length;
-            if (RtlEqualUnicodeString(p, &head, TRUE) &&
-                (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
-                 Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\')) {
-                return TRUE;
-            }
+        /* Name starts with the prefix, and the prefix ends with a backslash
+         * or is followed by one (or is the whole name). */
+        if (Name->Length >= p->Length && UndeniaEqualNoCase(p->Buffer, Name->Buffer, p->Length) &&
+            (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
+             Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\')) {
+            return TRUE;
         }
         /* The directory named by "X\" is "X". */
-        if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' && p->Length > sizeof(WCHAR)) {
-            dir.Buffer = p->Buffer;
-            dir.Length = p->Length - sizeof(WCHAR);
-            dir.MaximumLength = dir.Length;
-            if (RtlEqualUnicodeString(&dir, Name, TRUE)) {
-                return TRUE;
-            }
+        if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' && p->Length > sizeof(WCHAR) &&
+            (SIZE_T)Name->Length + sizeof(WCHAR) == (SIZE_T)p->Length &&
+            UndeniaEqualNoCase(p->Buffer, Name->Buffer, Name->Length)) {
+            return TRUE;
         }
     }
     return FALSE;
