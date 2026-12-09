@@ -21,16 +21,20 @@
 #pragma alloc_text(PAGE, UndeniaReplaceProtected)
 #endif
 
+/* Whether the WCHAR at index I lies within the first BYTES bytes (stated in
+ * bytes so that the bound is the one the buffers are annotated with). */
+#define UNDENIA_WCHAR_IN(I, BYTES) ((((SIZE_T)(I)) + 1) * sizeof(WCHAR) <= (SIZE_T)(BYTES))
+
 _Use_decl_annotations_
 NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_PATH_LIST *List)
 {
     PUNDENIA_PATH_LIST list;
-    ULONG chars = Bytes / sizeof(WCHAR);
+    PWCH buffer;
     ULONG i = 0;
 
     PAGED_CODE();
     *List = NULL;
-    if (Bytes % sizeof(WCHAR) != 0 || chars < 1 ||
+    if (Bytes % sizeof(WCHAR) != 0 || Bytes < sizeof(WCHAR) ||
         Bytes > UNDENIA_MAX_PROTECTED_PATHS * (UNDENIA_MAX_NAME_CHARS + 1) * sizeof(WCHAR) + sizeof(WCHAR)) {
         return STATUS_INVALID_PARAMETER;
     }
@@ -38,28 +42,29 @@ NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_
     if (list == NULL) {
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    list->Buffer = (PWCH)ExAllocatePool2(POOL_FLAG_PAGED, Bytes, UNDENIA_TAG);
-    if (list->Buffer == NULL) {
+    buffer = (PWCH)ExAllocatePool2(POOL_FLAG_PAGED, Bytes, UNDENIA_TAG);
+    if (buffer == NULL) {
         ExFreePoolWithTag(list, UNDENIA_TAG);
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    RtlCopyMemory(list->Buffer, MultiSz, Bytes);
+    RtlCopyMemory(buffer, MultiSz, Bytes);
+    list->Buffer = buffer;
 
     /* Split the copy (never the caller's buffer, which may change). */
-    while (i < chars && list->Buffer[i] != L'\0') {
+    while (UNDENIA_WCHAR_IN(i, Bytes) && buffer[i] != L'\0') {
         ULONG start = i;
         ULONG len;
-        while (i < chars && list->Buffer[i] != L'\0') {
+        while (UNDENIA_WCHAR_IN(i, Bytes) && buffer[i] != L'\0') {
             i++;
         }
-        if (i >= chars) {
+        if (!UNDENIA_WCHAR_IN(i, Bytes)) {
             goto invalid; /* not terminated */
         }
         len = i - start;
         if (len > UNDENIA_MAX_NAME_CHARS || list->Count >= UNDENIA_MAX_PROTECTED_PATHS) {
             goto invalid;
         }
-        list->Paths[list->Count].Buffer = &list->Buffer[start];
+        list->Paths[list->Count].Buffer = &buffer[start];
         list->Paths[list->Count].Length = (USHORT)(len * sizeof(WCHAR));
         list->Paths[list->Count].MaximumLength = (USHORT)(len * sizeof(WCHAR));
         list->Count++;
@@ -69,7 +74,8 @@ NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_
     return STATUS_SUCCESS;
 
 invalid:
-    UndeniaPathListFree(list);
+    ExFreePoolWithTag(buffer, UNDENIA_TAG);
+    ExFreePoolWithTag(list, UNDENIA_TAG);
     return STATUS_INVALID_PARAMETER;
 }
 

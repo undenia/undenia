@@ -30,6 +30,14 @@ static VOID FLTAPI UndeniaSendWork(
 #pragma alloc_text(PAGE, UndeniaWaitForNotifications)
 #endif
 
+/* Queues Work; on success the work item routine owns (and frees) it. */
+_IRQL_requires_max_(APC_LEVEL)
+static NTSTATUS UndeniaQueueWork(_In_ __drv_aliasesMem PUNDENIA_WORK Work)
+{
+    return FltQueueGenericWorkItem(Work->Item, Globals.Filter, UndeniaSendWork,
+                                   DelayedWorkQueue, Work);
+}
+
 /* Copies as much of Source as fits at Names[*Used], returns the bytes copied. */
 static USHORT UndeniaCopyName(_Inout_ PUNDENIA_NOTIFICATION Message, _Inout_ PULONG Used,
                               _In_opt_ PCUNICODE_STRING Source)
@@ -86,8 +94,7 @@ VOID UndeniaNotify(
     work->Message.PathBytes = UndeniaCopyName(&work->Message, &used, Path);
     work->Message.TargetBytes = UndeniaCopyName(&work->Message, &used, Target);
 
-    if (!NT_SUCCESS(FltQueueGenericWorkItem(work->Item, Globals.Filter, UndeniaSendWork,
-                                            DelayedWorkQueue, work))) {
+    if (!NT_SUCCESS(UndeniaQueueWork(work))) {
         FltFreeGenericWorkItem(work->Item);
         ExFreePoolWithTag(work, UNDENIA_TAG);
         goto drop;
