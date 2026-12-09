@@ -30,13 +30,21 @@ static VOID FLTAPI UndeniaSendWork(
 #pragma alloc_text(PAGE, UndeniaWaitForNotifications)
 #endif
 
-/* Queues Work; on success the work item routine owns (and frees) it. */
+/*
+ * Queues Work; on success the work item routine owns (and frees) it.
+ * FltQueueGenericWorkItem keeps Context but does not declare it with
+ * __drv_aliasesMem: this helper states the transfer of ownership for the
+ * analyzer (C6014 at the caller), hence C28194 here only.
+ */
+#pragma warning(push)
+#pragma warning(disable: 28194)
 _IRQL_requires_max_(APC_LEVEL)
 static NTSTATUS UndeniaQueueWork(_In_ __drv_aliasesMem PUNDENIA_WORK Work)
 {
     return FltQueueGenericWorkItem(Work->Item, Globals.Filter, UndeniaSendWork,
                                    DelayedWorkQueue, Work);
 }
+#pragma warning(pop)
 
 /* Copies as much of Source as fits at Names[*Used], returns the bytes copied. */
 static USHORT UndeniaCopyName(_Inout_ PUNDENIA_NOTIFICATION Message, _Inout_ PULONG Used,

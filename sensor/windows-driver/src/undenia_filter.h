@@ -90,7 +90,7 @@ NTSTATUS UndeniaPathListFromMultiSz(
     _Outptr_ PUNDENIA_PATH_LIST *List);
 
 _IRQL_requires_max_(APC_LEVEL)
-VOID UndeniaPathListFree(_Frees_ptr_opt_ PUNDENIA_PATH_LIST List);
+VOID UndeniaPathListFree(_In_opt_ _Post_invalid_ PUNDENIA_PATH_LIST List);
 
 _IRQL_requires_max_(APC_LEVEL)
 BOOLEAN UndeniaPathIsProtected(
