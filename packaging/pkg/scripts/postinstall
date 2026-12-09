@@ -1,0 +1,25 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Runs as root after the payload (Undenia.app) is installed in /Applications.
+set -eu
+
+DATA="/Library/Application Support/Undenia"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+
+# Folders and default configuration, only when missing: on upgrades the
+# running extension protects them, and they are already right.
+[ -d "$DATA" ] || /usr/bin/install -d -o root -g wheel -m 0755 "$DATA"
+[ -d "$DATA/state" ] || /usr/bin/install -d -o root -g wheel -m 0700 "$DATA/state"
+[ -d "$DATA/export" ] || /usr/bin/install -d -o root -g wheel -m 0700 "$DATA/export"
+[ -e "$DATA/config.toml" ] || /usr/bin/install -o root -g wheel -m 0644 "$HERE/config.toml" "$DATA/config.toml"
+
+# Ask the system to activate (or update) the extension. The request must
+# come from the app, in the console user's session. With the MDM system
+# extension policy it is approved silently; otherwise the user approves it
+# in System Settings.
+console_user="$(/usr/bin/stat -f %Su /dev/console)"
+if [ -n "$console_user" ] && [ "$console_user" != "root" ] && [ "$console_user" != "loginwindow" ]; then
+    uid="$(/usr/bin/id -u "$console_user")"
+    /bin/launchctl asuser "$uid" /usr/bin/open -g -a /Applications/Undenia.app --args --activate || true
+fi
+exit 0

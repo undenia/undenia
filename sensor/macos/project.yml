@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Xcode project of the macOS sensor, generated with XcodeGen
+# (https://github.com/yonaskolb/XcodeGen):  make project && open Undenia.xcodeproj
+#
+# Bundles:
+#   Undenia.app                             host app (com.undenia.sensor)
+#     Contents/Library/SystemExtensions/
+#       com.undenia.sensor.extension.systemextension   Endpoint Security extension
+#
+# Signing identities and the team id come from the environment (never from
+# this file): UNDENIA_TEAM_ID, and provisioning profiles that include the
+# Endpoint Security and System Extension entitlements.
+name: Undenia
+options:
+  bundleIdPrefix: com.undenia
+  deploymentTarget:
+    macOS: "13.0"
+packages:
+  UndeniaSensor:
+    path: .
+settings:
+  base:
+    DEVELOPMENT_TEAM: $(UNDENIA_TEAM_ID)
+    CODE_SIGN_STYLE: Manual
+    ENABLE_HARDENED_RUNTIME: YES
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    SWIFT_VERSION: "5.9"
+    SWIFT_STRICT_CONCURRENCY: minimal
+    ARCHS: "arm64 x86_64"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  Undenia:
+    type: application
+    platform: macOS
+    sources:
+      - App/Host
+    entitlements:
+      path: App/Host/Host.entitlements
+    info:
+      path: App/Host/Info.plist
+      properties:
+        CFBundleDisplayName: Undenia
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: Apache-2.0
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.undenia.sensor
+        PRODUCT_NAME: Undenia
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    dependencies:
+      - package: UndeniaSensor
+        product: UndeniaCore
+      - target: UndeniaExtension
+        embed: true
+  UndeniaExtension:
+    type: system-extension
+    platform: macOS
+    sources:
+      - App/Extension
+    entitlements:
+      path: App/Extension/Extension.entitlements
+    info:
+      path: App/Extension/Info.plist
+      properties:
+        CFBundleDisplayName: Undenia Sensor
+        NSSystemExtensionUsageDescription: Records what AI agents do on this Mac as signed, tamper-evident evidence.
+        # Start before other processes at boot (macOS 13+), so that nothing
+        # runs unobserved.
+        NSEndpointSecurityEarlyBoot: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.undenia.sensor.extension
+        PRODUCT_NAME: com.undenia.sensor.extension
+        LIBRARY_SEARCH_PATHS: $(SRCROOT)/build/rust
+        OTHER_LDFLAGS: -lundenia_sensor_macos -lEndpointSecurity
+    dependencies:
+      - package: UndeniaSensor
+        product: UndeniaEndpointSecurity

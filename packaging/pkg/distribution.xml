@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<installer-gui-script minSpecVersion="2">
+    <title>Undenia Sensor</title>
+    <organization>com.undenia</organization>
+    <domains enable_localSystem="true" enable_anywhere="false" enable_currentUserHome="false"/>
+    <options customize="never" require-scripts="true" hostArchitectures="arm64,x86_64" rootVolumeOnly="true"/>
+    <os-version min="13.0"/>
+    <volume-check>
+        <allowed-os-versions>
+            <os-version min="13.0"/>
+        </allowed-os-versions>
+    </volume-check>
+    <choices-outline>
+        <line choice="default">
+            <line choice="com.undenia.sensor"/>
+        </line>
+    </choices-outline>
+    <choice id="default"/>
+    <choice id="com.undenia.sensor" visible="false">
+        <pkg-ref id="com.undenia.sensor"/>
+    </choice>
+    <pkg-ref id="com.undenia.sensor" onConclusion="none">undenia-sensor-component.pkg</pkg-ref>
+</installer-gui-script>

@@ -1,0 +1,128 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# macOS sensor: Rust bridge (tests, universal static library), Swift
+# package (build, XCTest), unsigned app bundle and package.
+#
+# No secret is used here. Developer ID signing, provisioning profiles with
+# the Endpoint Security entitlement and notarization run in the protected
+# release-signing pipeline (GitHub environment with required approval).
+name: sensor-macos
+
+on:
+  pull_request:
+    paths:
+      - "sensor/core/**"
+      - "sensor/macos/**"
+      - "packaging/pkg/**"
+      - "spec/rust/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/sensor-macos.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sensor/core/**"
+      - "sensor/macos/**"
+      - "packaging/pkg/**"
+      - "spec/rust/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/sensor-macos.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: core bridge (Rust)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - name: cargo fmt
+        run: cargo fmt -p undenia-sensor-macos -- --check
+      - name: cargo clippy
+        run: cargo clippy --locked -p undenia-sensor-macos --all-targets -- -D warnings
+      - name: cargo test
+        run: cargo test --locked -p undenia-sensor-macos
+      - name: Universal static library
+        run: make -C sensor/macos rust
+      - name: Upload library
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: libundenia-sensor-macos
+          path: sensor/macos/build/rust/libundenia_sensor_macos.a
+          if-no-files-found: error
+          retention-days: 7
+
+  swift:
+    name: Swift package (build, XCTest)
+    needs: rust
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download library
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libundenia-sensor-macos
+          path: sensor/macos/build/rust
+      - name: Lint property lists and profiles
+        working-directory: sensor/macos
+        run: plutil -lint MDM/*.mobileconfig App/*/*.entitlements
+      - name: swift build
+        working-directory: sensor/macos
+        run: swift build -c release
+      - name: swift test
+        working-directory: sensor/macos
+        run: swift test --parallel
+
+  app:
+    name: app bundle and package (unsigned)
+    needs: rust
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download library
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: libundenia-sensor-macos
+          path: sensor/macos/build/rust
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: sensor/macos
+        run: make project
+      - name: Build app and extension (no signing)
+        working-directory: sensor/macos
+        run: |
+          xcodebuild -project Undenia.xcodeproj -scheme Undenia -configuration Release \
+            -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build
+      - name: Build package (unsigned)
+        run: packaging/pkg/build.sh sensor/macos/build/dd/Build/Products/Release/Undenia.app 0.1.0 build/pkg
+      - name: Upload package (unsigned)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undenia-sensor-pkg-unsigned
+          path: build/pkg/*.pkg
+          if-no-files-found: error
+          retention-days: 7
