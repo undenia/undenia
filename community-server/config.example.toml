@@ -51,7 +51,7 @@ max_message_bytes = 8388608
 # Events received more than this many days ago are deleted, only up to the
 # last signed checkpoint before that date, so that what remains is still
 # verifiable. Every purge is journaled. 0 keeps everything.
-days = 7
+days = 30
 
 [rules]
 # Directory of detection rules, e.g. a checkout of

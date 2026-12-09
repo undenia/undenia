@@ -108,7 +108,7 @@ are on a loopback address, behind a TLS reverse proxy on the same machine.
 
 ## Retention
 
-`retention.days` (default 7, `0` keeps everything) deletes old events every
+`retention.days` (default 30, `0` keeps everything) deletes old events every
 hour, per sensor, only up to the last checkpoint before the cutoff, so that
 the remaining events still start right after a signed checkpoint and verify as
 intact. Each purge is written to the append-only `purges` table and to the

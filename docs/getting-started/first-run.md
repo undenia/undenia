@@ -90,7 +90,7 @@ the exact line where the log was altered.
 
 - Add detection rules: clone [undenia/rules](https://github.com/undenia/rules)
   and set `[rules] dir` in the configuration.
-- Set the retention (`[retention] days`, 7 by default) and schedule backups
+- Set the retention (`[retention] days`, 30 by default) and schedule backups
   (`undenia-server backup`).
 - Optionally anchor your checkpoints in Bitcoin with OpenTimestamps
   (`[anchoring] enabled = true`).

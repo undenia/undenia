@@ -241,7 +241,7 @@ pub struct RetentionConfig {
 
 impl Default for RetentionConfig {
     fn default() -> Self {
-        Self { days: 7 }
+        Self { days: 30 }
     }
 }
 
@@ -534,5 +534,15 @@ mod tests {
         assert_eq!(ctx["agent_log_paths"], serde_json::json!(["/var/log/a/"]));
         assert_eq!(ctx["limit"], serde_json::json!(3));
         assert_eq!(ctx["ratio"], serde_json::json!("0.5"));
+    }
+}
+
+#[cfg(test)]
+mod retention_default_tests {
+    use super::RetentionConfig;
+
+    #[test]
+    fn default_retention_is_30_days() {
+        assert_eq!(RetentionConfig::default().days, 30);
     }
 }
