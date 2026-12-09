@@ -91,7 +91,9 @@ pub fn load(path: &Path) -> Result<Config> {
     parse(&text)
 }
 
-#[cfg(test)]
+// The macOS paths (/Library/..., /var/run/...) are not absolute on Windows,
+// where this crate is only built for the workspace checks.
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
 
