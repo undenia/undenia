@@ -183,7 +183,8 @@ jobs:
           wix extension add --global WixToolset.Util.wixext/5.0.2
       - name: Build MSI
         shell: pwsh
-        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver -OutDir build/msi -Version 0.1.0
+        # The driver artifact keeps the package folder (undenia-filter\) next to the PDBs.
+        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver/undenia-filter -OutDir build/msi -Version 0.1.0
       - name: Upload MSI (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

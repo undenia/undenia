@@ -103,12 +103,20 @@ BOOLEAN UndeniaPathIsProtected(const UNDENIA_PATH_LIST *List, PCUNICODE_STRING N
     for (i = 0; i < List->Count; i++) {
         const UNICODE_STRING *p = &List->Paths[i];
         UNICODE_STRING dir;
+        UNICODE_STRING head;
         if (p->Length == 0) {
             continue;
         }
-        if (RtlPrefixUnicodeString(p, Name, TRUE)) {
-            if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
-                Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\') {
+        /* Prefix test as an equality on the first p->Length bytes of Name:
+         * RtlPrefixUnicodeString is PASSIVE_LEVEL only, and this runs at
+         * APC_LEVEL too (RtlEqualUnicodeString allows it). */
+        if (Name->Length >= p->Length) {
+            head.Buffer = Name->Buffer;
+            head.Length = p->Length;
+            head.MaximumLength = p->Length;
+            if (RtlEqualUnicodeString(p, &head, TRUE) &&
+                (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
+                 Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\')) {
                 return TRUE;
             }
         }
