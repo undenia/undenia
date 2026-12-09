@@ -138,6 +138,19 @@ jobs:
           # The WDK's InfVerif task loads <arch>\InfVerif.dll for the
           # architecture of MSBuild; the WDK no longer ships x86\InfVerif.dll.
           msbuild-architecture: x64
+      # recommended.qls imports mustfix.qls, which selects queries from
+      # microsoft/cpp-queries@0.0.5 by version: that pack must be in the
+      # package cache before init resolves the suite (it is not a dependency
+      # that init downloads, and listing it under packs would run all of
+      # its queries, example filters included).
+      - name: Download the CodeQL packs used by the driver suites
+        shell: pwsh
+        run: |
+          $cli = Get-ChildItem -Path (Join-Path $env:RUNNER_TOOL_CACHE 'CodeQL\*\x64\codeql\codeql.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $cli) { throw "CodeQL CLI not found in the tool cache" }
+          & $cli.FullName pack download microsoft/cpp-queries@0.0.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -146,9 +159,7 @@ jobs:
           # Query pack of microsoft/Windows-Driver-Developer-Supplemental-Tools
           # (the suite required by the Windows Hardware Compatibility Program),
           # pinned by version.
-          # recommended.qls imports mustfix.qls, which takes queries from
-          # microsoft/cpp-queries: that pack must be downloaded too.
-          packs: microsoft/windows-drivers@1.10.0:windows-driver-suites/recommended.qls,microsoft/cpp-queries@0.0.5
+          packs: microsoft/windows-drivers@1.10.0:windows-driver-suites/recommended.qls
       - name: Build
         run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /p:RunCodeAnalysis=false /t:Rebuild /nologo
       - name: Analyze
