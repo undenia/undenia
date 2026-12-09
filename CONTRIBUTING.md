@@ -10,7 +10,7 @@ Thank you for helping make AI agents accountable. This guide explains how to pro
 
 ## Developer Certificate of Origin (DCO)
 
-Every commit must be signed off. By signing off you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to submit it under the Apache 2.0 license.
+Every commit must be signed off. By signing off you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to submit it under the Apache 2.0 license. Changes to `sensor/linux/ebpf/` are submitted under both Apache-2.0 and GPL-2.0-only, matching that directory's `Apache-2.0 OR GPL-2.0-only` license.
 
 ```bash
 git commit -s -m "sensor: add file rename events on Linux"
@@ -54,6 +54,7 @@ issues with `Closes #123`. Every commit ends with its `Signed-off-by` trailer.
 
 - Every source file starts with an SPDX header:
   `// SPDX-License-Identifier: Apache-2.0` (or `#` for scripts and YAML).
+  Files in `sensor/linux/ebpf/` use `// SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-only`.
 - Rust: edition 2021, `#![forbid(unsafe_code)]` wherever possible; any `unsafe`
   block carries a `// SAFETY:` comment. Errors use `thiserror`; no `unwrap()` or
   `expect()` outside tests.

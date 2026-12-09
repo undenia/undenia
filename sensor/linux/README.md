@@ -210,7 +210,8 @@ The eBPF programs call GPL-only kernel helpers (`bpf_probe_read_*_str`), so
 the object declares the `GPL` license to the kernel. The source of
 [`ebpf/`](ebpf/) is offered under Apache-2.0 **or** GPL-2.0-only; the
 compiled object is distributed under GPL-2.0-only. Everything else is
-Apache-2.0.
+Apache-2.0. The GPL text is in [`LICENSES/GPL-2.0-only.txt`](../../LICENSES/GPL-2.0-only.txt);
+see also [`NOTICE`](../../NOTICE).
 
 ## Tests
 

@@ -71,3 +71,5 @@ Releases are built reproducibly and ship with a CycloneDX SBOM, Sigstore signatu
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+One exception: the eBPF programs in [`sensor/linux/ebpf`](sensor/linux/ebpf/), which run inside the Linux kernel, are offered under **Apache-2.0 OR GPL-2.0-only**. The kernel requires a GPL-compatible license for the helpers they use. Everything else, including the rest of the sensor, is Apache-2.0 only.
