@@ -95,6 +95,16 @@ jobs:
           msbuild-architecture: x64
       - name: Build (Release x64, warnings as errors, Code Analysis)
         run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /m /nologo
+      - name: Verify the packaged INF (InfVerif, Windows driver rules)
+        shell: pwsh
+        run: |
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+          $tool = Get-ChildItem -Path (Join-Path $kits '10.*\x64\infverif.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $tool) { throw "infverif.exe (x64) not found under $kits" }
+          Write-Host "Using $($tool.FullName)"
+          & $tool.FullName /v /w sensor\windows-driver\x64\Release\undenia-filter\undenia-filter.inf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Upload driver package (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
