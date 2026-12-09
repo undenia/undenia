@@ -2,10 +2,10 @@
 name: SDKs
 on:
   pull_request:
-    paths: ["sdks/**", "spec/**"]
+    paths: ["sdks/**", "spec/**", ".github/workflows/sdks.yml"]
   push:
     branches: [main]
-    paths: ["sdks/**", "spec/**"]
+    paths: ["sdks/**", "spec/**", ".github/workflows/sdks.yml"]
 permissions:
   contents: read
 concurrency:
@@ -76,6 +76,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: sdks/typescript/package.json
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "20.19"
@@ -83,7 +86,10 @@ jobs:
         with:
           name: sdk-typescript-dist
           path: sdks/typescript/dist
-      - run: npm install --omit=dev --ignore-scripts --no-audit --no-fund
+      # Runtime dependencies only, pinned by the package's own lockfile (npm
+      # install, which ignores it, crashed here on Node 20: "Cannot read
+      # properties of null (reading 'edgesOut')").
+      - run: pnpm install --prod --frozen-lockfile --ignore-scripts
       - name: Built package verifies the fixtures on Node.js 20
         run: |
           check() { set +e; node "$1" "../fixtures/exports/$2.jsonl" > /dev/null; code=$?; set -e; test "$code" = "$3"; }
