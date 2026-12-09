@@ -208,8 +208,13 @@ static NTSTATUS UndeniaQueryValue(
     if (info == NULL) {
         return STATUS_INSUFFICIENT_RESOURCES;
     }
+    /* Zeroed so that every byte copied out below is defined, whatever the
+     * registry returned. */
+    RtlZeroMemory(info, size);
     status = ZwQueryValueKey(Key, &name, KeyValuePartialInformation, info, size, &got);
-    if (NT_SUCCESS(status) && (info->Type != Type || info->DataLength == 0 || info->DataLength > MaxBytes)) {
+    if (NT_SUCCESS(status) &&
+        (info->Type != Type || info->DataLength == 0 || info->DataLength > MaxBytes ||
+         got < (ULONG)FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data) + info->DataLength)) {
         status = STATUS_OBJECT_TYPE_MISMATCH;
     }
     if (!NT_SUCCESS(status)) {

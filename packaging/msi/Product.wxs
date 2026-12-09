@@ -93,8 +93,10 @@
     <!-- Driver ====================================================== -->
     <ComponentGroup Id="Driver" Directory="DRIVERFOLDER">
       <Component Id="DriverFiles" Bitness="always64">
-        <File Id="UndeniaFilterInf" Source="$(var.DriverDir)\undenia-filter.inf" KeyPath="yes" />
-        <File Id="UndeniaFilterSys" Source="$(var.DriverDir)\undenia-filter.sys" />
+        <!-- The versioned .sys is the key path, so the component GUID can be
+             generated (the INF and catalog are unversioned). -->
+        <File Id="UndeniaFilterSys" Source="$(var.DriverDir)\undenia-filter.sys" KeyPath="yes" />
+        <File Id="UndeniaFilterInf" Source="$(var.DriverDir)\undenia-filter.inf" />
         <File Id="UndeniaFilterCat" Source="$(var.DriverDir)\undenia-filter.cat" />
       </Component>
       <Component Id="DriverParameters" Bitness="always64">
