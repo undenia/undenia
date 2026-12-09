@@ -16,6 +16,7 @@
 #include "undenia_filter.h"
 
 #ifdef ALLOC_PRAGMA
+#pragma alloc_text(PAGE, UndeniaInitCaseTable)
 #pragma alloc_text(PAGE, UndeniaPathListFromMultiSz)
 #pragma alloc_text(PAGE, UndeniaLoadParameters)
 #pragma alloc_text(PAGE, UndeniaReplaceProtected)
@@ -92,11 +93,25 @@ VOID UndeniaPathListFree(PUNDENIA_PATH_LIST List)
 }
 
 /*
- * Case-insensitive equality of the first Bytes bytes of A and B, as
- * RtlEqualUnicodeString(..., TRUE) compares them. Callable at APC_LEVEL,
- * where the file callbacks may run: RtlEqualUnicodeString and
- * RtlPrefixUnicodeString are PASSIVE_LEVEL only.
+ * Upper-case mapping of every UTF-16 code unit, filled at DriverEntry from
+ * RtlUpcaseUnicodeChar. The file callbacks may run at APC_LEVEL, where the
+ * Rtl comparison and case conversion routines (PASSIVE_LEVEL only) cannot
+ * be called; the table gives the same case-insensitive comparison as
+ * RtlEqualUnicodeString(..., TRUE) at any IRQL <= APC_LEVEL.
  */
+static WCHAR UndeniaUpcaseTable[0x10000];
+
+_Use_decl_annotations_
+VOID UndeniaInitCaseTable(VOID)
+{
+    ULONG c;
+    PAGED_CODE();
+    for (c = 0; c < RTL_NUMBER_OF(UndeniaUpcaseTable); c++) {
+        UndeniaUpcaseTable[c] = RtlUpcaseUnicodeChar((WCHAR)c);
+    }
+}
+
+/* Case-insensitive equality of the first Bytes bytes of A and B. */
 _IRQL_requires_max_(APC_LEVEL)
 static BOOLEAN UndeniaEqualNoCase(
     _In_reads_bytes_(Bytes) const WCHAR *A,
@@ -105,7 +120,7 @@ static BOOLEAN UndeniaEqualNoCase(
 {
     ULONG i;
     for (i = 0; UNDENIA_WCHAR_IN(i, Bytes); i++) {
-        if (A[i] != B[i] && RtlUpcaseUnicodeChar(A[i]) != RtlUpcaseUnicodeChar(B[i])) {
+        if (A[i] != B[i] && UndeniaUpcaseTable[A[i]] != UndeniaUpcaseTable[B[i]]) {
             return FALSE;
         }
     }

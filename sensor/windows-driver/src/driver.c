@@ -109,6 +109,7 @@ NTSTATUS DriverEntry(PDRIVER_OBJECT DriverObject, PUNICODE_STRING RegistryPath)
      * pool: no ExInitializeDriverRuntime needed. */
     RtlZeroMemory(&Globals, sizeof(Globals));
     Globals.DriverObject = DriverObject;
+    UndeniaInitCaseTable();
     FltInitializePushLock(&Globals.Lock);
 
     status = UndeniaPathListFromMultiSz(none, sizeof(none), &empty);
