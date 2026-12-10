@@ -19,6 +19,7 @@ use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use tokio::sync::mpsc::UnboundedSender;
 use undenia_sensor_core::model::Observed;
 use undenia_sensor_core::pipeline::CaptureSender;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
@@ -33,6 +34,7 @@ use windows_sys::Win32::System::IO::CancelSynchronousIo;
 
 use super::eventlog::EventLog;
 use super::util::{status, wide, Handle};
+use crate::capture_mode::DriverProbe;
 use crate::decode::filetime_to_timestamp;
 use crate::driver_proto::{self, Command, Notification};
 use crate::error::{Result, WinError};
@@ -112,6 +114,19 @@ pub fn persist_paths(paths: &[String]) -> Result<()> {
     Ok(())
 }
 
+/// The minifilter's communication port, as a [`DriverProbe`].
+#[derive(Clone, Copy, Debug, Default)]
+pub struct PortProbe;
+
+impl DriverProbe for PortProbe {
+    type Port = DriverPort;
+    type Error = WinError;
+
+    fn connect(&mut self) -> Result<Option<DriverPort>> {
+        DriverPort::connect()
+    }
+}
+
 /// Converts the configured protected paths to the NT form the driver sees.
 pub fn device_paths(devices: &DeviceMap, win32: &[String]) -> Vec<String> {
     win32.iter().filter_map(|p| devices.to_device(p)).collect()
@@ -160,12 +175,15 @@ impl DriverPort {
         Ok(())
     }
 
-    /// Starts the thread that receives notifications.
+    /// Starts the thread that receives notifications. If the port closes
+    /// while the service has not asked it to stop (driver unloaded or
+    /// removed), the thread signals `lost` once and ends.
     pub fn start_reader(
         &mut self,
         sender: CaptureSender,
         devices: DeviceMap,
         sensor_pid: u32,
+        lost: UnboundedSender<()>,
     ) -> Result<()> {
         let port = self.port.clone();
         let stop = self.stop.clone();
@@ -189,6 +207,9 @@ impl DriverPort {
                     if hr != 0 {
                         // Cancelled at stop, or the driver went away.
                         tracing::info!(code = hr, "driver port closed");
+                        if !stop.load(Ordering::Acquire) {
+                            let _ = lost.send(());
+                        }
                         return;
                     }
                     // SAFETY: plain reinterpretation of initialized u64s as bytes.

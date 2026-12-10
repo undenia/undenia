@@ -5,21 +5,24 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use ed25519_dalek::SigningKey;
-use tokio::sync::watch;
+use tokio::sync::{mpsc, watch};
 use undenia_sensor_core::journal::JournalKey;
 use undenia_sensor_core::keys::{CheckpointSigner, FileSigner};
 use undenia_sensor_core::runtime::{self, Secrets, StartArgs};
 
 use super::acl;
-use super::driver::{self, DriverPort};
+use super::driver::{self, DriverPort, PortProbe};
 use super::etw::EtwSession;
 use super::eventlog::{self, EventLog};
 use super::keyprov::Protectors;
 use super::pipe::{self, PipeSettings};
 use super::procinfo::{self, SystemQuery};
+use crate::capture_mode::{
+    self, CaptureMode, DriverPolicy, DriverSupervisor, ModeChange, Retry, Startup,
+};
 use crate::config::{self, Folders, WinConfig};
 use crate::decode::{Decoder, DecoderConfig};
 use crate::error::{Result, WinError};
@@ -141,6 +144,51 @@ fn os_description() -> String {
     format!("windows {}", std::env::consts::ARCH)
 }
 
+/// Sends the protected paths to a connected driver and starts its reader.
+fn resume_driver(
+    p: &mut DriverPort,
+    cfg: &WinConfig,
+    devices: &crate::paths::DeviceMap,
+    sender: &undenia_sensor_core::pipeline::CaptureSender,
+    pid: u32,
+    lost: &mpsc::UnboundedSender<()>,
+) -> Result<()> {
+    let paths = driver::device_paths(devices, &cfg.core.capture.protected_paths);
+    if let Err(e) = driver::persist_paths(&paths) {
+        tracing::warn!(error = %e, "could not persist protected paths");
+    }
+    p.send(&crate::driver_proto::Command::SetProtectedPaths(paths))?;
+    p.start_reader(sender.clone(), devices.clone(), pid, lost.clone())
+}
+
+/// Records a change of capture mode in the chain and the event log.
+fn record_change(
+    change: ModeChange,
+    sender: &undenia_sensor_core::pipeline::CaptureSender,
+    log: Option<&EventLog>,
+) {
+    tracing::info!(from = %change.from, to = %change.to, reason = change.reason, "capture mode changed");
+    if !sender.capture_mode_changed(change.to.as_str(), change.reason) {
+        tracing::warn!("capture mode change not recorded: pipeline stopped");
+    }
+    if let Some(l) = log {
+        if change.to == CaptureMode::Etw {
+            l.warning(
+                eventlog::ID_DEGRADED,
+                &format!(
+                    "The undenia-filter driver disconnected: capture continues with ETW only (capture mode etw). At most one reconnection attempt is made in {} s.",
+                    capture_mode::RECONNECT_DELAY.as_secs()
+                ),
+            );
+        } else {
+            l.info(
+                eventlog::ID_CAPTURE_MODE,
+                "The undenia-filter driver is connected again (capture mode etw+minifilter).",
+            );
+        }
+    }
+}
+
 /// Runs the sensor until `stop` carries a reason. `on_running` is called
 /// once capture has started.
 pub async fn run(
@@ -159,6 +207,32 @@ pub async fn run(
     let public_key = secrets.signer.public_key().to_b64();
     let transport = runtime::build_transport(&cfg.core, sensor)?;
     let listeners = runtime::bind_listeners(&cfg.core)?;
+
+    // Optional minifilter: a single connection attempt, before the chain
+    // starts so that `sensor.started` carries the actual capture mode.
+    let startup = capture_mode::probe_at_start(
+        DriverPolicy {
+            enabled: cfg.windows.driver,
+            required: cfg.windows.driver_required,
+        },
+        &mut PortProbe,
+    )
+    .map_err(|e| WinError::Driver(e.to_string()))?;
+    let mode = startup.mode();
+    let mut port = None;
+    match startup {
+        Startup::WithDriver(p) => port = Some(p),
+        Startup::EtwOnly(reason) => {
+            tracing::info!(
+                reason = reason.code(),
+                "capture mode etw (minifilter not used)"
+            );
+            if let capture_mode::EtwOnlyReason::ConnectFailed(e) = &reason {
+                tracing::warn!(error = %e, "the undenia-filter driver is loaded but the connection failed");
+            }
+        }
+    }
+
     let running = runtime::start(StartArgs {
         config: cfg.core.clone(),
         sensor,
@@ -168,6 +242,7 @@ pub async fn run(
         os: os_description(),
         uploader: None,
         pipeline: None,
+        capture_mode: Some(mode.as_str().to_owned()),
     })?;
     let pid = std::process::id();
     let sender = running.sender();
@@ -205,35 +280,43 @@ pub async fn run(
     // started after the scan is missed).
     etw.seed(&procinfo::snapshot(), &sender);
 
-    // Tamper protection.
-    let mut port = None;
-    if cfg.windows.driver {
-        match DriverPort::connect() {
-            Ok(Some(mut p)) => {
-                let paths = driver::device_paths(&devices, &cfg.core.capture.protected_paths);
-                if let Err(e) = driver::persist_paths(&paths) {
-                    tracing::warn!(error = %e, "could not persist protected paths");
+    // Optional tamper protection (minifilter). Without it, files and
+    // process of the sensor are protected by ACLs and the service DACL.
+    let base = Instant::now();
+    let mono_ms = move || base.elapsed().as_millis() as u64;
+    let (lost_tx, mut lost_rx) = mpsc::unbounded_channel::<()>();
+    let mut supervisor = DriverSupervisor::new(mode);
+    if let Some(mut p) = port.take() {
+        match resume_driver(&mut p, &cfg, &devices, &sender, pid, &lost_tx) {
+            Ok(()) => port = Some(p),
+            Err(e) if !cfg.windows.driver_required => {
+                tracing::warn!(error = %e, "could not configure the undenia-filter driver");
+                p.close(false);
+                if let Some(c) = supervisor.on_resume_failed() {
+                    record_change(c, &sender, log.as_ref());
                 }
-                p.send(&crate::driver_proto::Command::SetProtectedPaths(paths))?;
-                p.start_reader(sender.clone(), devices.clone(), pid)?;
-                port = Some(p);
-            }
-            Ok(None) | Err(_) if !cfg.windows.driver_required => {
-                if let Some(l) = &log {
-                    l.warning(eventlog::ID_DEGRADED, "The undenia-filter driver is not running: files and process of the sensor are protected by ACLs only.");
-                }
-            }
-            Ok(None) => {
-                etw.stop();
-                let _ = running.stop("driver_missing").await;
-                return Err(WinError::Driver("driver required but not running".into()));
             }
             Err(e) => {
+                p.close(false);
                 etw.stop();
                 let _ = running.stop("driver_failed").await;
                 return Err(e);
             }
         }
+    }
+    if let Some(l) = &log {
+        l.info(
+            eventlog::ID_CAPTURE_MODE,
+            &format!(
+                "Capture mode {}{}",
+                supervisor.mode(),
+                if supervisor.mode() == CaptureMode::Etw {
+                    ": the undenia-filter driver is not used; files and process of the sensor are protected by ACLs and the service DACL."
+                } else {
+                    "."
+                }
+            ),
+        );
     }
 
     // SDK pipe.
@@ -278,7 +361,43 @@ pub async fn run(
 
     let mut tick = tokio::time::interval(Duration::from_secs(60));
     let reason = loop {
+        let retry_in = supervisor
+            .retry_at_ms()
+            .map(|t| Duration::from_millis(t.saturating_sub(mono_ms())));
         tokio::select! {
+            Some(()) = lost_rx.recv() => {
+                if let Some(p) = port.take() {
+                    p.close(false);
+                }
+                if let Some(c) = supervisor.on_driver_lost(mono_ms()) {
+                    record_change(c, &sender, log.as_ref());
+                }
+            }
+            _ = tokio::time::sleep(retry_in.unwrap_or(Duration::MAX)), if retry_in.is_some() => {
+                match supervisor.poll(&mut PortProbe, mono_ms()) {
+                    Retry::Reconnected(mut p, change) => {
+                        match resume_driver(&mut p, &cfg, &devices, &sender, pid, &lost_tx) {
+                            Ok(()) => {
+                                port = Some(p);
+                                record_change(change, &sender, log.as_ref());
+                            }
+                            Err(e) => {
+                                tracing::warn!(error = %e, "could not configure the reconnected driver");
+                                p.close(false);
+                                // Mode stays etw: nothing new to record.
+                                let _ = supervisor.on_resume_failed();
+                            }
+                        }
+                    }
+                    Retry::GaveUp(e) => {
+                        tracing::info!(error = %e, "driver reconnection failed: capture mode etw until restart");
+                        if let Some(l) = &log {
+                            l.info(eventlog::ID_CAPTURE_MODE, "The undenia-filter driver did not come back: capture continues with ETW only until the service restarts.");
+                        }
+                    }
+                    Retry::NotDue => {}
+                }
+            }
             r = stop.changed() => {
                 match (r, stop.borrow().clone()) {
                     (_, Some(reason)) => break reason.as_str().to_owned(),

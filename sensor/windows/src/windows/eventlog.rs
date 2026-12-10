@@ -26,8 +26,10 @@ pub const ID_STOPPED: u32 = 1002;
 pub const ID_ERROR: u32 = 1100;
 /// Tampering attempt reported by the driver.
 pub const ID_TAMPER: u32 = 1200;
-/// Protection degraded (driver missing, TPM missing…).
+/// Protection degraded (driver gone while running, TPM missing…).
 pub const ID_DEGRADED: u32 = 1300;
+/// Capture mode at start or after a change (`etw`, `etw+minifilter`).
+pub const ID_CAPTURE_MODE: u32 = 1010;
 
 /// An event source handle.
 #[derive(Debug)]

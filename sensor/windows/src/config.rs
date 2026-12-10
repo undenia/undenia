@@ -56,9 +56,12 @@ pub struct WindowsSection {
     /// SIDs allowed to connect to the pipe (SYSTEM and Administrators are
     /// always allowed). Default: Authenticated Users.
     pub pipe_allowed_sids: Vec<String>,
-    /// Connect to the minifilter driver when it is installed.
+    /// Look for the optional minifilter driver at start and use it when it
+    /// is loaded (capture mode `etw+minifilter`); without it the sensor runs
+    /// with ETW alone (`etw`), which is the mode of the released installer.
     pub driver: bool,
-    /// Refuse to start when the driver is not running.
+    /// Refuse to start when the driver is not running. For development with
+    /// a test-signed driver only: released installers do not ship it.
     pub driver_required: bool,
     /// Query command line and user of new processes.
     pub process_details: bool,
