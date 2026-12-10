@@ -88,6 +88,9 @@ counters! {
     send_lag_ms: "gauge",
     /// Last pipeline housekeeping, Unix milliseconds (gauge, liveness).
     last_tick_ms: "gauge",
+    /// 1 while the capture mode in force can miss events without recording
+    /// a `sensor.gap` (best effort, e.g. macOS `userspace`), else 0 (gauge).
+    capture_best_effort: "gauge",
 }
 
 impl Stats {
@@ -129,6 +132,11 @@ impl Stats {
             "lost": Self::get(&self.lost),
             "upload_errors": Self::get(&self.upload_errors),
             "capture_mode": self.capture_mode(),
+            "completeness": if Self::get(&self.capture_best_effort) == 1 {
+                "best_effort"
+            } else {
+                "exhaustive"
+            },
         })
         .to_string()
     }

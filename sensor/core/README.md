@@ -2,7 +2,7 @@
 
 Platform-independent core of the [Undenia sensor](../README.md), crate
 `undenia-sensor-core`. Capture layers (eBPF on Linux, ETW on Windows,
-Endpoint Security on macOS) push observations; the core does the rest.
+user-space sampling or Endpoint Security on macOS) push observations; the core does the rest.
 
 | Module | Role |
 | --- | --- |

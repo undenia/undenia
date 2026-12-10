@@ -21,6 +21,15 @@
 //! `sensor.started`, `sensor.stopped` and every `sensor.health` event, and a
 //! change is recorded at once as a signed `sensor.health` event that also
 //! carries `previous_capture_mode` and `capture_mode_reason`.
+//!
+//! Some modes cannot see every occurrence and cannot count what they miss
+//! (macOS without Endpoint Security samples the process table). Their names
+//! are listed in [`PipelineConfig::best_effort_modes`]; while such a mode is
+//! in force, every event built from a capture-layer observation (process,
+//! file, network, tamper) and the `sensor.started`, `sensor.stopped` and
+//! `sensor.health` events carry `"completeness": "best_effort"` (SPEC §6),
+//! so that verifiers and consoles never present a partial capture as a
+//! complete one. Events reported by SDKs are not marked.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -41,6 +50,12 @@ use crate::keys::CheckpointSigner;
 use crate::model::{Capture, FileAction, Observed};
 use crate::redact::redact_argv;
 use crate::stats::{valid_capture_mode, Stats, NONE};
+
+/// `data` member that qualifies the capture of an event (SPEC §6).
+pub const COMPLETENESS: &str = "completeness";
+/// Value of [`COMPLETENESS`] for a capture that can miss events without
+/// recording a `sensor.gap`.
+pub const BEST_EFFORT: &str = "best_effort";
 use crate::tracker::{ExecDecision, ProcessTracker};
 
 /// Kind used for tampering attempts against the sensor (SPEC §6).
@@ -182,6 +197,10 @@ pub struct PipelineConfig {
     /// `"etw+minifilter"`). `None`: the member is omitted. An invalid value
     /// (see [`valid_capture_mode`]) is ignored.
     pub capture_mode: Option<String>,
+    /// Capture modes that can miss events without recording a `sensor.gap`
+    /// (macOS: `"userspace"`). While one of them is in force, events from
+    /// capture layers carry `"completeness": "best_effort"`.
+    pub best_effort_modes: Vec<String>,
 }
 
 impl Default for PipelineConfig {
@@ -201,6 +220,7 @@ impl Default for PipelineConfig {
             sensor_pid: std::process::id(),
             usage: health::sample,
             capture_mode: None,
+            best_effort_modes: Vec::new(),
         }
     }
 }
@@ -267,6 +287,14 @@ impl Pipeline {
         let last_usage = (cfg.usage)();
         let capture_mode = cfg.capture_mode.clone().filter(|m| valid_capture_mode(m));
         stats.set_capture_mode(capture_mode.as_deref());
+        Stats::set(
+            &stats.capture_best_effort,
+            u64::from(
+                capture_mode
+                    .as_ref()
+                    .is_some_and(|m| cfg.best_effort_modes.contains(m)),
+            ),
+        );
         let mut p = Self {
             cfg,
             chain,
@@ -323,6 +351,23 @@ impl Pipeline {
     fn insert_capture_mode(&self, m: &mut Map<String, Value>) {
         if let Some(mode) = &self.capture_mode {
             m.insert("capture_mode".into(), Value::String(mode.clone()));
+        }
+        self.mark_completeness(m);
+    }
+
+    /// Whether the capture mode in force can miss events without recording
+    /// a `sensor.gap`.
+    pub fn best_effort(&self) -> bool {
+        self.capture_mode
+            .as_ref()
+            .is_some_and(|m| self.cfg.best_effort_modes.contains(m))
+    }
+
+    /// Adds `"completeness": "best_effort"` while a best-effort mode is in
+    /// force.
+    fn mark_completeness(&self, m: &mut Map<String, Value>) {
+        if self.best_effort() {
+            m.insert(COMPLETENESS.into(), Value::String(BEST_EFFORT.into()));
         }
     }
 
@@ -569,6 +614,7 @@ impl Pipeline {
                 if let Some(c) = &info.cgroup {
                     data.insert("cgroup".into(), Value::String(c.clone()));
                 }
+                self.mark_completeness(&mut data);
                 self.record(Kind::ProcessExec, session.agent.clone(), data, now, mono_ms)?;
             }
             Capture::ThreadExit { tid } => {
@@ -580,6 +626,7 @@ impl Pipeline {
                     if code.is_none() {
                         data.insert("code_unknown".into(), Value::Bool(true));
                     }
+                    self.mark_completeness(&mut data);
                     self.record(Kind::ProcessExit, s.agent.clone(), data, now, mono_ms)?;
                 }
                 None => Stats::add(&self.stats.filtered, 1),
@@ -605,6 +652,7 @@ impl Pipeline {
                     if let Some(np) = new_path {
                         data.insert("new_path".into(), Value::String(np.into()));
                     }
+                    self.mark_completeness(&mut data);
                     Stats::add(&self.stats.tamper, 1);
                     let kind = self.tamper_kind.clone();
                     self.record_important(kind, s.agent.clone(), data, now, mono_ms)?;
@@ -637,6 +685,7 @@ impl Pipeline {
                 if let Some(np) = new_path {
                     data.insert("new_path".into(), Value::String(np.into()));
                 }
+                self.mark_completeness(&mut data);
                 self.record(kind, s.agent.clone(), data, now, mono_ms)?;
             }
             Capture::Net(n) => {
@@ -653,6 +702,7 @@ impl Pipeline {
                 if let Some(h) = n.dst_host {
                     data.insert("dst_host".into(), Value::String(h));
                 }
+                self.mark_completeness(&mut data);
                 self.record(Kind::NetConnect, s.agent.clone(), data, now, mono_ms)?;
             }
             Capture::Signal(sig) => {
@@ -667,12 +717,13 @@ impl Pipeline {
                     None => self.sensor_agent.clone(),
                 };
                 Stats::add(&self.stats.tamper, 1);
-                let data = obj(json!({
+                let mut data = obj(json!({
                     "action": "signal",
                     "signal": sig.signal,
                     "sender_pid": sig.sender_pid,
                     "target_pid": sig.target_pid,
                 }));
+                self.mark_completeness(&mut data);
                 let kind = self.tamper_kind.clone();
                 self.record_important(kind, agent, data, now, mono_ms)?;
                 // Make it durable at once: the next signal may be SIGKILL.
@@ -741,6 +792,10 @@ impl Pipeline {
         }
         let previous = self.capture_mode.replace(mode.to_owned());
         self.stats.set_capture_mode(Some(mode));
+        Stats::set(
+            &self.stats.capture_best_effort,
+            u64::from(self.best_effort()),
+        );
         let mut extra = Map::new();
         extra.insert(
             "previous_capture_mode".into(),

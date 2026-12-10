@@ -292,6 +292,118 @@ fn capture_mode_is_recorded_and_changes_are_signed() {
 }
 
 #[test]
+fn best_effort_mode_marks_observed_events() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("buffer");
+    let mut h = open_cfg(
+        tmp,
+        dir,
+        limits(),
+        PipelineConfig {
+            capture_mode: Some("userspace".into()),
+            best_effort_modes: vec!["userspace".into()],
+            ..cfg()
+        },
+    );
+    assert!(h.pipeline.best_effort());
+    assert!(h
+        .stats
+        .render_prometheus()
+        .contains("undenia_sensor_capture_best_effort 1\n"));
+    for (i, o) in observed(scenario()).into_iter().enumerate() {
+        h.pipeline.handle(o, i as u64).unwrap();
+    }
+    h.pipeline
+        .handle_msg(
+            Msg::Observed(undenia_sensor_core::model::Observed {
+                time: ts(500),
+                capture: undenia_sensor_core::model::Capture::App(
+                    undenia_sensor_core::model::AppEvent {
+                        peer: undenia_sensor_core::model::PeerCred {
+                            pid: None,
+                            uid: 501,
+                            gid: 20,
+                        },
+                        kind: undenia_sensor_core::undenia_format::Kind::LlmRequest,
+                        data: serde_json::Map::new(),
+                        agent_name: None,
+                    },
+                ),
+            }),
+            600,
+        )
+        .unwrap();
+    h.pipeline.tick(ts(600), 31_000).unwrap();
+    // The mode changes to one that is not best effort: marking stops.
+    h.pipeline
+        .set_capture_mode("endpoint-security", "test", ts(700), 31_100)
+        .unwrap();
+    assert!(!h.pipeline.best_effort());
+    assert!(h
+        .stats
+        .render_prometheus()
+        .contains("undenia_sensor_capture_best_effort 0\n"));
+    h.pipeline.shutdown("test", ts(800), 31_200).unwrap();
+
+    let export = export_journal(&h.journal);
+    let report = verify(&export);
+    assert_eq!(report.status, Status::Intact, "{report:?}");
+    assert!(report.sensors[0].best_effort_events > 5);
+    assert!(report
+        .findings
+        .iter()
+        .any(|f| f.code == FindingCode::BestEffortCapture));
+    let lines = records(&export);
+    for kind in [
+        "process.exec",
+        "process.exit",
+        "file.write",
+        "file.delete",
+        "net.connect",
+    ] {
+        for e in events_of_kind(&lines, kind) {
+            assert_eq!(e["data"]["completeness"], "best_effort", "{kind}");
+        }
+    }
+    assert_eq!(
+        events_of_kind(&lines, "sensor.started")[0]["data"]["completeness"],
+        "best_effort"
+    );
+    let health = events_of_kind(&lines, "sensor.health");
+    assert_eq!(health[0]["data"]["completeness"], "best_effort");
+    assert_eq!(health[0]["data"]["capture_mode"], "userspace");
+    assert!(health[1]["data"].get("completeness").is_none());
+    assert!(events_of_kind(&lines, "llm.request")[0]["data"]
+        .get("completeness")
+        .is_none());
+    assert!(events_of_kind(&lines, "sensor.stopped")[0]["data"]
+        .get("completeness")
+        .is_none());
+}
+
+#[test]
+fn modes_not_listed_are_not_marked() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("buffer");
+    let mut h = open_cfg(
+        tmp,
+        dir,
+        limits(),
+        PipelineConfig {
+            capture_mode: Some("etw".into()),
+            ..cfg()
+        },
+    );
+    for (i, o) in observed(scenario()).into_iter().enumerate() {
+        h.pipeline.handle(o, i as u64).unwrap();
+    }
+    h.pipeline.shutdown("test", ts(800), 100).unwrap();
+    let export = export_journal(&h.journal);
+    assert!(!String::from_utf8_lossy(&export).contains("completeness"));
+    assert_eq!(verify(&export).sensors[0].best_effort_events, 0);
+}
+
+#[test]
 fn capture_mode_message_through_the_queue() {
     let (sender, rx, _lost) = CaptureSender::channel(4);
     assert!(sender.capture_mode_changed("etw", "driver_disconnected"));

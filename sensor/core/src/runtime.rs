@@ -231,6 +231,7 @@ pub fn pipeline_config(cfg: &Config, os: String) -> PipelineConfig {
         sensor_pid: std::process::id(),
         usage: crate::health::sample,
         capture_mode: None,
+        best_effort_modes: Vec::new(),
     }
 }
 
