@@ -33,7 +33,12 @@ export function VerifyScreen() {
   };
 
   const columns: TableColumn<Finding>[] = [
-    { id: 'severity', header: t('app.verify.severity'), cell: (f) => (f.severity === 'tampered' ? t('app.verify.tampered') : t('app.verify.incomplete')) },
+    {
+      id: 'severity',
+      header: t('app.verify.severity'),
+      cell: (f) =>
+        f.severity === 'tampered' ? t('app.verify.tampered') : f.severity === 'info' ? t('app.verify.info') : t('app.verify.incomplete'),
+    },
     { id: 'code', header: t('app.verify.code'), cell: (f) => <span className="mono">{f.code}</span> },
     { id: 'sensor', header: t('app.verify.sensor'), cell: (f) => (f.sensor ? shortId(f.sensor) : '—') },
     { id: 'seq', header: t('app.verify.seq'), cell: (f) => f.seq ?? '—', align: 'end' },
@@ -43,6 +48,7 @@ export function VerifyScreen() {
   const first = report?.sensors[0];
   const tamperedSeq = report?.findings.find((f) => f.severity === 'tampered')?.seq ?? undefined;
   const unsigned = report?.sensors.reduce((n, s) => n + s.unsigned.reduce((m, r) => m + (r.to - r.from + 1), 0), 0) ?? 0;
+  const bestEffort = report?.sensors.reduce((n, s) => n + (s.best_effort_events ?? 0), 0) ?? 0;
 
   return (
     <>
@@ -75,6 +81,7 @@ export function VerifyScreen() {
               lastSignedSeq: report.sensors.length === 1 ? (first?.last_signed_seq ?? undefined) : undefined,
               unsignedTail: unsigned || undefined,
               firstFailureSeq: tamperedSeq,
+              bestEffortEvents: bestEffort || undefined,
             }}
           />
           <Card title={t('app.verify.findings')}>

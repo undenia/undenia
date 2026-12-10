@@ -893,3 +893,31 @@
   background: var(--ud-color-surface-raised);
   color: var(--ud-color-text);
 }
+
+/* Partial capture (best-effort evidence, SPEC §6 completeness) */
+.ud-capture {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--ud-space-1, 0.25rem);
+  max-width: 48rem;
+}
+.ud-capture__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375em;
+  align-self: flex-start;
+}
+.ud-capture__icon {
+  flex: none;
+}
+.ud-capture__count {
+  font-variant-numeric: tabular-nums;
+}
+.ud-capture__count::before {
+  content: '·';
+  margin-inline-end: 0.375em;
+}
+.ud-capture__description {
+  color: var(--ud-color-text-muted);
+  font-size: 0.875em;
+}

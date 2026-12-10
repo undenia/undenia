@@ -73,5 +73,8 @@
   "ui.agentCard.model": "Model",
   "ui.agentCard.lastSeen": "Last seen",
   "ui.agentCard.events": "{count, plural, =0 {No events today} one {# event today} other {# events today}}",
-  "ui.agentCard.unnamed": "Unnamed agent"
+  "ui.agentCard.unnamed": "Unnamed agent",
+  "ui.capture.partial": "Partial capture",
+  "ui.capture.partial.description": "These events come from a best-effort capture (for example macOS without Endpoint Security). They are authentic, but other activity may be missing without a declared gap: do not read this record as complete.",
+  "ui.capture.partial.events": "{count, plural, one {# event} other {# events}}"
 }

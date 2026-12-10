@@ -73,5 +73,8 @@
   "ui.agentCard.model": "Modelo",
   "ui.agentCard.lastSeen": "Última actividad",
   "ui.agentCard.events": "{count, plural, =0 {Ningún evento hoy} one {# evento hoy} other {# eventos hoy}}",
-  "ui.agentCard.unnamed": "Agente sin nombre"
+  "ui.agentCard.unnamed": "Agente sin nombre",
+  "ui.capture.partial": "Captura parcial",
+  "ui.capture.partial.description": "Estos eventos proceden de una captura de mejor esfuerzo (por ejemplo, macOS sin Endpoint Security). Son auténticos, pero puede faltar otra actividad sin un hueco declarado: no lea este registro como completo.",
+  "ui.capture.partial.events": "{count, plural, one {# evento} other {# eventos}}"
 }

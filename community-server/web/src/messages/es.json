@@ -207,6 +207,7 @@
   "app.verify.code": "Código",
   "app.verify.findings": "Hallazgos",
   "app.verify.incomplete": "Incompleto",
+  "app.verify.info": "Información",
   "app.verify.intro": "Recalcula cada hash y comprueba cada firma de los eventos almacenados con las claves registradas en el alta, exactamente como el verificador sin conexión.",
   "app.verify.message": "Detalles",
   "app.verify.noFindings": "Ningún hallazgo.",

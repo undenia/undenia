@@ -67,3 +67,21 @@ export function parseEventTime(value: string): Date | null {
   const date = new Date(`${m[1]}.${fraction}${m[3]}`);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/**
+ * Whether an event comes from a best-effort capture (SPEC §6
+ * `data.completeness`): the member is present and is anything but
+ * `"exhaustive"`. Such events are authentic, but the sensor may have missed
+ * other activity without recording a gap.
+ */
+export function isBestEffortEvent(event: Pick<UndeniaEvent, 'data'>): boolean {
+  const data = event.data;
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) return false;
+  if (!Object.prototype.hasOwnProperty.call(data, 'completeness')) return false;
+  return data['completeness'] !== 'exhaustive';
+}
+
+/** Number of best-effort events in a list. */
+export function countBestEffort(events: readonly Pick<UndeniaEvent, 'data'>[]): number {
+  return events.reduce((n, e) => n + (isBestEffortEvent(e) ? 1 : 0), 0);
+}

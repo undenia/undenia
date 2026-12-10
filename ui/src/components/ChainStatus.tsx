@@ -2,6 +2,7 @@
 import { useT } from '../i18n/useT';
 import type { MessageId } from '../i18n';
 import { cx } from '../utils/cx';
+import { PartialCaptureBadge } from './CaptureBadge';
 
 /**
  * Outcome of a verification, as defined in SPEC §7: the verifier MUST
@@ -19,6 +20,12 @@ export interface ChainSummary {
   unsignedTail?: number;
   /** Sequence of the first event that failed verification. */
   firstFailureSeq?: number;
+  /**
+   * Events from a best-effort capture (verifier `best_effort_events`). When
+   * positive, a "partial capture" notice is shown: the chain may be intact
+   * while the capture is not complete.
+   */
+  bestEffortEvents?: number;
 }
 
 export interface ChainStatusProps {
@@ -69,10 +76,13 @@ export function ChainStatus({ status, summary, compact = false, headingLevel = 2
   const t = useT();
   if (compact) {
     return (
-      <span className={cx('ud-chain-badge', `ud-chain--${status}`, className)}>
-        <ChainIcon status={status} />
-        {t(labels[status])}
-      </span>
+      <>
+        <span className={cx('ud-chain-badge', `ud-chain--${status}`, className)}>
+          <ChainIcon status={status} />
+          {t(labels[status])}
+        </span>
+        {summary?.bestEffortEvents ? <PartialCaptureBadge events={summary.bestEffortEvents} /> : null}
+      </>
     );
   }
 
@@ -95,6 +105,7 @@ export function ChainStatus({ status, summary, compact = false, headingLevel = 2
         <Heading className="ud-chain__title">{t(labels[status])}</Heading>
       </div>
       <p className="ud-chain__description">{t(descriptions[status])}</p>
+      {summary?.bestEffortEvents ? <PartialCaptureBadge events={summary.bestEffortEvents} detailed /> : null}
       {details.length > 0 && (
         <ul className="ud-chain__details">
           {details.map((d) => (
