@@ -367,6 +367,11 @@ impl Prefilter {
         true
     }
 
+    /// Whether a process belongs to an agent session.
+    pub fn is_tracked(&self, pid: u32) -> bool {
+        self.tracker.session_of(pid).is_some()
+    }
+
     /// Number of followed processes.
     pub fn tracked(&self) -> usize {
         self.tracker.tracked()

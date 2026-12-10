@@ -21,6 +21,10 @@ use crate::observation::{self, Prefilter};
 /// A running sensor core.
 pub struct Sensor {
     rt: tokio::runtime::Runtime,
+    /// Capture lock of the state folder, held while the core runs (the
+    /// user-space daemon defers to the extension while it is held).
+    #[cfg(unix)]
+    _lock: crate::capture_lock::CaptureLock,
     running: Option<Running>,
     sender: CaptureSender,
     prefilter: Mutex<Prefilter>,
@@ -56,6 +60,18 @@ impl Sensor {
         journal_key: &[u8; 32],
         os: String,
     ) -> Result<Self> {
+        #[cfg(unix)]
+        let lock = {
+            undenia_sensor_core::secure_file::ensure_private_dir(&config.sensor.state_dir)?;
+            let path = crate::capture_lock::lock_path(&config.sensor.state_dir);
+            crate::capture_lock::CaptureLock::try_acquire(&path)
+                .map_err(|e| MacError::Runtime(format!("{}: {e}", path.display())))?
+                .ok_or_else(|| {
+                    MacError::Runtime(
+                        "the user-space sensor holds the capture lock: stop it first".into(),
+                    )
+                })?
+        };
         let rt = tokio::runtime::Builder::new_multi_thread()
             .worker_threads(2)
             .thread_name("undenia-core")
@@ -86,13 +102,19 @@ impl Sensor {
                 os,
                 uploader: None,
                 pipeline: None,
-                capture_mode: None,
+                capture_mode: Some(
+                    crate::capture_mode::CaptureMode::EndpointSecurity
+                        .as_str()
+                        .into(),
+                ),
             })?
         };
         let sender = running.sender();
         let stats = running.stats.clone();
         Ok(Self {
             rt,
+            #[cfg(unix)]
+            _lock: lock,
             running: Some(running),
             sender,
             prefilter: Mutex::new(Prefilter::new(rules, max_tracked, std::process::id())),
@@ -161,8 +183,12 @@ mod tests {
             export
         ))
         .unwrap();
-        let s = Sensor::start(cfg, &[7; 32], &[9; 32], "macos test".into()).unwrap();
+        let s = Sensor::start(cfg.clone(), &[7; 32], &[9; 32], "macos test".into()).unwrap();
         assert_eq!(s.public_key, public_key(&[7; 32]));
+        assert_eq!(s.stats.capture_mode().as_deref(), Some("endpoint-security"));
+        // A second capture on the same state folder is refused.
+        #[cfg(unix)]
+        assert!(Sensor::start(cfg, &[7; 32], &[9; 32], "macos test".into()).is_err());
         assert!(s.healthy());
         assert!(s.submit(br#"{"type":"exec","time_ns":1,"pid":4242,"ppid":1,"uid":501,"path":"/opt/bin/claude","argv":["claude"]}"#).unwrap());
         assert!(s

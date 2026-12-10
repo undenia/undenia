@@ -1,7 +1,7 @@
 [package]
 name = "undenia-sensor-macos"
 version = "0.1.0"
-description = "macOS bridge of the Undenia sensor: the sensor core as a static library for the Endpoint Security system extension"
+description = "macOS sensor: user-space capture daemon (libproc, kqueue, FSEvents; no restricted entitlement) and the sensor core as a static library for the optional Endpoint Security system extension"
 readme = "README.md"
 keywords = ["audit", "evidence", "sensor", "endpoint-security", "ai-agents"]
 categories = ["os::macos-apis"]
@@ -17,8 +17,15 @@ name = "undenia_sensor_macos"
 path = "src/lib.rs"
 crate-type = ["staticlib", "rlib"]
 
+# The user-space sensor daemon (launchd). Installed as
+# /Library/Application Support/Undenia/bin/undenia-sensor by the package.
+[[bin]]
+name = "undenia-sensor-macos"
+path = "src/main.rs"
+
 [dependencies]
 undenia-sensor-core = { path = "../../core", version = "0.1.0" }
+clap.workspace = true
 ed25519-dalek.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -26,12 +33,26 @@ thiserror.workspace = true
 toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
 tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 zeroize = "1.8"
+
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["fs"] }
+tokio = { version = "1.44", features = ["signal"] }
+
+# Only the user-space capture module (src/macos) uses these, on macOS.
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation-sys = "0.8"
+libc = "0.2"
 
 [dev-dependencies]
 proptest.workspace = true
 tempfile = "3"
 
+# `unsafe` is denied (not forbidden, as in the workspace lints) so that the
+# two modules that call C interfaces can allow it: `ffi` (C ABI for the
+# Swift extension) and `macos` (libproc, kqueue, sysctl, FSEvents). Every
+# block there carries a `// SAFETY:` comment.
 [lints.rust]
 unsafe_code = "deny"
 missing_docs = "warn"

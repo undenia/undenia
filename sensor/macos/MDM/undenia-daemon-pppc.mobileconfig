@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0
+     EXAMPLE: replace ABCDE12345 with the signing Team ID.
+     Privacy Preferences Policy Control for the user-space sensor (the
+     released macOS sensor): grants Full Disk Access (SystemPolicyAllFiles)
+     to /Library/Application Support/Undenia/bin/undenia-sensor, pinned to
+     its Developer ID signature (identifier com.undenia.sensor.daemon).
+     Recommended, not required: without it, FSEvents does not report
+     changes in folders protected by macOS privacy controls (Desktop,
+     Documents, Downloads, iCloud Drive, removable volumes...). Use it only
+     once the binary is signed with your Developer ID. -->
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Undenia Sensor (user space): Full Disk Access</string>
+	<key>PayloadIdentifier</key>
+	<string>com.undenia.sensor.profile.daemon-pppc</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>3C9B3C1D-3AC4-4DA8-A1E1-A3D5E73DBD9E</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Privacy Preferences Policy Control</string>
+			<key>PayloadIdentifier</key>
+			<string>com.undenia.sensor.profile.daemon-pppc.tcc</string>
+			<key>PayloadType</key>
+			<string>com.apple.TCC.configuration-profile-policy</string>
+			<key>PayloadUUID</key>
+			<string>C015CBFB-EDA6-40F5-A8E6-AB3FFF3F7759</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Services</key>
+			<dict>
+				<key>SystemPolicyAllFiles</key>
+				<array>
+					<dict>
+						<key>Identifier</key>
+						<string>/Library/Application Support/Undenia/bin/undenia-sensor</string>
+						<key>IdentifierType</key>
+						<string>path</string>
+						<key>CodeRequirement</key>
+						<string>identifier "com.undenia.sensor.daemon" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = ABCDE12345</string>
+						<key>StaticCode</key>
+						<false/>
+						<key>Authorization</key>
+						<string>Allow</string>
+						<key>Comment</key>
+						<string>User-space sensor of Undenia (FSEvents in protected folders)</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

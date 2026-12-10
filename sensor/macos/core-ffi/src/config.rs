@@ -91,6 +91,81 @@ pub fn load(path: &Path) -> Result<Config> {
     parse(&text)
 }
 
+/// `[platform]` settings of the user-space daemon.
+///
+/// ```toml
+/// [platform]
+/// endpoint_security = "auto"        # "auto" (use the extension when it runs) or "off"
+/// endpoint_security_wait_secs = 20  # grace period for an enabled extension to start
+/// poll_interval_ms = 500            # process table sample interval
+/// kqueue = true                     # exit status and immediate samples on fork/exec
+/// fsevents = true                   # immediate descriptor samples on file changes
+/// ```
+#[derive(Clone, Debug, serde::Deserialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields, default)]
+pub struct MacSettings {
+    /// `"auto"` or `"off"`.
+    pub endpoint_security: String,
+    /// Grace period for an enabled extension (0 to 300 s).
+    pub endpoint_security_wait_secs: u64,
+    /// Sample interval (100 ms to 60 s).
+    pub poll_interval_ms: u64,
+    /// Use kqueue on agent processes.
+    pub kqueue: bool,
+    /// Use FSEvents on agent working directories.
+    pub fsevents: bool,
+}
+
+impl Default for MacSettings {
+    fn default() -> Self {
+        Self {
+            endpoint_security: "auto".into(),
+            endpoint_security_wait_secs: 20,
+            poll_interval_ms: 500,
+            kqueue: true,
+            fsevents: true,
+        }
+    }
+}
+
+impl MacSettings {
+    /// Reads and validates the `[platform]` table.
+    pub fn from_table(t: &toml::Table) -> Result<Self> {
+        let s: MacSettings = toml::Value::Table(t.clone())
+            .try_into()
+            .map_err(|e: toml::de::Error| MacError::Config(format!("[platform]: {e}")))?;
+        if !matches!(s.endpoint_security.as_str(), "auto" | "off") {
+            return Err(MacError::Config(
+                "[platform] endpoint_security must be \"auto\" or \"off\"".into(),
+            ));
+        }
+        if s.endpoint_security_wait_secs > 300 {
+            return Err(MacError::Config(
+                "[platform] endpoint_security_wait_secs must be at most 300".into(),
+            ));
+        }
+        if !(100..=60_000).contains(&s.poll_interval_ms) {
+            return Err(MacError::Config(
+                "[platform] poll_interval_ms must be between 100 and 60000".into(),
+            ));
+        }
+        Ok(s)
+    }
+
+    /// Detection settings.
+    pub fn startup(&self) -> crate::capture_mode::StartupOptions {
+        crate::capture_mode::StartupOptions {
+            policy: if self.endpoint_security == "off" {
+                crate::capture_mode::Policy::Off
+            } else {
+                crate::capture_mode::Policy::Auto
+            },
+            wait: std::time::Duration::from_secs(self.endpoint_security_wait_secs),
+            poll: std::time::Duration::from_millis(500),
+        }
+    }
+}
+
 // The macOS paths (/Library/..., /var/run/...) are not absolute on Windows,
 // where this crate is only built for the workspace checks.
 #[cfg(all(test, unix))]
@@ -108,6 +183,29 @@ mod tests {
             .exclude_path_prefixes
             .iter()
             .any(|p| p == "/dev/null"));
+    }
+
+    #[test]
+    fn platform_settings() {
+        let c = parse("[upload]\nmode = \"none\"\n").unwrap();
+        let m = MacSettings::from_table(&c.platform).unwrap();
+        assert_eq!(m, MacSettings::default());
+        assert_eq!(m.startup().policy, crate::capture_mode::Policy::Auto);
+        let c = parse("[upload]\nmode = \"none\"\n[platform]\nendpoint_security = \"off\"\npoll_interval_ms = 250\nfsevents = false\n").unwrap();
+        let m = MacSettings::from_table(&c.platform).unwrap();
+        assert_eq!(m.poll_interval_ms, 250);
+        assert!(!m.fsevents);
+        assert_eq!(m.startup().policy, crate::capture_mode::Policy::Off);
+        for bad in [
+            "endpoint_security = \"on\"",
+            "endpoint_security_wait_secs = 301",
+            "poll_interval_ms = 10",
+            "poll_interval_ms = 60001",
+            "unknown = 1",
+        ] {
+            let c = parse(&format!("[upload]\nmode = \"none\"\n[platform]\n{bad}\n")).unwrap();
+            assert!(MacSettings::from_table(&c.platform).is_err(), "{bad}");
+        }
     }
 
     #[test]

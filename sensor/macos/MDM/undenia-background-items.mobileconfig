@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0
+     EXAMPLE: replace ABCDE12345 with the signing Team ID.
+     Managed background items (macOS 13+): the launchd job
+     com.undenia.sensor is always allowed to run and users cannot turn it
+     off in System Settings > General > Login Items & Extensions. Without
+     this profile, macOS shows a "Background Items Added" notification and
+     the user can disable the sensor there (the platform then sees missing
+     heartbeats). -->
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Undenia Sensor: background item</string>
+	<key>PayloadIdentifier</key>
+	<string>com.undenia.sensor.profile.background-items</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>A296EF82-F421-4204-B9D3-4F7E94A18529</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Managed login items</string>
+			<key>PayloadIdentifier</key>
+			<string>com.undenia.sensor.profile.background-items.rules</string>
+			<key>PayloadType</key>
+			<string>com.apple.servicemanagement</string>
+			<key>PayloadUUID</key>
+			<string>A1593081-9837-4B8C-BBFA-0D4BB2717002</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Rules</key>
+			<array>
+				<dict>
+					<key>RuleType</key>
+					<string>Label</string>
+					<key>RuleValue</key>
+					<string>com.undenia.sensor</string>
+					<key>Comment</key>
+					<string>Undenia sensor (user space)</string>
+				</dict>
+				<dict>
+					<key>RuleType</key>
+					<string>TeamIdentifier</string>
+					<key>RuleValue</key>
+					<string>ABCDE12345</string>
+					<key>Comment</key>
+					<string>Undenia Developer ID</string>
+				</dict>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>
