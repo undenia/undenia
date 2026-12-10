@@ -230,6 +230,7 @@ pub fn pipeline_config(cfg: &Config, os: String) -> PipelineConfig {
         protected_paths: cfg.capture.protected_paths.clone(),
         sensor_pid: std::process::id(),
         usage: crate::health::sample,
+        capture_mode: None,
     }
 }
 
@@ -325,6 +326,9 @@ pub struct StartArgs {
     pub uploader: Option<UploaderConfig>,
     /// Pipeline settings override (tests).
     pub pipeline: Option<PipelineConfig>,
+    /// Capture mode at start, for platforms that report one (Windows:
+    /// `"etw"` or `"etw+minifilter"`); overrides the pipeline settings.
+    pub capture_mode: Option<String>,
 }
 
 /// Opens the journal and starts every task on the current Tokio runtime.
@@ -338,6 +342,7 @@ pub fn start(args: StartArgs) -> Result<Running> {
         os,
         uploader,
         pipeline,
+        capture_mode,
     } = args;
     let dir = config.buffer_dir();
     bind_buffer_to_sensor(&dir, sensor)?;
@@ -360,7 +365,10 @@ pub fn start(args: StartArgs) -> Result<Running> {
         config.agents.max_tracked_processes,
         ids::session_id,
     );
-    let pcfg = pipeline.unwrap_or_else(|| pipeline_config(&config, os));
+    let mut pcfg = pipeline.unwrap_or_else(|| pipeline_config(&config, os));
+    if capture_mode.is_some() {
+        pcfg.capture_mode = capture_mode;
+    }
     let p = Pipeline::start(
         pcfg,
         sensor,

@@ -5,6 +5,7 @@
 
 use std::fmt::Write as _;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::RwLock;
 
 /// Value of [`Stats::acked_seq`] and [`Stats::head_seq`] when unknown.
 pub const NONE: u64 = u64::MAX;
@@ -15,11 +16,16 @@ macro_rules! counters {
         #[derive(Debug)]
         pub struct Stats {
             $($(#[$m])* pub $name: AtomicU64,)*
+            /// Capture mode reported by the platform layer (for example
+            /// `"etw"` or `"etw+minifilter"` on Windows); `None` when the
+            /// platform does not report one. Set through
+            /// [`Stats::set_capture_mode`].
+            capture_mode: RwLock<Option<String>>,
         }
 
         impl Default for Stats {
             fn default() -> Self {
-                Self { $($name: AtomicU64::new(0),)* }
+                Self { $($name: AtomicU64::new(0),)* capture_mode: RwLock::new(None) }
             }
         }
 
@@ -34,6 +40,12 @@ macro_rules! counters {
                         let _ = writeln!(out, "undenia_sensor_{} {}", stringify!($name), v);
                     }
                 )*
+                if let Some(mode) = self.capture_mode() {
+                    // Info-style gauge: the label carries the value. Modes are
+                    // validated by `valid_capture_mode`, so no escaping is needed.
+                    let _ = writeln!(out, "# TYPE undenia_sensor_capture_mode gauge");
+                    let _ = writeln!(out, "undenia_sensor_capture_mode{{mode=\"{mode}\"}} 1");
+                }
                 out
             }
         }
@@ -116,8 +128,30 @@ impl Stats {
             "buffer_bytes": Self::get(&self.buffer_bytes),
             "lost": Self::get(&self.lost),
             "upload_errors": Self::get(&self.upload_errors),
+            "capture_mode": self.capture_mode(),
         })
         .to_string()
+    }
+
+    /// Current capture mode, if the platform layer reports one.
+    pub fn capture_mode(&self) -> Option<String> {
+        match self.capture_mode.read() {
+            Ok(g) => g.clone(),
+            Err(p) => p.into_inner().clone(),
+        }
+    }
+
+    /// Records the capture mode. Invalid values (see [`valid_capture_mode`])
+    /// are ignored.
+    pub fn set_capture_mode(&self, mode: Option<&str>) {
+        if mode.is_some_and(|m| !valid_capture_mode(m)) {
+            return;
+        }
+        let v = mode.map(str::to_owned);
+        match self.capture_mode.write() {
+            Ok(mut g) => *g = v,
+            Err(p) => *p.into_inner() = v,
+        }
     }
 
     /// Adds to a counter.
@@ -136,6 +170,19 @@ impl Stats {
     }
 }
 
+/// Largest capture mode name.
+pub const MAX_CAPTURE_MODE_LEN: usize = 32;
+
+/// A capture mode name is 1 to [`MAX_CAPTURE_MODE_LEN`] characters among
+/// `a-z`, `0-9`, `+`, `-` and `_` (it is used as a Prometheus label value).
+pub fn valid_capture_mode(mode: &str) -> bool {
+    !mode.is_empty()
+        && mode.len() <= MAX_CAPTURE_MODE_LEN
+        && mode.bytes().all(|b| {
+            b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'_')
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -152,5 +199,29 @@ mod tests {
         assert!(s
             .render_prometheus()
             .contains("undenia_sensor_acked_seq 7\n"));
+    }
+
+    #[test]
+    fn capture_mode() {
+        let s = Stats::new();
+        assert_eq!(s.capture_mode(), None);
+        assert!(!s.render_prometheus().contains("capture_mode"));
+        assert!(s.status_json(1).contains("\"capture_mode\":null"));
+        s.set_capture_mode(Some("etw+minifilter"));
+        assert!(s
+            .render_prometheus()
+            .contains("undenia_sensor_capture_mode{mode=\"etw+minifilter\"} 1\n"));
+        assert!(s
+            .status_json(1)
+            .contains("\"capture_mode\":\"etw+minifilter\""));
+        // Invalid values are ignored.
+        s.set_capture_mode(Some("etw\"} 1\nx"));
+        s.set_capture_mode(Some(""));
+        s.set_capture_mode(Some(&"a".repeat(MAX_CAPTURE_MODE_LEN + 1)));
+        assert_eq!(s.capture_mode().as_deref(), Some("etw+minifilter"));
+        s.set_capture_mode(Some("etw"));
+        assert_eq!(s.capture_mode().as_deref(), Some("etw"));
+        s.set_capture_mode(None);
+        assert_eq!(s.capture_mode(), None);
     }
 }

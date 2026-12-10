@@ -81,6 +81,7 @@ fn start(cfg: &Config) -> Running {
         os: "linux-test".into(),
         uploader: Some(fast_uploader()),
         pipeline: Some(pipeline_cfg()),
+        capture_mode: None,
     })
     .unwrap()
 }

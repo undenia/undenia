@@ -16,7 +16,7 @@ use common::*;
 use ed25519_dalek::SigningKey;
 use undenia_sensor_core::journal::{Journal, JournalKey, JournalLimits};
 use undenia_sensor_core::keys::FileSigner;
-use undenia_sensor_core::pipeline::{Pipeline, PipelineConfig};
+use undenia_sensor_core::pipeline::{CaptureSender, Msg, Pipeline, PipelineConfig};
 use undenia_sensor_core::rules::RuleSet;
 use undenia_sensor_core::stats::Stats;
 use undenia_sensor_core::tracker::ProcessTracker;
@@ -65,13 +65,22 @@ fn signer() -> Arc<FileSigner> {
 }
 
 fn open(tmp: tempfile::TempDir, dir: std::path::PathBuf, limits: JournalLimits) -> Harness {
+    open_cfg(tmp, dir, limits, cfg())
+}
+
+fn open_cfg(
+    tmp: tempfile::TempDir,
+    dir: std::path::PathBuf,
+    limits: JournalLimits,
+    config: PipelineConfig,
+) -> Harness {
     let (j, rec) = Journal::open(&dir, &JournalKey::from_bytes([1; 32]), limits).unwrap();
     let journal = Arc::new(Mutex::new(j));
     let stats = Arc::new(Stats::new());
     let lost = Arc::new(AtomicU64::new(0));
     let tracker = ProcessTracker::new(RuleSet::with_builtin(vec![], true).unwrap(), 1000, sid);
     let pipeline = Pipeline::start(
-        cfg(),
+        config,
         sensor(),
         journal.clone(),
         &rec,
@@ -199,6 +208,104 @@ fn heartbeat_and_losses_are_recorded() {
         .findings
         .iter()
         .all(|f| f.code == FindingCode::DeclaredGap));
+}
+
+#[test]
+fn capture_mode_is_omitted_when_not_reported() {
+    let mut h = harness();
+    h.pipeline.tick(ts(1), 31_000).unwrap();
+    h.pipeline.shutdown("test", ts(2), 31_001).unwrap();
+    let lines = records(&export_journal(&h.journal));
+    for kind in ["sensor.started", "sensor.health", "sensor.stopped"] {
+        let e = events_of_kind(&lines, kind);
+        assert!(e[0]["data"].get("capture_mode").is_none(), "{kind}");
+    }
+    assert_eq!(h.stats.capture_mode(), None);
+}
+
+#[test]
+fn capture_mode_is_recorded_and_changes_are_signed() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path().join("buffer");
+    let mut h = open_cfg(
+        tmp,
+        dir,
+        limits(),
+        PipelineConfig {
+            capture_mode: Some("etw+minifilter".into()),
+            ..cfg()
+        },
+    );
+    assert_eq!(h.stats.capture_mode().as_deref(), Some("etw+minifilter"));
+    h.pipeline.tick(ts(1), 31_000).unwrap();
+    // The driver goes away: one immediate health event describes the change.
+    h.pipeline
+        .handle_msg(
+            Msg::CaptureMode {
+                mode: "etw".into(),
+                reason: "driver_disconnected\n".into(),
+            },
+            31_100,
+        )
+        .unwrap();
+    assert_eq!(h.pipeline.capture_mode(), Some("etw"));
+    assert_eq!(h.stats.capture_mode().as_deref(), Some("etw"));
+    assert!(h
+        .stats
+        .render_prometheus()
+        .contains("undenia_sensor_capture_mode{mode=\"etw\"} 1"));
+    // Same mode again: nothing is written. Invalid mode: refused.
+    h.pipeline
+        .set_capture_mode("etw", "again", ts(3), 31_200)
+        .unwrap();
+    assert!(h
+        .pipeline
+        .set_capture_mode("ETW only", "x", ts(3), 31_200)
+        .is_err());
+    h.pipeline.tick(ts(4), 62_000).unwrap();
+    h.pipeline.shutdown("test", ts(5), 62_001).unwrap();
+
+    let export = export_journal(&h.journal);
+    let lines = records(&export);
+    assert_eq!(
+        events_of_kind(&lines, "sensor.started")[0]["data"]["capture_mode"],
+        "etw+minifilter"
+    );
+    let health = events_of_kind(&lines, "sensor.health");
+    assert_eq!(health.len(), 3);
+    assert_eq!(health[0]["data"]["capture_mode"], "etw+minifilter");
+    assert!(health[0]["data"].get("previous_capture_mode").is_none());
+    assert_eq!(health[1]["data"]["capture_mode"], "etw");
+    assert_eq!(health[1]["data"]["previous_capture_mode"], "etw+minifilter");
+    assert_eq!(
+        health[1]["data"]["capture_mode_reason"],
+        "driver_disconnected"
+    );
+    assert!(health[1]["data"]["rss_bytes"].is_u64());
+    assert_eq!(health[2]["data"]["capture_mode"], "etw");
+    assert!(health[2]["data"].get("capture_mode_reason").is_none());
+    assert_eq!(
+        events_of_kind(&lines, "sensor.stopped")[0]["data"]["capture_mode"],
+        "etw"
+    );
+    assert_eq!(verify(&export).status, Status::Intact);
+}
+
+#[test]
+fn capture_mode_message_through_the_queue() {
+    let (sender, rx, _lost) = CaptureSender::channel(4);
+    assert!(sender.capture_mode_changed("etw", "driver_disconnected"));
+    assert!(!sender.capture_mode_changed("not valid", "x"));
+    match rx.try_recv().unwrap() {
+        Msg::CaptureMode { mode, reason } => {
+            assert_eq!(mode, "etw");
+            assert_eq!(reason, "driver_disconnected");
+        }
+        m => panic!("unexpected {m:?}"),
+    }
+    assert!(rx.try_recv().is_err());
+    drop(rx);
+    assert!(!sender.capture_mode_changed("etw", "x"));
 }
 
 #[test]

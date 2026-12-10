@@ -372,6 +372,7 @@ mod app {
                 os: os_description(),
                 uploader: None,
                 pipeline: None,
+                capture_mode: None,
             })
             .map_err(e)?;
             tracing::info!(sensor = %sensor, "sensor started");

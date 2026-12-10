@@ -86,6 +86,7 @@ impl Sensor {
                 os,
                 uploader: None,
                 pipeline: None,
+                capture_mode: None,
             })?
         };
         let sender = running.sender();
