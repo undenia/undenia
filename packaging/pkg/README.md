@@ -1,43 +1,51 @@
 # macOS package (`.pkg`)
 
-Builds `Undenia-Sensor-<version>.pkg`, which installs `Undenia.app` (host app with the embedded Endpoint Security system extension) in `/Applications`, creates `/Library/Application Support/Undenia` (configuration `0644`, `state/` and `export/` `0700`, owned by root) and asks the system to activate the extension in the console user's session.
+Builds `Undenia-Sensor-<version>.pkg` (published as `undenia-sensor-<version>-macos.pkg`), which installs the **user-space sensor** ([`sensor/macos`](../../sensor/macos/README.md)):
 
-No secret is in the package or in this repository: the signing identities, provisioning profiles and notarization credentials come from the release-signing environment.
+| Path | Content |
+| --- | --- |
+| `/Library/Application Support/Undenia/bin/undenia-sensor` | universal binary (arm64, x86_64), `0755 root:wheel` |
+| `/Library/Application Support/Undenia/bin/uninstall.sh` | removal script |
+| `/Library/LaunchDaemons/com.undenia.sensor.plist` | launchd job ([`launchd/`](launchd/com.undenia.sensor.plist)): root, at boot, restarted only after a failure |
+| `/Library/Application Support/Undenia/{config.toml,state,export}` | created by `postinstall` when missing (configuration `0644`, `state/` and `export/` `0700`); kept on upgrades |
+| `/Library/Logs/Undenia/sensor.log` | daemon log |
+
+The package contains **no system extension**: the Endpoint Security extension is not shipped until Apple grants its entitlement. [`check-no-extension.sh`](check-no-extension.sh) runs on the payload and on the built package, and in the release workflow on every published file; it fails on any `.systemextension` bundle, `SystemExtensions` folder, or binary or property list that requests `com.apple.developer.endpoint-security.client`.
+
+`postinstall` creates the sensor id and keys (`undenia-sensor init`) and starts the job (`launchctl bootstrap system`); `preinstall` stops a running sensor before an upgrade.
+
+No secret is in the package or in this repository.
 
 ## Build
 
 ```sh
-# 1. Rust core (universal static library) and app bundle
-make -C sensor/macos rust project
-xcodebuild -project sensor/macos/Undenia.xcodeproj -scheme Undenia -configuration Release \
-    -archivePath build/Undenia.xcarchive archive
-xcodebuild -exportArchive -archivePath build/Undenia.xcarchive -exportPath build/app \
-    -exportOptionsPlist <export options: method developer-id>
-# 2. Package
-UNDENIA_INSTALLER_IDENTITY="Developer ID Installer: <name> (<TEAMID>)" \
-    packaging/pkg/build.sh build/app/Undenia.app 0.1.0 build/pkg
+make -C sensor/macos daemon                       # universal binary in sensor/macos/build/daemon
+packaging/pkg/build.sh sensor/macos/build/daemon/undenia-sensor 0.1.0 build/pkg
+packaging/pkg/check-no-extension.sh build/pkg/Undenia-Sensor-0.1.0.pkg
 ```
 
-The [`sensor-macos`](../../.github/workflows/sensor-macos.yml) workflow builds and tests the Swift package and the Rust library, and builds an unsigned app bundle; signed packages come from the release pipeline.
+The [`sensor-macos`](../../.github/workflows/sensor-macos.yml) workflow builds the package on every change, checks that a package with a system extension is refused, installs the package on the runner, checks the launchd job, the capture mode (`userspace`) and the health status, uninstalls it and verifies the evidence it wrote.
 
-## Signing and notarization (release pipeline)
+## Signing and notarization (release workflow)
 
-1. **Entitlements** (requested once from Apple): `com.apple.developer.endpoint-security.client` for the extension, `com.apple.developer.system-extension.install` for the app. Both must be in **Developer ID provisioning profiles** embedded in each bundle.
-2. **Sign** the extension, then the app, with *Developer ID Application*, hardened runtime and a secure timestamp (`xcodebuild` does it with `CODE_SIGN_STYLE=Manual`, `DEVELOPMENT_TEAM`, the profiles and `OTHER_CODE_SIGN_FLAGS=--timestamp`).
-3. **Sign** the package with *Developer ID Installer* (`UNDENIA_INSTALLER_IDENTITY`).
-4. **Notarize** with an App Store Connect API key stored in the protected GitHub environment, never in the repository:
-   ```sh
-   xcrun notarytool submit build/pkg/Undenia-Sensor-0.1.0.pkg \
-       --key "$ASC_KEY_PATH" --key-id "$ASC_KEY_ID" --issuer "$ASC_ISSUER_ID" --wait
-   xcrun stapler staple build/pkg/Undenia-Sensor-0.1.0.pkg
-   spctl --assess --type install -vv build/pkg/Undenia-Sensor-0.1.0.pkg
-   ```
-5. Publish with the SBOM, SLSA provenance and Sigstore signature like other release artifacts.
+The [release workflow](../../.github/workflows/release.yml) builds the universal binary from the release archives and the package (`macos-package` job). The `sign-macos` job then, **only when the organization variable `APPLE_SIGNING_ENABLED` is `true`** (absent: skipped, and the unsigned package is published with its Cosign signature), in the `release` environment:
+
+1. imports the Developer ID identities into a temporary keychain (secrets `APPLE_DEVELOPER_ID_CERT_P12`, base64 of a `.p12` exported with both *Developer ID Application* and *Developer ID Installer*, and `APPLE_DEVELOPER_ID_CERT_PASSWORD`; `APPLE_TEAM_ID` selects the identities);
+2. signs the binary with *Developer ID Application*, hardened runtime, secure timestamp and identifier `com.undenia.sensor.daemon` (no entitlement), and checks it;
+3. rebuilds the package and signs it with *Developer ID Installer*;
+4. notarizes it with an App Store Connect API key (`APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`, `APPLE_NOTARY_KEY_P8`, the content of the `.p8` file): `xcrun notarytool submit --wait`, then `xcrun stapler staple` and `spctl --assess`;
+5. checks again that no extension is packaged, and deletes the keychain and the key files, even on failure.
+
+To enable it: create the six secrets (repository or organization, available to the `release` environment), then set the variable `APPLE_SIGNING_ENABLED` to `true`.
 
 ## Deployment with MDM
 
-Deploy the profiles of [`sensor/macos/MDM`](../../sensor/macos/MDM) **before** the package: system extension policy (silent approval, non-removable), PPPC (Full Disk Access for the extension) and the optional settings. Without MDM, the user approves the extension in *System Settings > General > Login Items & Extensions* and grants Full Disk Access.
+Optional profiles in [`sensor/macos/MDM`](../../sensor/macos/MDM) (replace the example Team ID):
+
+- `undenia-background-items.mobileconfig` — keeps the launchd job allowed in the background and non-removable by users;
+- `undenia-daemon-pppc.mobileconfig` — Full Disk Access for the signed `undenia-sensor` binary (recommended: FSEvents in protected folders);
+- `undenia-settings.mobileconfig` — settings of the Endpoint Security extension (not shipped).
 
 ## Remove
 
-`sudo packaging/pkg/uninstall.sh` (or the copy shipped with your deployment): deactivates the extension through the app, then removes the app. The data folder is kept.
+`sudo "/Library/Application Support/Undenia/bin/uninstall.sh"`: stops the job (the sensor records `sensor.stopped` and signs its final checkpoint), removes the binary and the job. The data folder is kept.

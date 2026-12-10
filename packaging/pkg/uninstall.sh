@@ -1,13 +1,13 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Removes the Undenia sensor (run as an administrator). The extension is
-# deactivated through the host app (the system asks for confirmation unless
-# an MDM profile marks it non-removable, in which case the profile must be
-# removed first). Data in /Library/Application Support/Undenia is kept.
+# Removes the Undenia sensor (run with sudo). Stopping the launchd job makes
+# the sensor record sensor.stopped and sign its final checkpoint. Data in
+# /Library/Application Support/Undenia (configuration, keys, buffer,
+# exports) is kept.
 set -eu
-console_user="$(/usr/bin/stat -f %Su /dev/console)"
-uid="$(/usr/bin/id -u "$console_user")"
-/bin/launchctl asuser "$uid" /Applications/Undenia.app/Contents/MacOS/Undenia --deactivate
-/bin/rm -rf /Applications/Undenia.app
-/usr/sbin/pkgutil --forget com.undenia.sensor || true
+[ "$(/usr/bin/id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
+/bin/launchctl bootout system/com.undenia.sensor 2>/dev/null || true
+/bin/rm -f /Library/LaunchDaemons/com.undenia.sensor.plist
+/bin/rm -f "/Library/Application Support/Undenia/bin/undenia-sensor"
+/usr/sbin/pkgutil --forget com.undenia.sensor >/dev/null 2>&1 || true
 echo "Removed. Data kept in /Library/Application Support/Undenia (delete it manually if needed)."

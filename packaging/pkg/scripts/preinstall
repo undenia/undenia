@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Runs as root before the payload is installed: stops a running sensor so
+# that its binary can be replaced (upgrades). The final checkpoint is signed
+# on SIGTERM.
+set -eu
+if /bin/launchctl print system/com.undenia.sensor >/dev/null 2>&1; then
+    /bin/launchctl bootout system/com.undenia.sensor || true
+fi
+exit 0

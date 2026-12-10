@@ -1,11 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# macOS sensor: Rust bridge (tests, universal static library), Swift
-# package (build, XCTest), unsigned app bundle and package.
+# macOS sensor.
 #
-# No secret is used here. Developer ID signing, provisioning profiles with
-# the Endpoint Security entitlement and notarization run in the protected
-# release-signing pipeline (GitHub environment with required approval).
+# - userspace: the released sensor (user-space capture, no restricted
+#   entitlement). Unit tests, integration tests on the macOS runner (real
+#   libproc, kqueue and FSEvents, and the daemon end to end with the
+#   automatic fallback when the Endpoint Security extension is absent),
+#   universal binary, unsigned package, a check that no system extension is
+#   packaged, then an installation test of the package with launchd.
+# - rust, swift, extension: the Endpoint Security extension is not shipped
+#   (the entitlement is not granted yet) but keeps compiling: Rust static
+#   library, Swift package with XCTest, unsigned app and extension bundles.
+#
+# No secret is used here. Developer ID signing and notarization run in the
+# release workflow (environment "release"), only when the organization
+# variable APPLE_SIGNING_ENABLED is "true".
 name: sensor-macos
 
 on:
@@ -38,10 +47,10 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  rust:
-    name: core bridge (Rust)
-    runs-on: macos-15
-    timeout-minutes: 45
+  userspace:
+    name: user-space sensor (tests, package, install)
+    runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -52,11 +61,92 @@ jobs:
           rustup toolchain install
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: cargo fmt
-        run: cargo fmt -p undenia-sensor-macos -- --check
-      - name: cargo clippy
-        run: cargo clippy --locked -p undenia-sensor-macos --all-targets -- -D warnings
-      - name: cargo test
-        run: cargo test --locked -p undenia-sensor-macos
+        run: cargo fmt -p undenia-sensor-macos -p undenia-sensor-core -- --check
+      - name: cargo clippy (both architectures)
+        run: |
+          cargo clippy --locked -p undenia-sensor-macos --all-targets --target aarch64-apple-darwin -- -D warnings
+          cargo clippy --locked -p undenia-sensor-macos --all-targets --target x86_64-apple-darwin -- -D warnings
+      - name: Unit tests
+        run: cargo test --locked -p undenia-sensor-macos --lib
+      - name: Integration tests (fallback without the extension, best-effort evidence)
+        run: cargo test --locked -p undenia-sensor-macos --test userspace_mode
+      - name: Integration tests on this Mac (libproc, kqueue, FSEvents, daemon end to end)
+        run: cargo test --locked -p undenia-sensor-macos --test macos_live -- --test-threads=1
+      - name: Core tests (completeness marking)
+        run: cargo test --locked -p undenia-sensor-core --test pipeline
+      - name: Universal binary
+        run: |
+          make -C sensor/macos daemon
+          lipo -archs sensor/macos/build/daemon/undenia-sensor
+          sensor/macos/build/daemon/undenia-sensor --version
+      - name: Package (unsigned, no extension)
+        run: packaging/pkg/build.sh sensor/macos/build/daemon/undenia-sensor 0.1.0 build/pkg
+      - name: The extension check refuses a package with a system extension
+        run: |
+          set -euo pipefail
+          bad="$(mktemp -d)"
+          mkdir -p "$bad/root/Applications/Undenia.app/Contents/Library/SystemExtensions/com.undenia.sensor.extension.systemextension"
+          pkgbuild --root "$bad/root" --identifier com.undenia.test --version 1 --install-location / "$bad/bad.pkg"
+          if packaging/pkg/check-no-extension.sh "$bad/bad.pkg"; then
+            echo "::error::check-no-extension.sh accepted a package with a system extension"
+            exit 1
+          fi
+          packaging/pkg/check-no-extension.sh build/pkg/Undenia-Sensor-0.1.0.pkg sensor/macos/build/daemon
+      - name: Install the package and check the launchd job
+        run: |
+          set -euo pipefail
+          sudo installer -pkg build/pkg/Undenia-Sensor-0.1.0.pkg -target /
+          data="/Library/Application Support/Undenia"
+          sudo launchctl print system/com.undenia.sensor | head -20
+          for _ in $(seq 1 60); do
+            sudo test -f "$data/state/buffer/health.json" && break
+            sleep 1
+          done
+          sudo cat "$data/state/buffer/health.json" | tee health.json
+          grep -q '"capture_mode":"userspace"' health.json
+          grep -q '"completeness":"best_effort"' health.json
+          sudo "$data/bin/undenia-sensor" probe | tee probe.json
+          grep -q '"capture_mode":"userspace"' probe.json
+          sudo "$data/bin/undenia-sensor" health
+          sudo "$data/bin/uninstall.sh"
+          if sudo launchctl print system/com.undenia.sensor >/dev/null 2>&1; then
+            echo "::error::the launchd job is still loaded after uninstall.sh"
+            exit 1
+          fi
+          sudo cat /Library/Logs/Undenia/sensor.log | tail -20
+      - name: Verify the evidence written by the installed sensor
+        run: |
+          set -euo pipefail
+          cargo build --locked -p undenia-verify
+          sudo sh -c 'cat "/Library/Application Support/Undenia/export/"*.jsonl' | tee export.jsonl > /dev/null
+          set +e
+          target/debug/undenia-verify export.jsonl | tee verify.txt
+          code=$?
+          set -e
+          test "$code" -eq 0
+          grep -q 'best_effort_capture' verify.txt
+          grep -q 'capture:     PARTIAL' verify.txt
+      - name: Upload package (unsigned)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: undenia-sensor-pkg-unsigned
+          path: build/pkg/*.pkg
+          if-no-files-found: error
+          retention-days: 7
+
+  rust:
+    name: Endpoint Security bridge (Rust static library)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: Universal static library
         run: make -C sensor/macos rust
       - name: Upload library
@@ -68,9 +158,9 @@ jobs:
           retention-days: 7
 
   swift:
-    name: Swift package (build, XCTest)
+    name: Endpoint Security extension (Swift package, XCTest)
     needs: rust
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -83,8 +173,9 @@ jobs:
           name: libundenia-sensor-macos
           path: sensor/macos/build/rust
       - name: Lint property lists and profiles
-        working-directory: sensor/macos
-        run: plutil -lint MDM/*.mobileconfig App/*/*.entitlements
+        run: |
+          plutil -lint sensor/macos/MDM/*.mobileconfig sensor/macos/App/*/*.entitlements
+          plutil -lint packaging/pkg/launchd/*.plist
       - name: swift build
         working-directory: sensor/macos
         run: swift build -c release
@@ -92,10 +183,10 @@ jobs:
         working-directory: sensor/macos
         run: swift test --parallel
 
-  app:
-    name: app bundle and package (unsigned)
+  extension:
+    name: Endpoint Security extension (app bundle, build only, not shipped)
     needs: rust
-    runs-on: macos-15
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -117,12 +208,4 @@ jobs:
         run: |
           xcodebuild -project Undenia.xcodeproj -scheme Undenia -configuration Release \
             -derivedDataPath build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" build
-      - name: Build package (unsigned)
-        run: packaging/pkg/build.sh sensor/macos/build/dd/Build/Products/Release/Undenia.app 0.1.0 build/pkg
-      - name: Upload package (unsigned)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: undenia-sensor-pkg-unsigned
-          path: build/pkg/*.pkg
-          if-no-files-found: error
-          retention-days: 7
+          test -d build/dd/Build/Products/Release/Undenia.app/Contents/Library/SystemExtensions

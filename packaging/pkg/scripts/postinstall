@@ -1,25 +1,29 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# Runs as root after the payload (Undenia.app) is installed in /Applications.
+# Runs as root after the payload (the sensor binary and its launchd job) is
+# installed. The Endpoint Security system extension is not part of this
+# package.
 set -eu
 
 DATA="/Library/Application Support/Undenia"
+BIN="$DATA/bin/undenia-sensor"
+PLIST="/Library/LaunchDaemons/com.undenia.sensor.plist"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
-# Folders and default configuration, only when missing: on upgrades the
-# running extension protects them, and they are already right.
+# Folders and default configuration, only when missing (kept on upgrades).
 [ -d "$DATA" ] || /usr/bin/install -d -o root -g wheel -m 0755 "$DATA"
 [ -d "$DATA/state" ] || /usr/bin/install -d -o root -g wheel -m 0700 "$DATA/state"
 [ -d "$DATA/export" ] || /usr/bin/install -d -o root -g wheel -m 0700 "$DATA/export"
+[ -d /Library/Logs/Undenia ] || /usr/bin/install -d -o root -g wheel -m 0750 /Library/Logs/Undenia
 [ -e "$DATA/config.toml" ] || /usr/bin/install -o root -g wheel -m 0644 "$HERE/config.toml" "$DATA/config.toml"
+/usr/sbin/chown root:wheel "$BIN" "$PLIST"
+/bin/chmod 0755 "$BIN"
+/bin/chmod 0644 "$PLIST"
 
-# Ask the system to activate (or update) the extension. The request must
-# come from the app, in the console user's session. With the MDM system
-# extension policy it is approved silently; otherwise the user approves it
-# in System Settings.
-console_user="$(/usr/bin/stat -f %Su /dev/console)"
-if [ -n "$console_user" ] && [ "$console_user" != "root" ] && [ "$console_user" != "loginwindow" ]; then
-    uid="$(/usr/bin/id -u "$console_user")"
-    /bin/launchctl asuser "$uid" /usr/bin/open -g -a /Applications/Undenia.app --args --activate || true
-fi
+# Sensor id and keys (root-only files under state/keys), created once.
+"$BIN" --config "$DATA/config.toml" init >/dev/null
+
+# Start (or restart after an upgrade) the launchd job.
+/bin/launchctl bootout system/com.undenia.sensor >/dev/null 2>&1 || true
+/bin/launchctl bootstrap system "$PLIST"
 exit 0

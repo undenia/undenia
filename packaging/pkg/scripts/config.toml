@@ -1,10 +1,19 @@
 # Undenia Sensor configuration (macOS).
 # Installed once by the package; never overwritten by upgrades.
 # Reference: https://github.com/undenia/undenia/tree/main/sensor/macos
-# Extension settings (Secure Enclave requirement, muted paths) are managed
-# preferences of the domain com.undenia.sensor (MDM profile).
 
 [upload]
 # "platform" (mutual TLS), "community", "file" (JSON Lines exports) or "none".
 mode = "file"
 dir = "/Library/Application Support/Undenia/export"
+
+[platform]
+# Capture mode. The released sensor captures in user space (libproc, kqueue,
+# FSEvents), without any restricted entitlement. Its capture is best effort:
+# every captured event carries "completeness": "best_effort".
+# "auto": use the Endpoint Security extension instead when it is installed,
+# enabled and running (not shipped yet); "off": always user space.
+endpoint_security = "auto"
+# Process table sample interval (100 to 60000 ms). Shorter intervals miss
+# fewer short-lived processes and cost more CPU.
+poll_interval_ms = 500

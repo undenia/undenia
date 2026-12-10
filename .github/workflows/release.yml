@@ -3,6 +3,7 @@
 #
 #   prepare -> build (matrix) -> reproducibility ---------------------------+
 #                              -> windows-installer -> sign-windows (opt.) -> publish
+#                              -> macos-package     -> sign-macos (opt.)   -> publish
 #                                                     [environment: release]   [environment: release]
 #           -> provenance (SLSA level 3) -> finalize
 #
@@ -35,8 +36,23 @@
 # SIGNPATH_ARTIFACT_CONFIGURATION_SLUG (default "windows", reference copy in
 # packaging/signpath/windows.xml).
 #
-# Apple Developer ID signing and notarization are applied by the private
-# release-signing pipeline, not here.
+# macOS: the package installs the user-space sensor only (universal
+# undenia-sensor binary and its launchd job). The Endpoint Security system
+# extension is never built or published here (the entitlement is not
+# granted yet, see sensor/macos/README.md); a check fails the release if a
+# .systemextension, or a file requesting the Endpoint Security entitlement,
+# reaches the release.
+#
+# Developer ID signing, notarization (xcrun notarytool, App Store Connect
+# API key) and stapling run in the sign-macos job, only when the variable
+# APPLE_SIGNING_ENABLED is "true" (absent: skipped, and the package is
+# published unsigned, with its Cosign signature). Its credentials come from
+# the GitHub secrets APPLE_TEAM_ID, APPLE_DEVELOPER_ID_CERT_P12 (base64 of a
+# .p12 holding the "Developer ID Application" and "Developer ID Installer"
+# identities), APPLE_DEVELOPER_ID_CERT_PASSWORD, APPLE_NOTARY_KEY_ID,
+# APPLE_NOTARY_ISSUER_ID and APPLE_NOTARY_KEY_P8 (content of the .p8 key);
+# they are only written to a temporary keychain and to files under
+# RUNNER_TEMP, removed at the end of the job.
 name: Release
 
 on:
@@ -314,17 +330,210 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  macos-package:
+    name: macOS package (user-space sensor, no extension)
+    needs: [prepare, build]
+    runs-on: macos-15
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the macOS archives
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist-*-apple-darwin
+          path: build/dist
+          merge-multiple: true
+      - name: Universal binary
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/extract build/macos
+          for t in aarch64-apple-darwin x86_64-apple-darwin; do
+            tar -xzf "build/dist/undenia-${VERSION}-${t}.tar.gz" -C build/extract
+          done
+          lipo -create -output build/macos/undenia-sensor \
+            "build/extract/undenia-${VERSION}-aarch64-apple-darwin/undenia-sensor-macos" \
+            "build/extract/undenia-${VERSION}-x86_64-apple-darwin/undenia-sensor-macos"
+          lipo -archs build/macos/undenia-sensor
+      - name: Build the package (unsigned, no extension)
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          # Package versions are x.y.z: a pre-release suffix stays in the file name only.
+          pkg_version="${VERSION%%-*}"
+          packaging/pkg/build.sh build/macos/undenia-sensor "${pkg_version}" build/pkg
+          mv "build/pkg/Undenia-Sensor-${pkg_version}.pkg" "build/macos/undenia-sensor-${VERSION}-macos.pkg"
+      - name: Check that no system extension is packaged
+        run: packaging/pkg/check-no-extension.sh build/macos build/macos/*.pkg build/dist/*.tar.gz
+      - name: Upload the unsigned macOS files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-unsigned
+          path: build/macos/*
+          if-no-files-found: error
+          retention-days: 7
+
+  sign-macos:
+    name: Sign and notarize the macOS package (Developer ID)
+    needs: [prepare, macos-package]
+    # Disabled until the Apple Developer account is active: the organization
+    # variable APPLE_SIGNING_ENABLED must be "true" (absent: skipped).
+    if: vars.APPLE_SIGNING_ENABLED == 'true'
+    runs-on: macos-15
+    timeout-minutes: 120
+    environment:
+      name: release
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the unsigned macOS files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-unsigned
+          path: build/unsigned
+      - name: Create a temporary keychain with the Developer ID identities
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          CERT_P12: ${{ secrets.APPLE_DEVELOPER_ID_CERT_P12 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_CERT_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in APPLE_TEAM_ID CERT_P12 CERT_PASSWORD; do
+            if [ -z "${!v}" ]; then
+              echo "::error::APPLE_SIGNING_ENABLED is true but a signing secret is missing (${v})."
+              exit 1
+            fi
+          done
+          if [[ ! "${APPLE_TEAM_ID}" =~ ^[A-Z0-9]{10}$ ]]; then
+            echo "::error::APPLE_TEAM_ID is not a 10-character Team ID."
+            exit 1
+          fi
+          umask 077
+          keychain="${RUNNER_TEMP}/undenia-signing.keychain-db"
+          keychain_password="$(openssl rand -base64 32)"
+          echo "::add-mask::${keychain_password}"
+          printf '%s' "${CERT_P12}" | base64 --decode > "${RUNNER_TEMP}/developer-id.p12"
+          security create-keychain -p "${keychain_password}" "${keychain}"
+          security set-keychain-settings -lut 3600 "${keychain}"
+          security unlock-keychain -p "${keychain_password}" "${keychain}"
+          security import "${RUNNER_TEMP}/developer-id.p12" -k "${keychain}" -f pkcs12 \
+            -P "${CERT_PASSWORD}" -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/productsign
+          rm -f "${RUNNER_TEMP}/developer-id.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "${keychain_password}" "${keychain}" > /dev/null
+          # Search the temporary keychain first, then the existing ones.
+          existing="$(security list-keychains -d user | tr -d '"' | xargs)"
+          # shellcheck disable=SC2086
+          security list-keychains -d user -s "${keychain}" ${existing}
+          app_identity="$(security find-identity -v -p codesigning "${keychain}" \
+            | grep -o "\"Developer ID Application: .* (${APPLE_TEAM_ID})\"" | head -1 | tr -d '"')"
+          installer_identity="$(security find-identity -v "${keychain}" \
+            | grep -o "\"Developer ID Installer: .* (${APPLE_TEAM_ID})\"" | head -1 | tr -d '"')"
+          if [ -z "${app_identity}" ] || [ -z "${installer_identity}" ]; then
+            echo "::error::The .p12 must hold the Developer ID Application and Developer ID Installer identities of team ${APPLE_TEAM_ID}."
+            exit 1
+          fi
+          {
+            echo "KEYCHAIN=${keychain}"
+            echo "APP_IDENTITY=${app_identity}"
+            echo "INSTALLER_IDENTITY=${installer_identity}"
+          } >> "$GITHUB_ENV"
+      - name: Sign the binary (hardened runtime, secure timestamp)
+        run: |
+          set -euo pipefail
+          mkdir -p build/signed
+          cp build/unsigned/undenia-sensor build/signed/undenia-sensor
+          codesign --force --options runtime --timestamp --keychain "${KEYCHAIN}" \
+            --identifier com.undenia.sensor.daemon --sign "${APP_IDENTITY}" build/signed/undenia-sensor
+          codesign --verify --strict --verbose=2 build/signed/undenia-sensor
+          # No restricted entitlement: the user-space sensor needs none.
+          if codesign -d --entitlements - build/signed/undenia-sensor 2>/dev/null | grep -q 'com.apple.developer'; then
+            echo "::error::The signed binary carries a restricted entitlement."
+            exit 1
+          fi
+      - name: Build and sign the package
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          pkg_version="${VERSION%%-*}"
+          UNDENIA_INSTALLER_IDENTITY="${INSTALLER_IDENTITY}" \
+            packaging/pkg/build.sh build/signed/undenia-sensor "${pkg_version}" build/pkg
+          mv "build/pkg/Undenia-Sensor-${pkg_version}.pkg" "build/signed/undenia-sensor-${VERSION}-macos.pkg"
+          pkgutil --check-signature "build/signed/undenia-sensor-${VERSION}-macos.pkg"
+      - name: Notarize and staple
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          NOTARY_KEY_P8: ${{ secrets.APPLE_NOTARY_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          for v in NOTARY_KEY_ID NOTARY_ISSUER_ID NOTARY_KEY_P8; do
+            if [ -z "${!v}" ]; then
+              echo "::error::APPLE_SIGNING_ENABLED is true but a notarization secret is missing (${v})."
+              exit 1
+            fi
+          done
+          umask 077
+          key="${RUNNER_TEMP}/notary-key.p8"
+          printf '%s\n' "${NOTARY_KEY_P8}" > "${key}"
+          pkg="build/signed/undenia-sensor-${VERSION}-macos.pkg"
+          xcrun notarytool submit "${pkg}" --key "${key}" --key-id "${NOTARY_KEY_ID}" \
+            --issuer "${NOTARY_ISSUER_ID}" --wait --timeout 90m --output-format json > notary.json
+          status="$(plutil -extract status raw -o - notary.json)"
+          id="$(plutil -extract id raw -o - notary.json)"
+          if [ "${status}" != "Accepted" ]; then
+            echo "::error::Notarization ${id} ended with status ${status}."
+            xcrun notarytool log "${id}" --key "${key}" --key-id "${NOTARY_KEY_ID}" --issuer "${NOTARY_ISSUER_ID}" || true
+            rm -f "${key}"
+            exit 1
+          fi
+          rm -f "${key}"
+          xcrun stapler staple "${pkg}"
+          xcrun stapler validate "${pkg}"
+          spctl --assess --type install --verbose=2 "${pkg}"
+          rm -f build/signed/undenia-sensor
+          packaging/pkg/check-no-extension.sh build/signed
+      - name: Remove the temporary keychain and keys
+        if: always()
+        run: |
+          if [ -n "${KEYCHAIN:-}" ]; then
+            security delete-keychain "${KEYCHAIN}" || true
+          fi
+          rm -f "${RUNNER_TEMP}/developer-id.p12" "${RUNNER_TEMP}/notary-key.p8"
+      - name: Upload the signed macOS package
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macos-signed
+          path: build/signed/*.pkg
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Sign and publish (draft)
-    needs: [prepare, build, reproducibility, windows-installer, sign-windows]
-    # sign-windows is skipped while SignPath is not enabled.
+    needs: [prepare, build, reproducibility, windows-installer, sign-windows, macos-package, sign-macos]
+    # sign-windows is skipped while SignPath is not enabled, sign-macos while
+    # APPLE_SIGNING_ENABLED is not "true".
     if: >-
       ${{ !cancelled()
       && needs.prepare.result == 'success'
       && needs.build.result == 'success'
       && needs.reproducibility.result == 'success'
       && needs.windows-installer.result == 'success'
-      && (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') }}
+      && (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped')
+      && needs.macos-package.result == 'success'
+      && (needs.sign-macos.result == 'success' || needs.sign-macos.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -372,6 +581,29 @@ jobs:
         with:
           name: windows-unsigned
           path: dist
+      - name: Download the signed macOS package
+        if: needs.sign-macos.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-signed
+          path: dist
+      - name: Download the unsigned macOS package (Apple signing not enabled)
+        if: needs.sign-macos.result == 'skipped'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: macos-unsigned
+          path: macos-unsigned
+      - name: Keep only the package of the unsigned macOS files
+        if: needs.sign-macos.result == 'skipped'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: cp "macos-unsigned/undenia-sensor-${VERSION}-macos.pkg" dist/
+      - name: Check that no system extension is published
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libarchive-tools > /dev/null
+          packaging/pkg/check-no-extension.sh dist dist/*.pkg dist/*.tar.gz
       - name: Check that only user-mode files are published
         run: |
           set -euo pipefail
@@ -417,7 +649,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          echo "hashes=$(sha256sum -- *.tar.gz *.msi *.exe *.cdx.json SHA256SUMS | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "hashes=$(sha256sum -- *.tar.gz *.msi *.exe *.pkg *.cdx.json SHA256SUMS | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
