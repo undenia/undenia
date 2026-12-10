@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Release pipeline (skeleton), triggered by pushing a tag vX.Y.Z from main.
 #
-#   prepare -> build (matrix) -> reproducibility -> publish [environment: release]
+#   prepare -> build (matrix) -> reproducibility ---------------------------+
+#                              -> windows-installer -> sign-windows (opt.) -> publish
+#                                                     [environment: release]   [environment: release]
 #           -> provenance (SLSA level 3) -> finalize
 #
 # - Builds are reproducible: fixed SOURCE_DATE_EPOCH, remapped paths, one
@@ -16,8 +18,25 @@
 #   reviewers and a 24-hour wait timer are configured in the repository
 #   settings, see ADR 0015).
 #
-# Platform signatures (Authenticode, Apple Developer ID, notarization) are
-# applied by the private release-signing pipeline, not here.
+# Windows: only user-mode binaries are published (the .exe files in the
+# archive, undenia-sensor-<version>-x64.exe and the MSI). The undenia-filter
+# minifilter driver is never built or published here (no EV certificate yet,
+# see CODE_SIGNING.md); a check fails the release if a .sys, .inf or .cat
+# file, or an MSI that installs a driver, reaches the release.
+#
+# Authenticode signing of the Windows files goes through SignPath
+# (SignPath/github-action-submit-signing-request), in the sign-windows job.
+# The job runs only when the variable SIGNPATH_ENABLED is "true" (absent:
+# skipped, and the Windows files are published unsigned, with their Cosign
+# signatures). Its credentials come from the GitHub secrets
+# SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID; nothing is stored here.
+# Optional variables: SIGNPATH_PROJECT_SLUG (default "undenia"),
+# SIGNPATH_SIGNING_POLICY_SLUG (default "release-signing"),
+# SIGNPATH_ARTIFACT_CONFIGURATION_SLUG (default "windows", reference copy in
+# packaging/signpath/windows.xml).
+#
+# Apple Developer ID signing and notarization are applied by the private
+# release-signing pipeline, not here.
 name: Release
 
 on:
@@ -185,9 +204,127 @@ jobs:
             exit 1
           fi
 
+  windows-installer:
+    name: Windows installer (user mode only)
+    needs: [prepare, build]
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the Windows archive
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-x86_64-pc-windows-msvc
+          path: build/dist
+      - name: Extract the service
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/extract build/service
+          tar -xzf "build/dist/undenia-${VERSION}-x86_64-pc-windows-msvc.tar.gz" -C build/extract
+          cp "build/extract/undenia-${VERSION}-x86_64-pc-windows-msvc/undenia-sensor.exe" build/service/
+      - name: Install WiX
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          wix extension add --global WixToolset.Util.wixext/5.0.2
+      - name: Build the MSI (no driver)
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          # MSI versions are x.y.z: a pre-release suffix stays in the file name only.
+          $msiVersion = ($env:VERSION -split '-')[0]
+          ./packaging/msi/build.ps1 -ServiceDir build/service -OutDir build/msi -Version $msiVersion
+          New-Item -ItemType Directory -Force -Path build/windows | Out-Null
+          Copy-Item "build/msi/undenia-sensor-$msiVersion-x64.msi" "build/windows/undenia-sensor-$($env:VERSION)-x64.msi"
+          Copy-Item build/service/undenia-sensor.exe "build/windows/undenia-sensor-$($env:VERSION)-x64.exe"
+      - name: Check that no driver is packaged
+        shell: pwsh
+        run: |
+          ./packaging/msi/check-no-driver.ps1 -Path build/windows
+          ./packaging/msi/check-no-driver.ps1 -Path build/extract
+      - name: Upload the unsigned Windows files
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-unsigned
+          path: build/windows/*
+          if-no-files-found: error
+          retention-days: 7
+
+  sign-windows:
+    name: Sign Windows files (SignPath)
+    needs: [prepare, windows-installer]
+    # Disabled until the SignPath project is approved: the organization
+    # variable SIGNPATH_ENABLED must be "true" (absent: skipped).
+    if: vars.SIGNPATH_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    environment:
+      name: release
+    permissions:
+      # SignPath reads this workflow run and downloads the unsigned artifact
+      # with the job token (origin verification).
+      actions: read
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Submit the signing request
+        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'undenia' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIGURATION_SLUG || 'windows' }}
+          github-artifact-id: ${{ needs.windows-installer.outputs.artifact-id }}
+          wait-for-completion: true
+          # Release signing requests are approved manually in SignPath.
+          wait-for-completion-timeout-in-seconds: 13500
+          output-artifact-directory: signed
+      - name: Check the signed files
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          ls -l signed
+          test -f "signed/undenia-sensor-${VERSION}-x64.msi"
+          test -f "signed/undenia-sensor-${VERSION}-x64.exe"
+          if find signed -type f | grep -Eiq '\.(sys|inf|cat)$'; then
+            echo "::error::Driver files in the signed artifact."
+            exit 1
+          fi
+      - name: Upload the signed Windows files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-signed
+          path: signed/*
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
     name: Sign and publish (draft)
-    needs: [prepare, build, reproducibility]
+    needs: [prepare, build, reproducibility, windows-installer, sign-windows]
+    # sign-windows is skipped while SignPath is not enabled.
+    if: >-
+      ${{ !cancelled()
+      && needs.prepare.result == 'success'
+      && needs.build.result == 'success'
+      && needs.reproducibility.result == 'success'
+      && needs.windows-installer.result == 'success'
+      && (needs.sign-windows.result == 'success' || needs.sign-windows.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
@@ -223,6 +360,33 @@ jobs:
           pattern: dist-*
           path: dist
           merge-multiple: true
+      - name: Download the signed Windows files
+        if: needs.sign-windows.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-signed
+          path: dist
+      - name: Download the unsigned Windows files (SignPath not enabled)
+        if: needs.sign-windows.result == 'skipped'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-unsigned
+          path: dist
+      - name: Check that only user-mode files are published
+        run: |
+          set -euo pipefail
+          # No kernel driver file, loose or inside an archive.
+          if find dist -type f | grep -Eiq '\.(sys|inf|cat)$'; then
+            echo "::error::A driver file (.sys, .inf, .cat) is in the release."
+            exit 1
+          fi
+          for a in dist/*.tar.gz; do
+            if tar -tzf "${a}" | grep -Eiq '\.(sys|inf|cat)$'; then
+              echo "::error::${a} contains a driver file."
+              exit 1
+            fi
+          done
+          ls -l dist
       - name: Generate CycloneDX SBOMs
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -253,7 +417,7 @@ jobs:
         run: |
           set -euo pipefail
           cd dist
-          echo "hashes=$(sha256sum -- *.tar.gz *.cdx.json SHA256SUMS | base64 -w0)" >> "$GITHUB_OUTPUT"
+          echo "hashes=$(sha256sum -- *.tar.gz *.msi *.exe *.cdx.json SHA256SUMS | base64 -w0)" >> "$GITHUB_OUTPUT"
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -268,6 +432,7 @@ jobs:
   provenance:
     name: SLSA provenance
     needs: [prepare, publish]
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     permissions:
       actions: read
       id-token: write
@@ -284,6 +449,7 @@ jobs:
   finalize:
     name: Attach provenance and publish
     needs: [prepare, publish, provenance]
+    if: ${{ !cancelled() && needs.provenance.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
