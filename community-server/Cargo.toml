@@ -38,7 +38,7 @@ thiserror.workspace = true
 
 argon2 = { version = "0.5", default-features = false, features = ["std", "password-hash"] }
 axum = { version = "0.8", default-features = false, features = ["http1", "http2", "json", "query", "tokio", "matched-path", "original-uri"] }
-getrandom = "0.3"
+getrandom = "0.4"
 hyper = { version = "1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1", features = ["tokio", "server-auto", "service"] }
 mime_guess = { version = "2", default-features = false }
