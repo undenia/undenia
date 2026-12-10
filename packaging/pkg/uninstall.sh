@@ -7,6 +7,13 @@
 set -eu
 [ "$(/usr/bin/id -u)" -eq 0 ] || { echo "run with sudo" >&2; exit 1; }
 /bin/launchctl bootout system/com.undenia.sensor 2>/dev/null || true
+# The job ends once the sensor has signed its final checkpoint (at most the
+# launchd ExitTimeOut of 20 s).
+i=0
+while /bin/launchctl print system/com.undenia.sensor >/dev/null 2>&1 && [ "$i" -lt 30 ]; do
+    sleep 1
+    i=$((i + 1))
+done
 /bin/rm -f /Library/LaunchDaemons/com.undenia.sensor.plist
 /bin/rm -f "/Library/Application Support/Undenia/bin/undenia-sensor"
 /usr/sbin/pkgutil --forget com.undenia.sensor >/dev/null 2>&1 || true
