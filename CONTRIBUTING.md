@@ -108,7 +108,8 @@ checkout, a `timeout-minutes` on every job, untrusted values passed through
 | Rust crates (`sensor`, `gateway`, `verifier`, `community-server`) | Rust stable, pinned by [`rust-toolchain.toml`](rust-toolchain.toml) (rustup installs it automatically) |
 | Linux eBPF programs | Aya, kernel 5.8 or newer for tests |
 | Windows driver | Windows Driver Kit, Visual Studio |
-| macOS extension | Xcode, Swift |
+| macOS user-space sensor | Rust stable (`sensor/macos/core-ffi`); live tests and packaging on macOS 13+ |
+| macOS Endpoint Security extension (not shipped) | Xcode, Swift |
 | Python SDK | Python 3.11+, `uv`, `ruff`, `pytest` |
 | TypeScript SDK and `ui/` | Node 22+, `pnpm`, `eslint`, `vitest` |
 | Docs | Markdown sources in `docs/`, published with Starlight (see [`docs/README.md`](docs/README.md)) |

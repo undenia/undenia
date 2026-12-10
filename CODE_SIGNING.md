@@ -21,6 +21,24 @@ This policy covers the Windows files that Undenia publishes: the service `undeni
 
 All members of these roles use multi-factor authentication on GitHub and SignPath. Signing credentials are held as GitHub secrets (`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`) scoped to the release workflow; they are never stored in the repository or shown in logs. The signing step is skipped unless the variable `SIGNPATH_ENABLED` is set to `true`.
 
+## macOS (Developer ID)
+
+The macOS package `undenia-sensor-<version>-macos.pkg` installs the user-space sensor only (one universal binary and its launchd job); it contains no system extension and requests no restricted entitlement. It is signed with Undenia's Apple **Developer ID** certificates (*Developer ID Application* for the binary, with the hardened runtime and a secure timestamp; *Developer ID Installer* for the package), notarized by Apple with `xcrun notarytool` and stapled, in the `sign-macos` job of the [release workflow](.github/workflows/release.yml):
+
+- the job runs only for a release tag, in the `release` environment (reviewer approval), and only when the organization variable `APPLE_SIGNING_ENABLED` is `true`; otherwise it is skipped and the package is published unsigned, with its Cosign signature;
+- the credentials are GitHub secrets: `APPLE_TEAM_ID`, `APPLE_DEVELOPER_ID_CERT_P12` (base64 of a `.p12` holding both Developer ID identities), `APPLE_DEVELOPER_ID_CERT_PASSWORD`, `APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`, `APPLE_NOTARY_KEY_P8` (App Store Connect API key, *Developer* role). They are written only to a temporary keychain and to files under the runner's temporary folder, deleted at the end of the job, and never shown in logs;
+- a check fails the release if a `.systemextension` bundle, or a file requesting `com.apple.developer.endpoint-security.client`, is in any published file.
+
+The Endpoint Security system extension (`sensor/macos`) is not signed or published until Apple grants that entitlement.
+
+Check a package:
+
+```sh
+pkgutil --check-signature undenia-sensor-<version>-macos.pkg
+spctl --assess --type install --verbose=2 undenia-sensor-<version>-macos.pkg
+xcrun stapler validate undenia-sensor-<version>-macos.pkg
+```
+
 ## Privacy
 
 The Undenia sensor records what AI agents do on the machine where it is installed and writes signed evidence to a local folder. It sends data to another system only when the person who installs or operates it configures an upload destination (the Undenia platform or a self-hosted community server) in its configuration file. It does not send telemetry. See [SECURITY.md](SECURITY.md) to report a vulnerability.

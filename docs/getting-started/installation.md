@@ -10,7 +10,7 @@ Installers are not published yet.
 | Platform | Package | Command |
 | --- | --- | --- |
 | Windows 10 and 11 | Signed MSI | Run `undenia-setup.msi` |
-| macOS 13+ | Notarized PKG | Run `undenia.pkg`, then allow the system extension |
+| macOS 13+ | PKG (notarized once Apple signing is enabled) | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
 | Linux (kernel 5.8+) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>_amd64.deb` or `sudo dnf install ./undenia-sensor-<version>.x86_64.rpm` |
 | Kubernetes | Helm chart | `helm install undenia undenia/sensor` |
 
@@ -51,6 +51,55 @@ process exists in the source tree but is not shipped yet.
 
 Full reference:
 [sensor/windows/README.md](https://github.com/undenia/undenia/blob/main/sensor/windows/README.md).
+
+## macOS
+
+macOS 13 or later, Apple silicon and Intel. The package installs the
+`undenia-sensor` daemon in `/Library/Application Support/Undenia/bin`, its
+launchd job `com.undenia.sensor` (root) and the folders under
+`/Library/Application Support/Undenia`, then creates the sensor key and
+starts the job. It installs **no system extension** and asks for no
+restricted entitlement.
+
+```sh
+sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /
+sudo "/Library/Application Support/Undenia/bin/undenia-sensor" probe
+sudo "/Library/Application Support/Undenia/bin/undenia-sensor" health
+```
+
+The sensor observes agents **in user space**: it samples the process table
+(libproc, kqueue) and watches the agents' working folders (FSEvents). Every
+`sensor.started` and `sensor.health` event states `capture_mode =
+"userspace"`, and every event it captures carries `completeness =
+"best_effort"`: the verifier and the consoles then show a **partial
+capture** next to the chain status. What this mode records, and what it
+does not:
+
+| | macOS sensor (user space) |
+| --- | --- |
+| Processes started and ended by agents, with arguments and user | Recorded when they live long enough to be sampled (every 500 ms by default); very short processes are missed |
+| Files opened and written by agents | Only files still open when the sensor samples them |
+| Files deleted or renamed by agents | Not recorded |
+| Network connections of agents | Only connections still open when the sensor samples them |
+| Model, MCP and approval events from the SDKs | Recorded (Unix socket) |
+| An agent changing the sensor's files | Recorded only if seen open for writing, not prevented |
+| Anything stopping or killing the sensor | Not prevented; a stop is recorded, a kill shows as missing heartbeats |
+
+Rights to grant:
+
+- the administrator password at installation;
+- keep **Undenia** allowed in *System Settings > General > Login Items &
+  Extensions > Allow in the Background* (an MDM profile can enforce it);
+- **Full Disk Access** for `/Library/Application Support/Undenia/bin/undenia-sensor`
+  is recommended (*System Settings > Privacy & Security*): without it, changes
+  in Desktop, Documents, Downloads and other protected folders do not trigger
+  an immediate sample.
+
+A system extension based on Apple's Endpoint Security, which records every
+process, file operation and tampering attempt, exists in the source tree; it
+needs an entitlement that Apple grants on request and is not shipped yet.
+Full reference:
+[sensor/macos/README.md](https://github.com/undenia/undenia/blob/main/sensor/macos/README.md).
 
 ## Linux
 

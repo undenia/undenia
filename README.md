@@ -39,7 +39,7 @@ flowchart LR
 | Path | What it is |
 | --- | --- |
 | [`spec/`](spec/) | Event and log format: schemas, canonical encoding, test vectors |
-| [`sensor/`](sensor/) | The sensor: Rust core plus Linux (eBPF), Windows (ETW; the optional minifilter driver is not shipped) and macOS capture layers |
+| [`sensor/`](sensor/) | The sensor: Rust core plus Linux (eBPF), Windows (ETW; the optional minifilter driver is not shipped) and macOS (user space, best effort; the Endpoint Security extension is not shipped) capture layers |
 | [`gateway/`](gateway/) | LLM and MCP proxy that records model and tool calls |
 | [`verifier/`](verifier/) | Offline verifier (CLI) and WebAssembly library |
 | [`sdks/`](sdks/) | Python and TypeScript SDKs, agent framework hooks |
