@@ -4,7 +4,8 @@ Builds the installers for every platform. Users install a single package; they n
 
 ## Layout
 
-- `msi/` — Windows installer (WiX), signed with Authenticode
+- `msi/` — Windows installer (WiX), user mode only (no kernel driver), Authenticode through SignPath ([CODE_SIGNING.md](../CODE_SIGNING.md))
+- `signpath/` — reference copy of the SignPath artifact configuration
 - `pkg/` — macOS package, signed and notarized
 - `linux/` — systemd unit, sysusers and tmpfiles entries, default configuration and maintainer scripts of the DEB and RPM packages (built with `cargo deb` and `cargo generate-rpm`, metadata in `sensor/linux/Cargo.toml`)
 - `container/` — distroless container images (`Dockerfile.sensor`: multi-stage build of the eBPF object and the sensor)

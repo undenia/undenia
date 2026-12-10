@@ -1,5 +1,7 @@
 # Windows minifilter driver (`undenia-filter`)
 
+> **Status: optional, not shipped.** Released Windows installers do not contain this driver: a production-signed kernel driver needs an EV code signing certificate and Microsoft attestation signing, which the project does not have yet (decision of 2026-12-10). The sensor runs with ETW alone (capture mode `etw`, see [`../windows`](../windows/README.md#capture-modes)). The driver stays in the repository and is built, analyzed and **test-signed** in CI so that it keeps up with the service; it can be installed on test machines only, as described in [Development: test signing](#development-test-signing).
+
 Part of the [Undenia sensor](../README.md). A file system minifilter, written in C with the Windows Driver Kit (WDK), that keeps other processes from tampering with the sensor. It complements the access control lists set by the service (see [`../windows`](../windows/README.md)): ACLs stop a standard user; the driver also stops a process running as administrator.
 
 ## What it protects
@@ -62,6 +64,19 @@ The project enables warning level 4 as errors, Code Analysis with the WDK *Drive
 
 ### Development: test signing
 
+CI builds the driver for x64 and ARM64 with Code Analysis, verifies the INF, runs the CodeQL driver queries, then test-signs the `.sys` and `.cat` with a throwaway certificate created for the job and verifies both signatures (`signtool verify /pa`, and `/c` against the catalog). The resulting `undenia-filter-<arch>-testsigned` artifacts are for test machines only.
+
+To install a test-signed build next to an installed sensor (test machine with test signing on, elevated PowerShell):
+
+```powershell
+./sensor/windows-driver/dev/install-test-driver.ps1 -DriverDir x64\Release\undenia-filter
+./sensor/windows-driver/dev/install-test-driver.ps1 -Uninstall   # effective after a reboot
+```
+
+The script refuses to run unless `testsigning` is on, writes `Parameters\ServiceImagePath`, adds the package with `pnputil`, loads the filter and restarts the service, which then reports capture mode `etw+minifilter`. The MSI has no option to install the driver.
+
+Manual steps, to build and sign with your own test certificate:
+
 ```powershell
 # once, on the test machine (disables Secure Boot enforcement of driver signatures; test machines only)
 bcdedit /set testsigning on
@@ -84,7 +99,7 @@ Windows 10 and 11 load only kernel drivers signed by Microsoft. The procedure, t
 2. Build the release driver reproducibly; package `undenia-filter.sys`, `.inf`, `.cat`, `.pdb` into a `.cab` (`makecab /f undenia-filter.ddf`).
 3. Sign the `.cab` with the EV certificate (`signtool sign /fd sha256 /tr <RFC 3161 TSA> /td sha256 ...`).
 4. Submit it in Partner Center → *Hardware* → *Submit new hardware* → *Attestation signing* (or the Hardware Submission API), for Windows 10 and 11 x64 and ARM64.
-5. Download the Microsoft-signed package, verify the signature (`signtool verify /kp /v`), and embed it in the MSI.
+5. Download the Microsoft-signed package, verify the signature (`signtool verify /kp /v`), and only then add it back to the MSI (it is not packaged today: [`packaging/msi/check-no-driver.ps1`](../../packaging/msi/check-no-driver.ps1) fails the build and the release if it is).
 
 Attestation-signed drivers are for Windows 10/11 clients; Windows Server requires an HLK-tested (WHQL) submission. Also request an **official altitude** from Microsoft (fsfcomm@microsoft.com, *FSFilter Security Enhancer* group) before any public release: `385100` is provisional and could collide with another product.
 

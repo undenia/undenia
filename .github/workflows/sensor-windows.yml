@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# Windows sensor: Rust service, minifilter driver (WDK, Code Analysis,
-# CodeQL driver queries) and MSI.
+# Windows sensor: Rust service, MSI (user mode only), and the optional
+# minifilter driver.
 #
-# No secret is used here. Artifacts are unsigned (the driver is built with
-# signing off): Authenticode and Microsoft attestation signing happen in the
-# protected release-signing pipeline, with secrets held in a GitHub
-# environment that requires approval.
+# The minifilter is not shipped (no EV certificate yet): the released MSI
+# installs the service only, which runs with ETW alone. The driver is still
+# built, analyzed (Code Analysis, InfVerif, CodeQL driver queries) and
+# test-signed here with a throwaway certificate, so that it stays buildable
+# and in step with the service's protocol (driver_proto.rs).
+#
+# No secret is used here. The service and MSI artifacts are unsigned:
+# Authenticode signing happens in the release workflow (SignPath, see
+# CODE_SIGNING.md).
 name: sensor-windows
 
 on:
@@ -78,7 +83,7 @@ jobs:
           retention-days: 7
 
   driver:
-    name: driver ${{ matrix.platform }} (WDK, Code Analysis)
+    name: driver ${{ matrix.platform }} (WDK, Code Analysis, test signing; not shipped)
     # windows-2022 ships Visual Studio 2022 with the WDK.
     runs-on: windows-2022
     timeout-minutes: 30
@@ -119,10 +124,46 @@ jobs:
           Write-Host "Using $($tool.FullName)"
           & $tool.FullName /v /w sensor\windows-driver\${{ matrix.platform }}\Release\undenia-filter\undenia-filter.inf
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Upload driver package (unsigned)
+      - name: Test-sign the driver package (throwaway certificate) and verify it
+        shell: pwsh
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $signtool = Get-ChildItem -Path (Join-Path $kits 'bin\10.*\x64\signtool.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe (x64) not found under $kits" }
+          $pkg = "sensor\windows-driver\$env:PLATFORM\Release\undenia-filter"
+          # Test certificate created for this job only: never exported with its
+          # key, never trusted outside this runner, expires tomorrow.
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert `
+            -Subject 'CN=Undenia CI test signing (untrusted)' `
+            -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable `
+            -NotAfter (Get-Date).AddDays(1)
+          & $signtool.FullName sign /fd sha256 /sha1 $cert.Thumbprint /s My "$pkg\undenia-filter.sys" "$pkg\undenia-filter.cat"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Trust it on this runner only, as `bcdedit /set testsigning on` plus
+          # the test root would on a test machine, then verify.
+          $cer = Join-Path $env:RUNNER_TEMP 'undenia-ci-test.cer'
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          try {
+            & $signtool.FullName verify /pa /v "$pkg\undenia-filter.sys"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $signtool.FullName verify /pa /v /c "$pkg\undenia-filter.cat" "$pkg\undenia-filter.sys"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            foreach ($store in 'Root', 'TrustedPublisher') {
+              Remove-Item -Path "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+            }
+            Remove-Item -Path "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+          }
+      - name: Upload driver package (test-signed, development only)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: undenia-filter-${{ matrix.arch }}-unsigned
+          name: undenia-filter-${{ matrix.arch }}-testsigned
           path: |
             sensor/windows-driver/${{ matrix.platform }}/Release/undenia-filter/*
             sensor/windows-driver/${{ matrix.platform }}/Release/*.pdb
@@ -177,8 +218,8 @@ jobs:
           category: windows-driver
 
   msi:
-    name: MSI (WiX)
-    needs: [service, driver]
+    name: MSI (WiX, user mode only)
+    needs: [service]
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -191,20 +232,17 @@ jobs:
         with:
           name: undenia-sensor-windows-x64
           path: build/service
-      - name: Download driver
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: undenia-filter-x64-unsigned
-          path: build/driver
       - name: Install WiX
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix extension add --global WixToolset.Util.wixext/5.0.2
-      - name: Build MSI
+      - name: Build MSI (fails if driver content is packaged)
         shell: pwsh
-        # The driver artifact keeps the package folder (undenia-filter\) next to the PDBs.
-        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver/undenia-filter -OutDir build/msi -Version 0.1.0
+        run: ./packaging/msi/build.ps1 -ServiceDir build/service -OutDir build/msi -Version 0.1.0
+      - name: Check that the MSI installs no driver
+        shell: pwsh
+        run: ./packaging/msi/check-no-driver.ps1 -Path build/msi
       - name: Upload MSI (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
