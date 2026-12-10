@@ -98,16 +98,17 @@ jobs:
           sudo installer -pkg build/pkg/Undenia-Sensor-0.1.0.pkg -target /
           data="/Library/Application Support/Undenia"
           sudo launchctl print system/com.undenia.sensor | head -20
+          # Live once the pipeline has ticked and the status file is fresh.
           for _ in $(seq 1 60); do
-            sudo test -f "$data/state/buffer/health.json" && break
+            sudo "$data/bin/undenia-sensor" health && break
             sleep 1
           done
+          sudo "$data/bin/undenia-sensor" health
           sudo cat "$data/state/buffer/health.json" | tee health.json
           grep -q '"capture_mode":"userspace"' health.json
           grep -q '"completeness":"best_effort"' health.json
           sudo "$data/bin/undenia-sensor" probe | tee probe.json
           grep -q '"capture_mode":"userspace"' probe.json
-          sudo "$data/bin/undenia-sensor" health
           sudo "$data/bin/uninstall.sh"
           if sudo launchctl print system/com.undenia.sensor >/dev/null 2>&1; then
             echo "::error::the launchd job is still loaded after uninstall.sh"

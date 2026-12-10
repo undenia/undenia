@@ -23,8 +23,10 @@ use undenia_sensor_macos::userspace::{
     Descriptor, ProcNote, ProcWatcher, ProcessSource, ScanLimits, Scanner,
 };
 
-/// A recognizable "agent": `/bin/sleep` with a unique duration argument.
+/// A recognizable "agent": `/bin/sleep` with a unique duration argument
+/// (one per test: tests run in parallel and each sees every process).
 const AGENT_ARG: &str = "31.4159";
+const SCANNER_AGENT_ARG: &str = "27.1828";
 
 fn rules() -> RuleSet {
     RuleSet::with_builtin(
@@ -33,7 +35,7 @@ fn rules() -> RuleSet {
             name: "Live test agent".into(),
             exe_names: vec!["sleep".into()],
             exe_paths: Vec::new(),
-            argv_contains: vec![AGENT_ARG.into()],
+            argv_contains: vec![SCANNER_AGENT_ARG.into()],
             cgroup_contains: Vec::new(),
         }],
         false,
@@ -72,7 +74,10 @@ fn scanner_and_kqueue_follow_a_real_agent() {
     let mut scanner = Scanner::new(rules(), ScanLimits::default(), std::process::id());
     let now = undenia_sensor_core::ids::now;
     scanner.scan(&mut src, now()).unwrap();
-    let mut child = Command::new("/bin/sleep").arg(AGENT_ARG).spawn().unwrap();
+    let mut child = Command::new("/bin/sleep")
+        .arg(SCANNER_AGENT_ARG)
+        .spawn()
+        .unwrap();
     let pid = child.id();
     std::thread::sleep(Duration::from_millis(200));
     let obs = scanner.scan(&mut src, now()).unwrap();
@@ -91,7 +96,7 @@ fn scanner_and_kqueue_follow_a_real_agent() {
     assert_eq!(exec.ppid, Some(std::process::id()));
     assert!(!exec.preexisting);
     assert!(exec.cwd.is_some());
-    assert_eq!(scanner.take_new_tracked(), vec![pid]);
+    assert!(scanner.take_new_tracked().contains(&pid));
 
     let mut kq = Kqueue::new().unwrap();
     kq.watch(pid);
