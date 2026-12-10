@@ -112,10 +112,10 @@ Rules:
 | `llm.request` / `llm.response` | `provider`, `model`, `request_id`, `body_sha256` (base64url), `tokens_in`, `tokens_out`; bodies stored separately, referenced by hash |
 | `mcp.call` / `mcp.result` | `server`, `tool`, `call_id`, `args_sha256` (call), `result_sha256` (result) |
 | `approval.requested` / `approval.decided` | `request_id`, `action`, `approver`, `decision` |
-| `sensor.started` / `sensor.stopped` | `version`, `host`, `os` |
+| `sensor.started` / `sensor.stopped` | `version`, `host`, `os`; optional `capture_mode` — see below |
 | `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` — see below |
 | `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash); see below |
-| `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms` |
+| `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms`; optional `capture_mode`, `previous_capture_mode`, `capture_mode_reason` — see below |
 | `sensor.tamper` | `action` (`"file"` or `"signal"`); for `file`: `pid`, `path`, `new_path` (rename only); for `signal`: `signal`, `sender_pid`, `target_pid` — see below |
 
 New kinds MAY be added in minor revisions. Verifiers MUST accept unknown kinds and verify them like any other event.
@@ -131,6 +131,27 @@ Ed25519-Sign( old_sk, "undenia/v1/key-rotation" || 0x00 || JCS({"new_key": …, 
 `sensor.gap`: `from_seq ≤ to_seq ≤` the `seq` of the `sensor.gap` event, and `reason` is at most 1,024 bytes (e.g. `buffer_overflow`, `crash`). When the lost events had already received chain positions, `from_seq … to_seq` names those positions and the chain has a hole there: the event after the hole cannot be linked to its predecessor, and only a signed `sensor.gap` covering the hole (or an anchor, §7) keeps the export from being reported as tampered. When events were lost before receiving a position (for example in a kernel ring buffer), the chain has no hole: the sensor sets `from_seq = to_seq =` the `seq` of the `sensor.gap` event itself and MAY add `lost` (the number of lost events).
 
 `sensor.tamper`: an attempt to stop or alter the sensor. With `action = "file"`, a process changed (wrote, deleted or renamed) a path the sensor protects (its configuration, keys, buffer, binary or service definition); `pid` is that process, `path` its target and `new_path` the destination of a rename; the event is attributed to the agent that owns the process. With `action = "signal"`, a process sent the sensor (`target_pid`) a signal that stops or suspends it; `signal` is the POSIX signal number (`1`, `2`, `3`, `6`, `9`, `15`, `19`, `20` on Linux), and an attempt to obtain terminate rights on the sensor process where signals do not exist (Windows) is recorded as `9`; the event is attributed to the agent that owns `sender_pid`, or to the sensor itself when the sender is not an agent. The sensor SHOULD make a `sensor.tamper` event durable before handling the next observation, as the next signal may stop it.
+
+`capture_mode`: how the sensor observes the machine, for platforms where it can run in more than one mode. It is 1 to 32 characters among `a-z`, `0-9`, `+`, `-` and `_`. A sensor that reports it writes it in `sensor.started`, `sensor.stopped` and every `sensor.health` event. When the mode changes while the sensor runs, the sensor writes a `sensor.health` event at once with the new `capture_mode`, `previous_capture_mode` (the mode before, or `null` if none was reported) and `capture_mode_reason` (a short code of at most 64 characters, for example `driver_disconnected`). A verifier treats these members like any other `data` member; they let a reader know what the events between two `sensor.health` events could and could not have captured. Values on Windows:
+
+| `capture_mode` | Meaning |
+| --- | --- |
+| `etw` | Event Tracing for Windows only. This is the mode of the released Windows installer. |
+| `etw+minifilter` | ETW plus the optional `undenia-filter` minifilter driver (development builds only until the driver is signed for production). |
+
+What the Windows sensor records in each mode (informative):
+
+| Observation | `etw` | `etw+minifilter` adds |
+| --- | --- | --- |
+| `process.exec`, `process.exit` of agent processes | Yes (kernel process provider; the command line is read right after start, so a process that ends at once may report only its image path) | — |
+| `file.open`, `file.write`, `file.delete`, `file.rename` by agent processes | Yes (kernel file provider; asynchronous, after the fact) | — |
+| `net.connect` by agent processes | Yes (TCP connects, UDP destinations once per process and minute) | — |
+| `llm.*`, `mcp.*`, `approval.*` from SDKs | Yes (named pipe) | — |
+| `sensor.tamper` for a change to a protected path by an **agent** process | Yes, recorded after the change (not prevented) | Prevented, and recorded |
+| `sensor.tamper` for a change to a protected path by a **non-agent** process (for example an administrator's shell) | No | Yes, and prevented |
+| `sensor.tamper` with `action = "signal"` (attempt to terminate, suspend or write the memory of the sensor process) | No | Yes, and prevented |
+| Changes to the service's registry keys by an administrator | No (the service DACL stops standard users only) | Prevented, and recorded as `sensor.tamper` with the key as `path` |
+| Protection of the sensor's files before the service starts (boot) | ACLs only | Enforced by the driver from boot |
 
 Large or sensitive content (prompts, file contents) is never placed inline: only its SHA-256 is chained, and the content is stored as a separate blob. This lets a customer delete personal data (GDPR erasure) without breaking the chain.
 
@@ -239,3 +260,4 @@ Additions in draft 3 (compatible):
 - §7: a hole between two segments that no signed `sensor.gap` covers is tampered (`unexplained_deletion`), even when the next segment starts at a valid checkpoint (it was incomplete in draft 2); platform receipts (`receipts.jsonl`) and the `shorter_than_receipt`, `receipt_mismatch` and `bad_receipt` findings.
 - §6: kind `sensor.tamper`, already emitted by the sensors.
 - §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token and proof of possession of the signing key.
+- §6: optional `capture_mode` in `sensor.started`, `sensor.stopped` and `sensor.health`, and `previous_capture_mode`, `capture_mode_reason` for a change of mode (Windows: `etw`, `etw+minifilter`).

@@ -16,6 +16,42 @@ Installers are not published yet.
 
 The sensor runs as a system service. Run your agents **without** administrator rights, otherwise they could stop the sensor.
 
+## Windows
+
+Windows 10 version 2004 or later and Windows 11, x64. The MSI installs the
+`UndeniaSensor` service (LocalSystem), the Application event log source and
+the folders under `%ProgramData%\Undenia` with restricted ACLs. It installs
+no kernel driver.
+
+```powershell
+msiexec /i undenia-sensor-<version>-x64.msi /qn
+sc.exe query UndeniaSensor
+& "$env:ProgramFiles\Undenia\undenia-sensor.exe" pubkey
+```
+
+The sensor observes agents with Event Tracing for Windows (ETW). Every
+`sensor.started` and `sensor.health` event states the capture mode,
+`capture_mode = "etw"`. What this mode records, and what it does not:
+
+| | Windows sensor (ETW) |
+| --- | --- |
+| Processes started and ended by agents, with command line and user | Recorded |
+| Files opened, written, deleted and renamed by agents | Recorded, after the fact |
+| Network connections of agents | Recorded (TCP connects, UDP destinations) |
+| Model, MCP and approval events from the SDKs | Recorded (named pipe) |
+| An agent changing the sensor's files, configuration or keys | Recorded as `sensor.tamper`, not prevented |
+| A process that is not an agent (for example an administrator's shell) changing the sensor's files | Not recorded |
+| An administrator stopping or killing the sensor | Not prevented; a stop is recorded, a kill shows as missing heartbeats and a declared gap |
+
+A standard user cannot stop, reconfigure or read the sensor: the service,
+its keys and its buffer are protected by Windows ACLs. These do not stop an
+administrator, so run agents **without** administrator rights. A kernel
+driver that would also block administrators and record tampering by any
+process exists in the source tree but is not shipped yet.
+
+Full reference:
+[sensor/windows/README.md](https://github.com/undenia/undenia/blob/main/sensor/windows/README.md).
+
 ## Linux
 
 Supported kernels: 5.8 and later (tested on 5.15, 6.1 and 6.8), x86_64 and

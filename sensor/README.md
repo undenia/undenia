@@ -7,7 +7,7 @@ Observes what an agent really does on its machine and emits signed events. One s
 - `core/` — Rust core: event pipeline, signing, hash chain, encrypted local buffer, mTLS upload
 - `linux/` — eBPF programs built with Aya (CO-RE, tracepoints, LSM hooks), kernel 5.8+
 - `windows/` — ETW consumer (`ferrisetw`) and service
-- `windows-driver/` — file system minifilter driver (C, Windows Driver Kit)
+- `windows-driver/` — optional file system minifilter driver (C, Windows Driver Kit); not shipped until it can be production-signed: the released Windows sensor runs with ETW only
 - `macos/` — system extension in Swift (Endpoint Security, NetworkExtension), talks to the core over XPC
 
 ## Notes
