@@ -170,6 +170,12 @@ fn expectations() -> Vec<Expect> {
             ),
             Some(11),
         ),
+        e(
+            "valid-best-effort-capture.jsonl",
+            (OK, &["best_effort_capture"]),
+            (OK, &["best_effort_capture"]),
+            None,
+        ),
     ]
 }
 
@@ -512,6 +518,29 @@ fn rfc8785_appendix_b_numbers() {
             "{bits:016x}"
         );
     }
+}
+
+#[test]
+fn best_effort_events_are_counted_and_informative() {
+    let bytes = fs::read(dir().join("valid-best-effort-capture.jsonl")).unwrap();
+    let r = verify_export(&bytes, VerifyOptions::default()).unwrap();
+    assert_eq!(r.status, Status::Intact);
+    assert_eq!(r.exit_code(), 0);
+    assert_eq!(r.tampered_findings, 0);
+    assert_eq!(r.incomplete_findings, 0);
+    assert_eq!(r.sensors.len(), 1);
+    assert_eq!(r.sensors[0].best_effort_events, 4);
+    let f = &r.findings[0];
+    assert_eq!(f.severity, undenia_format::Severity::Info);
+    assert_eq!(f.seq, Some(0));
+    assert_eq!(f.line, Some(1));
+    let v = serde_json::to_value(&r).unwrap();
+    assert_eq!(v["findings"][0]["severity"], "info");
+    assert_eq!(v["sensors"][0]["best_effort_events"], 4);
+    // The reference chain has none.
+    let plain = fs::read(dir().join("valid-chain.jsonl")).unwrap();
+    let r = verify_export(&plain, VerifyOptions::default()).unwrap();
+    assert_eq!(r.sensors[0].best_effort_events, 0);
 }
 
 #[test]

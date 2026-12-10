@@ -61,17 +61,18 @@ First problem: the event at seq 6 is missing before line 8 and nothing signed ex
     "segments": [{"from": 0, "to": 9}],
     "gaps": [{"from": 5, "to": 6, "kind": "anchored | declared | undeclared", "line": 8}],
     "declared_gaps": [{"from": 5, "to": 6, "reason": "buffer_overflow", "seq": 8, "line": 9, "signed": true}],
-    "unsigned": [{"from": 5, "to": 9}]
+    "unsigned": [{"from": 5, "to": 9}],
+    "best_effort_events": 0
   }],
   "findings": [{
-    "severity": "tampered | incomplete", "code": "chain_broken",
+    "severity": "tampered | incomplete | info", "code": "chain_broken",
     "line": 5, "sensor": "<uuid>", "seq": 4, "to_seq": null, "message": "..."
   }],
   "findings_omitted": 0
 }
 ```
 
-Finding codes — tampered: `malformed_line`, `line_too_long`, `chain_broken`, `out_of_order`, `undeclared_gap`, `bad_signature`, `untrusted_key`, `key_mismatch`, `retired_key`, `head_mismatch`, `fork`, `checkpoint_rollback`, `invalid_key_rotation`, `unexplained_deletion` (a signed range removed between two segments: the next one starts at a valid checkpoint but no signed `sensor.gap` explains the hole), `shorter_than_receipt`, `receipt_mismatch`, `bad_receipt`. Incomplete: `unsigned_events`, `declared_gap`, `missing_signed_events`, `malformed_gap_event`, `limit_reached`, `no_events`. Findings are sorted by line.
+Finding codes — tampered: `malformed_line`, `line_too_long`, `chain_broken`, `out_of_order`, `undeclared_gap`, `bad_signature`, `untrusted_key`, `key_mismatch`, `retired_key`, `head_mismatch`, `fork`, `checkpoint_rollback`, `invalid_key_rotation`, `unexplained_deletion` (a signed range removed between two segments: the next one starts at a valid checkpoint but no signed `sensor.gap` explains the hole), `shorter_than_receipt`, `receipt_mismatch`, `bad_receipt`. Incomplete: `unsigned_events`, `declared_gap`, `missing_signed_events`, `malformed_gap_event`, `limit_reached`, `no_events`. Information (never changes the status or the exit code): `best_effort_capture` — events of the sensor carry `data.completeness` other than `"exhaustive"` (SPEC §6), for example from the macOS sensor without Endpoint Security; they are authentic but the capture may be partial, and `best_effort_events` counts them. The human-readable output then shows `capture: PARTIAL` for the sensor and a note. Findings are sorted by line.
 
 Messages are sanitized: control and bidirectional-override characters from the export are escaped, so a malicious export cannot inject terminal sequences.
 

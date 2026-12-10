@@ -18,6 +18,8 @@ import {
   concatBytes,
   entryHash,
   entryHashB64,
+  describe as describeReport,
+  isBestEffort,
   JcsError,
   type JsonObject,
   loadTrustedKeys,
@@ -64,6 +66,24 @@ describe.skipIf(!present)("spec/vectors", () => {
       expect(without.firstTampered()?.line ?? null).toBe(vector.first_tampered_line);
     });
   }
+
+  it("best-effort capture is informative", async () => {
+    const r = await verifyFile(join(VECTORS, "valid-best-effort-capture.jsonl"));
+    expect(r.status).toBe(Status.INTACT);
+    expect(r.exitCode).toBe(0);
+    expect(r.sensors[0]!.best_effort_events).toBe(4);
+    const f = r.findings[0]!;
+    expect([f.severity, f.code, f.seq, f.line]).toEqual(["info", "best_effort_capture", 0, 1]);
+    expect(describeReport(r)).toContain("capture:     PARTIAL: 4 event(s)");
+    const plain = await verifyFile(join(VECTORS, "valid-chain.jsonl"));
+    expect(plain.sensors[0]!.best_effort_events).toBe(0);
+    expect(isBestEffort({ completeness: "exhaustive" })).toBe(false);
+    expect(isBestEffort({ completeness: "sampled" })).toBe(true);
+    expect(isBestEffort({ completeness: null })).toBe(true);
+    expect(isBestEffort({ pid: 1 })).toBe(false);
+    expect(isBestEffort(null)).toBe(false);
+    expect(isBestEffort([])).toBe(false);
+  });
 
   it("hashes.json", async () => {
     for (const item of load("hashes.json").lines as Record<string, string>[]) {

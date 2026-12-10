@@ -41,8 +41,10 @@ from .encoding import EncodingError, b64url_decode, is_uuid_v7
 from .jcs import JcsError, parse
 
 __all__ = [
+    "COMPLETENESS_EXHAUSTIVE",
     "DEFAULT_MAX_FINDINGS",
     "INCOMPLETE_CODES",
+    "INFO_CODES",
     "MAX_GAP_REASON_BYTES",
     "MAX_LINE_BYTES",
     "MAX_PENDING_CHECKPOINTS",
@@ -59,6 +61,7 @@ __all__ = [
     "Verifier",
     "VerifyInputError",
     "describe",
+    "is_best_effort",
     "is_empty",
     "load_trusted_keys",
     "read_lines",
@@ -106,6 +109,19 @@ INCOMPLETE_CODES = frozenset(
         "no_events",
     }
 )
+# Informative findings: never change the status (SPEC §6 ``completeness``).
+INFO_CODES = frozenset({"best_effort_capture"})
+
+COMPLETENESS_EXHAUSTIVE = "exhaustive"
+
+
+def is_best_effort(data: Any) -> bool:
+    """Whether an event's ``data`` says it comes from a best-effort capture:
+    ``completeness`` is present and is anything but ``"exhaustive"`` (unknown
+    and non-string values are read as best effort, the cautious reading)."""
+    if not isinstance(data, dict) or "completeness" not in data:
+        return False
+    return bool(data["completeness"] != COMPLETENESS_EXHAUSTIVE)
 
 
 @dataclass(frozen=True)
@@ -204,6 +220,7 @@ class SensorReport:
     gaps: list[dict[str, Any]]
     declared_gaps: list[dict[str, Any]]
     unsigned: list[dict[str, int]]
+    best_effort_events: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -218,6 +235,7 @@ class SensorReport:
             "gaps": self.gaps,
             "declared_gaps": self.declared_gaps,
             "unsigned": self.unsigned,
+            "best_effort_events": self.best_effort_events,
         }
 
 
@@ -339,6 +357,9 @@ class _Sensor:
         self.retired: set[str] = set()
         self.holes: list[_Hole] = []
         self.declared: list[_Declared] = []
+        # Events marked best effort, and (seq, line) of the first one.
+        self.best_effort = 0
+        self.first_best_effort: tuple[int, int] | None = None
 
     def key_entry(self, seq: int) -> _KeyEntry:
         if not self.key_history:
@@ -448,10 +469,13 @@ class Verifier:
         to_seq: int | None,
         message: str,
     ) -> None:
-        severity = "tampered" if code in TAMPERED_CODES else "incomplete"
-        if severity == "tampered":
+        if code in TAMPERED_CODES:
+            severity = "tampered"
             self.tampered += 1
+        elif code in INFO_CODES:
+            severity = "info"
         else:
+            severity = "incomplete"
             self.incomplete += 1
         if len(self.findings) >= self.max_findings:
             self.omitted += 1
@@ -753,6 +777,10 @@ class Verifier:
         st.events += 1
         if st.segments:
             st.segments[-1].end = m
+        if is_best_effort(event.get("data")):
+            st.best_effort += 1
+            if st.first_best_effort is None:
+                st.first_best_effort = (m, line)
         st.window.append(h)
         if len(st.window) > MAX_UNSIGNED_WINDOW:
             st.window.popleft()
@@ -986,6 +1014,20 @@ class Verifier:
                     f"export stops before seq {start}",
                 )
             )
+        if st.first_best_effort is not None:
+            be_seq, be_line = st.first_best_effort
+            deferred.append(
+                (
+                    "best_effort_capture",
+                    be_line,
+                    sensor_id,
+                    be_seq,
+                    None,
+                    f"{st.best_effort} event(s) of this sensor, the first at seq {be_seq}, come "
+                    "from a best-effort capture that can miss events without recording a "
+                    "sensor.gap: the evidence is authentic but may be partial",
+                )
+            )
         signed = [s.signed_upto for s in st.segments if s.signed_upto is not None]
         return SensorReport(
             sensor=sensor_id,
@@ -1009,6 +1051,7 @@ class Verifier:
                 for d in st.declared
             ],
             unsigned=unsigned,
+            best_effort_events=st.best_effort,
         )
 
 
@@ -1248,6 +1291,11 @@ def describe(report: Report) -> str:
             for d in s.declared_gaps
         )
         out.extend(f"  unsigned:    seq {_range(u['from'], u['to'])}" for u in s.unsigned)
+        if s.best_effort_events:
+            out.append(
+                f"  capture:     PARTIAL: {s.best_effort_events} event(s) from a best-effort "
+                "capture that can miss events"
+            )
     if report.findings:
         out.append("\nFindings:")
         for f in report.findings:
@@ -1255,6 +1303,13 @@ def describe(report: Report) -> str:
             out.append(f"  [{f.severity}] {where}{f.code}: {f.message}")
         if report.findings_omitted:
             out.append(f"  … and {report.findings_omitted} more")
+    if any(s.best_effort_events for s in report.sensors):
+        out.append(
+            "\nNote: some events come from a best-effort capture (for example the macOS "
+            "sensor without Endpoint Security). They are authentic, but the sensor may have "
+            "missed other activity without recording a gap: do not read this export as a "
+            "complete record of that activity."
+        )
     if report.key_source == "pinned_legacy":
         out.append(
             "\nNote: the keys file (version 1) has no validity periods: a key retired by a "

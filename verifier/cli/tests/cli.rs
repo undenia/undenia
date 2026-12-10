@@ -76,6 +76,16 @@ fn human_output() {
     ]);
     let text = String::from_utf8(out.stdout).unwrap();
     assert!(text.contains("unsigned:    seq 5 to 9"), "{text}");
+
+    let out = run(&[&path("valid-best-effort-capture.jsonl")]);
+    let text = String::from_utf8(out.stdout).unwrap();
+    assert!(text.starts_with("INTACT"), "{text}");
+    assert!(text.contains("capture:     PARTIAL: 4 event(s)"), "{text}");
+    assert!(
+        text.contains("[info] line 1: best_effort_capture"),
+        "{text}"
+    );
+    assert_eq!(out.status.code(), Some(0));
 }
 
 #[test]

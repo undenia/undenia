@@ -35,7 +35,7 @@ An event is a JSON object with exactly these members:
 | `time` | string | Observation time, RFC 3339 UTC with exactly 9 fractional digits and `Z`, e.g. `2026-12-08T16:21:00.000000000Z`. The date MUST exist; leap seconds (`:60`) are not allowed. |
 | `kind` | string | Event type from §6: 1 to 64 bytes, dot-separated non-empty segments of `a-z`, `0-9`, `_` and `-`. |
 | `agent` | object | Exactly `{ "id": string, "name": string }`. `id` is stable per agent, 1 to 256 bytes; `name` MAY be empty, at most 1,024 bytes. No other members. |
-| `data` | object | Kind-specific payload (§6). Unknown members MUST be preserved by every component. |
+| `data` | object | Kind-specific payload (§6). Unknown members MUST be preserved by every component. The optional member `completeness` (§6) says whether the capture that produced the event can miss events. |
 | `prev` | string | base64url of the previous entry hash. For `seq = 0`, 32 zero bytes. |
 
 Rules:
@@ -112,10 +112,10 @@ Rules:
 | `llm.request` / `llm.response` | `provider`, `model`, `request_id`, `body_sha256` (base64url), `tokens_in`, `tokens_out`; bodies stored separately, referenced by hash |
 | `mcp.call` / `mcp.result` | `server`, `tool`, `call_id`, `args_sha256` (call), `result_sha256` (result) |
 | `approval.requested` / `approval.decided` | `request_id`, `action`, `approver`, `decision` |
-| `sensor.started` / `sensor.stopped` | `version`, `host`, `os`; optional `capture_mode` — see below |
+| `sensor.started` / `sensor.stopped` | `version`, `host`, `os`; optional `capture_mode`, `completeness` — see below |
 | `sensor.key_rotated` | `old_key`, `new_key`, `sig_by_old` — see below |
 | `sensor.gap` | `from_seq`, `to_seq`, `reason` — the sensor itself records lost events (buffer overflow, crash); see below |
-| `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms`; optional `capture_mode`, `previous_capture_mode`, `capture_mode_reason` — see below |
+| `sensor.health` | `cpu_pct_x100`, `rss_bytes`, `buffer_bytes`, `send_lag_ms`; optional `capture_mode`, `previous_capture_mode`, `capture_mode_reason`, `completeness` — see below |
 | `sensor.tamper` | `action` (`"file"` or `"signal"`); for `file`: `pid`, `path`, `new_path` (rename only); for `signal`: `signal`, `sender_pid`, `target_pid` — see below |
 
 New kinds MAY be added in minor revisions. Verifiers MUST accept unknown kinds and verify them like any other event.
@@ -153,6 +153,34 @@ What the Windows sensor records in each mode (informative):
 | Changes to the service's registry keys by an administrator | No (the service DACL stops standard users only) | Prevented, and recorded as `sensor.tamper` with the key as `path` |
 | Protection of the sensor's files before the service starts (boot) | ACLs only | Enforced by the driver from boot |
 
+Values on macOS:
+
+| `capture_mode` | Meaning |
+| --- | --- |
+| `userspace` | Public user-space interfaces only (libproc, kqueue, FSEvents), no restricted entitlement. This is the mode of the released macOS package. Best effort: see `completeness`. |
+| `endpoint-security` | The Endpoint Security system extension (not shipped until Apple grants the `com.apple.developer.endpoint-security.client` entitlement). |
+
+`completeness`: optional member of any event's `data`, a string. `"best_effort"` means that the capture that produced the event can **miss events without recording a `sensor.gap`** (for example a source that samples the process table periodically): the event is authentic, but the absence of an event proves nothing. `"exhaustive"` means that the source observes every occurrence or records what it loses as `sensor.gap`. When the member is absent, the producer makes no statement; existing sensors whose losses are recorded as `sensor.gap` (eBPF, ETW, Endpoint Security) omit it. Rules:
+
+- A producer MUST set `completeness = "best_effort"` on every event it builds from a best-effort source (`process.*`, `file.*`, `net.connect`, `sensor.tamper`), and on `sensor.started`, `sensor.stopped` and `sensor.health` while such a capture mode is in force. Events reported by SDKs (`llm.*`, `mcp.*`, `approval.*`) carry it only if their source is itself best effort.
+- A reader MUST treat any value other than the string `"exhaustive"` (another string, a non-string value) as `"best_effort"`.
+- The member is covered by the hash chain like any other: it cannot be removed or changed without breaking the chain.
+- Verifiers report it as information, never as a failure (§7): `best_effort_capture` does not change the status or the exit code. Consoles and reports MUST NOT present a chain whose events are best effort as a complete record of the activity (for example: a "partial capture" badge next to "verified").
+
+What the macOS sensor records in each mode (informative):
+
+| Observation | `userspace` | `endpoint-security` adds |
+| --- | --- | --- |
+| `process.exec` of agent processes | Yes, by sampling the process table (default every 500 ms, kqueue triggers an immediate sample on fork or exec of an agent process). A process that starts and ends between two samples is missed; a child whose parent ended first is reparented to launchd and is no longer attributed to the agent. Arguments and working directory are read after the start. | Every exec, synchronously, with its arguments |
+| `process.exit` of agent processes | Yes for processes seen by a sample (kqueue gives the exit status) | Every exit |
+| `file.open`, `file.write` by agent processes | Only files still open at a sample (FSEvents on the agents' working directories triggers an immediate sample) | Every open, write, create, truncate |
+| `file.delete`, `file.rename` | No | Yes |
+| `net.connect` by agent processes | Only TCP and connected UDP sockets still open at a sample; accepted connections are reported too | Nothing more (Endpoint Security has no network event) |
+| `llm.*`, `mcp.*`, `approval.*` from SDKs | Yes (Unix socket) | — |
+| `sensor.tamper` for a protected file | Only when an agent process holds it open for writing at a sample, after the fact | Denied (`AUTH`) and recorded, for any process |
+| `sensor.tamper` with `action = "signal"` | No | Yes, and denied |
+| Losses | Not countable: every event is `completeness = "best_effort"` | Recorded as `sensor.gap` |
+
 Large or sensitive content (prompts, file contents) is never placed inline: only its SHA-256 is chained, and the content is stored as a separate blob. This lets a customer delete personal data (GDPR erasure) without breaking the chain.
 
 ## 7. Segments, export, and verification
@@ -175,6 +203,8 @@ The verifier exits non-zero on any failure. Its output MUST distinguish "tampere
 - **tampered** — something present is inconsistent: an invalid line; an event whose `prev` is not the entry hash of the event before it; a `seq` that does not increase; an invalid checkpoint signature; a key that is not registered (when keys are pinned), not in force, or used outside its validity period (`retired_key`); a checkpoint `head` that differs from the computed entry hash; two valid checkpoints with different heads at the same `seq` (fork); a checkpoint with a lower `seq` than one seen before (rollback); an invalid `sensor.key_rotated`; missing events (a hole in `seq`, including a segment that starts at `s > 0`) that neither an anchor checkpoint at the end of the hole nor a signed `sensor.gap` explains (`undeclared_gap`); a hole between two segments that no signed `sensor.gap` covers, even when the next segment starts at a valid checkpoint (`unexplained_deletion`: the remaining events are authentic, but a signed range was removed); or an export shorter than a platform receipt (see below).
 - **incomplete** — nothing present is inconsistent, but evidence is missing: events not covered by any valid checkpoint (unsigned tail, or events before a hole); `sensor.gap` events (with the holes they cover); valid checkpoints whose events are absent from the export.
 - **intact** — neither. "Intact" covers the exported range `first_seq … last_seq` of each sensor: cutting an export at a checkpoint boundary (at either end) can only be detected with information from outside the export: anchors (§8) or platform receipts (below).
+
+Independently of the status, a verifier MUST report, per sensor, the number of events whose `data.completeness` is present and is not `"exhaustive"` (§6), and, when it is not zero, an informative finding `best_effort_capture` (severity `info`). Informative findings never change the status or the exit code: they say that what is present is authentic but that the capture that produced it may be partial.
 
 An export that starts at `s > 0` with an anchor checkpoint at `s − 1` (for example after retention removed older events) is not a hole: nothing before `s` is claimed. A hole *between* two segments always means that someone removed signed events from the middle of the history; only a signed `sensor.gap` explains it.
 
@@ -260,4 +290,5 @@ Additions in draft 3 (compatible):
 - §7: a hole between two segments that no signed `sensor.gap` covers is tampered (`unexplained_deletion`), even when the next segment starts at a valid checkpoint (it was incomplete in draft 2); platform receipts (`receipts.jsonl`) and the `shorter_than_receipt`, `receipt_mismatch` and `bad_receipt` findings.
 - §6: kind `sensor.tamper`, already emitted by the sensors.
 - §9: ingestion semantics (hello, acknowledgements, retransmission, fork); `BatchAck.has_stored`; enrolment over HTTPS with a single-use token and proof of possession of the signing key.
-- §6: optional `capture_mode` in `sensor.started`, `sensor.stopped` and `sensor.health`, and `previous_capture_mode`, `capture_mode_reason` for a change of mode (Windows: `etw`, `etw+minifilter`).
+- §6: optional `capture_mode` in `sensor.started`, `sensor.stopped` and `sensor.health`, and `previous_capture_mode`, `capture_mode_reason` for a change of mode (Windows: `etw`, `etw+minifilter`; macOS: `userspace`, `endpoint-security`).
+- §3, §6, §7: optional `data.completeness` (`"best_effort"` or `"exhaustive"`) on events from a capture that can miss events without recording a `sensor.gap`; verifiers count them per sensor and report the informative finding `best_effort_capture` (severity `info`), which changes neither the status nor the exit code.

@@ -83,8 +83,9 @@ pub use line::{Line, LineReader, RawLine};
 pub use merkle::InclusionProof;
 pub use receipt::{Receipt, Receipts, RECEIPT_DOMAIN};
 pub use verify::{
-    verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report, SensorReport,
-    Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,
+    is_best_effort, verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report,
+    SensorReport, Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,
+    COMPLETENESS_BEST_EFFORT, COMPLETENESS_EXHAUSTIVE, COMPLETENESS_MEMBER,
 };
 
 /// Re-exported so that users sign with the same version of the library.
