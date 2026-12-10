@@ -42,6 +42,29 @@ enum Command {
     Init,
     /// Validate the configuration and exit.
     CheckConfig,
+    /// Obtain the mutual TLS client certificate with a single-use enrolment
+    /// token, and write it with a new TLS key under `<state_dir>/tls`.
+    /// Creates the sensor id and keys if needed. The token is read from a
+    /// file or standard input, never from the command line.
+    Enroll {
+        /// Enrolment service: the platform API base URL (https://…) or the
+        /// community server (https://host:8443).
+        #[arg(long)]
+        url: String,
+        /// File holding the single-use token, or `-` for standard input.
+        #[arg(long, value_name = "PATH")]
+        token_file: PathBuf,
+        /// CA bundle (PEM) that signs the service certificate; system roots
+        /// when absent.
+        #[arg(long, value_name = "PEM")]
+        ca_file: Option<PathBuf>,
+        /// Request format: the Undenia platform or a community server.
+        #[arg(long, default_value = "platform", value_parser = ["platform", "community"])]
+        api: String,
+        /// Replace an existing client key and certificate.
+        #[arg(long)]
+        force: bool,
+    },
     /// Exit 0 if the running sensor is live and its chain has started.
     Health,
 }
@@ -63,6 +86,20 @@ fn main() -> ExitCode {
         Command::Init => app::init(&cli.config),
         Command::CheckConfig => app::check_config(&cli.config),
         Command::Health => app::health(&cli.config),
+        Command::Enroll {
+            ref url,
+            ref token_file,
+            ref ca_file,
+            ref api,
+            force,
+        } => app::enroll(
+            &cli.config,
+            url,
+            token_file,
+            ca_file.clone(),
+            api == "community",
+            force,
+        ),
     };
     match r {
         Ok(()) => ExitCode::SUCCESS,
@@ -92,6 +129,16 @@ mod app {
         undenia_sensor_macos::daemon_config_check(path)
     }
     pub fn health(_: &Path) -> Result<(), String> {
+        Err(ONLY.into())
+    }
+    pub fn enroll(
+        _: &Path,
+        _: &str,
+        _: &Path,
+        _: Option<std::path::PathBuf>,
+        _: bool,
+        _: bool,
+    ) -> Result<(), String> {
         Err(ONLY.into())
     }
 }
@@ -187,6 +234,54 @@ mod app {
             15_000,
         )?;
         println!("{summary}");
+        Ok(())
+    }
+
+    pub fn enroll(
+        config: &Path,
+        url: &str,
+        token_file: &Path,
+        ca_file: Option<std::path::PathBuf>,
+        community: bool,
+        force: bool,
+    ) -> Result<(), String> {
+        use undenia_sensor_core::enroll::{self as en, EnrollApi, EnrollRequest};
+        let (cfg, _) = daemon::load(config).map_err(e)?;
+        secure_file::ensure_private_dir(&cfg.sensor.state_dir).map_err(e)?;
+        let token = en::read_token(token_file).map_err(e)?;
+        let sensor = runtime::load_identity(&cfg, true).map_err(e)?;
+        let secrets = runtime::load_secrets(&cfg, true).map_err(e)?;
+        let req = EnrollRequest {
+            url: url.to_owned(),
+            api: if community {
+                EnrollApi::Community
+            } else {
+                EnrollApi::Platform
+            },
+            ca_file,
+            tls_dir: cfg.sensor.state_dir.join("tls"),
+            force,
+            host: cfg.sensor.host.clone().unwrap_or_else(runtime::hostname),
+            os: "macos".to_owned(),
+            timeout: std::time::Duration::from_secs(30),
+        };
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .map_err(e)?;
+        let out = rt
+            .block_on(en::enroll(&req, &token, &sensor, secrets.signer.as_ref()))
+            .map_err(e)?;
+        println!(
+            "{}",
+            serde_json::json!({
+                "sensor": sensor.to_string(),
+                "public_key": secrets.signer.public_key().to_b64(),
+                "key_file": out.key_file,
+                "cert_file": out.cert_file,
+                "ca_file": out.ca_file,
+            })
+        );
         Ok(())
     }
 

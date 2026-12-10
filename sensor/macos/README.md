@@ -68,6 +68,8 @@ Only agent processes are recorded: a mirror of the core's process tracker drops 
 sudo installer -pkg Undenia-Sensor-<version>.pkg -target /
 sudo "/Library/Application Support/Undenia/bin/undenia-sensor" probe     # capture mode and reason
 sudo "/Library/Application Support/Undenia/bin/undenia-sensor" health    # liveness
+sudo "/Library/Application Support/Undenia/bin/undenia-sensor" enroll --url https://<platform or server> --token-file -
+                                                                          # then set [upload] mode = "platform" or "community"
 sudo launchctl print system/com.undenia.sensor
 sudo "/Library/Application Support/Undenia/bin/uninstall.sh"            # keeps the data folder
 ```
