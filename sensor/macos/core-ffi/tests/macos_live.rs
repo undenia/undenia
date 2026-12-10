@@ -91,7 +91,7 @@ fn scanner_and_kqueue_follow_a_real_agent() {
     assert_eq!(exec.path, "/bin/sleep");
     assert_eq!(
         exec.argv,
-        vec!["/bin/sleep".to_owned(), AGENT_ARG.to_owned()]
+        vec!["/bin/sleep".to_owned(), SCANNER_AGENT_ARG.to_owned()]
     );
     assert_eq!(exec.ppid, Some(std::process::id()));
     assert!(!exec.preexisting);
