@@ -17,7 +17,7 @@ This policy covers the Windows files that Undenia publishes: the service `undeni
 | --- | --- | --- |
 | Authors (committers) | Contributors to [undenia/undenia](https://github.com/undenia/undenia), see the commit history | Write changes and open pull requests. Every commit carries a DCO sign-off ([CONTRIBUTING.md](CONTRIBUTING.md)). |
 | Reviewers | Maintainers and reviewers listed in [MAINTAINERS.md](MAINTAINERS.md), per [GOVERNANCE.md](GOVERNANCE.md) | Review every pull request before it is merged into `main`; changes to workflows, signing configuration and release scripts need a maintainer's review. |
-| Approvers | Maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) (currently [Michael Marzouk](https://github.com/michaelmarzouk)) | Approve each release: the GitHub `release` environment requires their approval (and a waiting period) before any signing or publishing job runs, and each signing request is approved again in SignPath. |
+| Approvers | Maintainers listed in [MAINTAINERS.md](MAINTAINERS.md) (currently [Michael Marzouk](https://github.com/zoukmar)) | Approve each release: the GitHub `release` environment requires their approval (and a waiting period) before any signing or publishing job runs, and each signing request is approved again in SignPath. |
 
 All members of these roles use multi-factor authentication on GitHub and SignPath. Signing credentials are held as GitHub secrets (`SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID`) scoped to the release workflow; they are never stored in the repository or shown in logs. The signing step is skipped unless the variable `SIGNPATH_ENABLED` is set to `true`.
 

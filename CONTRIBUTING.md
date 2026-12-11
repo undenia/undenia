@@ -33,7 +33,7 @@ We do not require a Contributor License Agreement.
 2. Make your change, with tests. Keep pull requests focused: one logical change per PR.
 3. Run the checks for the components you touched (each component README lists its commands).
 4. Open a pull request using the template. Link the issue it closes.
-5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Changes to `sensor/`, `spec/` and `verifier/` need a maintainer's approval, and two approvals once the project has two maintainers.
+5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Nothing reaches `main` without a pull request: a maintainer approves and merges every pull request, including those prepared by the maintainers' own tooling. Changes to `sensor/`, `spec/` and `verifier/` need a maintainer's approval, and two approvals once the project has two maintainers.
 
 ### Commit messages
 
@@ -121,3 +121,7 @@ Significant changes start as a proposal in [`design/`](design/): copy `design/00
 ## Releases
 
 Releases follow [Semantic Versioning](https://semver.org/) and are recorded in [CHANGELOG.md](CHANGELOG.md). Release artifacts are built reproducibly and signed; see [SECURITY.md](SECURITY.md).
+
+## Roadmap and user stories
+
+Planned evolutions are GitHub issues labelled `roadmap`, written as user stories with acceptance criteria (template: *User story*). A maintainer validates a story before work starts. Stories labelled `needs: maintainer` depend on an action only the maintainers can take (accounts, certificates, legal); the code work is still open to contributors once that action is done. Comment on the issue before you start.
