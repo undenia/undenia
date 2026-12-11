@@ -4,7 +4,7 @@
 #   prepare -> build (matrix) -> reproducibility ---------------------------+
 #                              -> windows-installer -> sign-windows (opt.) -> publish
 #                              -> macos-package     -> sign-macos (opt.)   -> publish
-#                                                     [environment: release]   [environment: release]
+#                                                     [environment: signing]   [environment: release]
 #           -> provenance (SLSA level 3) -> finalize
 #
 # - Builds are reproducible: fixed SOURCE_DATE_EPOCH, remapped paths, one
@@ -15,9 +15,14 @@
 #   signing identity is this workflow, proven by a short-lived GitHub OIDC
 #   token. There is no signing key and no secret in this workflow.
 # - SLSA provenance is produced by the official slsa-github-generator.
-# - Publishing waits for a reviewer on the "release" environment (required
-#   reviewers and a 24-hour wait timer are configured in the repository
-#   settings, see ADR 0015).
+# - Two GitHub environments, configured in the repository settings (see
+#   ADR 0015):
+#   - "signing" (sign-windows, sign-macos): required reviewers, no wait
+#     timer. It holds the SignPath and Apple signing secrets, so only these
+#     two jobs can read them.
+#   - "release" (publish): required reviewers and a 24-hour wait timer.
+#   A release with signing enabled is thus approved twice (signing, then
+#   publishing) but waits 24 hours only once, before publishing.
 #
 # Windows: only user-mode binaries are published (the .exe files in the
 # archive, undenia-sensor-<version>-x64.exe and the MSI). The undenia-filter
@@ -30,7 +35,8 @@
 # The job runs only when the variable SIGNPATH_ENABLED is "true" (absent:
 # skipped, and the Windows files are published unsigned, with their Cosign
 # signatures). Its credentials come from the GitHub secrets
-# SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID; nothing is stored here.
+# SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID of the "signing"
+# environment; nothing is stored here.
 # Optional variables: SIGNPATH_PROJECT_SLUG (default "undenia"),
 # SIGNPATH_SIGNING_POLICY_SLUG (default "release-signing"),
 # SIGNPATH_ARTIFACT_CONFIGURATION_SLUG (default "windows", reference copy in
@@ -47,9 +53,10 @@
 # API key) and stapling run in the sign-macos job, only when the variable
 # APPLE_SIGNING_ENABLED is "true" (absent: skipped, and the package is
 # published unsigned, with its Cosign signature). Its credentials come from
-# the GitHub secrets APPLE_TEAM_ID, APPLE_DEVELOPER_ID_CERT_P12 (base64 of a
-# .p12 holding the "Developer ID Application" and "Developer ID Installer"
-# identities), APPLE_DEVELOPER_ID_CERT_PASSWORD, APPLE_NOTARY_KEY_ID,
+# the GitHub secrets of the "signing" environment APPLE_TEAM_ID,
+# APPLE_DEVELOPER_ID_CERT_P12 (base64 of a .p12 holding the "Developer ID
+# Application" and "Developer ID Installer" identities),
+# APPLE_DEVELOPER_ID_CERT_PASSWORD, APPLE_NOTARY_KEY_ID,
 # APPLE_NOTARY_ISSUER_ID and APPLE_NOTARY_KEY_P8 (content of the .p8 key);
 # they are only written to a temporary keychain and to files under
 # RUNNER_TEMP, removed at the end of the job.
@@ -285,8 +292,10 @@ jobs:
     if: vars.SIGNPATH_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    # Reviewer approval without a wait timer; the 24-hour wait is on the
+    # "release" environment of the publish job.
     environment:
-      name: release
+      name: signing
     permissions:
       # SignPath reads this workflow run and downloads the unsigned artifact
       # with the job token (origin verification).
@@ -388,8 +397,10 @@ jobs:
     if: vars.APPLE_SIGNING_ENABLED == 'true'
     runs-on: macos-15
     timeout-minutes: 120
+    # Reviewer approval without a wait timer; the 24-hour wait is on the
+    # "release" environment of the publish job.
     environment:
-      name: release
+      name: signing
     permissions:
       contents: read
     steps:

@@ -28,7 +28,7 @@ The [`sensor-macos`](../../.github/workflows/sensor-macos.yml) workflow builds t
 
 ## Signing and notarization (release workflow)
 
-The [release workflow](../../.github/workflows/release.yml) builds the universal binary from the release archives and the package (`macos-package` job). The `sign-macos` job then, **only when the organization variable `APPLE_SIGNING_ENABLED` is `true`** (absent: skipped, and the unsigned package is published with its Cosign signature), in the `release` environment:
+The [release workflow](../../.github/workflows/release.yml) builds the universal binary from the release archives and the package (`macos-package` job). The `sign-macos` job then, **only when the organization variable `APPLE_SIGNING_ENABLED` is `true`** (absent: skipped, and the unsigned package is published with its Cosign signature), in the `signing` environment (reviewer approval, no wait timer; the 24-hour wait applies to the `publish` job, in the `release` environment):
 
 1. imports the Developer ID identities into a temporary keychain (secrets `APPLE_DEVELOPER_ID_CERT_P12`, base64 of a `.p12` exported with both *Developer ID Application* and *Developer ID Installer*, and `APPLE_DEVELOPER_ID_CERT_PASSWORD`; `APPLE_TEAM_ID` selects the identities);
 2. signs the binary with *Developer ID Application*, hardened runtime, secure timestamp and identifier `com.undenia.sensor.daemon` (no entitlement), and checks it;
@@ -36,7 +36,7 @@ The [release workflow](../../.github/workflows/release.yml) builds the universal
 4. notarizes it with an App Store Connect API key (`APPLE_NOTARY_KEY_ID`, `APPLE_NOTARY_ISSUER_ID`, `APPLE_NOTARY_KEY_P8`, the content of the `.p8` file): `xcrun notarytool submit --wait`, then `xcrun stapler staple` and `spctl --assess`;
 5. checks again that no extension is packaged, and deletes the keychain and the key files, even on failure.
 
-To enable it: create the six secrets (repository or organization, available to the `release` environment), then set the variable `APPLE_SIGNING_ENABLED` to `true`.
+To enable it: create the six secrets as secrets of the `signing` environment (see [CODE_SIGNING.md](../../CODE_SIGNING.md#github-environments)), then set the variable `APPLE_SIGNING_ENABLED` to `true`.
 
 ## Deployment with MDM
 

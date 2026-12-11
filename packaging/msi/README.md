@@ -23,8 +23,8 @@ wix extension add --global WixToolset.Util.wixext/5.0.2
 
 The [`sensor-windows`](../../.github/workflows/sensor-windows.yml) workflow builds an **unsigned** MSI on every change. The [release workflow](../../.github/workflows/release.yml) builds the MSI from the release archive of `undenia-sensor.exe`, then:
 
-1. when SignPath is enabled (variable `SIGNPATH_ENABLED = true`), submits `undenia-sensor-<version>-x64.exe` and the MSI to SignPath, which signs the service inside the MSI and then the MSI itself (Authenticode; artifact configuration in [`../signpath/windows.xml`](../signpath/windows.xml), policy in [CODE_SIGNING.md](../../CODE_SIGNING.md)); otherwise the files are published unsigned;
-2. publishes them with SHA-256 checksums, Sigstore Cosign bundles and SLSA provenance, like every other release file.
+1. when SignPath is enabled (variable `SIGNPATH_ENABLED = true`), in the `sign-windows` job and the `signing` environment (reviewer approval, no wait timer; secrets `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID` of that environment), submits `undenia-sensor-<version>-x64.exe` and the MSI to SignPath, which signs the service inside the MSI and then the MSI itself (Authenticode; artifact configuration in [`../signpath/windows.xml`](../signpath/windows.xml), policy in [CODE_SIGNING.md](../../CODE_SIGNING.md)); otherwise the files are published unsigned;
+2. publishes them, in the `publish` job and the `release` environment (reviewer approval and a 24-hour wait timer), with SHA-256 checksums, Sigstore Cosign bundles and SLSA provenance, like every other release file.
 
 ## Install, upgrade, remove
 
