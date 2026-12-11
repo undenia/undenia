@@ -3,25 +3,25 @@
 # Later rules take precedence over earlier ones.
 
 # Default owner
-*                         @michaelmarzouk
+*                         @zoukmar
 
 # Evidence format, capture and verification: security-critical. Two approvals
 # are required once the project has two maintainers (GOVERNANCE.md).
-/spec/                    @michaelmarzouk
-/sensor/                  @michaelmarzouk
-/gateway/                 @michaelmarzouk
-/verifier/                @michaelmarzouk
+/spec/                    @zoukmar
+/sensor/                  @zoukmar
+/gateway/                 @zoukmar
+/verifier/                @zoukmar
 
 # Supply chain: CI, release pipeline, dependency and toolchain policy.
-/.github/                 @michaelmarzouk
-/deny.toml                @michaelmarzouk
-/rust-toolchain.toml      @michaelmarzouk
-/.gitleaks.toml           @michaelmarzouk
-/packaging/               @michaelmarzouk
+/.github/                 @zoukmar
+/deny.toml                @zoukmar
+/rust-toolchain.toml      @zoukmar
+/.gitleaks.toml           @zoukmar
+/packaging/               @zoukmar
 
 # Governance and security policy.
-/SECURITY.md              @michaelmarzouk
-/GOVERNANCE.md            @michaelmarzouk
-/MAINTAINERS.md           @michaelmarzouk
-/LICENSE                  @michaelmarzouk
-/NOTICE                   @michaelmarzouk
+/SECURITY.md              @zoukmar
+/GOVERNANCE.md            @zoukmar
+/MAINTAINERS.md           @zoukmar
+/LICENSE                  @zoukmar
+/NOTICE                   @zoukmar
