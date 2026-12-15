@@ -45,7 +45,7 @@ rustix = { version = "1", features = ["process", "fs", "param", "system"] }
 nix = { version = "0.32", default-features = false, features = ["socket", "user"] }
 
 [build-dependencies]
-protox = "0.9"
+protox = "0.10"
 tonic-prost-build = "0.14"
 
 [dev-dependencies]
