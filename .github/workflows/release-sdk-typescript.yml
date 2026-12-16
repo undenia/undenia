@@ -63,4 +63,4 @@ jobs:
           shopt -s nullglob
           files=(pkg/*.tgz)
           test "${#files[@]}" -eq 1
-          npm publish "${files[0]}" --provenance --access public --ignore-scripts
+          npm publish "./${files[0]}" --provenance --access public --ignore-scripts
