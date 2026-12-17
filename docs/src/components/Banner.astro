@@ -1,0 +1,33 @@
+---
+// Page banner (frontmatter `banner`) plus a notice shown when this is not the
+// latest release of the documentation. The notice is revealed by the script of
+// SiteTitle.astro once /versions.json is known.
+import Default from '@astrojs/starlight/components/Banner.astro';
+
+const text = {
+  en: {
+    next: 'You are reading the documentation of the development version (main), not yet released.',
+    old: 'You are reading the documentation of an older version.',
+    link: 'Go to the latest release',
+  },
+  fr: {
+    next: 'Vous lisez la documentation de la version en développement (main), pas encore publiée.',
+    old: "Vous lisez la documentation d'une version antérieure.",
+    link: 'Aller à la dernière version',
+  },
+  es: {
+    next: 'Está leyendo la documentación de la versión en desarrollo (main), aún no publicada.',
+    old: 'Está leyendo la documentación de una versión anterior.',
+    link: 'Ir a la última versión',
+  },
+} as const;
+const lang = Astro.locals.starlightRoute.lang as keyof typeof text;
+const t = text[lang] ?? text.en;
+---
+
+<div id="ud-version-banner" class="ud-version-banner" hidden>
+  <span data-kind="next">{t.next}</span>
+  <span data-kind="old" hidden>{t.old}</span>
+  <a href="/latest/">{t.link}</a>
+</div>
+<Default />

@@ -46,7 +46,7 @@ echo 'a long passphrase' | undenia-server --config config.toml user add --admin 
 
 Then enrol a sensor: **Settings → Enrol a sensor or gateway** creates a
 single-use token for the sensor's installer. The step-by-step walkthrough is
-in [docs/getting-started/first-run.md](../docs/getting-started/first-run.md).
+in the [first run guide](https://docs.undenia.com/latest/en/getting-started/first-run/).
 
 ### Container
 

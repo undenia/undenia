@@ -30,6 +30,7 @@ updates:
       - /
       - /ui
       - /sdks/typescript
+      - /docs
     schedule:
       interval: weekly
       day: monday

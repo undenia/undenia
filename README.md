@@ -46,7 +46,7 @@ flowchart LR
 | [`ui/`](ui/) | Design system and Community screens, published as `@undenia/ui` |
 | [`community-server/`](community-server/) | Self-hosted ingestion and dashboard |
 | [`packaging/`](packaging/) | Installers: MSI, PKG, DEB, RPM, container images |
-| [`docs/`](docs/) | User documentation in English, French and Spanish, published to undenia.com/docs (Starlight) |
+| [`docs/`](docs/) | User documentation in English, French and Spanish, versioned and published to [docs.undenia.com](https://docs.undenia.com) (Starlight) |
 | [`design/`](design/) | Design proposals for significant changes |
 
 Related repositories: [`rules`](https://github.com/undenia/rules) (detection rules) and [`helm-charts`](https://github.com/undenia/helm-charts) (Kubernetes).
