@@ -36,7 +36,18 @@ jobs:
           fail-on-severity: low
           # Same policy as deny.toml, plus public-domain-like licenses common in
           # the npm and PyPI ecosystems.
+          # BlueOak-1.0.0 is a permissive license (npm tooling: minimatch,
+          # lru-cache, sax...).
           allow-licenses: >-
             Apache-2.0, Apache-2.0 WITH LLVM-exception, MIT, BSD-2-Clause,
             BSD-3-Clause, ISC, Unicode-3.0, Unicode-DFS-2016, Zlib, MPL-2.0,
-            0BSD, CC0-1.0, Python-2.0
+            0BSD, CC0-1.0, Python-2.0, BlueOak-1.0.0
+          # Exceptions by package, not by license:
+          # - fonts self-hosted by the documentation site (SIL OFL 1.1, fonts only);
+          # - the local stub that replaces sharp in docs/ (MIT, no registry metadata);
+          # - a CI action, run but not distributed (LGPL-3.0, already used by rust.yml).
+          allow-dependencies-licenses: >-
+            pkg:npm/%40fontsource/geist-mono, pkg:npm/%40fontsource/geist-sans,
+            pkg:npm/%40fontsource/instrument-serif,
+            pkg:npm/tools/no-sharp,
+            pkg:githubactions/Swatinem/rust-cache
