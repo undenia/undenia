@@ -112,7 +112,7 @@ checkout, a `timeout-minutes` on every job, untrusted values passed through
 | macOS Endpoint Security extension (not shipped) | Xcode, Swift |
 | Python SDK | Python 3.11+, `uv`, `ruff`, `pytest` |
 | TypeScript SDK and `ui/` | Node 22+, `pnpm`, `eslint`, `vitest` |
-| Docs | Markdown sources in `docs/`, published with Starlight (see [`docs/README.md`](docs/README.md)) |
+| Docs | Starlight site in `docs/` (en, fr, es), versioned and published to docs.undenia.com on every push to `main` and every release (see [`docs/README.md`](docs/README.md)) |
 
 ## Design proposals
 

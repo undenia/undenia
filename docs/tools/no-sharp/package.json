@@ -1,0 +1,7 @@
+{
+  "name": "sharp",
+  "version": "0.0.0-undenia-stub",
+  "description": "Replaces sharp, an optional Astro dependency that pulls in LGPL libvips binaries. The site uses no raster image processing (passthrough image service).",
+  "license": "MIT",
+  "main": "index.js"
+}

@@ -1,0 +1,60 @@
+---
+// Site title followed by the version selector. The list of versions comes from
+// /versions.json on docs.undenia.com (written at deploy time, see scripts/versions.mjs).
+import Default from '@astrojs/starlight/components/SiteTitle.astro';
+
+const version = import.meta.env.DOCS_VERSION ?? 'next';
+const labels = {
+  en: 'Documentation version',
+  fr: 'Version de la documentation',
+  es: 'Versión de la documentación',
+} as Record<string, string>;
+const label = labels[Astro.locals.starlightRoute.lang] ?? labels.en;
+---
+
+<Default><slot /></Default>
+<select id="ud-version" class="ud-version" aria-label={label} data-current={version}>
+  <option value={version} selected>{version}</option>
+</select>
+
+<script>
+  type Versions = { latest: string | null; versions: string[] };
+
+  const select = document.getElementById('ud-version') as HTMLSelectElement | null;
+  if (select) {
+    const current = select.dataset.current ?? 'next';
+    select.addEventListener('change', () => {
+      // Keep the same page (language and path) in the other version.
+      const rest = location.pathname.slice(`/${current}/`.length);
+      location.assign(`/${select.value}/${rest}`);
+    });
+    fetch('/versions.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? (r.json() as Promise<Versions>) : null))
+      .then((data) => {
+        if (!data) return;
+        select.replaceChildren(
+          ...data.versions.map((v) => {
+            const option = document.createElement('option');
+            option.value = v;
+            option.textContent = v === data.latest ? `${v} (latest)` : v;
+            option.selected = v === current;
+            return option;
+          }),
+        );
+        const banner = document.getElementById('ud-version-banner');
+        if (banner && current !== data.latest) {
+          banner.hidden = false;
+          const kind = current === 'next' ? 'next' : 'old';
+          banner.querySelectorAll<HTMLElement>('[data-kind]').forEach((el) => {
+            el.hidden = el.dataset.kind !== kind;
+          });
+          const link = banner.querySelector<HTMLAnchorElement>('a');
+          if (link) link.href = `/latest/${location.pathname.slice(`/${current}/`.length)}`;
+          if (!data.latest && link) link.hidden = true;
+        }
+      })
+      .catch(() => {
+        /* Local preview: no versions.json. */
+      });
+  }
+</script>
