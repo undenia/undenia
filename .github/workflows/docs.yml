@@ -167,6 +167,8 @@ jobs:
       && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     # FTPS opens one TLS data connection per file: several hundred files take time.
+    # The FTP server limits connections per address: 8 parallel transfers were
+    # refused (max-retries exceeded); 3 stay under the limit.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -213,12 +215,12 @@ jobs:
           for v in FTP_HOST FTP_USER LFTP_PASSWORD; do
             [ -n "${!v}" ] || { echo "::error::Secret ${v/LFTP_PASSWORD/FTP_PASSWORD} is missing in the docs environment"; exit 1; }
           done
-          settings='set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; set ftp:passive-mode true; set net:max-retries 3; set net:timeout 30; set cmd:fail-exit true'
+          settings='set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; set ftp:passive-mode true; set net:max-retries 10; set net:reconnect-interval-base 5; set net:timeout 60; set cmd:fail-exit true'
           ftp() { lftp -u "${FTP_USER}" --env-password -e "${settings}; $1; bye" "ftp://${FTP_HOST}"; }
 
           # 1. Upload the version next to the live one, then swap the directories.
           staging="_staging-${VERSION}"
-          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p -f ${staging}; mirror --reverse --no-perms --parallel=8 site ${staging}"
+          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p -f ${staging}; mirror --reverse --no-perms --parallel=3 site ${staging}"
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}; mv ${VERSION} _old-${VERSION}" || true
           ftp "cd ${FTP_ROOT}; mv ${staging} ${VERSION}"
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}" || true
