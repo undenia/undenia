@@ -80,6 +80,8 @@ ${headers}
   RewriteEngine On
   RewriteBase /
   RewriteRule (^|/)\\.(?!well-known/) - [R=404,L]
+  # Upload and swap directories of the deployment are never served.
+  RewriteRule ^_(staging|old)- - [R=404,L]
   RewriteRule ^$ latest/ [R=302,L]
   RewriteRule ^latest(/.*)?$ /${target}$1 [R=302,L]
 </IfModule>
