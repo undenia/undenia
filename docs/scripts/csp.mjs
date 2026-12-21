@@ -105,6 +105,8 @@ ${headers}
   RewriteBase /${version}/
   # Hidden files are never served.
   RewriteRule (^|/)\\. - [R=404,L]
+  # The generated reference exists in English only (scripts/prune-fallbacks.mjs).
+  RewriteRule ^(fr|es)/reference/(cli|python|typescript)(/.*)?$ en/reference/$2$3 [R=302,L]
   # The version root opens in the reader's language.
   RewriteCond %{HTTP:Accept-Language} ^fr [NC]
   RewriteRule ^$ fr/ [R=302,L]
