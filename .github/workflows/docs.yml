@@ -167,8 +167,8 @@ jobs:
       && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     # FTPS opens one TLS data connection per file: several hundred files take time.
-    # The FTP server limits connections per address: 8 parallel transfers were
-    # refused (max-retries exceeded); 3 stay under the limit.
+    # The FTP server limits connections: uploads use 2 parallel transfers and
+    # resume until every file is there.
     timeout-minutes: 60
     permissions:
       contents: read
@@ -220,7 +220,18 @@ jobs:
 
           # 1. Upload the version next to the live one, then swap the directories.
           staging="_staging-${VERSION}"
-          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p -f ${staging}; mirror --reverse --no-perms --parallel=3 site ${staging}"
+          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p -f ${staging}"
+          # The FTP server refuses some of the many short TLS data connections.
+          # mirror only sends what is missing or different, so each new attempt
+          # resumes where the previous one stopped.
+          for attempt in 1 2 3 4 5 6; do
+            if ftp "cd ${FTP_ROOT}; mirror --reverse --no-perms --parallel=2 site ${staging}"; then
+              break
+            fi
+            [ "${attempt}" = 6 ] && { echo "::error::Upload still incomplete after 6 attempts"; exit 1; }
+            echo "::warning::Upload attempt ${attempt} incomplete, resuming"
+            sleep 30
+          done
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}; mv ${VERSION} _old-${VERSION}" || true
           ftp "cd ${FTP_ROOT}; mv ${staging} ${VERSION}"
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}" || true
