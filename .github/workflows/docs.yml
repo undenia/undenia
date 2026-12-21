@@ -28,6 +28,11 @@ on:
       - "verifier/cli/**"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release to (re)publish, e.g. v0.1.0 (built from its tag). Empty: next, from the selected branch."
+        required: false
+        default: ""
 
 permissions: {}
 
@@ -57,12 +62,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ inputs.version && format('refs/tags/{0}', inputs.version) || '' }}
 
       - name: Documentation version
         id: version
         env:
-          REF: ${{ github.ref }}
-          REF_NAME: ${{ github.ref_name }}
+          REF: ${{ inputs.version && format('refs/tags/{0}', inputs.version) || github.ref }}
+          REF_NAME: ${{ inputs.version || github.ref_name }}
         run: |
           set -euo pipefail
           if [[ "${REF}" == refs/tags/v* ]]; then
@@ -123,7 +129,7 @@ jobs:
         working-directory: docs
         env:
           DOCS_VERSION: ${{ steps.version.outputs.version }}
-          DOCS_GIT_REVISION: ${{ github.sha }}
+          DOCS_GIT_REVISION: ${{ inputs.version || github.sha }}
           UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
           UNDENIA_REFERENCE_STRICT: "1"
           PYTHON: ${{ github.workspace }}/sdks/python/.venv/bin/python
@@ -172,7 +178,9 @@ jobs:
       cancel-in-progress: false
     env:
       VERSION: ${{ needs.build.outputs.version }}
-      FTP_ROOT: public_html
+      # Directory of the site on the FTP account: "." when the HestiaCP FTP
+      # account is limited to public_html (variable FTP_ROOT of the environment).
+      FTP_ROOT: ${{ vars.FTP_ROOT || 'public_html' }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
