@@ -218,7 +218,7 @@ jobs:
           # 1. Upload the version next to the live one, then swap the directories.
           staging="_staging-${VERSION}"
           ftp "cd ${FTP_ROOT}; pwd; cls -la"
-          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p ${staging}; mirror --reverse --no-perms --parallel=4 site ${staging}"
+          ftp "cd ${FTP_ROOT}; rm -rf ${staging}; mkdir -p -f ${staging}; mirror --reverse --no-perms --parallel=4 site ${staging}"
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}; mv ${VERSION} _old-${VERSION}" || true
           ftp "cd ${FTP_ROOT}; mv ${staging} ${VERSION}"
           ftp "cd ${FTP_ROOT}; rm -rf _old-${VERSION}" || true
