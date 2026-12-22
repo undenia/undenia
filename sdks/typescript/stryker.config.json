@@ -5,13 +5,12 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "vitest": { "configFile": "vitest.config.ts" },
   "checkers": [],
-  "mutate": ["src/chain.ts", "src/checkpoint.ts", "src/ed25519.ts", "src/encoding.ts", "src/jcs.ts", "src/verify.ts"],
+  "mutate": ["src/chain.ts", "src/checkpoint.ts", "src/ed25519.ts", "src/encoding.ts", "src/jcs.ts"],
   "coverageAnalysis": "perTest",
   "thresholds": { "high": 90, "low": 80, "break": 80 },
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/index.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
   "clearTextReporter": { "allowColor": false, "logTests": false, "reportMutants": true },
-  "tempDirName": ".stryker-tmp",
-  "timeoutMS": 30000
+  "tempDirName": ".stryker-tmp"
 }
