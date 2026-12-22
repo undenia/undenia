@@ -1,0 +1,182 @@
+# SPDX-License-Identifier: Apache-2.0
+# LlamaIndex connector (integrations/llamaindex): lint, tests on the lowest,
+# the tested and the latest LlamaIndex, and the end-to-end chain LlamaIndex
+# agent → undenia-gateway → verified export. Runs weekly too, to catch a new
+# LlamaIndex release that changes its instrumentation events or spans (#62).
+#
+# llama-index-core (and, for the end-to-end job, llama-index-llms-openai) is
+# installed here and kept out of uv.lock: it pulls packages this repository
+# keeps out of its lock files (pillow, MIT-CMU; dirtyjson, AFL / MIT). The
+# connector never ships them; it runs next to the application's LlamaIndex.
+name: LlamaIndex connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/llamaindex/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-llamaindex.yml"
+  pull_request:
+    paths:
+      - "integrations/llamaindex/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-llamaindex.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # The LlamaIndex release the connector is developed against (fixtures), and
+  # the OpenAI LLM package of the end-to-end script and of tests/capture.py.
+  LLAMAINDEX_TESTED: "0.14.26"
+  LLMS_OPENAI_TESTED: "0.9.1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/llamaindex
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, llama-index-core ${{ matrix.llamaindex }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported llama-index-core (llama-index-workflows 1).
+          - python: "3.11"
+            llamaindex: "0.13.0"
+          # Tested version, on the oldest and newest supported Python.
+          - python: "3.11"
+            llamaindex: tested
+          - python: "3.13"
+            llamaindex: tested
+          # Newest release on PyPI (weekly canary).
+          - python: "3.13"
+            llamaindex: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          LLAMAINDEX: ${{ matrix.llamaindex }}
+        run: |
+          uv sync --locked
+          case "$LLAMAINDEX" in
+            latest) uv pip install --upgrade llama-index-core ;;
+            tested) uv pip install "llama-index-core==${LLAMAINDEX_TESTED}" ;;
+            *) uv pip install "llama-index-core==${LLAMAINDEX}" ;;
+          esac
+          uv pip show llama-index-core llama-index-workflows llama-index-instrumentation \
+            | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Types are checked against the tested version only.
+        if: matrix.llamaindex == 'tested'
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  e2e:
+    name: end to end (LlamaIndex agent → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: |
+          uv sync --locked
+          uv pip install "llama-index-core==${LLAMAINDEX_TESTED}" \
+            "llama-index-llms-openai==${LLMS_OPENAI_TESTED}"
+      - name: Run
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="LlamaIndex connector: weekly run failed"
+          label="connector: llamaindex"
+          gh label create "$label" -R "$REPO" --color "0e8a16" \
+            --description "LlamaIndex connector (integrations/llamaindex)" 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "$label" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "$label" --label bug \
+              --body "The weekly run against the latest LlamaIndex release failed: $RUN_URL"
+          fi
