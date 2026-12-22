@@ -16,8 +16,9 @@ use base64::Engine;
 use serde_json::{Map, Value};
 
 use super::proto::{
-    any_value, AnyValue, ArrayValue, ExportTraceServiceRequest, InstrumentationScope, KeyValue,
-    KeyValueList, Resource, ResourceSpans, ScopeSpans, Span, SpanEvent, Status,
+    any_value, AnyValue, ArrayValue, ExportLogsServiceRequest, ExportTraceServiceRequest,
+    InstrumentationScope, KeyValue, KeyValueList, LogRecord, Resource, ResourceLogs, ResourceSpans,
+    ScopeLogs, ScopeSpans, Span, SpanEvent, Status,
 };
 
 /// Deepest `AnyValue` nesting accepted.
@@ -34,6 +35,72 @@ pub fn decode(body: &[u8]) -> R<ExportTraceServiceRequest> {
         out.resource_spans.push(resource_spans(rs)?);
     }
     Ok(out)
+}
+
+/// Decodes an OTLP/JSON `ExportLogsServiceRequest`.
+pub fn decode_logs(body: &[u8]) -> R<ExportLogsServiceRequest> {
+    let v: Value = serde_json::from_slice(body).map_err(|_| "body is not valid JSON".to_owned())?;
+    let root = obj(&v, "request")?;
+    let mut out = ExportLogsServiceRequest::default();
+    for rl in arr(root, "resourceLogs", "resource_logs")? {
+        out.resource_logs.push(resource_logs(rl)?);
+    }
+    Ok(out)
+}
+
+fn resource_logs(v: &Value) -> R<ResourceLogs> {
+    let m = obj(v, "resourceLogs[]")?;
+    let resource = match field(m, "resource", "resource") {
+        None => None,
+        Some(r) => Some(Resource {
+            attributes: attributes(obj(r, "resource")?)?,
+        }),
+    };
+    let mut scope_logs = Vec::new();
+    for sl in arr(m, "scopeLogs", "scope_logs")? {
+        let sm = obj(sl, "scopeLogs[]")?;
+        let scope = match field(sm, "scope", "scope") {
+            None => None,
+            Some(s) => {
+                let s = obj(s, "scope")?;
+                Some(InstrumentationScope {
+                    name: string(s, "name", "name")?,
+                    version: string(s, "version", "version")?,
+                })
+            }
+        };
+        let mut log_records = Vec::new();
+        for r in arr(sm, "logRecords", "log_records")? {
+            log_records.push(log_record(r)?);
+        }
+        scope_logs.push(ScopeLogs {
+            scope,
+            log_records,
+            schema_url: string(sm, "schemaUrl", "schema_url")?,
+        });
+    }
+    Ok(ResourceLogs {
+        resource,
+        scope_logs,
+        schema_url: string(m, "schemaUrl", "schema_url")?,
+    })
+}
+
+fn log_record(v: &Value) -> R<LogRecord> {
+    let m = obj(v, "logRecord")?;
+    let body = match field(m, "body", "body") {
+        None => None,
+        Some(b) => Some(any(b, 0)?),
+    };
+    Ok(LogRecord {
+        time_unix_nano: uint64(m, "timeUnixNano", "time_unix_nano")?,
+        observed_time_unix_nano: uint64(m, "observedTimeUnixNano", "observed_time_unix_nano")?,
+        body,
+        attributes: attributes(m)?,
+        trace_id: hex_id(m, "traceId", "trace_id"),
+        span_id: hex_id(m, "spanId", "span_id"),
+        event_name: string(m, "eventName", "event_name")?,
+    })
 }
 
 fn obj<'a>(v: &'a Value, what: &str) -> R<&'a Map<String, Value>> {

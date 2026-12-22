@@ -1317,3 +1317,386 @@ proptest! {
         prop_assert!(!text.contains(&secret));
     }
 }
+
+// --- Logs: GenAI content sent as log events ---------------------------------
+
+use super::logs::{self as lg, LogBuffer, LogState, Part};
+use super::proto::{ExportLogsServiceRequest, LogRecord, ResourceLogs, ScopeLogs};
+
+fn log(span_id: u8, name: &str, attrs: Vec<KeyValue>, body: Option<AnyValue>) -> LogRecord {
+    LogRecord {
+        time_unix_nano: 10 + u64::from(span_id),
+        observed_time_unix_nano: 0,
+        body,
+        attributes: attrs,
+        trace_id: TRACE.to_vec(),
+        span_id: sid(span_id),
+        event_name: name.into(),
+    }
+}
+
+fn logs_request(records: Vec<LogRecord>) -> ExportLogsServiceRequest {
+    ExportLogsServiceRequest {
+        resource_logs: vec![ResourceLogs {
+            resource: None,
+            scope_logs: vec![ScopeLogs {
+                scope: None,
+                log_records: records,
+                schema_url: String::new(),
+            }],
+            schema_url: String::new(),
+        }],
+    }
+}
+
+fn body_of_kv(pairs: &[(&str, &str)]) -> AnyValue {
+    AnyValue {
+        value: Some(V::KvlistValue(KeyValueList {
+            values: pairs.iter().map(|(k, v)| kv(k, s(v))).collect(),
+        })),
+    }
+}
+
+/// The documented digest of a content log record, computed independently.
+fn record_digest(name: &str, attrs: Value, body: Value) -> String {
+    hash_of(json!({"name": name, "attributes": attrs, "body": body}))
+}
+
+#[test]
+fn log_record_digests_follow_the_documented_form() {
+    let r = log(
+        1,
+        "gen_ai.user.message",
+        vec![kv("gen_ai.system", s("openai"))],
+        Some(body_of_kv(&[("content", "LOG-PROMPT")])),
+    );
+    assert_eq!(
+        lg::digests(&r),
+        vec![(
+            Part::Input,
+            record_digest(
+                "gen_ai.user.message",
+                json!({"gen_ai.system": "openai"}),
+                json!({"content": "LOG-PROMPT"})
+            )
+        )]
+    );
+    // Older SDKs name the event with the `event.name` attribute, which is
+    // not part of the digest.
+    let mut old = r.clone();
+    old.event_name.clear();
+    old.attributes
+        .push(kv("event.name", s("gen_ai.user.message")));
+    assert_eq!(lg::digests(&old), lg::digests(&r));
+    let choice = log(
+        1,
+        "gen_ai.choice",
+        vec![],
+        Some(body_of_kv(&[("message", "LOG-ANSWER")])),
+    );
+    assert_eq!(lg::digests(&choice)[0].0, Part::Output);
+    // Inference details: split by attribute, no body.
+    let details = log(
+        1,
+        "gen_ai.client.inference.operation.details",
+        vec![
+            kv("gen_ai.input.messages", s("LOG-IN")),
+            kv("gen_ai.output.messages", s("LOG-OUT")),
+            kv("gen_ai.request.model", s("m")),
+        ],
+        None,
+    );
+    let d = lg::digests(&details);
+    assert_eq!(d.len(), 2);
+    assert_eq!(
+        d[0],
+        (
+            Part::Input,
+            record_digest(
+                "gen_ai.client.inference.operation.details",
+                json!({"gen_ai.input.messages": "LOG-IN"}),
+                Value::Null
+            )
+        )
+    );
+    assert_eq!(d[1].0, Part::Output);
+    // Anything else is not GenAI content.
+    assert!(lg::digests(&log(1, "app.started", vec![kv("x", s("y"))], None)).is_empty());
+    assert!(lg::digests(&log(1, "", vec![], Some(s("plain log line")))).is_empty());
+}
+
+#[test]
+fn log_digests_fold_into_the_span_events() {
+    let mut sp = span(1, None, chat_attrs());
+    sp.attributes.retain(|kv| !tables::is_content_key(&kv.key));
+    let m = map(vec![sp]);
+    let mut events = m.spans.into_iter().next().unwrap().events;
+    assert_eq!(events[0].data["body_missing"], true);
+    let d = |part, time, seq, sha: &str| lg::LogDigest {
+        part,
+        time,
+        seq,
+        sha256: sha.into(),
+    };
+    // Out of order on purpose: folded in time order.
+    let logs = vec![
+        d(Part::Input, 20, 2, "b-digest"),
+        d(Part::Output, 30, 3, "c-digest"),
+        d(Part::Input, 10, 1, "a-digest"),
+    ];
+    assert!(!lg::needs_logs(&events, &logs));
+    assert!(lg::needs_logs(&events, &logs[..1][..0]));
+    assert_eq!(lg::attach(&mut events, logs), 3);
+    assert_eq!(
+        events[0].data["body_sha256"],
+        hash_of(json!({"span": null, "logs": ["a-digest", "b-digest"]}))
+    );
+    assert_eq!(events[0].data["body_log_records"], 2);
+    assert!(events[0].data.get("body_missing").is_none());
+    assert_eq!(
+        events[1].data["body_sha256"],
+        hash_of(json!({"span": null, "logs": ["c-digest"]}))
+    );
+    // A span that has content of its own keeps its hash inside the fold.
+    let m = map(vec![span(2, None, chat_attrs())]);
+    let mut events = m.spans.into_iter().next().unwrap().events;
+    let own = events[0].data["body_sha256"].clone();
+    lg::attach(&mut events, vec![d(Part::Input, 1, 1, "x")]);
+    assert_eq!(
+        events[0].data["body_sha256"],
+        hash_of(json!({"span": own, "logs": ["x"]}))
+    );
+    // Tool calls: input records are the arguments, output the result.
+    let m = map(vec![span(3, None, vec![kv("gen_ai.tool.name", s("t"))])]);
+    let mut events = m.spans.into_iter().next().unwrap().events;
+    assert_eq!(lg::attach(&mut events, vec![d(Part::Input, 1, 1, "y")]), 1);
+    assert_eq!(events[0].data["args_log_records"], 1);
+    assert_eq!(events[1].data["result_missing"], true);
+    for e in &events {
+        assert!(undenia_format::json::check_value(&Value::Object(e.data.clone())).is_ok());
+    }
+}
+
+#[test]
+fn log_buffer_is_bounded_in_size_and_time() {
+    let now = std::time::Instant::now();
+    let mut b = LogBuffer::new(100, std::time::Duration::from_secs(5));
+    for i in 0..1000u32 {
+        let mut k = [0u8; 33];
+        k[..4].copy_from_slice(&i.to_be_bytes());
+        b.push(k, Part::Input, 1, "d".into(), now);
+        assert!(b.len() <= 100);
+    }
+    assert_eq!(b.len(), 100);
+    assert_eq!(b.dropped, 900);
+    // The newest are kept.
+    let mut last = [0u8; 33];
+    last[..4].copy_from_slice(&999u32.to_be_bytes());
+    assert_eq!(b.take(&last, now).len(), 1);
+    assert_eq!(b.len(), 99);
+    // Everything goes after the time to live.
+    let later = now + std::time::Duration::from_secs(6);
+    b.expire(later);
+    assert!(b.is_empty());
+    // Activity of an agent expires too.
+    b.mark_active(AG, now);
+    assert!(b.is_active(&AG, now));
+    assert!(!b.is_active(&AG, later));
+    assert!(!b.is_active(&[9; 8], now));
+}
+
+#[test]
+fn held_spans_are_bounded_and_released_in_order() {
+    let mut st = LogState::new(
+        100,
+        std::time::Duration::from_secs(60),
+        3,
+        std::time::Duration::from_secs(1),
+    );
+    let now = std::time::Instant::now();
+    let agent = crate::token::AgentIdentity {
+        id: "a".into(),
+        name: "A".into(),
+        token_id: "t".into(),
+    };
+    let mut overflow = 0;
+    for i in 1..=10u8 {
+        let m = map(vec![span(i, None, vec![kv("gen_ai.tool.name", s("t"))])]);
+        let sp = m.spans.into_iter().next().unwrap();
+        if st
+            .hold(lg::Held {
+                due: now + std::time::Duration::from_millis(u64::from(i)),
+                agent: agent.clone(),
+                agent_key: AG,
+                span: sp,
+                logs: vec![],
+            })
+            .is_some()
+        {
+            overflow += 1;
+        }
+        assert!(st.held.len() <= 3);
+    }
+    assert_eq!(overflow, 7);
+    assert!(st.due(now, false).is_empty());
+    let due = st.due(now + std::time::Duration::from_millis(9), false);
+    assert_eq!(due.len(), 2);
+    assert_eq!(st.due(now, true).len(), 1);
+}
+
+#[test]
+fn logs_requests_map_to_digests_only() {
+    let req = logs_request(vec![
+        log(
+            1,
+            "gen_ai.user.message",
+            vec![],
+            Some(body_of_kv(&[("content", "LOG-SECRET")])),
+        ),
+        log(1, "other", vec![], Some(s("LOG-SECRET"))),
+        LogRecord {
+            trace_id: vec![],
+            ..log(2, "gen_ai.choice", vec![], Some(s("LOG-SECRET")))
+        },
+    ]);
+    let now = std::time::Instant::now();
+    let mut b = LogBuffer::new(100, std::time::Duration::from_secs(60));
+    let m = lg::map_logs(&req, &AG, ContentPolicy::Hash, &mut b, now);
+    assert_eq!(
+        m,
+        lg::LogsMapped {
+            received: 3,
+            buffered: 1,
+            ignored: 2,
+            rejected: 0
+        }
+    );
+    assert_eq!(b.len(), 1);
+    assert!(b.is_active(&AG, now));
+    assert!(!format!("{b:?}").contains("LOG-SECRET"));
+    // `content: reject` refuses every GenAI record, linked or not.
+    let mut b = LogBuffer::new(100, std::time::Duration::from_secs(60));
+    let m = lg::map_logs(&req, &AG, ContentPolicy::Reject, &mut b, now);
+    assert_eq!(m.rejected, 2);
+    assert!(b.is_empty());
+    assert!(!b.is_active(&AG, now));
+    assert_eq!(lg::record_count(&req), 3);
+}
+
+#[test]
+fn logs_json_and_protobuf_decode_alike() {
+    let req = logs_request(vec![log(
+        1,
+        "gen_ai.user.message",
+        vec![kv("gen_ai.system", s("openai"))],
+        Some(body_of_kv(&[("content", "hi")])),
+    )]);
+    let pb = req.encode_to_vec();
+    let from_pb = decode_logs_body(&gzip(&pb), Encoding::Protobuf, Some("gzip"), 1 << 20).unwrap();
+    assert_eq!(from_pb, req);
+    let js = json!({"resourceLogs": [{"scopeLogs": [{"logRecords": [{
+        "timeUnixNano": "11", "traceId": "07070707070707070707070707070707",
+        "spanId": "0000000000000001", "eventName": "gen_ai.user.message",
+        "attributes": [{"key": "gen_ai.system", "value": {"stringValue": "openai"}}],
+        "body": {"kvlistValue": {"values": [{"key": "content", "value": {"stringValue": "hi"}}]}}
+    }]}]}]});
+    let from_js = decode_logs_body(
+        &serde_json::to_vec(&js).unwrap(),
+        Encoding::Json,
+        None,
+        1 << 20,
+    )
+    .unwrap();
+    assert_eq!(from_js, req);
+    assert!(matches!(
+        decode_logs_body(b"\xff\xff", Encoding::Protobuf, None, 1 << 20),
+        Err(Refusal::Bad(_))
+    ));
+    assert!(matches!(
+        decode_logs_body(b"[]", Encoding::Json, None, 1 << 20),
+        Err(Refusal::Bad(_))
+    ));
+}
+
+#[test]
+fn grpc_status_of_refusals() {
+    use tonic::Code;
+    for (r, c) in [
+        (Refusal::Bad("x".into()), Code::InvalidArgument),
+        (Refusal::TooLarge, Code::InvalidArgument),
+        (Refusal::Unsupported("x"), Code::InvalidArgument),
+        (Refusal::RateLimited, Code::Unavailable),
+        (Refusal::Unavailable, Code::Unavailable),
+    ] {
+        assert_eq!(grpc::status_of(&r).code(), c);
+    }
+    assert!(!success_protobuf(Signal::Logs, 2, "m").is_empty());
+    assert!(success_protobuf(Signal::Traces, 0, "").is_empty());
+}
+
+#[test]
+fn logs_config_bounds() {
+    let ok = OtlpConfig::default();
+    ok.validate().unwrap();
+    for bad in [
+        OtlpConfig {
+            logs_buffer: 1,
+            ..OtlpConfig::default()
+        },
+        OtlpConfig {
+            logs_ttl_secs: 0,
+            ..OtlpConfig::default()
+        },
+        OtlpConfig {
+            logs_ttl_secs: 1,
+            logs_wait_ms: 2_000,
+            ..OtlpConfig::default()
+        },
+        OtlpConfig {
+            max_held_spans: 0,
+            ..OtlpConfig::default()
+        },
+    ] {
+        assert!(bad.validate().is_err(), "{bad:?}");
+    }
+}
+
+proptest! {
+    /// No log body or attribute ever leaves the receiver in clear: what is
+    /// buffered and what is folded into the events are hashes only.
+    #[test]
+    fn log_bodies_never_leak(
+        secret in "[A-Za-z0-9]{12,40}",
+        name in proptest::sample::select(vec![
+            "gen_ai.user.message", "gen_ai.system.message", "gen_ai.assistant.message",
+            "gen_ai.tool.message", "gen_ai.choice", "gen_ai.client.inference.operation.details",
+            "something.else",
+        ]),
+        body in any_value(),
+        in_attr in any::<bool>(),
+    ) {
+        let secret = format!("Z{secret}");
+        let mut attrs = vec![kv("gen_ai.system", s("openai"))];
+        if in_attr {
+            attrs.push(kv("gen_ai.input.messages", s(&secret)));
+            attrs.push(kv("gen_ai.output.messages", s(&secret)));
+        }
+        let wrapped = AnyValue { value: Some(V::ArrayValue(ArrayValue { values: vec![body, s(&secret)] })) };
+        let req = logs_request(vec![log(1, name, attrs, Some(wrapped))]);
+        let now = std::time::Instant::now();
+        let mut b = LogBuffer::new(100, std::time::Duration::from_secs(60));
+        lg::map_logs(&req, &AG, ContentPolicy::Hash, &mut b, now);
+        let dbg = format!("{b:?}");
+        prop_assert!(!dbg.contains(&secret));
+        let m = map(vec![span(1, None, vec![
+            kv("gen_ai.operation.name", s("chat")), kv("gen_ai.request.model", s("m"))])]);
+        let mut sp = m.spans.into_iter().next().unwrap();
+        let logs = b.take(&sp.log_key, now);
+        lg::attach(&mut sp.events, logs);
+        let text = serde_json::to_string(&sp.events.iter().map(|e| &e.data).collect::<Vec<_>>()).unwrap();
+        prop_assert!(!text.contains(&secret));
+        for e in &sp.events {
+            prop_assert!(undenia_format::json::check_value(&Value::Object(e.data.clone())).is_ok());
+        }
+    }
+}

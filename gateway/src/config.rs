@@ -382,6 +382,13 @@ impl Config {
                 "listen and admin_listen must be different",
             ));
         }
+        if let Some(g) = self.otlp.grpc_listen {
+            if g == self.listen || g == self.admin_listen {
+                return Err(ConfigError::invalid(
+                    "otlp.grpc_listen must differ from listen and admin_listen",
+                ));
+            }
+        }
         let l = &self.limits;
         bounded(
             "limits.max_request_bytes",
