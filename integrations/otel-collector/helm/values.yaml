@@ -16,8 +16,10 @@
 # `otlphttp/undenia` exporter and the `traces/undenia` pipeline. Your
 # `traces` pipeline and its exporters are left as they are.
 #
-# Tested with chart 0.185.0 (Collector 0.167.0): `helm template` with these
-# values renders a configuration that `otelcol-contrib validate` accepts.
+# Tested with chart 0.185.0 (Collector 0.167.0) and 0.146.1 (Collector 0.146.1):
+# `helm template` with these values renders a configuration that
+# `otelcol-contrib validate` accepts. Use the chart release made for your
+# Collector version.
 
 # The contrib image ships the filter processor. Pin the tag (or the digest)
 # your organisation has vetted.

@@ -360,6 +360,7 @@ class Collector:
                 ["docker", "compose", "-p", self.project, "down", "-t", "30"],
                 capture_output=True,
                 check=False,
+                env={**os.environ, "UNDENIA_ENDPOINT": self.endpoint, "UNDENIA_TOKEN": self.token},
             )
         stop(self.proc, timeout=40)
         self.proc = None
