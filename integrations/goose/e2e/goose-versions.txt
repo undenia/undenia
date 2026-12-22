@@ -1,0 +1,8 @@
+# Goose CLI releases the CI tests (official release binaries from
+# github.com/aaif-goose/goose, x86_64-unknown-linux-gnu), pinned by version and
+# by the SHA-256 of the archive. "latest" is resolved at run time from the
+# GitHub API and checked against the digest GitHub records for the asset.
+#
+# name    version  sha256 of goose-x86_64-unknown-linux-gnu.tar.bz2
+lowest    1.30.0   47f5cbc3b55a36fa55b85b7166c606758dd2595137b1c5d246ddf32556a99087
+locked    1.64.0   60d18abe7a93a38b4986192e317e11346761c4d25a5bd6faf831a1fc3246f4ad
