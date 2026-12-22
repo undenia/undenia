@@ -1,5 +1,7 @@
 # @undenia/ai-sdk
 
+[![Tested with Vercel AI SDK 5.0.0 to latest](https://img.shields.io/badge/tested%20with%20Vercel%20AI%20SDK-5.0.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#vercel-ai-sdk) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-vercel-ai.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-vercel-ai.yml?query=event%3Aschedule)
+
 [Undenia](https://undenia.com) connector for the [Vercel AI SDK](https://github.com/vercel/ai): a language model middleware and a tool wrapper that record every model call and every tool execution of your application as tamper-evident evidence. Only SHA-256 hashes of prompts, answers, tool inputs and outputs leave the process. The local Undenia sensor or `undenia-gateway` chains and signs the events; the connector never signs anything.
 
 | AI SDK | Undenia event | What is recorded |
