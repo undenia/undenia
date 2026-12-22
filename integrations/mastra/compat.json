@@ -1,0 +1,95 @@
+{
+  "key": "mastra",
+  "title": "Mastra",
+  "kind": "connector",
+  "guide": "mastra",
+  "workflow": "integrations-mastra.yml",
+  "packages": [
+    {
+      "name": "@undenia/mastra",
+      "registry": "npm",
+      "release_tag": "integration-mastra-v",
+      "readme": "integrations/mastra/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "test",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Mastra",
+      "package": "@mastra/core",
+      "registry": "npm",
+      "supported": {
+        "package_json": {
+          "file": "integrations/mastra/package.json",
+          "field": "peerDependencies"
+        }
+      },
+      "lowest": "1.0.0",
+      "locked": {
+        "pnpm_lock": "integrations/mastra/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The MCP scenarios are skipped below 1.83 (@mastra/mcp needs @mastra/core 1.83 or newer).",
+        "fr": "Les scénarios MCP sont ignorés avant la 1.83 (@mastra/mcp nécessite @mastra/core 1.83 ou plus récent).",
+        "es": "Los escenarios MCP se omiten antes de la 1.83 (@mastra/mcp necesita @mastra/core 1.83 o posterior)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "mastra"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "mastra"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Mastra observability",
+      "package": "@mastra/observability",
+      "registry": "npm",
+      "lowest": "1.0.0",
+      "locked": {
+        "pnpm_lock": "integrations/mastra/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "observability"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "observability"
+          }
+        }
+      ]
+    }
+  ]
+}

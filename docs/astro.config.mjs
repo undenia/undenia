@@ -32,6 +32,7 @@ const referenceItems = [
     items: [{ autogenerate: { directory: 'reference/cli' } }],
   },
   { slug: 'reference/python' },
+  { slug: 'reference/connectors' },
   ...(withTypeScriptReference ? [typeDocSidebarGroup] : []),
 ];
 

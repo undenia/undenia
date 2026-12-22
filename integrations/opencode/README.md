@@ -1,5 +1,7 @@
 # opencode-undenia
 
+[![Tested with OpenCode 1.15.0 to latest](https://img.shields.io/badge/tested%20with%20OpenCode-1.15.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#opencode) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-opencode.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-opencode.yml?query=event%3Aschedule)
+
 An [OpenCode](https://github.com/anomalyco/opencode) plugin that records every tool call of your coding agent as [Undenia](https://undenia.com) evidence: shell commands, file reads and edits, MCP tools, subagents, and permission prompts. Only SHA-256 hashes of arguments and outputs leave the OpenCode process. The local Undenia sensor or `undenia-gateway` chains and signs the events; the plugin never signs anything.
 
 | OpenCode | Undenia event | What is recorded |

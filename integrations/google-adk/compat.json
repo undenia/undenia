@@ -1,0 +1,66 @@
+{
+  "key": "google-adk",
+  "title": "Google ADK",
+  "kind": "connector",
+  "guide": "google-adk",
+  "workflow": "integrations-google-adk.yml",
+  "packages": [
+    {
+      "name": "google-adk-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-google-adk-v",
+      "readme": "integrations/google-adk/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Google ADK",
+      "package": "google-adk",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/google-adk/pyproject.toml"
+      },
+      "lowest": "1.9.0",
+      "locked": {
+        "uv_lock": "integrations/google-adk/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The newest 1.x release is tested too: the 1.x line is still maintained.",
+        "fr": "La dernière version 1.x est aussi testée : la branche 1.x est toujours maintenue.",
+        "es": "También se prueba la última versión 1.x: la rama 1.x sigue mantenida."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "adk"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "adk"
+          }
+        }
+      ]
+    }
+  ]
+}

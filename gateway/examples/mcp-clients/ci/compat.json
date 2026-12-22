@@ -1,0 +1,123 @@
+{
+  "key": "mcp-clients",
+  "title": "MCP clients",
+  "kind": "setup",
+  "guide": "mcp-clients",
+  "workflow": "integrations-mcp.yml",
+  "readme": "gateway/examples/mcp-clients/README.md",
+  "packages": [],
+  "note": {
+    "en": "Configurations printed by undenia-gateway mcp-config, run end to end with the real clients.",
+    "fr": "Configurations produites par undenia-gateway mcp-config, testées de bout en bout avec les vrais clients.",
+    "es": "Configuraciones generadas por undenia-gateway mcp-config, probadas de extremo a extremo con los clientes reales."
+  },
+  "tools": [
+    {
+      "name": "Claude Code",
+      "package": "@anthropic-ai/claude-code",
+      "registry": "npm",
+      "locked": "2.1.355",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "real-clients",
+            "key": "claude_code"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "real-clients",
+            "key": "claude_code"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Codex CLI",
+      "package": "@openai/codex",
+      "registry": "npm",
+      "locked": "0.179.0",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "real-clients",
+            "key": "codex"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "real-clients",
+            "key": "codex"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Gemini CLI",
+      "package": "@google/gemini-cli",
+      "registry": "npm",
+      "locked": "0.74.1",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "real-clients",
+            "key": "gemini"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "real-clients",
+            "key": "gemini"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenCode",
+      "package": "opencode-ai",
+      "registry": "npm",
+      "locked": "1.19.6",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "real-clients",
+            "key": "opencode"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "real-clients",
+            "key": "opencode"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Goose CLI",
+      "package": "block/goose",
+      "registry": "github",
+      "canary": "stable",
+      "checks": [
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "real-clients",
+            "key": "goose"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -8,9 +8,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "node scripts/gen-reference.mjs && astro dev",
-    "reference": "node scripts/gen-reference.mjs",
-    "build": "node scripts/gen-reference.mjs && astro check && astro build && node scripts/rebase-links.mjs && node scripts/prune-fallbacks.mjs && node scripts/csp.mjs",
+    "dev": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs && astro dev",
+    "reference": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs",
+    "build": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs && astro check && astro build && node scripts/rebase-links.mjs && node scripts/prune-fallbacks.mjs && node scripts/csp.mjs",
     "test": "node --test scripts/*.test.mjs",
     "licenses:check": "node scripts/check-licenses.mjs"
   },

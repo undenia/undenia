@@ -1,5 +1,7 @@
 # Undenia connector for LangChain.js and LangGraph.js
 
+[![Tested with LangChain.js 1.0.0 to latest](https://img.shields.io/badge/tested%20with%20LangChain.js-1.0.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#langchain-and-langgraph) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-langchain.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-langchain.yml?query=event%3Aschedule)
+
 `@undenia/langchain` records every chat model call and every tool call of your [LangChain.js](https://github.com/langchain-ai/langchainjs) chains and agents and your [LangGraph.js](https://github.com/langchain-ai/langgraphjs) graphs as [Undenia](https://undenia.com) evidence. It is a LangChain callback handler built on the [TypeScript SDK](../../../sdks/typescript/README.md) (`@undenia/sdk/node`). The Python package is [one directory up](../README.md); both follow the same design ([`design/0004-langchain-connector.md`](../../../design/0004-langchain-connector.md)) and hash the same conversation to the same values.
 
 | LangChain.js run | Undenia events |

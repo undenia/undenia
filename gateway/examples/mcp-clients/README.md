@@ -1,5 +1,7 @@
 # MCP client configurations through undenia-gateway
 
+[![Tested with Claude Code 2.1.355, latest](https://img.shields.io/badge/tested%20with%20Claude%20Code-2.1.355%2C%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#mcp-clients) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-mcp.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-mcp.yml?query=event%3Aschedule)
+
 One file per client, as printed by `undenia-gateway mcp-config` for two
 servers:
 

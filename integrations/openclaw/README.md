@@ -1,5 +1,7 @@
 # Undenia connector for OpenClaw
 
+[![Tested with OpenClaw 2026.11.1 to latest](https://img.shields.io/badge/tested%20with%20OpenClaw-2026.11.1%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#openclaw) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-openclaw.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-openclaw.yml?query=event%3Aschedule)
+
 `@undenia/openclaw` is a native [OpenClaw](https://github.com/openclaw/openclaw) plugin. It records every model call and every tool call of your OpenClaw agents as [Undenia](https://undenia.com) evidence, so you can prove afterwards what the agents did, when, for which agent and with which inputs and outputs (by hash). You don't change how your team uses OpenClaw.
 
 | OpenClaw hook | Undenia event |

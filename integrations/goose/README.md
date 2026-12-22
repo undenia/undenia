@@ -1,5 +1,7 @@
 # Goose through undenia-gateway
 
+[![Tested with Goose CLI 1.30.0 to latest](https://img.shields.io/badge/tested%20with%20Goose%20CLI-1.30.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#goose) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-goose.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-goose.yml?query=event%3Aschedule)
+
 Record every model call and every MCP tool call of [Goose](https://github.com/aaif-goose/goose)
 (the open source agent of the Agentic AI Foundation, formerly `block/goose`)
 as signed Undenia evidence, without changing how your team uses Goose.

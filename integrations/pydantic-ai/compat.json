@@ -1,0 +1,95 @@
+{
+  "key": "pydantic-ai",
+  "title": "Pydantic AI",
+  "kind": "connector",
+  "guide": "pydantic-ai",
+  "workflow": "integrations-pydantic-ai.yml",
+  "packages": [
+    {
+      "name": "undenia-pydantic-ai",
+      "registry": "pypi",
+      "release_tag": "integration-pydantic-ai-v",
+      "readme": "integrations/pydantic-ai/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Pydantic AI",
+      "package": "pydantic-ai-slim",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/pydantic-ai/pyproject.toml"
+      },
+      "lowest": "1.0.0",
+      "locked": {
+        "uv_lock": "integrations/pydantic-ai/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-pydantic-ai.yml",
+            "pattern": "pydantic-ai-slim\\[openai\\]==(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "pydantic_ai"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenTelemetry Python SDK",
+      "package": "opentelemetry-sdk",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/pydantic-ai/pyproject.toml"
+      },
+      "lowest": "1.35.0",
+      "locked": {
+        "uv_lock": "integrations/pydantic-ai/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The lowest version is tested with the lowest Pydantic AI (Pydantic AI 1.0 needs an OpenTelemetry API with _events).",
+        "fr": "La version la plus ancienne est testée avec la plus ancienne de Pydantic AI (Pydantic AI 1.0 nécessite une API OpenTelemetry avec _events).",
+        "es": "La versión más antigua se prueba con la más antigua de Pydantic AI (Pydantic AI 1.0 necesita una API de OpenTelemetry con _events)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-pydantic-ai.yml",
+            "pattern": "opentelemetry-sdk==(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "pydantic_ai"
+          }
+        }
+      ]
+    }
+  ]
+}

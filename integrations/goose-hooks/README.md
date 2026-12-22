@@ -1,5 +1,7 @@
 # undenia-goose-hooks
 
+[![Tested with Goose CLI (hooks plugin) 1.34.0 to latest](https://img.shields.io/badge/tested%20with%20Goose%20CLI%20%28hooks%20plugin%29-1.34.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#goose) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-goose.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-goose.yml?query=event%3Aschedule)
+
 Record the tools that run **inside** [Goose](https://github.com/aaif-goose/goose) (the `developer` shell and file editor, `todo`, `apps`, `extensionmanager`...) in [Undenia](https://undenia.com) evidence.
 
 [`integrations/goose`](../goose) routes Goose's provider and MCP extensions through `undenia-gateway`, which observes and signs them. Built-in tools never leave the Goose process, so the gateway cannot see them. This package installs a Goose plugin whose `PostToolUse` / `PostToolUseFailure` hooks declare each of those calls as `mcp.call` + `mcp.result` (server `goose:local`) to the gateway or the local sensor, with **only SHA-256 hashes** of arguments, results and error texts.

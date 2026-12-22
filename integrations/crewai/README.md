@@ -1,5 +1,7 @@
 # Undenia connector for CrewAI
 
+[![Tested with CrewAI 1.10.0 to latest](https://img.shields.io/badge/tested%20with%20CrewAI-1.10.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#crewai) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-crewai.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-crewai.yml?query=event%3Aschedule)
+
 `crewai-undenia` records every model call and every tool use of every agent in a [CrewAI](https://github.com/crewAIInc/crewAI) crew as [Undenia](https://undenia.com) evidence. You add one import; you don't change your agents, tools or crews.
 
 Each call becomes two declared events (SPEC §6), claimed on behalf of the agent `<crew name>/<agent role>`:

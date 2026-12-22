@@ -1,0 +1,60 @@
+{
+  "key": "openclaw",
+  "title": "OpenClaw",
+  "kind": "connector",
+  "guide": "openclaw",
+  "workflow": "integrations-openclaw.yml",
+  "packages": [
+    {
+      "name": "@undenia/openclaw",
+      "registry": "npm",
+      "release_tag": "integration-openclaw-v",
+      "readme": "integrations/openclaw/README.md",
+      "runtimes": {
+        "node": [
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "regex": {
+            "job": "test",
+            "pattern": "node-version: '?\"?([0-9.]+)"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "OpenClaw",
+      "package": "openclaw",
+      "registry": "npm",
+      "lowest": "2026.11.1",
+      "locked": {
+        "json": {
+          "file": "integrations/openclaw/package.json",
+          "pointer": "/openclaw/build/openclawVersion"
+        }
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "test",
+            "pattern": "lowest\\) version=\"([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "openclaw"
+          }
+        }
+      ]
+    }
+  ]
+}
