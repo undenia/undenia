@@ -1263,7 +1263,7 @@ requires-dist = [
     { name = "openai", specifier = ">=1.60,<3" },
     { name = "opentelemetry-api", specifier = ">=1.30,<2" },
     { name = "opentelemetry-exporter-otlp-proto-http", specifier = ">=1.30,<2" },
-    { name = "opentelemetry-instrumentation-openai-v2", specifier = ">=2.1b0" },
+    { name = "opentelemetry-instrumentation-openai-v2", specifier = ">=2.2b0" },
     { name = "opentelemetry-sdk", specifier = ">=1.30,<2" },
     { name = "opentelemetry-util-genai", specifier = ">=0.2b0,<1.0" },
     { name = "undenia", editable = "../../sdks/python" },

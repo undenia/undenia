@@ -31,8 +31,10 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import importlib.metadata
 import json
 import os
+import re
 import socket
 import subprocess
 import sys
@@ -106,6 +108,14 @@ def run_app(env: dict[str, str], log: Path) -> tuple[int, float]:
             check=False,
         ).returncode
     return code, time.monotonic() - started
+
+
+def instrumentation_version() -> tuple[int, int]:
+    """Major and minor version of opentelemetry-instrumentation-openai-v2."""
+    version = importlib.metadata.version("opentelemetry-instrumentation-openai-v2")
+    print(f"     opentelemetry-instrumentation-openai-v2 {version}")
+    major, minor = (re.match(r"\d+", part) for part in version.split(".")[:2])
+    return int(major.group() if major else 0), int(minor.group() if minor else 0)
 
 
 def tool_hash(name: str, value: str) -> str:
@@ -361,6 +371,12 @@ sink:
         check(len(trace_ids) == 1, f"{service}: one trace id kept for correlation")
 
     latest_req = [e for e in of("invoice-app-latest") if e["kind"] == "llm.request"]
+    if instrumentation_version() < (2, 4):
+        print(
+            "note content on spans and the latest conventions need openai-v2 2.4b0 or later;"
+            " skipped"
+        )
+        latest_req = []
     check(
         all(
             "body_missing" not in e["data"] for e in latest_req if e["data"]["operation"] == "chat"
@@ -368,7 +384,7 @@ sink:
         "latest conventions: prompts captured on spans are hashed into body_sha256",
     )
     check(
-        {e["data"].get("semconv") for e in latest_req} == {"1.37.0", "1.30.0"},
+        not latest_req or {e["data"].get("semconv") for e in latest_req} == {"1.37.0", "1.30.0"},
         "semconv version read from each scope's schema URL",
     )
     legacy_req = [e for e in of("invoice-app-legacy") if e["kind"] == "llm.request"]
