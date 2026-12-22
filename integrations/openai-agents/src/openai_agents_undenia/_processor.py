@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
+import logging
 import os
 import threading
 from collections import OrderedDict
@@ -12,8 +14,10 @@ from dataclasses import dataclass, field
 from importlib.metadata import version
 from typing import Any
 
-from agents.tracing import Span, Trace, TracingProcessor
+from agents import RunHooks
+from agents.tracing import Span, Trace, TracingProcessor, get_current_span, get_current_trace
 from undenia.client import Client, ClientStats
+from undenia.encoding import uuid7
 
 from ._mapping import (
     DEFAULT_AGENT_ID,
@@ -25,9 +29,19 @@ from ._mapping import (
     build_events,
     cut,
     guardrail_approval,
+    llm_request_before,
+    response_only,
+    tool_call_before,
 )
+from ._strict import REFUSAL_MESSAGE, Pending, StrictRunHooks, UndeniaStrictModeError
 
-__all__ = ["AGENT_SOURCES", "ConnectorStats", "UndeniaTracingProcessor", "processor_from_env"]
+__all__ = [
+    "AGENT_SOURCES",
+    "ConnectorStats",
+    "UndeniaStrictModeError",
+    "UndeniaTracingProcessor",
+    "processor_from_env",
+]
 
 ClientFactory = Callable[[str, str], Client]
 
@@ -37,6 +51,8 @@ DEFAULT_AGENT_SOURCES: tuple[str, ...] = ("agent", "workflow")
 # Bounds on what the processor keeps in memory between span start and trace end.
 _MAX_SPANS = 100_000
 _MAX_TRACES = 10_000
+_LLM_SPANS = frozenset({"generation", "response", "transcription", "speech"})
+_log = logging.getLogger("openai_agents_undenia")
 
 
 def _sdk_version() -> str | None:
@@ -53,6 +69,8 @@ class ConnectorStats:
     spans_recorded: int = 0
     spans_ignored: int = 0
     guardrails_denied: int = 0
+    strict_declared: int = 0
+    strict_refused: int = 0
     errors: int = 0
     clients: int = 0
     queued: int = 0
@@ -94,6 +112,13 @@ class UndeniaTracingProcessor(TracingProcessor):
     Only hashes of prompts, responses, tool arguments and results leave the
     process. A failure inside the processor never reaches the agent: it is
     counted in :attr:`stats` and passed to ``on_error``.
+
+    With ``strict=True``, the hooks returned by :meth:`run_hooks` (passed to
+    ``Runner.run(..., hooks=...)``) declare each model call and tool call
+    before it runs and raise :class:`UndeniaStrictModeError` when Undenia does
+    not accept the declaration within ``strict_timeout`` seconds. The
+    processor then declares only the response half, so no call is recorded
+    twice.
     """
 
     def __init__(
@@ -107,6 +132,8 @@ class UndeniaTracingProcessor(TracingProcessor):
         max_clients: int = 256,
         client_factory: ClientFactory | None = None,
         on_error: Callable[[str], None] | None = None,
+        strict: bool = False,
+        strict_timeout: float = 2.0,
         **client_options: Any,
     ) -> None:
         unknown = [s for s in agent_from if s not in AGENT_SOURCES]
@@ -116,6 +143,14 @@ class UndeniaTracingProcessor(TracingProcessor):
             raise ValueError("default_agent_id must not be empty")
         if not 1 <= max_clients <= 100_000:
             raise ValueError("max_clients out of range")
+        if not 0 < strict_timeout <= 60:
+            raise ValueError("strict_timeout out of range")
+        self._strict = strict
+        self._strict_timeout = strict_timeout
+        # Calls declared before they ran: model calls by (trace, parent span),
+        # tool calls by their function span (else by trace and tool name).
+        self._pending_llm = Pending()
+        self._pending_tools = Pending()
         self._endpoint = endpoint
         self._token = token
         self._agent_from = tuple(agent_from)
@@ -219,6 +254,117 @@ class UndeniaTracingProcessor(TracingProcessor):
             for c in clients:
                 self._absorb(c.stats)
         return all(results)
+
+    @property
+    def strict(self) -> bool:
+        """Whether :meth:`run_hooks` gates calls on Undenia."""
+        return self._strict
+
+    def run_hooks(self, wrapped: RunHooks[Any] | None = None) -> StrictRunHooks:
+        """Run hooks for ``Runner.run(..., hooks=...)``: strict mode when the processor is strict.
+
+        ``wrapped`` is the application's own ``RunHooks``, called after the check.
+        """
+        return StrictRunHooks(self, wrapped)
+
+    # -- strict mode ----------------------------------------------------------------
+
+    async def _strict_llm(self, agent: Any, system_prompt: Any, input_items: Any) -> None:
+        if not self._strict:
+            return
+        trace, span = get_current_trace(), get_current_span()
+        trace_id = str(trace.trace_id) if trace is not None else None
+        parent_id = str(span.span_id) if span is not None else None
+        workflow = getattr(trace, "name", None) if trace is not None else None
+        token = uuid7()
+        event = llm_request_before(
+            request_id=token,
+            model=getattr(agent, "model", None),
+            instructions=system_prompt,
+            input_items=input_items,
+            trace_id=trace_id,
+            parent_id=parent_id,
+            workflow=workflow if isinstance(workflow, str) else None,
+            sdk_version=self._sdk_version,
+        )
+        await self._gate(event, agent, workflow)
+        if trace_id is not None:
+            self._pending_llm.push((trace_id, parent_id), token)
+
+    async def _strict_tool(self, context: Any, agent: Any, tool: Any) -> None:
+        if not self._strict:
+            return
+        trace, span = get_current_trace(), get_current_span()
+        trace_id = str(trace.trace_id) if trace is not None else None
+        workflow = getattr(trace, "name", None) if trace is not None else None
+        data = getattr(span, "span_data", None)
+        in_span = getattr(data, "type", None) == "function"
+        name = (getattr(data, "name", None) if in_span else None) or getattr(tool, "name", None)
+        origin = getattr(tool, "_tool_origin", None)
+        server = getattr(origin, "mcp_server_name", None)
+        if span is None:
+            token, parent_id = uuid7(), None
+        elif in_span:
+            token, parent_id = str(span.span_id), span.parent_id
+        else:
+            token, parent_id = uuid7(), str(span.span_id)
+        event = tool_call_before(
+            call_id=token,
+            tool=str(name) if name else "unknown",
+            server=server if isinstance(server, str) else None,
+            arguments=getattr(context, "tool_arguments", None),
+            trace_id=trace_id,
+            parent_id=parent_id,
+            workflow=workflow if isinstance(workflow, str) else None,
+            sdk_version=self._sdk_version,
+        )
+        await self._gate(event, agent, workflow)
+        if in_span:
+            self._pending_tools.push(token, token)
+        elif trace_id is not None:
+            self._pending_tools.push((trace_id, event.data["tool"]), token)
+
+    async def _gate(self, event: DeclaredEvent, agent: Any, workflow: Any) -> None:
+        """Send ``event`` now; raise :class:`UndeniaStrictModeError` if Undenia did not take it."""
+        try:
+            label = self._hook_agent(agent, workflow if isinstance(workflow, str) else None)
+            client = self._client(cut(label, MAX_AGENT_ID_BYTES), label)
+            accepted = await asyncio.wait_for(
+                asyncio.to_thread(client.send_now, event.kind, event.data),
+                timeout=self._strict_timeout,
+            )
+        except Exception as exc:  # timeout or connector error: fail closed
+            self._error(f"openai-agents-undenia: strict: {type(exc).__name__}")
+            accepted = False
+        with self._lock:
+            if accepted:
+                self._stats.strict_declared += 1
+            else:
+                self._stats.strict_refused += 1
+        if not accepted:
+            _log.warning(REFUSAL_MESSAGE)
+            raise UndeniaStrictModeError()
+
+    def _hook_agent(self, agent: Any, workflow: str | None) -> str:
+        """The agent a hook call is declared for, chosen as for spans."""
+        for source in self._agent_from:
+            name = getattr(agent, "name", None) if source == "agent" else workflow
+            if isinstance(name, str) and name:
+                return cut(name, MAX_AGENT_NAME_BYTES)
+        return cut(self._default_agent_id, MAX_AGENT_NAME_BYTES)
+
+    def _predeclared(self, kind: object, info: SpanInfo, data: object) -> str | None:
+        if not self._strict:
+            return None
+        if kind in _LLM_SPANS:
+            return self._pending_llm.pop((info.trace_id, info.parent_id))
+        if kind == "function":
+            token = self._pending_tools.pop(info.span_id)
+            if token is None:
+                name = getattr(data, "name", None)
+                token = self._pending_tools.pop((info.trace_id, cut(str(name), MAX_LABEL_BYTES)))
+            return token
+        return None
 
     # -- internals ------------------------------------------------------------------
 
@@ -327,6 +473,9 @@ class UndeniaTracingProcessor(TracingProcessor):
                         self._stats.guardrails_denied += 1
         else:
             events = build_events(data, info, sdk_version=self._sdk_version)
+            token = self._predeclared(kind, info, data) if events else None
+            if token is not None:
+                events = response_only(events, token)
             if events and state is not None:
                 with self._lock:
                     pending, state.pending = state.pending, {}
@@ -381,7 +530,9 @@ def processor_from_env(environ: Mapping[str, str] | None = None) -> UndeniaTraci
     ``UNDENIA_ENDPOINT`` and ``UNDENIA_TOKEN`` are read by the SDK client;
     ``UNDENIA_OPENAI_AGENTS_AGENT_FROM`` is a comma-separated list of agent
     sources (``agent``, ``workflow``); ``UNDENIA_OPENAI_AGENTS_DEFAULT_AGENT``
-    is the agent id used when none matches.
+    is the agent id used when none matches; ``UNDENIA_OPENAI_AGENTS_STRICT=true``
+    turns strict mode on, with ``UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT``
+    seconds (default 2).
     """
     env = os.environ if environ is None else environ
     sources = [
@@ -392,4 +543,7 @@ def processor_from_env(environ: Mapping[str, str] | None = None) -> UndeniaTraci
         token=env.get("UNDENIA_TOKEN") or None,
         agent_from=sources or DEFAULT_AGENT_SOURCES,
         default_agent_id=env.get("UNDENIA_OPENAI_AGENTS_DEFAULT_AGENT") or DEFAULT_AGENT_ID,
+        strict=env.get("UNDENIA_OPENAI_AGENTS_STRICT", "").strip().lower()
+        in {"1", "true", "yes", "on"},
+        strict_timeout=float(env.get("UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT") or 2.0),
     )
