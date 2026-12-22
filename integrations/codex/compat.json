@@ -1,0 +1,47 @@
+{
+  "key": "codex",
+  "title": "Codex CLI",
+  "kind": "setup",
+  "guide": "codex",
+  "workflow": "integrations-codex.yml",
+  "readme": "integrations/codex/README.md",
+  "packages": [],
+  "tools": [
+    {
+      "name": "Codex CLI",
+      "package": "@openai/codex",
+      "registry": "npm",
+      "lowest": "0.170.0",
+      "locked": "0.179.0",
+      "canary": "latest",
+      "note": {
+        "en": "0.170.0 is the oldest release on which the whole end-to-end check passes (older releases lack the OpenTelemetry or MCP headers helpers).",
+        "fr": "La 0.170.0 est la plus ancienne version sur laquelle tout le test de bout en bout passe (les versions antérieures n'ont pas les helpers d'en-têtes OpenTelemetry ou MCP).",
+        "es": "La 0.170.0 es la versión más antigua en la que pasa toda la prueba de extremo a extremo (las anteriores no tienen los helpers de cabeceras de OpenTelemetry o MCP)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/codex/e2e/codex-versions.txt",
+            "pattern": "^lowest=(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/codex/e2e/codex/package-lock.json",
+            "pattern": "\"node_modules/@openai/codex\":\\s*\\{\\s*\"version\":\\s*\"([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "codex"
+          }
+        }
+      ]
+    }
+  ]
+}
