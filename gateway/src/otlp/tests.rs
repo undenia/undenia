@@ -407,6 +407,59 @@ fn execute_tool_gives_call_and_result() {
 }
 
 #[test]
+fn strands_tool_events_are_arguments_and_result() {
+    // Strands Agents, default conventions: the tool input is a
+    // `gen_ai.tool.message` event, its output a `gen_ai.choice` event.
+    let mut sp = span(
+        2,
+        None,
+        vec![
+            kv("gen_ai.operation.name", s("execute_tool")),
+            kv("gen_ai.system", s("strands-agents")),
+            kv("gen_ai.tool.name", s("lookup_invoice")),
+            kv("gen_ai.tool.call.id", s("call_1")),
+        ],
+    );
+    sp.events = vec![
+        SpanEvent {
+            time_unix_nano: 1,
+            name: "gen_ai.tool.message".into(),
+            attributes: vec![
+                kv("role", s("tool")),
+                kv("content", s("{\"query\": \"STRANDS-ARG\"}")),
+                kv("id", s("call_1")),
+            ],
+        },
+        SpanEvent {
+            time_unix_nano: 2,
+            name: "gen_ai.choice".into(),
+            attributes: vec![kv("message", s("STRANDS-RESULT")), kv("id", s("call_1"))],
+        },
+    ];
+    let m = map(vec![sp]);
+    let ev = events(&m);
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[0].1["call_id"], "call_1");
+    assert_eq!(
+        ev[0].1["args_sha256"],
+        hash_of(
+            json!({"attributes": {}, "events": [{"name": "gen_ai.tool.message",
+            "attributes": {"role": "tool", "content": "{\"query\": \"STRANDS-ARG\"}", "id": "call_1"}}]})
+        )
+    );
+    assert_eq!(
+        ev[1].1["result_sha256"],
+        hash_of(
+            json!({"attributes": {}, "events": [{"name": "gen_ai.choice",
+            "attributes": {"message": "STRANDS-RESULT", "id": "call_1"}}]})
+        )
+    );
+    assert!(ev[0].1.get("args_missing").is_none());
+    assert!(ev[1].1.get("result_missing").is_none());
+    assert_no_clear(&m, &["STRANDS-"]);
+}
+
+#[test]
 fn mcp_client_span_names_the_server() {
     let mut a = tool_attrs();
     a.push(kv("mcp.method.name", s("tools/call")));
@@ -681,6 +734,78 @@ fn openinference_rows() {
         )
     );
     assert_no_clear(&m, &["OI-"]);
+}
+
+#[test]
+fn openinference_graph_node_names_agent_spans_only() {
+    // CrewAI (OpenInference): the AGENT span has `graph.node.id` (the
+    // agent's role) and no `agent.name`.
+    let crew = span(
+        9,
+        None,
+        vec![
+            kv("openinference.span.kind", s("CHAIN")),
+            kv("graph.node.id", s("not-an-agent")),
+        ],
+    );
+    let agent = span(
+        3,
+        Some(9),
+        vec![
+            kv("openinference.span.kind", s("AGENT")),
+            kv("graph.node.id", s("invoice_agent")),
+        ],
+    );
+    let llm = span(
+        1,
+        Some(3),
+        vec![
+            kv("openinference.span.kind", s("LLM")),
+            kv("llm.model_name", s("m")),
+        ],
+    );
+    // A tool span's own graph node is not an agent: its agent comes from
+    // the AGENT ancestor.
+    let tool = span(
+        2,
+        Some(3),
+        vec![
+            kv("openinference.span.kind", s("TOOL")),
+            kv("tool.name", s("t")),
+            kv("graph.node.id", s("tool-node")),
+        ],
+    );
+    let ev = events(&map(vec![llm, tool, agent, crew]));
+    assert_eq!(ev.len(), 4);
+    for (_, d) in &ev {
+        assert_eq!(d["declared_agent_id"], "invoice_agent");
+        assert_eq!(d["declared_agent_name"], "invoice_agent");
+    }
+    // `agent.name` wins over `graph.node.id`; a CHAIN's graph node is not
+    // used, so the service name is the fallback.
+    let named = span(
+        3,
+        None,
+        vec![
+            kv("openinference.span.kind", s("AGENT")),
+            kv("agent.name", s("named")),
+            kv("graph.node.id", s("node")),
+        ],
+    );
+    let llm = span(1, Some(3), vec![kv("openinference.span.kind", s("LLM"))]);
+    let ev = events(&map(vec![llm, named]));
+    assert_eq!(ev[0].1["declared_agent_id"], "named");
+    let chain = span(
+        3,
+        None,
+        vec![
+            kv("openinference.span.kind", s("CHAIN")),
+            kv("graph.node.id", s("node")),
+        ],
+    );
+    let llm = span(1, Some(3), vec![kv("openinference.span.kind", s("LLM"))]);
+    let ev = events(&map(vec![llm, chain]));
+    assert_eq!(ev[0].1["declared_agent_id"], "billing-agent");
 }
 
 #[test]

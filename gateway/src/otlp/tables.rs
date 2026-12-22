@@ -102,6 +102,10 @@ pub struct Table {
     pub agent_id: &'static [&'static str],
     /// `declared_agent_name`.
     pub agent_name: &'static [&'static str],
+    /// Agent name of a span that has none of `agent_id` / `agent_name`
+    /// (convention-specific rules, such as OpenInference's `graph.node.id`
+    /// on `AGENT` spans).
+    pub agent_fallback: fn(&Attrs<'_>) -> Option<String>,
     /// `tool`.
     pub tool_name: &'static [&'static str],
     /// `call_id` (else the span id).
@@ -116,6 +120,10 @@ pub struct Table {
     pub args: Content,
     /// Hashed into `result_sha256`.
     pub result: Content,
+}
+
+fn no_agent_fallback(_: &Attrs<'_>) -> Option<String> {
+    None
 }
 
 /// Tables in the order they are tried.
@@ -191,6 +199,7 @@ pub const GEN_AI: Table = Table {
     conversation_id: &["gen_ai.conversation.id"],
     agent_id: &["gen_ai.agent.id"],
     agent_name: &["gen_ai.agent.name"],
+    agent_fallback: no_agent_fallback,
     tool_name: &["gen_ai.tool.name"],
     tool_call_id: &["gen_ai.tool.call.id"],
     tool_type: &["gen_ai.tool.type"],
@@ -221,20 +230,22 @@ pub const GEN_AI: Table = Table {
         events: &["gen_ai.content.completion", "gen_ai.choice"],
     },
     // `tool_arguments` and `tool_response`: Pydantic AI's names on its
-    // `execute_tool` spans (1.x).
+    // `execute_tool` spans (1.x). Events: Strands Agents (default
+    // conventions) puts the tool input in a `gen_ai.tool.message` event and
+    // its output in a `gen_ai.choice` event of the `execute_tool` span.
     args: Content {
         attrs: &[
             Pattern::Exact("gen_ai.tool.call.arguments"),
             Pattern::Exact("tool_arguments"),
         ],
-        events: &[],
+        events: &["gen_ai.tool.message"],
     },
     result: Content {
         attrs: &[
             Pattern::Exact("gen_ai.tool.call.result"),
             Pattern::Exact("tool_response"),
         ],
-        events: &[],
+        events: &["gen_ai.choice"],
     },
 };
 
@@ -254,6 +265,18 @@ fn oi_classify(a: &Attrs<'_>) -> Option<Class> {
     })
 }
 
+/// CrewAI (OpenInference instrumentation) names its `AGENT` spans only with
+/// `graph.node.id` (the agent's role). Read on `AGENT` spans only: other
+/// spans may carry the id of a graph node that is not an agent.
+fn oi_agent_fallback(a: &Attrs<'_>) -> Option<String> {
+    let kind = a.label(&["openinference.span.kind"])?;
+    if kind.eq_ignore_ascii_case("AGENT") {
+        a.label(&["graph.node.id"])
+    } else {
+        None
+    }
+}
+
 /// OpenInference semantic conventions.
 pub const OPENINFERENCE: Table = Table {
     convention: "openinference",
@@ -269,6 +292,7 @@ pub const OPENINFERENCE: Table = Table {
     conversation_id: &["session.id"],
     agent_id: &[],
     agent_name: &["agent.name"],
+    agent_fallback: oi_agent_fallback,
     tool_name: &["tool.name", "tool_call.function.name"],
     tool_call_id: &["tool_call.id"],
     tool_type: &[],
@@ -349,6 +373,7 @@ pub const VERCEL_AI: Table = Table {
     conversation_id: &[],
     agent_id: &[],
     agent_name: &["ai.telemetry.functionId"],
+    agent_fallback: no_agent_fallback,
     tool_name: &["ai.toolCall.name"],
     tool_call_id: &["ai.toolCall.id"],
     tool_type: &[],
