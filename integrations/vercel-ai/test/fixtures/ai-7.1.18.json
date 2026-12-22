@@ -1,0 +1,1214 @@
+{
+ "ai": "7.1.18",
+ "provider": "@ai-sdk/openai (chat)",
+ "scenarios": {
+  "generate": {
+   "calls": [
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:answer PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ]
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "ANSWER-MARK-5521 alice owes 42 euros"
+       }
+      ],
+      "finishReason": {
+       "unified": "stop",
+       "raw": "stop"
+      },
+      "usage": {
+       "inputTokens": {
+        "total": 11,
+        "noCache": 11,
+        "cacheRead": 0
+       },
+       "outputTokens": {
+        "total": 3,
+        "text": 3,
+        "reasoning": 0
+       },
+       "raw": {
+        "prompt_tokens": 11,
+        "completion_tokens": 3,
+        "total_tokens": 14
+       }
+      },
+      "response": {
+       "id": "chatcmpl-1",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      "warnings": [],
+      "providerMetadata": {
+       "openai": {}
+      }
+     }
+    }
+   ],
+   "tools": []
+  },
+  "stream": {
+   "calls": [
+    {
+     "operation": "stream",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:answer PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ],
+      "includeRawChunks": false
+     },
+     "parts": [
+      {
+       "type": "stream-start",
+       "warnings": []
+      },
+      {
+       "type": "response-metadata",
+       "id": "chatcmpl-2",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      {
+       "type": "text-start",
+       "id": "0"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": "ANSWER-MARK-5521"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " alice"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " owes"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " 42"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " euros"
+      },
+      {
+       "type": "text-end",
+       "id": "0"
+      },
+      {
+       "type": "finish",
+       "finishReason": {
+        "unified": "stop",
+        "raw": "stop"
+       },
+       "usage": {
+        "inputTokens": {
+         "total": 11,
+         "noCache": 11,
+         "cacheRead": 0
+        },
+        "outputTokens": {
+         "total": 3,
+         "text": 3,
+         "reasoning": 0
+        },
+        "raw": {
+         "prompt_tokens": 11,
+         "completion_tokens": 3,
+         "total_tokens": 14
+        }
+       },
+       "providerMetadata": {
+        "openai": {}
+       }
+      }
+     ]
+    }
+   ],
+   "tools": []
+  },
+  "generate-tool": {
+   "calls": [
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:tool PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ]
+     },
+     "result": {
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "call_3_0",
+        "toolName": "lookup",
+        "input": "{\"query\":\"TOOL-ARG-MARK-7781\"}"
+       }
+      ],
+      "finishReason": {
+       "unified": "tool-calls",
+       "raw": "tool_calls"
+      },
+      "usage": {
+       "inputTokens": {
+        "total": 11,
+        "noCache": 11,
+        "cacheRead": 0
+       },
+       "outputTokens": {
+        "total": 3,
+        "text": 3,
+        "reasoning": 0
+       },
+       "raw": {
+        "prompt_tokens": 11,
+        "completion_tokens": 3,
+        "total_tokens": 14
+       }
+      },
+      "response": {
+       "id": "chatcmpl-3",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      "warnings": [],
+      "providerMetadata": {
+       "openai": {}
+      }
+     }
+    },
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:tool PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       },
+       {
+        "role": "assistant",
+        "content": [
+         {
+          "type": "tool-call",
+          "toolCallId": "call_3_0",
+          "toolName": "lookup",
+          "input": {
+           "query": "TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "content": [
+         {
+          "type": "tool-result",
+          "toolCallId": "call_3_0",
+          "toolName": "lookup",
+          "output": {
+           "type": "text",
+           "value": "RESULT-MARK-3302 for TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "ANSWER-MARK-5521 alice owes 42 euros"
+       }
+      ],
+      "finishReason": {
+       "unified": "stop",
+       "raw": "stop"
+      },
+      "usage": {
+       "inputTokens": {
+        "total": 11,
+        "noCache": 11,
+        "cacheRead": 0
+       },
+       "outputTokens": {
+        "total": 3,
+        "text": 3,
+        "reasoning": 0
+       },
+       "raw": {
+        "prompt_tokens": 11,
+        "completion_tokens": 3,
+        "total_tokens": 14
+       }
+      },
+      "response": {
+       "id": "chatcmpl-4",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      "warnings": [],
+      "providerMetadata": {
+       "openai": {}
+      }
+     }
+    }
+   ],
+   "tools": [
+    {
+     "tool": "lookup",
+     "input": {
+      "query": "TOOL-ARG-MARK-7781"
+     },
+     "toolCallId": "call_3_0",
+     "output": "RESULT-MARK-3302 for TOOL-ARG-MARK-7781"
+    }
+   ]
+  },
+  "stream-tool": {
+   "calls": [
+    {
+     "operation": "stream",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:tool PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ],
+      "includeRawChunks": false
+     },
+     "parts": [
+      {
+       "type": "stream-start",
+       "warnings": []
+      },
+      {
+       "type": "response-metadata",
+       "id": "chatcmpl-5",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      {
+       "type": "tool-input-start",
+       "id": "call_5_0",
+       "toolName": "lookup"
+      },
+      {
+       "type": "tool-input-delta",
+       "id": "call_5_0",
+       "delta": "{\"query\":\"TOOL-ARG-MARK-7781\"}"
+      },
+      {
+       "type": "tool-input-end",
+       "id": "call_5_0"
+      },
+      {
+       "type": "tool-call",
+       "toolCallId": "call_5_0",
+       "toolName": "lookup",
+       "input": "{\"query\":\"TOOL-ARG-MARK-7781\"}"
+      },
+      {
+       "type": "finish",
+       "finishReason": {
+        "unified": "tool-calls",
+        "raw": "tool_calls"
+       },
+       "usage": {
+        "inputTokens": {
+         "total": 11,
+         "noCache": 11,
+         "cacheRead": 0
+        },
+        "outputTokens": {
+         "total": 3,
+         "text": 3,
+         "reasoning": 0
+        },
+        "raw": {
+         "prompt_tokens": 11,
+         "completion_tokens": 3,
+         "total_tokens": 14
+        }
+       },
+       "providerMetadata": {
+        "openai": {}
+       }
+      }
+     ]
+    },
+    {
+     "operation": "stream",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:tool PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       },
+       {
+        "role": "assistant",
+        "content": [
+         {
+          "type": "tool-call",
+          "toolCallId": "call_5_0",
+          "toolName": "lookup",
+          "input": {
+           "query": "TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "content": [
+         {
+          "type": "tool-result",
+          "toolCallId": "call_5_0",
+          "toolName": "lookup",
+          "output": {
+           "type": "text",
+           "value": "RESULT-MARK-3302 for TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       }
+      ],
+      "includeRawChunks": false
+     },
+     "parts": [
+      {
+       "type": "stream-start",
+       "warnings": []
+      },
+      {
+       "type": "response-metadata",
+       "id": "chatcmpl-6",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      {
+       "type": "text-start",
+       "id": "0"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": "ANSWER-MARK-5521"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " alice"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " owes"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " 42"
+      },
+      {
+       "type": "text-delta",
+       "id": "0",
+       "delta": " euros"
+      },
+      {
+       "type": "text-end",
+       "id": "0"
+      },
+      {
+       "type": "finish",
+       "finishReason": {
+        "unified": "stop",
+        "raw": "stop"
+       },
+       "usage": {
+        "inputTokens": {
+         "total": 11,
+         "noCache": 11,
+         "cacheRead": 0
+        },
+        "outputTokens": {
+         "total": 3,
+         "text": 3,
+         "reasoning": 0
+        },
+        "raw": {
+         "prompt_tokens": 11,
+         "completion_tokens": 3,
+         "total_tokens": 14
+        }
+       },
+       "providerMetadata": {
+        "openai": {}
+       }
+      }
+     ]
+    }
+   ],
+   "tools": [
+    {
+     "tool": "lookup",
+     "input": {
+      "query": "TOOL-ARG-MARK-7781"
+     },
+     "toolCallId": "call_5_0",
+     "output": "RESULT-MARK-3302 for TOOL-ARG-MARK-7781"
+    }
+   ]
+  },
+  "generate-tool-error": {
+   "calls": [
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:broken PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ]
+     },
+     "result": {
+      "content": [
+       {
+        "type": "tool-call",
+        "toolCallId": "call_7_0",
+        "toolName": "broken",
+        "input": "{\"query\":\"TOOL-ARG-MARK-7781\"}"
+       }
+      ],
+      "finishReason": {
+       "unified": "tool-calls",
+       "raw": "tool_calls"
+      },
+      "usage": {
+       "inputTokens": {
+        "total": 11,
+        "noCache": 11,
+        "cacheRead": 0
+       },
+       "outputTokens": {
+        "total": 3,
+        "text": 3,
+        "reasoning": 0
+       },
+       "raw": {
+        "prompt_tokens": 11,
+        "completion_tokens": 3,
+        "total_tokens": 14
+       }
+      },
+      "response": {
+       "id": "chatcmpl-7",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      "warnings": [],
+      "providerMetadata": {
+       "openai": {}
+      }
+     }
+    },
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:broken PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       },
+       {
+        "role": "assistant",
+        "content": [
+         {
+          "type": "tool-call",
+          "toolCallId": "call_7_0",
+          "toolName": "broken",
+          "input": {
+           "query": "TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       },
+       {
+        "role": "tool",
+        "content": [
+         {
+          "type": "tool-result",
+          "toolCallId": "call_7_0",
+          "toolName": "broken",
+          "output": {
+           "type": "error-text",
+           "value": "Error: BOOM-MARK-7710 TOOL-ARG-MARK-7781"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "result": {
+      "content": [
+       {
+        "type": "text",
+        "text": "ANSWER-MARK-5521 alice owes 42 euros"
+       }
+      ],
+      "finishReason": {
+       "unified": "stop",
+       "raw": "stop"
+      },
+      "usage": {
+       "inputTokens": {
+        "total": 11,
+        "noCache": 11,
+        "cacheRead": 0
+       },
+       "outputTokens": {
+        "total": 3,
+        "text": 3,
+        "reasoning": 0
+       },
+       "raw": {
+        "prompt_tokens": 11,
+        "completion_tokens": 3,
+        "total_tokens": 14
+       }
+      },
+      "response": {
+       "id": "chatcmpl-8",
+       "modelId": "gpt-test-2026",
+       "timestamp": "2026-12-23T04:26:40.000Z"
+      },
+      "warnings": [],
+      "providerMetadata": {
+       "openai": {}
+      }
+     }
+    }
+   ],
+   "tools": [
+    {
+     "tool": "broken",
+     "input": {
+      "query": "TOOL-ARG-MARK-7781"
+     },
+     "toolCallId": "call_7_0",
+     "error": {
+      "name": "Error",
+      "message": "BOOM-MARK-7710 TOOL-ARG-MARK-7781"
+     }
+    }
+   ]
+  },
+  "generate-error": {
+   "calls": [
+    {
+     "operation": "generate",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:fail PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ]
+     },
+     "error": {
+      "name": "AI_APICallError",
+      "message": "upstream failure",
+      "statusCode": 500
+     }
+    }
+   ],
+   "tools": []
+  },
+  "stream-error": {
+   "calls": [
+    {
+     "operation": "stream",
+     "model": {
+      "provider": "openai.chat",
+      "modelId": "gpt-test"
+     },
+     "params": {
+      "tools": [
+       {
+        "type": "function",
+        "name": "lookup",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "Look an invoice up"
+       },
+       {
+        "type": "function",
+        "name": "broken",
+        "inputSchema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "query": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "query"
+         ],
+         "additionalProperties": false
+        },
+        "description": "A tool that fails"
+       }
+      ],
+      "toolChoice": {
+       "type": "auto"
+      },
+      "prompt": [
+       {
+        "role": "system",
+        "content": "SYSTEM-MARK-2290 be terse"
+       },
+       {
+        "role": "user",
+        "content": [
+         {
+          "type": "text",
+          "text": "SCENARIO:fail PROMPT-MARK-1187 what does alice owe?"
+         }
+        ]
+       }
+      ],
+      "includeRawChunks": false
+     },
+     "parts": [],
+     "error": {
+      "name": "AI_APICallError",
+      "message": "upstream failure",
+      "statusCode": 500
+     }
+    }
+   ],
+   "tools": []
+  }
+ }
+}
