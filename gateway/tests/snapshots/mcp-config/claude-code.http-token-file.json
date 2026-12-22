@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "http://127.0.0.1:8787/mcp/github",
+      "headersHelper": "undenia-gateway mcp-headers --token-file /home/dev/.config/undenia/gateway-token"
+    }
+  }
+}

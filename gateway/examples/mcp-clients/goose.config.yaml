@@ -1,0 +1,30 @@
+extensions:
+  filesystem:
+    enabled: true
+    name: "filesystem"
+    description: "filesystem through undenia-gateway"
+    type: "stdio"
+    cmd: "undenia-gateway"
+    args:
+      - "mcp-stdio"
+      - "--server"
+      - "filesystem"
+      - "--gateway"
+      - "http://127.0.0.1:8787"
+      - "--"
+      - "npx"
+      - "-y"
+      - "@modelcontextprotocol/server-filesystem"
+      - "/srv/work"
+    env_keys: ["UNDENIA_GATEWAY_TOKEN"]
+    timeout: 300
+  github:
+    enabled: true
+    name: "github"
+    description: "github through undenia-gateway"
+    type: "streamable_http"
+    uri: "http://127.0.0.1:8787/mcp/github"
+    env_keys: ["UNDENIA_GATEWAY_TOKEN"]
+    headers:
+      Authorization: "Bearer $UNDENIA_GATEWAY_TOKEN"
+    timeout: 300

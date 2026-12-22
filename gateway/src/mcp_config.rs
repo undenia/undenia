@@ -1278,8 +1278,19 @@ mod tests {
             ..Options::default()
         };
         let s = render(Client::ClaudeCode, &o, &[stdio("fs")]).unwrap();
-        assert!(s.body.contains("\"--token-env\", \"MY_TOKEN\""));
-        assert!(s.body.contains("${MY_TOKEN}"));
+        let v: serde_json::Value = serde_json::from_str(&s.body).unwrap();
+        let args = v["mcpServers"]["fs"]["args"].as_array().unwrap();
+        let pos = args.iter().position(|a| a == "--token-env").unwrap();
+        assert_eq!(args[pos + 1], "MY_TOKEN");
+        assert_eq!(v["mcpServers"]["fs"]["env"]["MY_TOKEN"], "${MY_TOKEN}");
+        let spaced = Options {
+            token_file: Some("/home/a b/token".into()),
+            ..Options::default()
+        };
+        let s = render(Client::Codex, &spaced, &[http("gh")]).unwrap();
+        assert!(s
+            .body
+            .contains("mcp-headers --token-file '/home/a b/token'"));
         let f = Options {
             token_file: Some("/home/a b/it's".into()),
             ..Options::default()

@@ -1,0 +1,33 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "undenia-gateway-token",
+      "description": "Undenia gateway token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "filesystem": {
+      "type": "stdio",
+      "command": "/usr/local/bin/undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "https://gateway.example.com",
+        "--token-env",
+        "UNDENIA_TOKEN_LAPTOP",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/work"
+      ],
+      "env": {
+        "UNDENIA_TOKEN_LAPTOP": "${input:undenia-gateway-token}"
+      }
+    }
+  }
+}
