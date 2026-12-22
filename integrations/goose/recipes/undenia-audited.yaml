@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+# Goose recipe: every model call and every tool call goes through undenia-gateway.
+#
+# Needs, in Goose's environment:
+#   UNDENIA_TOKEN          gateway token, used as the provider's API key
+#   UNDENIA_GATEWAY_TOKEN  the same token, read by `undenia-gateway mcp-stdio`
+# and the `undenia` custom provider written by setup_goose.py
+# (custom_providers/undenia.json).
+#
+#   goose run --recipe undenia-audited.yaml --params task="List the files in the project"
+#
+# The recipe lists its extensions explicitly, so Goose loads only these: the
+# built-in extensions (developer shell, editor...) run inside Goose and would
+# not be recorded by the gateway.
+version: "1.0.0"
+title: Undenia audited session
+description: >-
+  A Goose session whose model calls and MCP tool calls are all recorded as
+  signed Undenia evidence by undenia-gateway.
+parameters:
+  - key: task
+    input_type: string
+    requirement: required
+    description: What Goose should do
+  - key: model
+    input_type: string
+    requirement: optional
+    default: gpt-4o-mini
+    description: Model name offered by the gateway's OpenAI-compatible upstream
+  - key: gateway
+    input_type: string
+    requirement: optional
+    default: http://127.0.0.1:8787
+    description: URL of undenia-gateway
+  - key: workdir
+    input_type: string
+    requirement: optional
+    default: "."
+    description: Directory the filesystem extension may read and write
+settings:
+  goose_provider: undenia
+  goose_model: "{{ model }}"
+extensions:
+  # A stdio MCP server, started by the wrapper, which asks the gateway to check
+  # (policy, approvals) and record each tool call.
+  - type: stdio
+    name: filesystem
+    description: Files in the working directory, through undenia-gateway
+    cmd: undenia-gateway
+    args:
+      - mcp-stdio
+      - --server
+      - filesystem
+      - --gateway
+      - "{{ gateway }}"
+      - --
+      - npx
+      - -y
+      - "@modelcontextprotocol/server-filesystem@2.4.3"
+      - "{{ workdir }}"
+    env_keys:
+      - UNDENIA_GATEWAY_TOKEN
+    timeout: 300
+  # A remote MCP server declared in the gateway (mcp.servers) is reached at
+  # {{ gateway }}/mcp/<name> with the gateway token. Uncomment and rename:
+  # - type: streamable_http
+  #   name: docs
+  #   uri: "{{ gateway }}/mcp/docs"
+  #   headers:
+  #     Authorization: "Bearer ${UNDENIA_TOKEN}"
+  #   env_keys:
+  #     - UNDENIA_TOKEN
+  #   timeout: 300
+instructions: >-
+  You work in an audited environment: every model call and every tool call is
+  recorded by undenia-gateway. Use only the tools you are given.
+prompt: "{{ task }}"
