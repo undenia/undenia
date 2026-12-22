@@ -724,8 +724,13 @@ sink:
         "provider key": PROVIDER_KEY,
         "gateway token": token,
     }
-    for label, value in secrets.items():
-        check(value.encode() not in raw, f"export does not contain the {label}")
+    # Only a count is printed: the values are test secrets (the gateway token among them).
+    leaks = sum(1 for value in secrets.values() if value.encode() in raw)
+    check(
+        leaks == 0,
+        f"export holds none of the {len(secrets)} prompt, argument, output, file, path, "
+        "key and token values",
+    )
 
     events = [json.loads(line) for line in raw.splitlines() if line.strip()]
     events = [e for e in events if "kind" in e]
