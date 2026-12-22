@@ -1,0 +1,6 @@
+Custom connector "github"
+1. Settings → Connectors → Add custom connector.
+2. Name: github
+3. Remote MCP server URL: https://gateway.example.com/mcp/github
+4. Authentication: API key, sent as "Authorization: Bearer"; key: the gateway token.
+

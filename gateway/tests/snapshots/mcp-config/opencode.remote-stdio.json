@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "filesystem": {
+      "type": "local",
+      "command": [
+        "/usr/local/bin/undenia-gateway",
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "https://gateway.example.com",
+        "--token-env",
+        "UNDENIA_TOKEN_LAPTOP",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/work"
+      ],
+      "environment": {
+        "UNDENIA_TOKEN_LAPTOP": "{env:UNDENIA_TOKEN_LAPTOP}"
+      },
+      "enabled": true
+    }
+  }
+}
