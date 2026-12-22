@@ -50,7 +50,7 @@ pub async fn run(
                         Ok(rec) => {
                             let out = assembler.on_record(rec);
                             if let Some(pid) = out.track {
-                                if tracked.insert(pid, 1, 0).is_err() {
+                                if tracked.insert(&pid, &1, 0).is_err() {
                                     tracing::warn!(pid, "kernel tracking table full");
                                 }
                             }
@@ -87,6 +87,6 @@ pub fn seed_tracked(
     pids: impl IntoIterator<Item = u32>,
 ) {
     for p in pids {
-        let _ = tracked.insert(p, 1, 0);
+        let _ = tracked.insert(&p, &1, 0);
     }
 }
