@@ -1,5 +1,7 @@
 # Undenia connector for LangChain and LangGraph
 
+[![Tested with LangChain 1.0.0 to latest](https://img.shields.io/badge/tested%20with%20LangChain-1.0.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#langchain-and-langgraph) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-langchain.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-langchain.yml?query=event%3Aschedule)
+
 `langchain-undenia` records every chat model call and every tool call of your [LangChain](https://github.com/langchain-ai/langchain) chains and agents and your [LangGraph](https://github.com/langchain-ai/langgraph) graphs as [Undenia](https://undenia.com) evidence. It is a LangChain callback handler: you add it to the config of a run, or turn it on once for the whole process. Your graphs, models and tools don't change.
 
 Each call becomes two declared events (SPEC §6):

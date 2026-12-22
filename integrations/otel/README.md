@@ -1,5 +1,7 @@
 # OpenTelemetry GenAI receiver: tests and tooling
 
+[![Tested with OpenTelemetry OpenAI instrumentation 2.2b0 to latest](https://img.shields.io/badge/tested%20with%20OpenTelemetry%20OpenAI%20instrumentation-2.2b0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#opentelemetry-genai) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-otel.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-otel.yml?query=event%3Aschedule)
+
 The receiver itself is part of `undenia-gateway` (`gateway/src/otlp/`, route
 `POST /v1/otlp/traces`). Point an OTLP/HTTP trace exporter at the gateway and
 every span that describes a model call or a tool call becomes Undenia
