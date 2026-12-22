@@ -1,0 +1,34 @@
+{
+  "agents": { "defaults": { "model": { "primary": "undenia-gw/gpt-4o-mini" } } },
+  "models": {
+    "mode": "merge",
+    "providers": {
+      "undenia-gw": {
+        "baseUrl": "http://gateway:8787/openai/v1",
+        "apiKey": "${UNDENIA_TOKEN}",
+        "api": "openai-completions",
+        "models": [
+          {
+            "id": "gpt-4o-mini",
+            "name": "GPT-4o mini through undenia-gateway",
+            "reasoning": false,
+            "input": ["text"],
+            "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
+            "contextWindow": 128000,
+            "maxTokens": 4096
+          }
+        ]
+      }
+    }
+  },
+  "plugins": {
+    "load": { "paths": ["/opt/undenia/node_modules/@undenia/openclaw"] },
+    "entries": {
+      "undenia": {
+        "enabled": true,
+        "hooks": { "allowConversationAccess": true },
+        "config": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+extensions:
+  filesystem:
+    enabled: true
+    name: "filesystem"
+    description: "filesystem through undenia-gateway"
+    type: "stdio"
+    cmd: "/usr/local/bin/undenia-gateway"
+    args:
+      - "mcp-stdio"
+      - "--server"
+      - "filesystem"
+      - "--gateway"
+      - "https://gateway.example.com"
+      - "--token-env"
+      - "UNDENIA_TOKEN_LAPTOP"
+      - "--"
+      - "npx"
+      - "-y"
+      - "@modelcontextprotocol/server-filesystem"
+      - "/srv/work"
+    env_keys: ["UNDENIA_TOKEN_LAPTOP"]
+    timeout: 300

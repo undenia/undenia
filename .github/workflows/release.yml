@@ -307,7 +307,7 @@ jobs:
         with:
           egress-policy: audit
       - name: Submit the signing request
-        uses: SignPath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        uses: SignPath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
@@ -569,7 +569,7 @@ jobs:
       - name: Install toolchain (rust-toolchain.toml)
         run: rustup toolchain install && rustup show active-toolchain
       - name: Install cargo-cyclonedx
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: cargo-cyclonedx@${{ env.CARGO_CYCLONEDX_VERSION }}
       - name: Install Cosign
@@ -668,9 +668,35 @@ jobs:
           PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
         run: |
           set -euo pipefail
-          args=(--draft --verify-tag --title "Undenia ${TAG}" --generate-notes)
-          [ "${PRERELEASE}" = "true" ] && args+=(--prerelease)
-          gh release create "${TAG}" "${args[@]}" --repo "${GITHUB_REPOSITORY}" dist/*
+          # Release notes are written by hand in the draft before publishing.
+          # Generated notes are not used: for a first release they cover the whole
+          # history and the API answered HTTP 500 (v0.1.0-rc.1).
+          cat > notes.md <<EOF
+          Undenia ${TAG}
+
+          Every file has a Cosign signature bundle (\`.sigstore.json\`), SHA256SUMS lists the checksums, CycloneDX SBOMs and SLSA provenance are attached. How to verify: https://docs.undenia.com/latest/en/guides/verify-a-log/ and SECURITY.md.
+          EOF
+          sed -i 's/^          //' notes.md
+          retry() {
+            for attempt in 1 2 3 4 5; do
+              "$@" && return 0
+              echo "::warning::Attempt ${attempt} failed: $*"
+              sleep $((attempt * 15))
+            done
+            return 1
+          }
+          create() {
+            # Idempotent: a draft left by a failed attempt is reused.
+            gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 && return 0
+            args=(--draft --verify-tag --title "Undenia ${TAG}" --notes-file notes.md)
+            [ "${PRERELEASE}" = "true" ] && args+=(--prerelease)
+            gh release create "${TAG}" "${args[@]}" --repo "${GITHUB_REPOSITORY}"
+          }
+          retry create
+          for file in dist/*; do
+            retry gh release upload "${TAG}" "${file}" --clobber --repo "${GITHUB_REPOSITORY}"
+          done
+          gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json assets --jq '.assets | length'
 
   provenance:
     name: SLSA provenance
@@ -713,5 +739,10 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          gh release upload "${TAG}" provenance/* --repo "${GITHUB_REPOSITORY}"
+          for attempt in 1 2 3 4 5; do
+            gh release upload "${TAG}" provenance/* --clobber --repo "${GITHUB_REPOSITORY}" && break
+            [ "${attempt}" = 5 ] && exit 1
+            echo "::warning::Upload attempt ${attempt} failed"
+            sleep $((attempt * 15))
+          done
           gh release edit "${TAG}" --draft=false --repo "${GITHUB_REPOSITORY}"

@@ -1,0 +1,1002 @@
+[
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "component": "gateway",
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a29f9c-decd-7a73-b8b9-7982ebcc66e0",
+  "kind": "sensor.started",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 0,
+  "time": "2026-12-22T21:16:27.725691455Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 53,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/analytics/codex/turn-costs",
+   "method": "POST",
+   "model": "",
+   "provider": "openai",
+   "request_id": "01a29f9c-e1f8-7505-b345-16d9683c08a2",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e1fa-7570-a81b-c51a387b98c1",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 1,
+  "time": "2026-12-22T21:16:28.538503570Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 66,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/analytics/codex/turn-costs",
+   "latency_ms": 4,
+   "model": "",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e1f8-7505-b345-16d9683c08a2",
+   "status": 404,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e1fd-7ece-9ba9-b438eb313070",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 2,
+  "time": "2026-12-22T21:16:28.541479610Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40080,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e2cb-7f4c-b0fe-603ced33bbb4",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e2d5-7d1a-8c0e-ac3636e619f8",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 3,
+  "time": "2026-12-22T21:16:28.757449599Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1621,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 12,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e2cb-7f4c-b0fe-603ced33bbb4",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e2d8-7e7a-aeb3-e2b031237142",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 4,
+  "time": "2026-12-22T21:16:28.760512989Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40648,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e319-7f46-85dd-8f0bd198eab2",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e32b-79f2-8f87-61dc55106539",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 5,
+  "time": "2026-12-22T21:16:28.843308152Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1240,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 21,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e319-7f46-85dd-8f0bd198eab2",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e32e-70ef-a5d0-181286dcf321",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 6,
+  "time": "2026-12-22T21:16:28.846718002Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 41064,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e372-7b45-a09c-3fc18a3b680f",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e37b-7326-9ad1-98a038c3bcbc",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 7,
+  "time": "2026-12-22T21:16:28.923861179Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1279,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 12,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e372-7b45-a09c-3fc18a3b680f",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e37e-7f6d-b6af-5e7ca3754dc6",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 8,
+  "time": "2026-12-22T21:16:28.926350403Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29f9c-e384-75fc-9571-499751851e9a",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-e385-7615-962d-90ab5bbf4f17",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 9,
+  "time": "2026-12-22T21:16:28.933414282Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29f9c-e384-75fc-9571-499751851e9a",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-e389-7e04-8cac-b3ffc028f8bf",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 10,
+  "time": "2026-12-22T21:16:28.937187229Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 41482,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e39c-73e7-b16f-9758b91c441f",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e3a5-7147-937c-29a3f4387f3a",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 11,
+  "time": "2026-12-22T21:16:28.965532217Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1273,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 12,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e39c-73e7-b16f-9758b91c441f",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e3a8-726b-ab04-e861294c1516",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 12,
+  "time": "2026-12-22T21:16:28.968950740Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 37,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29f9c-e3ae-7701-878b-f2a20fbfca08",
+   "policy": "allow",
+   "server": "docs",
+   "tool": "search"
+  },
+  "id": "01a29f9c-e3af-7f94-99ee-6896ccf22058",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 13,
+  "time": "2026-12-22T21:16:28.975109411Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29f9c-e3ae-7701-878b-f2a20fbfca08",
+   "duration_ms": 2,
+   "result_bytes": 76,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "docs",
+   "status": "ok",
+   "tool": "search"
+  },
+  "id": "01a29f9c-e3b1-766d-8c48-8470766a423a",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 14,
+  "time": "2026-12-22T21:16:28.977418138Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 41897,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e3c8-7e63-9a99-29c642a0e84a",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e3d1-7bf7-bf39-107551e216f5",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 15,
+  "time": "2026-12-22T21:16:29.009116360Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1240,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 11,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e3c8-7e63-9a99-29c642a0e84a",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e3d3-740b-8634-78ab5880f353",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 16,
+  "time": "2026-12-22T21:16:29.011791959Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 19,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29f9c-e3dd-7bf4-964b-5140b70ef63e",
+   "policy": "deny",
+   "server": "records",
+   "tool": "drop_table"
+  },
+  "id": "01a29f9c-e3dd-7f5d-8cb6-4eeaae1302fd",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 17,
+  "time": "2026-12-22T21:16:29.021657040Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29f9c-e3dd-7bf4-964b-5140b70ef63e",
+   "reason": "blocked by policy",
+   "result_sha256": "",
+   "server": "records",
+   "status": "blocked",
+   "tool": "drop_table"
+  },
+  "id": "01a29f9c-e3dd-79e7-ae73-1c03a053ae5c",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 18,
+  "time": "2026-12-22T21:16:29.021789926Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 42345,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29f9c-e403-75e8-acba-9a702601fe44",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-e40c-7aa8-a6fc-51c91cb32ad2",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 19,
+  "time": "2026-12-22T21:16:29.068930040Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1510,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 17,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-e403-75e8-acba-9a702601fe44",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-e414-7c2b-b62d-41425842a622",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 20,
+  "time": "2026-12-22T21:16:29.076382493Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 53,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/analytics/codex/turn-costs",
+   "method": "POST",
+   "model": "",
+   "provider": "openai",
+   "request_id": "01a29f9c-ec70-7434-a7fb-a27a5f670988",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-ec70-7c5e-aab4-a726fde87f55",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 21,
+  "time": "2026-12-22T21:16:31.216711821Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 66,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/analytics/codex/turn-costs",
+   "latency_ms": 3,
+   "model": "",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-ec70-7434-a7fb-a27a5f670988",
+   "status": 404,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-ec74-78b7-b3fa-fded058d0984",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 22,
+  "time": "2026-12-22T21:16:31.220335856Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40088,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29f9c-ed14-7608-8999-db886021a0c3",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-ed1d-74e4-b7cc-74bc93cb1649",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 23,
+  "time": "2026-12-22T21:16:31.389487718Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 11,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-ed14-7608-8999-db886021a0c3",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-ed20-7c3a-a4df-01ac249a4e2e",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 24,
+  "time": "2026-12-22T21:16:31.392302549Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40088,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-short",
+   "provider": "openai",
+   "request_id": "01a29f9c-f56d-7161-9a71-08945817dd5b",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-f576-7287-a070-e7ca284adedd",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 25,
+  "time": "2026-12-22T21:16:33.526342849Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1279,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 11,
+   "model": "gpt-short",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-f56d-7161-9a71-08945817dd5b",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-f579-7ef8-9168-427fee308b61",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 26,
+  "time": "2026-12-22T21:16:33.529728979Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29f9c-f583-7174-9fe6-87c33756e721",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-f583-7f0e-855c-034d631d68dc",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 27,
+  "time": "2026-12-22T21:16:33.539425888Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29f9c-f583-7174-9fe6-87c33756e721",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-f586-72c3-bdeb-ba5b228e79ad",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 28,
+  "time": "2026-12-22T21:16:33.542335310Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40506,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-short",
+   "provider": "openai",
+   "request_id": "01a29f9c-f59a-7055-ab1b-7f164a7e3ccc",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-f5a3-7ba6-ab94-6b94a828b765",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 29,
+  "time": "2026-12-22T21:16:33.571507228Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1510,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 13,
+   "model": "gpt-short",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-f59a-7055-ab1b-7f164a7e3ccc",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-f5a8-74c0-a8e5-4a591f04aea0",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 30,
+  "time": "2026-12-22T21:16:33.576902441Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 39824,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-managed",
+   "provider": "openai",
+   "request_id": "01a29f9c-fcbd-7e7e-a4aa-259d690b99f2",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-fcc5-7b92-b8ab-a27759c87f32",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 31,
+  "time": "2026-12-22T21:16:35.397846112Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1279,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 11,
+   "model": "gpt-managed",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-fcbd-7e7e-a4aa-259d690b99f2",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-fcc8-7a65-bd95-16a582054ee6",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 32,
+  "time": "2026-12-22T21:16:35.400607854Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29f9c-fccf-7e81-8079-20257069de9b",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-fccf-79e8-8f3f-fc47e2494f64",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 33,
+  "time": "2026-12-22T21:16:35.407300220Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29f9c-fccf-7e81-8079-20257069de9b",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a29f9c-fcd2-7093-9a1c-d145a213f7cd",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 34,
+  "time": "2026-12-22T21:16:35.410004046Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 40242,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "method": "POST",
+   "model": "gpt-managed",
+   "provider": "openai",
+   "request_id": "01a29f9c-fce8-798b-9d80-4e0c3cdd6405",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29f9c-fcf3-75e5-957f-1ec50273cd38",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 35,
+  "time": "2026-12-22T21:16:35.443385125Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "codex-e2e",
+   "name": "Codex CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 1510,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/responses",
+   "latency_ms": 14,
+   "model": "gpt-managed",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29f9c-fce8-798b-9d80-4e0c3cdd6405",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "resp_e2e"
+  },
+  "id": "01a29f9c-fcf6-7b3d-91e0-79cccf81d332",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 36,
+  "time": "2026-12-22T21:16:35.446664565Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a29f9d-1345-7ed0-a6b7-92d5cd1cea42",
+  "kind": "sensor.stopped",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 37,
+  "time": "2026-12-22T21:16:41.157859431Z",
+  "v": 1
+ }
+]

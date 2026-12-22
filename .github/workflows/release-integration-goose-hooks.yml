@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes undenia-goose-hooks to PyPI with trusted publishing: no token.
+# Before the first release, a maintainer declares this workflow as a trusted
+# publisher of the `undenia-goose-hooks` project on PyPI (environment `pypi`).
+name: Release Goose hooks connector
+on:
+  push:
+    tags: ["integration-goose-hooks-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/goose-hooks
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tag matches the package version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/undenia_goose_hooks/_version.py)
+          test "integration-goose-hooks-v${version}" = "${GITHUB_REF_NAME}"
+      - run: uv sync --locked
+      - run: uv run pytest
+      # The SDK is a local path in the workspace; the published package
+      # depends on `undenia` from PyPI instead.
+      - run: uv build --no-sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: integrations/goose-hooks/dist
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # OIDC for PyPI trusted publishing and attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true

@@ -1,0 +1,82 @@
+{
+  "key": "otel-collector",
+  "title": "OpenTelemetry Collector",
+  "kind": "setup",
+  "guide": "otel-collector",
+  "workflow": "integrations-otel-collector.yml",
+  "readme": "integrations/otel-collector/README.md",
+  "packages": [],
+  "note": {
+    "en": "A configuration for the Collector you already run (binary, official image, Compose or Helm chart), tested end to end with the official otelcol-contrib images, pinned by digest.",
+    "fr": "Une configuration pour le Collector que vous utilisez déjà (binaire, image officielle, Compose ou chart Helm), testée de bout en bout avec les images officielles otelcol-contrib, fixées par empreinte.",
+    "es": "Una configuración para el Collector que ya utiliza (binario, imagen oficial, Compose o chart de Helm), probada de extremo a extremo con las imágenes oficiales de otelcol-contrib, fijadas por digest."
+  },
+  "tools": [
+    {
+      "name": "OpenTelemetry Collector Contrib",
+      "package": "open-telemetry/opentelemetry-collector-releases",
+      "registry": "github",
+      "lowest": "0.146.1",
+      "locked": "0.167.0",
+      "canary": "latest",
+      "note": {
+        "en": "0.146.1 is the first release whose filter processor accepts trace_conditions (the image tagged 0.146.0 ships a 0.145.0 binary).",
+        "fr": "La 0.146.1 est la première version dont le filter processor accepte trace_conditions (l'image étiquetée 0.146.0 contient un binaire 0.145.0).",
+        "es": "La 0.146.1 es la primera versión cuyo filter processor acepta trace_conditions (la imagen etiquetada 0.146.0 contiene un binario 0.145.0)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/otel-collector/e2e/otelcol-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/otel-collector/e2e/otelcol-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "collector",
+            "key": "otelcol"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenTelemetry Collector Helm chart",
+      "package": "open-telemetry/opentelemetry-helm-charts",
+      "registry": "github",
+      "lowest": "0.146.1",
+      "locked": "0.185.0",
+      "canary": "latest",
+      "note": {
+        "en": "Versions of the opentelemetry-collector chart whose appVersion is the lowest and the locked Collector.",
+        "fr": "Versions du chart opentelemetry-collector dont l'appVersion est le Collector le plus ancien et le Collector verrouillé.",
+        "es": "Versiones del chart opentelemetry-collector cuyo appVersion es el Collector más antiguo y el Collector bloqueado."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "env": "CHART_VERSION_LOWEST"
+        },
+        {
+          "field": "locked",
+          "env": "CHART_VERSION_LOCKED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "collector",
+            "key": "otelcol"
+          }
+        }
+      ]
+    }
+  ]
+}

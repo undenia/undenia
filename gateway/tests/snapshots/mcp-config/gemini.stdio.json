@@ -1,0 +1,27 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "http://127.0.0.1:8787",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/work"
+      ],
+      "env": {
+        "UNDENIA_GATEWAY_TOKEN": "$UNDENIA_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "security": {
+    "environmentVariableRedaction": {
+      "allowed": ["UNDENIA_GATEWAY_TOKEN"]
+    }
+  }
+}

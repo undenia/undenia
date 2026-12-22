@@ -52,6 +52,9 @@ pub struct Config {
     /// Where evidence is sent.
     #[serde(default)]
     pub sink: SinkConfig,
+    /// OTLP/HTTP trace receiver (`POST /v1/otlp/traces`).
+    #[serde(default)]
+    pub otlp: crate::otlp::OtlpConfig,
 }
 
 fn default_listen() -> SocketAddr {
@@ -379,6 +382,13 @@ impl Config {
                 "listen and admin_listen must be different",
             ));
         }
+        if let Some(g) = self.otlp.grpc_listen {
+            if g == self.listen || g == self.admin_listen {
+                return Err(ConfigError::invalid(
+                    "otlp.grpc_listen must differ from listen and admin_listen",
+                ));
+            }
+        }
         let l = &self.limits;
         bounded(
             "limits.max_request_bytes",
@@ -423,6 +433,8 @@ impl Config {
             1,
             100_000,
         )?;
+
+        self.otlp.validate()?;
 
         let mut names = std::collections::BTreeSet::new();
         for u in &self.upstreams {

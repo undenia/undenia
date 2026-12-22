@@ -1,0 +1,79 @@
+# SPDX-License-Identifier: Apache-2.0
+# Development project for the OpenTelemetry Collector setup (#61): the checks,
+# their tests and the end-to-end script. Nothing here is published: the
+# deliverable is configuration (config/, helm/, examples/), run by the
+# official OpenTelemetry Collector contrib binary or image.
+[project]
+name = "undenia-otel-collector-setup"
+version = "0.1.0"
+description = "Send GenAI spans from an OpenTelemetry Collector to undenia-gateway: configuration, Helm values, example and tests."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = [
+  "pyyaml>=6",
+  "undenia>=0.1.0",
+  "opentelemetry-api>=1.30,<2",
+  "opentelemetry-sdk>=1.30,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
+  "opentelemetry-proto>=1.30,<2",
+  "opentelemetry-instrumentation-openai-v2>=2.2b0",
+  # openai-v2 2.4b0 imports a module removed in opentelemetry-util-genai 1.0b0.
+  "opentelemetry-util-genai>=0.2b0,<1.0",
+  "openai>=1.60,<3",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "types-PyYAML>=6",
+  "types-protobuf>=5",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=checks --cov=collector --cov-fail-under=90"
+pythonpath = [".", "e2e"]
+markers = ["collector: needs the otelcol-contrib binary (OTELCOL_BIN) and the gateway (UNDENIA_BIN_DIR)"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["e2e", "tests"]
+mypy_path = ["e2e", "../otel/e2e"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["opentelemetry.*", "openai.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = [".", "e2e", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S108", "S310", "PLC0415", "PT018", "S603"]
+# The end-to-end scripts start local processes and use fixed test values.
+"e2e/**" = ["S105", "S106", "S310", "S603", "S607", "PLC0415"]
+

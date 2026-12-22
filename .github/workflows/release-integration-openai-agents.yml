@@ -1,0 +1,113 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes the OpenAI Agents SDK connector, both packages at the same version:
+# - openai-agents-undenia to PyPI with trusted publishing (no token);
+# - @undenia/openai-agents to npm with trusted publishing and provenance (no token).
+# Before the first release, a maintainer declares this workflow as a trusted
+# publisher of `openai-agents-undenia` on PyPI (environment `pypi`) and of
+# `@undenia/openai-agents` on npm (environment `npm`).
+# Build jobs (dependencies, tests, build) run without OIDC; publish jobs only
+# hold id-token: write and only publish what the build jobs produced.
+name: Release OpenAI Agents SDK connector
+on:
+  push:
+    tags: ["integration-openai-agents-v*"]
+permissions:
+  contents: read
+jobs:
+  build-python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/openai-agents
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tag matches both package versions
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/openai_agents_undenia/_version.py)
+          test "integration-openai-agents-v${version}" = "${GITHUB_REF_NAME}"
+          test "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' js/package.json)" = "${version}"
+      - run: uv sync --locked
+      - run: uv run pytest
+      # The SDK is a local path in the workspace; the published package
+      # depends on `undenia` from PyPI instead.
+      - run: uv build --no-sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: integrations/openai-agents/dist
+  build-npm:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/openai-agents/js
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openai-agents/js/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Tag matches the package version
+        run: test "integration-openai-agents-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - name: Build the TypeScript SDK (linked from the repository)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Pack
+        # In the repository @undenia/sdk is linked; the published package
+        # depends on the SDK release from npm instead.
+        run: |
+          sdk=$(node -p 'require("../../../sdks/typescript/package.json").version')
+          npm pkg set "dependencies.@undenia/sdk=^${sdk}"
+          mkdir -p "${RUNNER_TEMP}/pkg"
+          npm pack --ignore-scripts --pack-destination "${RUNNER_TEMP}/pkg"
+          ls -l "${RUNNER_TEMP}/pkg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+  publish-pypi:
+    needs: [build-python, build-npm]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # OIDC for PyPI trusted publishing and attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true
+  publish-npm:
+    needs: [build-python, build-npm]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+      - name: Publish the built tarball
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(pkg/*.tgz)
+          test "${#files[@]}" -eq 1
+          npm publish "./${files[0]}" --provenance --access public --ignore-scripts

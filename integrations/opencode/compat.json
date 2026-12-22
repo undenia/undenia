@@ -1,0 +1,57 @@
+{
+  "key": "opencode",
+  "title": "OpenCode",
+  "kind": "connector",
+  "guide": "opencode",
+  "workflow": "integrations-opencode.yml",
+  "packages": [
+    {
+      "name": "opencode-undenia",
+      "registry": "npm",
+      "release_tag": "integration-opencode-v",
+      "readme": "integrations/opencode/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "test",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "OpenCode",
+      "package": "opencode-ai",
+      "registry": "npm",
+      "lowest": "1.15.0",
+      "locked": "1.19.6",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "env": "OPENCODE_LOWEST"
+        },
+        {
+          "field": "locked",
+          "env": "OPENCODE_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "opencode"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+{
+  "goose_version": "1.64.0",
+  "scenarios": {
+    "post": [
+      {
+        "event": "PreToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_0",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PostToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_0",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "tool_output": {
+          "resultType": "complete",
+          "content": [
+            {
+              "type": "text",
+              "text": "<content replaced>",
+              "annotations": {
+                "priority": 0.0
+              }
+            }
+          ],
+          "structuredContent": {
+            "stdout": "<content replaced>",
+            "stderr": "<content replaced>",
+            "exit_code": 0
+          },
+          "isError": false
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PreToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_1",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PostToolUseFailure",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_1",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "tool_output": {
+          "resultType": "complete",
+          "content": [
+            {
+              "type": "text",
+              "text": "<content replaced>",
+              "annotations": {
+                "priority": 0.0
+              }
+            }
+          ],
+          "structuredContent": {
+            "stdout": "<content replaced>",
+            "stderr": "<content replaced>",
+            "exit_code": 3
+          },
+          "isError": true
+        },
+        "error": "<content replaced>",
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PreToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "write",
+        "tool_call_id": "call_2",
+        "tool_name": "write",
+        "tool_input": {
+          "path": "<content replaced>",
+          "content": "<content replaced>"
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PostToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "write",
+        "tool_call_id": "call_2",
+        "tool_name": "write",
+        "tool_input": {
+          "path": "<content replaced>",
+          "content": "<content replaced>"
+        },
+        "tool_output": {
+          "resultType": "complete",
+          "content": [
+            {
+              "type": "text",
+              "text": "<content replaced>",
+              "annotations": {
+                "priority": 0.0
+              }
+            }
+          ],
+          "isError": false
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PreToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "records__lookup",
+        "tool_call_id": "call_3",
+        "tool_name": "records__lookup",
+        "tool_input": {
+          "query": "<content replaced>"
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PostToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "records__lookup",
+        "tool_call_id": "call_3",
+        "tool_name": "records__lookup",
+        "tool_input": {
+          "query": "<content replaced>"
+        },
+        "tool_output": {
+          "content": [
+            {
+              "type": "text",
+              "text": "<content replaced>"
+            }
+          ],
+          "isError": false
+        },
+        "working_dir": "/home/user/project"
+      }
+    ],
+    "pre": [
+      {
+        "event": "PreToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_0",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "working_dir": "/home/user/project"
+      },
+      {
+        "event": "PostToolUse",
+        "session_id": "20261222_1",
+        "matcher_context": "shell",
+        "tool_call_id": "call_0",
+        "tool_name": "shell",
+        "tool_input": {
+          "command": "<content replaced>"
+        },
+        "tool_output": {
+          "resultType": "complete",
+          "content": [
+            {
+              "type": "text",
+              "text": "<content replaced>",
+              "annotations": {
+                "priority": 0.0
+              }
+            }
+          ],
+          "structuredContent": {
+            "stdout": "<content replaced>",
+            "stderr": "<content replaced>",
+            "exit_code": 0
+          },
+          "isError": false
+        },
+        "working_dir": "/home/user/project"
+      }
+    ]
+  }
+}

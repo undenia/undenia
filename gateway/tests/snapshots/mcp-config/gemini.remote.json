@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "github": {
+      "httpUrl": "https://gateway.example.com/mcp/github",
+      "headers": {
+        "Authorization": "Bearer $UNDENIA_TOKEN_LAPTOP"
+      }
+    }
+  },
+  "security": {
+    "environmentVariableRedaction": {
+      "allowed": ["UNDENIA_TOKEN_LAPTOP"]
+    }
+  }
+}

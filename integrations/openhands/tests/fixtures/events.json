@@ -1,0 +1,445 @@
+{
+ "events": [
+  {
+   "id": "93710fb9-f354-4b44-96a0-ad9a17ba292a",
+   "kind": "SystemPromptEvent",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:57.612740+00:00"
+  },
+  {
+   "id": "849b07dd-85cd-418b-b1f2-3ede774a8d93",
+   "kind": "MessageEvent",
+   "llm_response_id": null,
+   "source": "user",
+   "timestamp": "2026-12-22T13:48:57.616547+00:00"
+  },
+  {
+   "action": {
+    "kind": "WriteNoteAction",
+    "note": "<content> salary of bob",
+    "path": "a.txt"
+   },
+   "id": "82ceffb1-59ac-4d9d-af15-03e3b8fb0bba",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-1",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:57.932717+00:00",
+   "tool_call": {
+    "arguments": "{\"path\": \"a.txt\", \"note\": \"<content> salary of bob\"}",
+    "attempt_id": "78e3eee993924dedba3836f1275a692d",
+    "id": "call_1",
+    "name": "write_note",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_1",
+   "tool_name": "write_note"
+  },
+  {
+   "action_id": "82ceffb1-59ac-4d9d-af15-03e3b8fb0bba",
+   "id": "68f3f496-fb4b-44b2-b246-66606f2e5f01",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "wrote 28 chars",
+      "type": "text"
+     }
+    ],
+    "is_error": false,
+    "kind": "WriteNoteObservation"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:57.936796+00:00",
+   "tool_call_id": "call_1",
+   "tool_name": "write_note"
+  },
+  {
+   "action": {
+    "kind": "WriteNoteAction",
+    "note": "<content> salary of bob",
+    "path": "../escape.txt"
+   },
+   "id": "18bf3c96-267e-46c1-984b-b3db17394480",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-2",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:57.961537+00:00",
+   "tool_call": {
+    "arguments": "{\"path\": \"../escape.txt\", \"note\": \"<content> salary of bob\"}",
+    "attempt_id": "fb2a48af58074b4e9b32d8a17d8704f7",
+    "id": "call_2",
+    "name": "write_note",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_2",
+   "tool_name": "write_note"
+  },
+  {
+   "action_id": "18bf3c96-267e-46c1-984b-b3db17394480",
+   "id": "2f6dca18-70a2-4535-b505-17aaab35c723",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "refused: outside",
+      "type": "text"
+     }
+    ],
+    "is_error": true,
+    "kind": "WriteNoteObservation"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:57.965819+00:00",
+   "tool_call_id": "call_2",
+   "tool_name": "write_note"
+  },
+  {
+   "action": null,
+   "id": "f9c9bd34-46d0-44a4-b5ba-8afcc46bfff7",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-3",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:57.996371+00:00",
+   "tool_call": {
+    "arguments": "{\"x\": 1}",
+    "attempt_id": "4c3386f98a2b43b4bcb586c5782610eb",
+    "id": "call_3",
+    "name": "no_such_tool",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_3",
+   "tool_name": "no_such_tool"
+  },
+  {
+   "error": "Tool 'no_such_tool' not found. Available: ['write_note', 'terminal', 'file_editor', 'finish', 'lookup']",
+   "id": "842b0007-8900-434f-90b4-032bd760b704",
+   "kind": "AgentErrorEvent",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:57.996593+00:00",
+   "tool_call_id": "call_3",
+   "tool_name": "no_such_tool"
+  },
+  {
+   "action": {
+    "data": {
+     "key": "k1"
+    },
+    "kind": "MCPToolAction"
+   },
+   "id": "0d555112-d58d-42d5-9be5-fe5040a5ed3e",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-4",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.030527+00:00",
+   "tool_call": {
+    "arguments": "{\"key\": \"k1\"}",
+    "attempt_id": "219ceed717fd4880a872e8b7f2d292d5",
+    "id": "call_4",
+    "name": "lookup",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_4",
+   "tool_name": "lookup"
+  },
+  {
+   "action_id": "0d555112-d58d-42d5-9be5-fe5040a5ed3e",
+   "id": "c1e9c71c-2801-438b-bebe-20bef391c1f2",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "[Tool 'lookup' executed.]",
+      "type": "text"
+     },
+     {
+      "cache_prompt": false,
+      "text": "note for k1: <content>",
+      "type": "text"
+     }
+    ],
+    "is_error": false,
+    "kind": "MCPToolObservation",
+    "tool_name": "lookup"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.050148+00:00",
+   "tool_call_id": "call_4",
+   "tool_name": "lookup"
+  },
+  {
+   "action": {
+    "data": {
+     "key": "missing"
+    },
+    "kind": "MCPToolAction"
+   },
+   "id": "bae3c8a0-cf92-4e9d-a9b1-ea3c96715cdd",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-5",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.075104+00:00",
+   "tool_call": {
+    "arguments": "{\"key\": \"missing\"}",
+    "attempt_id": "c589978823234d33bcaf235701a78b8c",
+    "id": "call_5",
+    "name": "lookup",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_5",
+   "tool_name": "lookup"
+  },
+  {
+   "action_id": "bae3c8a0-cf92-4e9d-a9b1-ea3c96715cdd",
+   "id": "f627a1a2-be6c-4b6d-853d-c8682d3c1605",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "[Tool 'lookup' executed.]",
+      "type": "text"
+     },
+     {
+      "cache_prompt": false,
+      "text": "Error executing tool lookup",
+      "type": "text"
+     }
+    ],
+    "is_error": true,
+    "kind": "MCPToolObservation",
+    "tool_name": "lookup"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.094731+00:00",
+   "tool_call_id": "call_5",
+   "tool_name": "lookup"
+  },
+  {
+   "action": {
+    "command": "echo <content>",
+    "is_input": false,
+    "kind": "TerminalAction",
+    "reset": false,
+    "timeout": null
+   },
+   "id": "276ae8a2-e660-4356-96ab-8f4d18b0eb94",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-6",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.123649+00:00",
+   "tool_call": {
+    "arguments": "{\"command\": \"echo <content>\"}",
+    "attempt_id": "554979bea5724774b085c02098f04757",
+    "id": "call_6",
+    "name": "terminal",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_6",
+   "tool_name": "terminal"
+  },
+  {
+   "action_id": "276ae8a2-e660-4356-96ab-8f4d18b0eb94",
+   "id": "fcc53dd4-ab8e-41cb-8814-4f947c43a564",
+   "kind": "ObservationEvent",
+   "observation": {
+    "command": "echo <content>",
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "<content>",
+      "type": "text"
+     }
+    ],
+    "exit_code": 0,
+    "full_output_save_dir": null,
+    "is_error": false,
+    "kind": "TerminalObservation",
+    "metadata": {
+     "exit_code": 0,
+     "hostname": "<replaced>",
+     "pid": -1,
+     "prefix": "",
+     "py_interpreter_path": "<replaced>",
+     "suffix": "\n[The command completed with exit code 0.]",
+     "username": "<replaced>",
+     "working_dir": "<replaced>"
+    },
+    "timeout": false
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.411863+00:00",
+   "tool_call_id": "call_6",
+   "tool_name": "terminal"
+  },
+  {
+   "action": {
+    "command": "false",
+    "is_input": false,
+    "kind": "TerminalAction",
+    "reset": false,
+    "timeout": null
+   },
+   "id": "2d2168f8-471b-4039-953a-72a279e85b3d",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-7",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.456652+00:00",
+   "tool_call": {
+    "arguments": "{\"command\": \"false\"}",
+    "attempt_id": "8fd69af424e543c4bbb1efb1d186dbd5",
+    "id": "call_7",
+    "name": "terminal",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_7",
+   "tool_name": "terminal"
+  },
+  {
+   "action_id": "2d2168f8-471b-4039-953a-72a279e85b3d",
+   "id": "e4f40afb-bc54-433a-bd89-d8b1798d88cb",
+   "kind": "ObservationEvent",
+   "observation": {
+    "command": "false",
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "",
+      "type": "text"
+     }
+    ],
+    "exit_code": 1,
+    "full_output_save_dir": null,
+    "is_error": false,
+    "kind": "TerminalObservation",
+    "metadata": {
+     "exit_code": 1,
+     "hostname": "<replaced>",
+     "pid": -1,
+     "prefix": "",
+     "py_interpreter_path": "<replaced>",
+     "suffix": "\n[The command completed with exit code 1.]",
+     "username": "<replaced>",
+     "working_dir": "<replaced>"
+    },
+    "timeout": false
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.624605+00:00",
+   "tool_call_id": "call_7",
+   "tool_name": "terminal"
+  },
+  {
+   "action": {
+    "command": "create",
+    "file_text": "<content>",
+    "insert_line": null,
+    "kind": "FileEditorAction",
+    "new_str": null,
+    "old_str": null,
+    "path": "/workspace/b.txt",
+    "view_range": null
+   },
+   "id": "7a519178-d764-4806-ad99-80bcd0e5de52",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-8",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.657682+00:00",
+   "tool_call": {
+    "arguments": "{\"command\": \"create\", \"path\": \"/workspace/b.txt\", \"file_text\": \"<content>\"}",
+    "attempt_id": "d8ff5aa0b1a54cf699499cd6c9201148",
+    "id": "call_8",
+    "name": "file_editor",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_8",
+   "tool_name": "file_editor"
+  },
+  {
+   "action_id": "7a519178-d764-4806-ad99-80bcd0e5de52",
+   "id": "0f7cea4e-2743-40da-9838-0a9ef9a85e97",
+   "kind": "ObservationEvent",
+   "observation": {
+    "command": "create",
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "File created successfully at: /workspace/b.txt",
+      "type": "text"
+     }
+    ],
+    "is_error": false,
+    "kind": "FileEditorObservation",
+    "new_content": "<content>",
+    "old_content": null,
+    "path": "/workspace/b.txt",
+    "prev_exist": false
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.659213+00:00",
+   "tool_call_id": "call_8",
+   "tool_name": "file_editor"
+  },
+  {
+   "action": {
+    "kind": "FinishAction",
+    "message": "<content> done"
+   },
+   "id": "b1f06d2b-bdc4-43c3-b900-289fb3b93942",
+   "kind": "ActionEvent",
+   "llm_response_id": "chatcmpl-fake-9",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T13:48:58.692663+00:00",
+   "tool_call": {
+    "arguments": "{\"message\": \"<content> done\"}",
+    "attempt_id": "23f2377b488e402686098986441a0717",
+    "id": "call_finish",
+    "name": "finish",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "call_finish",
+   "tool_name": "finish"
+  },
+  {
+   "action_id": "b1f06d2b-bdc4-43c3-b900-289fb3b93942",
+   "id": "041d9be1-4f90-4fae-9a5a-4d542c8e3b97",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "<content> done",
+      "type": "text"
+     }
+    ],
+    "is_error": false,
+    "kind": "FinishObservation"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T13:48:58.693131+00:00",
+   "tool_call_id": "call_finish",
+   "tool_name": "finish"
+  }
+ ],
+ "openhands_sdk": "1.73.1"
+}

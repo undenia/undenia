@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "/usr/local/bin/undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "https://gateway.example.com",
+        "--token-env",
+        "UNDENIA_TOKEN_LAPTOP",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/work"
+      ],
+      "env": {
+        "UNDENIA_TOKEN_LAPTOP": "$UNDENIA_TOKEN_LAPTOP"
+      }
+    }
+  },
+  "security": {
+    "environmentVariableRedaction": {
+      "allowed": ["UNDENIA_TOKEN_LAPTOP"]
+    }
+  }
+}

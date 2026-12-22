@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "llama-index-instrumentation-undenia"
+dynamic = ["version"]
+description = "Undenia connector for LlamaIndex: tamper-evident evidence of every LLM call and tool call of your agents, workflows and query engines."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "The Undenia Authors" }]
+keywords = ["ai-agents", "audit", "instrumentation", "llama-index", "llamaindex", "mcp", "tamper-evident"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
+]
+# LlamaIndex itself (llama-index-core >= 0.13, < 0.15) is not declared: the
+# connector is installed next to it, and llama-index-core pulls packages this
+# repository keeps out of its lock files (pillow: MIT-CMU, and an advisory
+# without a fixed release; dirtyjson: AFL / MIT). CI installs LlamaIndex next to
+# the locked environment, at the lowest supported, the tested and the latest
+# version. See design/0014-llamaindex-connector.md.
+dependencies = ["undenia>=0.1.0"]
+
+[project.urls]
+Homepage = "https://undenia.com"
+Documentation = "https://docs.undenia.com/en/guides/llamaindex/"
+Source = "https://github.com/undenia/undenia/tree/main/integrations/llamaindex"
+Changelog = "https://github.com/undenia/undenia/blob/main/integrations/llamaindex/CHANGELOG.md"
+Design = "https://github.com/undenia/undenia/blob/main/design/0014-llamaindex-connector.md"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "ruff>=0.6",
+]
+
+[tool.uv.sources]
+# In this repository the connector is built and tested against the SDK next to it.
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.hatch.version]
+path = "src/undenia_llamaindex/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/undenia_llamaindex", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/undenia_llamaindex"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra --strict-markers --cov=undenia_llamaindex --cov-fail-under=90"
+
+[tool.coverage.run]
+source = ["undenia_llamaindex"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests", "examples", "e2e"]
+
+[[tool.mypy.overrides]]
+# The capture script imports the fake provider of e2e/ and the OpenAI LLM (e2e group).
+module = ["hypothesis.*", "fake_openai", "llama_index.llms.openai"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "PLC0415", "PT018"]
+# The end-to-end script starts local processes and uses fixed test secrets.
+"e2e/**" = ["S105", "S310", "S603", "S607", "PLC0415"]
+"examples/**" = ["S101", "PT018"]

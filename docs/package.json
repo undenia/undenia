@@ -1,0 +1,37 @@
+{
+  "name": "undenia-docs",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "docs.undenia.com: versioned user documentation (Starlight), in English, French and Spanish.",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs && astro dev",
+    "reference": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs",
+    "build": "node scripts/gen-reference.mjs && node scripts/gen-connectors.mjs && astro check && astro build && node scripts/rebase-links.mjs && node scripts/prune-fallbacks.mjs && node scripts/csp.mjs",
+    "test": "node --test scripts/*.test.mjs",
+    "licenses:check": "node scripts/check-licenses.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "@fontsource/geist-mono": "^5.3.1",
+    "@fontsource/geist-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "astro": "^7.5.2",
+    "sharp": "file:./tools/no-sharp",
+    "starlight-typedoc": "^0.23.3",
+    "typedoc": "^0.28.20",
+    "typedoc-plugin-markdown": "^4.14.1"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "typescript": "~5.9.3"
+  },
+  "overrides": {
+    "sharp": "$sharp",
+    "css-what": "^8.1.0",
+    "minimatch": "^11.0.13"
+  }
+}

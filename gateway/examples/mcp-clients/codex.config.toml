@@ -1,0 +1,19 @@
+[mcp_servers.filesystem]
+command = "undenia-gateway"
+args = [
+  "mcp-stdio",
+  "--server",
+  "filesystem",
+  "--gateway",
+  "http://127.0.0.1:8787",
+  "--",
+  "npx",
+  "-y",
+  "@modelcontextprotocol/server-filesystem",
+  "/srv/work",
+]
+env_vars = ["UNDENIA_GATEWAY_TOKEN"]
+
+[mcp_servers.github]
+url = "http://127.0.0.1:8787/mcp/github"
+bearer_token_env_var = "UNDENIA_GATEWAY_TOKEN"

@@ -1,0 +1,357 @@
+[
+ {
+  "class": "CrewKickoffStartedEvent",
+  "event": {
+   "agent_id": null,
+   "agent_role": null,
+   "crew_name": "audit-crew",
+   "emission_sequence": 1,
+   "event_id": "ae30fe85-805f-441a-8add-7341602a6eef",
+   "fingerprint_metadata": null,
+   "parent_event_id": null,
+   "previous_event_id": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": null,
+   "task_name": null,
+   "timestamp": "2026-12-22T13:52:57.256781Z",
+   "triggered_by_event_id": null,
+   "type": "crew_kickoff_started"
+  },
+  "source": {
+   "agents": [
+    {
+     "id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+     "role": "Researcher"
+    }
+   ],
+   "name": "audit-crew",
+   "tasks": [
+    {
+     "id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+     "name": "count-task"
+    }
+   ],
+   "type": "Crew"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "call_id": "57fc9be8-7eb6-4b05-815a-e09df8baa0d0",
+   "emission_sequence": 6,
+   "event_id": "8e9213ab-0e3e-4f21-a83b-4f372935d48c",
+   "fingerprint_metadata": null,
+   "frequency_penalty": null,
+   "max_tokens": null,
+   "messages": [
+    {
+     "cache_breakpoint": true,
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "cache_breakpoint": true,
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fake",
+   "n": null,
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "presence_penalty": null,
+   "previous_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "seed": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "stop_sequences": [
+    "\nObservation:"
+   ],
+   "stream": false,
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "temperature": null,
+   "timestamp": "2026-12-22T13:52:57.530455Z",
+   "tools": [
+    {
+     "function": {
+      "description": "A tool that always fails.",
+      "name": "broken_tool",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': ['text'], 'type': 'object', 'additionalProperties': False}",
+      "strict": true
+     },
+     "type": "function"
+    }
+   ],
+   "top_p": null,
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:38133/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallCompletedEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "call_id": "57fc9be8-7eb6-4b05-815a-e09df8baa0d0",
+   "call_type": "tool_call",
+   "emission_sequence": 7,
+   "event_id": "609540c5-b822-4b1c-b6a6-9c1f9a1f528c",
+   "fingerprint_metadata": null,
+   "finish_reason": "tool_calls",
+   "messages": [
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fake",
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "previous_event_id": "8e9213ab-0e3e-4f21-a83b-4f372935d48c",
+   "response": [
+    {
+     "function": {
+      "arguments": "{\"text\": \"TOOL-ARG-MARK-2207 count these words\"}",
+      "name": "broken_tool"
+     },
+     "id": "call_fake_1",
+     "type": "function"
+    }
+   ],
+   "response_id": "chatcmpl-fake-1",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "8e9213ab-0e3e-4f21-a83b-4f372935d48c",
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:57.821623Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_completed",
+   "usage": {
+    "completion_tokens": 7,
+    "prompt_tokens": 11,
+    "total_tokens": 18
+   }
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:38133/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "ToolUsageStartedEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "delegations": null,
+   "emission_sequence": 8,
+   "event_id": "fcf23776-b3e1-490c-9296-016eada5ced5",
+   "fingerprint_metadata": null,
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "plan_step_description": null,
+   "plan_step_number": null,
+   "previous_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "run_attempts": 0,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:57.822456Z",
+   "tool_args": {
+    "text": "TOOL-ARG-MARK-2207 count these words"
+   },
+   "tool_class": null,
+   "tool_name": "broken_tool",
+   "triggered_by_event_id": null,
+   "type": "tool_usage_started"
+  },
+  "source": {
+   "type": "AgentExecutor"
+  }
+ },
+ {
+  "class": "ToolUsageErrorEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "delegations": null,
+   "emission_sequence": 9,
+   "error": "RuntimeError('TOOL-ERROR-MARK TOOL-ARG-MARK-2207 count these words')",
+   "event_id": "5b4120bc-5945-435c-9ef9-8154b895953f",
+   "fingerprint_metadata": null,
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "plan_step_description": null,
+   "plan_step_number": null,
+   "previous_event_id": "fcf23776-b3e1-490c-9296-016eada5ced5",
+   "run_attempts": 0,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "fcf23776-b3e1-490c-9296-016eada5ced5",
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:57.822627+00:00",
+   "tool_args": {
+    "text": "TOOL-ARG-MARK-2207 count these words"
+   },
+   "tool_class": null,
+   "tool_name": "broken_tool",
+   "triggered_by_event_id": null,
+   "type": "tool_usage_error"
+  },
+  "source": {
+   "type": "AgentExecutor"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "call_id": "f2d96ea2-78ed-4600-b5d7-58a0aa89dae2",
+   "emission_sequence": 11,
+   "event_id": "a7456243-9bfb-4230-9587-0bd854c42ee0",
+   "fingerprint_metadata": null,
+   "frequency_penalty": null,
+   "max_tokens": null,
+   "messages": [
+    {
+     "cache_breakpoint": true,
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "cache_breakpoint": true,
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    },
+    {
+     "content": null,
+     "role": "assistant",
+     "tool_calls": [
+      "{'id': 'call_fake_1', 'type': 'function', 'function': {'name': 'broken_tool', 'arguments': '{\"text\": \"TOOL-ARG-MARK-2207 count these words\"}'}}"
+     ]
+    },
+    {
+     "content": "Error executing tool: TOOL-ERROR-MARK TOOL-ARG-MARK-2207 count these words",
+     "name": "broken_tool",
+     "role": "tool",
+     "tool_call_id": "call_fake_1"
+    }
+   ],
+   "model": "gpt-fake",
+   "n": null,
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "presence_penalty": null,
+   "previous_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "seed": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "stop_sequences": [
+    "\nObservation:"
+   ],
+   "stream": false,
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "temperature": null,
+   "timestamp": "2026-12-22T13:52:57.824282Z",
+   "tools": [
+    {
+     "function": {
+      "description": "A tool that always fails.",
+      "name": "broken_tool",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': ['text'], 'type': 'object', 'additionalProperties': False}",
+      "strict": true
+     },
+     "type": "function"
+    }
+   ],
+   "top_p": null,
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:38133/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallCompletedEvent",
+  "event": {
+   "agent_id": "061a39aa-d101-41f5-b35e-887dfcae27cd",
+   "agent_role": "Researcher",
+   "call_id": "f2d96ea2-78ed-4600-b5d7-58a0aa89dae2",
+   "call_type": "llm_call",
+   "emission_sequence": 12,
+   "event_id": "f0fec5f0-be4f-4d64-bc5a-d011c350a20d",
+   "fingerprint_metadata": null,
+   "finish_reason": "stop",
+   "messages": [
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    },
+    {
+     "content": null,
+     "role": "assistant",
+     "tool_calls": [
+      "{'id': 'call_fake_1', 'type': 'function', 'function': {'name': 'broken_tool', 'arguments': '{\"text\": \"TOOL-ARG-MARK-2207 count these words\"}'}}"
+     ]
+    },
+    {
+     "content": "Error executing tool: TOOL-ERROR-MARK TOOL-ARG-MARK-2207 count these words",
+     "name": "broken_tool",
+     "role": "tool",
+     "tool_call_id": "call_fake_1"
+    }
+   ],
+   "model": "gpt-fake",
+   "parent_event_id": "12399c30-b6de-4549-8e0c-b5101e53d18f",
+   "previous_event_id": "a7456243-9bfb-4230-9587-0bd854c42ee0",
+   "response": "ANSWER-MARK-4410 the crew is done",
+   "response_id": "chatcmpl-fake-1",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "a7456243-9bfb-4230-9587-0bd854c42ee0",
+   "task_id": "cfa55fae-6336-49f1-9f0e-c3d800cd5b59",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:57.827665Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_completed",
+   "usage": {
+    "completion_tokens": 7,
+    "prompt_tokens": 11,
+    "total_tokens": 18
+   }
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:38133/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ }
+]

@@ -1,0 +1,8 @@
+# TLS in front of undenia-gateway: the Undenia SDKs only talk HTTPS to a gateway.
+# setup.sh makes a small local CA and a certificate for `undenia-gateway`; the
+# OpenClaw container trusts that CA through UNDENIA_CA_FILE. In production, use
+# your own certificates.
+https://undenia-gateway {
+	tls /tls/server.crt /tls/server.key
+	reverse_proxy gateway:8787
+}

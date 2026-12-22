@@ -1,0 +1,595 @@
+{
+ "openclaw": "2026.11.1",
+ "scenario": "missing",
+ "hooks": [
+  {
+   "hook": "llm_input",
+   "event": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "provider": "fake",
+    "model": "fake-model",
+    "systemPrompt": "CONTENT-MARK-1",
+    "prompt": "CONTENT-MARK-2",
+    "historyMessages": [
+     {
+      "role": "custom",
+      "customType": "CONTENT-MARK-3",
+      "content": "CONTENT-MARK-4",
+      "display": false,
+      "details": {
+       "source": "CONTENT-MARK-5",
+       "runtimeContextCarrier": true,
+       "fragments": [
+        {
+         "kind": "conversation-data",
+         "text": "CONTENT-MARK-6"
+        },
+        {
+         "kind": "conversation-data",
+         "text": "CONTENT-MARK-7"
+        },
+        {
+         "kind": "conversation-data",
+         "text": "CONTENT-MARK-8"
+        },
+        {
+         "kind": "conversation-data",
+         "text": "CONTENT-MARK-9"
+        }
+       ]
+      },
+      "timestamp": 1797948441249
+     }
+    ],
+    "imagesCount": 0,
+    "tools": [
+     {
+      "name": "CONTENT-MARK-10",
+      "label": "CONTENT-MARK-10",
+      "description": "CONTENT-MARK-11",
+      "parameters": {
+       "type": "object",
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "CONTENT-MARK-12"
+        },
+        "limit": {
+         "type": "number",
+         "description": "CONTENT-MARK-13"
+        },
+        "after": {
+         "type": "string",
+         "description": "CONTENT-MARK-14"
+        }
+       }
+      }
+     },
+     {
+      "name": "CONTENT-MARK-15",
+      "label": "CONTENT-MARK-15",
+      "description": "CONTENT-MARK-16",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "CONTENT-MARK-17"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "CONTENT-MARK-18"
+        },
+        "offset": {
+         "type": "integer",
+         "minimum": 1,
+         "description": "CONTENT-MARK-19"
+        },
+        "limit": {
+         "type": "number",
+         "description": "CONTENT-MARK-20"
+        },
+        "cursor": {
+         "type": "integer",
+         "minimum": 0,
+         "description": "CONTENT-MARK-21"
+        },
+        "optional": {
+         "type": "boolean",
+         "const": true,
+         "description": "CONTENT-MARK-22"
+        }
+       }
+      },
+      "outputSchema": {
+       "anyOf": [
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-23",
+          "CONTENT-MARK-24"
+         ],
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "CONTENT-MARK-25"
+          },
+          "content": {
+           "type": "string"
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-23",
+          "CONTENT-MARK-24",
+          "CONTENT-MARK-26"
+         ],
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "CONTENT-MARK-27"
+          },
+          "content": {
+           "type": "string"
+          },
+          "mimeType": {
+           "type": "string"
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-23",
+          "CONTENT-MARK-24",
+          "CONTENT-MARK-28",
+          "CONTENT-MARK-29"
+         ],
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "CONTENT-MARK-30"
+          },
+          "content": {
+           "type": "string"
+          },
+          "truncation": {
+           "type": "object",
+           "required": [
+            "CONTENT-MARK-30",
+            "CONTENT-MARK-31",
+            "CONTENT-MARK-32",
+            "CONTENT-MARK-33",
+            "CONTENT-MARK-34",
+            "CONTENT-MARK-35",
+            "CONTENT-MARK-36",
+            "CONTENT-MARK-37",
+            "CONTENT-MARK-38",
+            "CONTENT-MARK-39"
+           ],
+           "properties": {
+            "truncated": {
+             "type": "boolean",
+             "const": true
+            },
+            "truncatedBy": {
+             "anyOf": [
+              {
+               "type": "string",
+               "const": "CONTENT-MARK-40"
+              },
+              {
+               "type": "string",
+               "const": "CONTENT-MARK-41"
+              }
+             ]
+            },
+            "totalLines": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "totalBytes": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "outputLines": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "outputBytes": {
+             "type": "integer",
+             "minimum": 0
+            },
+            "lastLinePartial": {
+             "type": "boolean"
+            },
+            "firstLineExceedsLimit": {
+             "type": "boolean"
+            },
+            "maxLines": {
+             "type": "integer",
+             "minimum": 1
+            },
+            "maxBytes": {
+             "type": "integer",
+             "minimum": 1
+            }
+           },
+           "additionalProperties": false
+          },
+          "continuation": {
+           "anyOf": [
+            {
+             "type": "object",
+             "required": [
+              "CONTENT-MARK-23",
+              "CONTENT-MARK-42"
+             ],
+             "properties": {
+              "kind": {
+               "type": "string",
+               "const": "CONTENT-MARK-43"
+              },
+              "offset": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 9007199254740991
+              },
+              "limit": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 9007199254740991
+              }
+             },
+             "additionalProperties": false
+            },
+            {
+             "type": "object",
+             "required": [
+              "CONTENT-MARK-23",
+              "CONTENT-MARK-42",
+              "CONTENT-MARK-44"
+             ],
+             "properties": {
+              "kind": {
+               "type": "string",
+               "const": "CONTENT-MARK-44"
+              },
+              "offset": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 9007199254740991
+              },
+              "limit": {
+               "type": "integer",
+               "minimum": 1,
+               "maximum": 9007199254740991
+              },
+              "cursor": {
+               "type": "integer",
+               "minimum": 0,
+               "maximum": 9007199254740991
+              }
+             },
+             "additionalProperties": false
+            }
+           ]
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-23",
+          "CONTENT-MARK-45",
+          "CONTENT-MARK-17",
+          "CONTENT-MARK-46"
+         ],
+         "properties": {
+          "kind": {
+           "type": "string",
+           "const": "CONTENT-MARK-47"
+          },
+          "status": {
+           "type": "string",
+           "const": "CONTENT-MARK-47"
+          },
+          "path": {
+           "type": "string"
+          },
+          "optional": {
+           "type": "boolean",
+           "const": true
+          }
+         },
+         "additionalProperties": false
+        }
+       ]
+      }
+     },
+     {
+      "name": "CONTENT-MARK-48",
+      "label": "CONTENT-MARK-48",
+      "description": "CONTENT-MARK-49",
+      "parameters": {
+       "type": "object",
+       "required": [
+        "CONTENT-MARK-17",
+        "CONTENT-MARK-50"
+       ],
+       "properties": {
+        "path": {
+         "type": "string",
+         "description": "CONTENT-MARK-18"
+        },
+        "edits": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "required": [
+           "CONTENT-MARK-51",
+           "CONTENT-MARK-52"
+          ],
+          "properties": {
+           "oldText": {
+            "type": "string",
+            "description": "CONTENT-MARK-53"
+           },
+           "newText": {
+            "type": "string",
+            "description": "CONTENT-MARK-54"
+           }
+          }
+         },
+         "description": "CONTENT-MARK-55"
+        }
+       }
+      },
+      "outputSchema": {
+       "anyOf": [
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-56"
+         ],
+         "properties": {
+          "changed": {
+           "type": "boolean",
+           "const": false
+          }
+         },
+         "additionalProperties": false
+        },
+        {
+         "type": "object",
+         "required": [
+          "CONTENT-MARK-56",
+          "CONTENT-MARK-57",
+          "CONTENT-MARK-58"
+         ],
+         "properties": {
+          "changed": {
+           "type": "boolean",
+           "const": true
+          },
+          "diff": {
+           "type": "string"
+          },
+          "patch": {
+           "type": "string"
+          },
+          "firstChangedLine": {
+           "type": "integer",
+           "minimum": 1
+          }
+         },
+         "additionalProperties": false
+        }
+       ]
+      }
+     }
+    ]
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "trigger": "user"
+   }
+  },
+  {
+   "hook": "model_call_ended",
+   "event": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "callId": "3425f456-88a7-4b46-b7c1-1ef48debc465:model:1",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "provider": "fake",
+    "model": "fake-model",
+    "api": "openai-completions",
+    "transport": "auto",
+    "contextTokenBudget": 128000,
+    "contextWindowSource": "modelsConfig",
+    "durationMs": 2162,
+    "outcome": "completed",
+    "requestPayloadBytes": 39376,
+    "responseStreamBytes": 812,
+    "timeToFirstByteMs": 2111
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "modelProviderId": "fake",
+    "modelId": "fake-model"
+   }
+  },
+  {
+   "hook": "before_tool_call",
+   "event": {
+    "toolName": "read",
+    "params": {
+     "path": "CONTENT-MARK-59"
+    },
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "toolCallId": "call_1"
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "toolName": "read",
+    "toolCallId": "call_1"
+   }
+  },
+  {
+   "hook": "after_tool_call",
+   "event": {
+    "toolName": "read",
+    "params": {
+     "path": "CONTENT-MARK-59"
+    },
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "toolCallId": "call_1",
+    "result": {
+     "content": [
+      {
+       "type": "text",
+       "text": "CONTENT-MARK-60"
+      }
+     ],
+     "details": {
+      "status": "error",
+      "tool": "read",
+      "error": "CONTENT-MARK-61"
+     }
+    },
+    "error": "CONTENT-MARK-61",
+    "durationMs": 320
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "toolName": "read",
+    "toolCallId": "call_1"
+   }
+  },
+  {
+   "hook": "model_call_ended",
+   "event": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "callId": "3425f456-88a7-4b46-b7c1-1ef48debc465:model:2",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "provider": "fake",
+    "model": "fake-model",
+    "api": "openai-completions",
+    "transport": "auto",
+    "contextTokenBudget": 128000,
+    "contextWindowSource": "modelsConfig",
+    "durationMs": 159,
+    "outcome": "completed",
+    "requestPayloadBytes": 39708,
+    "responseStreamBytes": 641,
+    "timeToFirstByteMs": 90
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "modelProviderId": "fake",
+    "modelId": "fake-model"
+   }
+  },
+  {
+   "hook": "llm_output",
+   "event": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "provider": "fake",
+    "model": "fake-model",
+    "contextTokenBudget": 128000,
+    "contextWindowSource": "modelsConfig",
+    "resolvedRef": "fake/fake-model",
+    "harnessId": "openclaw",
+    "assistantTexts": [
+     "CONTENT-MARK-62"
+    ],
+    "lastAssistant": {
+     "role": "assistant",
+     "content": [
+      {
+       "type": "text",
+       "text": "CONTENT-MARK-62"
+      }
+     ],
+     "api": "openai-completions",
+     "provider": "fake",
+     "model": "fake-model",
+     "usage": {
+      "input": 11,
+      "output": 7,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "cacheTelemetry": {
+       "state": "unavailable"
+      },
+      "contextUsage": {
+       "state": "available",
+       "promptTokens": 11,
+       "totalTokens": 18
+      },
+      "totalTokens": 18,
+      "cost": {
+       "input": 0,
+       "output": 0,
+       "cacheRead": 0,
+       "cacheWrite": 0,
+       "total": 0
+      },
+      "usageReport": {
+       "state": "available"
+      }
+     },
+     "stopReason": "stop",
+     "timestamp": 1797948444429,
+     "responseId": "chatcmpl-14",
+     "__openclaw": {
+      "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465"
+     }
+    },
+    "usage": {
+     "usageReport": {
+      "state": "available"
+     },
+     "input": 22,
+     "output": 14,
+     "cacheRead": 0,
+     "cacheWrite": 0,
+     "total": 36,
+     "cost": {
+      "total": 0
+     }
+    }
+   },
+   "ctx": {
+    "runId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "agentId": "main",
+    "sessionId": "3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "sessionKey": "agent:main:explicit:3425f456-88a7-4b46-b7c1-1ef48debc465",
+    "trigger": "user"
+   }
+  }
+ ]
+}

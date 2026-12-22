@@ -396,12 +396,7 @@ class Client:
         with self._cond:
             return ClientStats(**vars(self._stats))
 
-    def emit(self, kind: str, data: Mapping[str, Any]) -> bool:
-        """Sanitize and enqueue one declared event. Returns False if it was dropped.
-
-        Raises ``TypeError``/``ValueError`` only for programming errors
-        (unsupported value types, empty kind).
-        """
+    def _encode(self, kind: str, data: Mapping[str, Any]) -> bytes:
         if not kind or not isinstance(kind, str):
             raise ValueError("kind must be a non-empty string")
         envelope = {
@@ -415,9 +410,17 @@ class Client:
             "sdk": {"name": SDK_NAME, "version": _version()},
         }
         try:
-            encoded = canonicalize(envelope)
+            return canonicalize(envelope)
         except JcsError as exc:
             raise ValueError(f"event data is not representable: {exc}") from exc
+
+    def emit(self, kind: str, data: Mapping[str, Any]) -> bool:
+        """Sanitize and enqueue one declared event. Returns False if it was dropped.
+
+        Raises ``TypeError``/``ValueError`` only for programming errors
+        (unsupported value types, empty kind).
+        """
+        encoded = self._encode(kind, data)
         with self._cond:
             if self._closed:
                 self._stats.rejected += 1
@@ -433,6 +436,31 @@ class Client:
             self._ensure_thread()
             if len(self._queue) >= self._batch_size:
                 self._cond.notify_all()
+        return True
+
+    def send_now(self, kind: str, data: Mapping[str, Any]) -> bool:
+        """Sanitize and send one declared event at once, bypassing the queue.
+
+        Blocks for at most the transport timeout and makes one attempt.
+        Returns True only when the transport accepted the event (written to
+        the sensor socket or pipe, or answered 2xx by the gateway). For callers
+        that must not proceed without evidence ("strict" modes); everyone else
+        should use :meth:`emit`, which never blocks.
+        """
+        encoded = self._encode(kind, data)
+        with self._cond:
+            if self._closed or len(encoded) > MAX_EVENT_BYTES:
+                self._stats.rejected += 1
+                return False
+        try:
+            self._transport.send([encoded])
+        except TransportError as exc:
+            with self._cond:
+                self._stats.dropped_after_retries += 1
+            self._record_error(str(exc))
+            return False
+        with self._cond:
+            self._stats.sent += 1
         return True
 
     def flush(self, timeout: float = 5.0) -> bool:

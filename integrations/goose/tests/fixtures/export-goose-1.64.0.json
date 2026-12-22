@@ -1,0 +1,1080 @@
+[
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "component": "gateway",
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a29e0c-39e6-786f-ac41-07ae2e760de4",
+  "kind": "sensor.started",
+  "sensor": "<sensor>",
+  "seq": 0,
+  "time": "2026-12-22T13:58:51.110207521Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 1946,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29e0c-3f54-7a9f-ae07-933a620e7700",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-3f63-7f2e-a994-f1dcd1bc2b84",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 1,
+  "time": "2026-12-22T13:58:52.515463430Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 895,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 42,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-3f54-7a9f-ae07-933a620e7700",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-3f7f-7ae3-bdfb-59903c90a0ea",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 2,
+  "time": "2026-12-22T13:58:52.543718766Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 3763,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29e0c-4327-7ad4-a30f-8ece4f33513a",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-432f-7626-a107-4a624803c351",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 3,
+  "time": "2026-12-22T13:58:53.487586907Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 874,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 23,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4327-7ad4-a30f-8ece4f33513a",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-433e-716b-aa11-b00071905642",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 4,
+  "time": "2026-12-22T13:58:53.502290369Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29e0c-4362-7ac1-b2a2-bcd209b1bdc6",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a29e0c-4363-72ef-adeb-ef17da5cf12d",
+  "kind": "mcp.call",
+  "sensor": "<sensor>",
+  "seq": 5,
+  "time": "2026-12-22T13:58:53.539480686Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29e0c-4362-7ac1-b2a2-bcd209b1bdc6",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a29e0c-4376-791f-b9f7-ffc07783a11c",
+  "kind": "mcp.result",
+  "sensor": "<sensor>",
+  "seq": 6,
+  "time": "2026-12-22T13:58:53.558676954Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 4016,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29e0c-4398-74f3-8626-0605cae37f87",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-439b-7e59-8fd6-ae8e5388a70d",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 7,
+  "time": "2026-12-22T13:58:53.595341576Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 872,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 13,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4398-74f3-8626-0605cae37f87",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-43a6-7576-93d4-cb2cf0d37447",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 8,
+  "time": "2026-12-22T13:58:53.606859685Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_bytes": 37,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29e0c-43cc-732e-9fa3-5f1eda5c3d9c",
+   "policy": "allow",
+   "server": "docs",
+   "tool": "search"
+  },
+  "id": "01a29e0c-43d0-7d26-afaa-2a6df3474b9f",
+  "kind": "mcp.call",
+  "sensor": "<sensor>",
+  "seq": 9,
+  "time": "2026-12-22T13:58:53.648934702Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29e0c-43cc-732e-9fa3-5f1eda5c3d9c",
+   "duration_ms": 11,
+   "result_bytes": 76,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "docs",
+   "status": "ok",
+   "tool": "search"
+  },
+  "id": "01a29e0c-43dc-7c0d-974d-d7d18ee12bb9",
+  "kind": "mcp.result",
+  "sensor": "<sensor>",
+  "seq": 10,
+  "time": "2026-12-22T13:58:53.660202100Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 4266,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29e0c-43fd-79b1-9f5b-1ceed740774d",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-43fe-7f32-bb44-601ea288d985",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 11,
+  "time": "2026-12-22T13:58:53.694817328Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 861,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 15,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-43fd-79b1-9f5b-1ceed740774d",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-440d-7a40-a2f2-63663f2917f8",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 12,
+  "time": "2026-12-22T13:58:53.709465739Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_bytes": 19,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29e0c-4426-7f26-b6dd-947d58f121f7",
+   "policy": "deny",
+   "server": "records",
+   "tool": "drop_table"
+  },
+  "id": "01a29e0c-4426-77ac-b4f8-a02ee74b14c6",
+  "kind": "mcp.call",
+  "sensor": "<sensor>",
+  "seq": 13,
+  "time": "2026-12-22T13:58:53.734579103Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29e0c-4426-7f26-b6dd-947d58f121f7",
+   "reason": "blocked by policy",
+   "result_sha256": "",
+   "server": "records",
+   "status": "blocked",
+   "tool": "drop_table"
+  },
+  "id": "01a29e0c-4426-75ff-a0a7-ca010568890c",
+  "kind": "mcp.result",
+  "sensor": "<sensor>",
+  "seq": 14,
+  "time": "2026-12-22T13:58:53.734723178Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 4549,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-test",
+   "provider": "openai",
+   "request_id": "01a29e0c-4442-7e5d-8231-99daaa44c9af",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4443-7628-b7c4-d0dd96c811d8",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 15,
+  "time": "2026-12-22T13:58:53.763589041Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 896,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 15,
+   "model": "gpt-test",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4442-7e5d-8231-99daaa44c9af",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-4452-7ced-a02d-9bba85b02c67",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 16,
+  "time": "2026-12-22T13:58:53.778017896Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 1950,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-4701-7895-b311-aaf402f238f1",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4720-73e5-b502-d9d112642c17",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 17,
+  "time": "2026-12-22T13:58:54.496524935Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 45,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4701-7895-b311-aaf402f238f1",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-472e-710e-ad53-ff98be07abe5",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 18,
+  "time": "2026-12-22T13:58:54.510611785Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 3767,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-487d-7445-b2bb-a277d318c703",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-487f-78e1-afd0-fba4aef88762",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 19,
+  "time": "2026-12-22T13:58:54.847051391Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 17,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-487d-7445-b2bb-a277d318c703",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-488f-7779-b7b5-bf1855d5f5a0",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 20,
+  "time": "2026-12-22T13:58:54.863383548Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 1950,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-4ace-725d-96ef-dbd164efc585",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4ace-7064-af0d-ab1404cd95fe",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 21,
+  "time": "2026-12-22T13:58:55.438754194Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 2,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4ace-725d-96ef-dbd164efc585",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4ad1-7518-953e-6f81d0734db3",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 22,
+  "time": "2026-12-22T13:58:55.441087359Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 3767,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-4c6d-776d-9a58-347c029918c0",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4c6e-7933-891e-7c6d6bcd0cd9",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 23,
+  "time": "2026-12-22T13:58:55.854859979Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 8,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-4c6d-776d-9a58-347c029918c0",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-4c76-7ec1-9025-3b7f61d2d202",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 24,
+  "time": "2026-12-22T13:58:55.862613675Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 1950,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-530a-7181-97ea-4cf4cf80052e",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-530b-7071-b66b-041e5072d3ce",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 25,
+  "time": "2026-12-22T13:58:57.547053860Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 3,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-530a-7181-97ea-4cf4cf80052e",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-530d-70db-a5f6-dd19d1d0db0f",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 26,
+  "time": "2026-12-22T13:58:57.549710948Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 3767,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-54a3-76de-9751-dc342d0679a3",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-54a4-7787-addd-95b8ca37b118",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 27,
+  "time": "2026-12-22T13:58:57.956267507Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 3,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-54a3-76de-9751-dc342d0679a3",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-54a6-7321-add9-0e331a650fc3",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 28,
+  "time": "2026-12-22T13:58:57.958557310Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 1950,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-6317-7f0f-9eee-c592585aec3a",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-6318-766e-9107-1625b69e7c51",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 29,
+  "time": "2026-12-22T13:59:01.656006480Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 3,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-6317-7f0f-9eee-c592585aec3a",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-631a-7160-9c47-3dbd8184df27",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 30,
+  "time": "2026-12-22T13:59:01.658334125Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 3767,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "always-fails",
+   "provider": "openai",
+   "request_id": "01a29e0c-635e-77f9-83b3-0fc327390cdf",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-635f-769f-b798-ea33435065ee",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 31,
+  "time": "2026-12-22T13:59:01.727376660Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 74,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 5,
+   "model": "always-fails",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-635e-77f9-83b3-0fc327390cdf",
+   "status": 400,
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-6363-764d-aa43-07d68b25547a",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 32,
+  "time": "2026-12-22T13:59:01.731480076Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 0,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/models",
+   "method": "GET",
+   "model": "",
+   "provider": "openai",
+   "request_id": "01a29e0c-6367-7055-af08-05c59c6cd8c2",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-6367-77bf-8c2d-bae13d2ad029",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 33,
+  "time": "2026-12-22T13:59:01.735798413Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 67,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/models",
+   "latency_ms": 43,
+   "model": "",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-6367-7055-af08-05c59c6cd8c2",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-6392-788c-9bfb-b3c2b5c9a256",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 34,
+  "time": "2026-12-22T13:59:01.778891322Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 18299,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-recipe",
+   "provider": "openai",
+   "request_id": "01a29e0c-7dad-7c60-89c9-600155ea0eab",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-7dc2-770c-bf7c-a70b9acd47ef",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 35,
+  "time": "2026-12-22T13:59:08.482763046Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 907,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 25,
+   "model": "gpt-recipe",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-7dad-7c60-89c9-600155ea0eab",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-7dc6-702f-99c0-a3b384abed27",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 36,
+  "time": "2026-12-22T13:59:08.486243242Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_bytes": 50,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a29e0c-7def-7911-80d9-c8160f66a8c9",
+   "policy": "allow",
+   "server": "filesystem",
+   "tool": "list_directory"
+  },
+  "id": "01a29e0c-7def-7aed-a0d9-9d87943de2fb",
+  "kind": "mcp.call",
+  "sensor": "<sensor>",
+  "seq": 37,
+  "time": "2026-12-22T13:59:08.527640865Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a29e0c-7def-7911-80d9-c8160f66a8c9",
+   "result_bytes": 124,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "filesystem",
+   "status": "ok",
+   "tool": "list_directory"
+  },
+  "id": "01a29e0c-7e3d-7c26-b5b6-89737bbd71d1",
+  "kind": "mcp.result",
+  "sensor": "<sensor>",
+  "seq": 38,
+  "time": "2026-12-22T13:59:08.605650546Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 18580,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "method": "POST",
+   "model": "gpt-recipe",
+   "provider": "openai",
+   "request_id": "01a29e0c-7e5a-7d95-af6c-1883798bb8e8",
+   "stream": true,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "openai"
+  },
+  "id": "01a29e0c-7e5f-75fd-8ab0-2c8610fb04f0",
+  "kind": "llm.request",
+  "sensor": "<sensor>",
+  "seq": 39,
+  "time": "2026-12-22T13:59:08.639970146Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "goose-e2e",
+   "name": "Goose (e2e)"
+  },
+  "data": {
+   "body_bytes": 906,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1/chat/completions",
+   "latency_ms": 15,
+   "model": "gpt-recipe",
+   "outcome": "complete",
+   "provider": "openai",
+   "request_id": "01a29e0c-7e5a-7d95-af6c-1883798bb8e8",
+   "status": 200,
+   "stream": true,
+   "tokens_in": 21,
+   "tokens_out": 5,
+   "upstream": "openai",
+   "upstream_response_id": "chatcmpl-e2e"
+  },
+  "id": "01a29e0c-7e6a-781d-b72d-1e679e533ebb",
+  "kind": "llm.response",
+  "sensor": "<sensor>",
+  "seq": 40,
+  "time": "2026-12-22T13:59:08.650512887Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a29e0c-a959-767b-9c1d-385a757327de",
+  "kind": "sensor.stopped",
+  "sensor": "<sensor>",
+  "seq": 41,
+  "time": "2026-12-22T13:59:19.641445010Z",
+  "v": 1
+ }
+]

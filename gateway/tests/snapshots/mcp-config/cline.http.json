@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "streamableHttp",
+      "url": "http://127.0.0.1:8787/mcp/github",
+      "headers": {
+        "Authorization": "Bearer <gateway token>"
+      },
+      "disabled": false
+    }
+  }
+}

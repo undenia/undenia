@@ -1,0 +1,71 @@
+[
+  {
+    "hook": "on_chat_model_start",
+    "serialized": {
+      "lc": 1,
+      "type": "not_implemented",
+      "id": [
+        "__main__",
+        "Failing"
+      ],
+      "repr": "<repr>",
+      "name": "Failing"
+    },
+    "messages": [
+      [
+        {
+          "content": "<system prompt>",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_00000000-0000-7000-8000-000000000001"
+        },
+        {
+          "content": "<user prompt>",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_00000000-0000-7000-8000-000000000002"
+        }
+      ]
+    ],
+    "run_id": "00000000-0000-7000-8000-000000000003",
+    "parent_run_id": null,
+    "tags": [],
+    "metadata": {
+      "undenia_agent_id": "fixture-agent",
+      "ls_provider": "failing",
+      "ls_model_type": "chat",
+      "ls_integration": "langchain_chat_model",
+      "lc_versions": {
+        "langchain-core": "<version>"
+      }
+    },
+    "invocation_params": {
+      "_type": "generic-fake-chat-model",
+      "stop": null
+    },
+    "options": {
+      "stop": null
+    },
+    "name": null,
+    "batch_size": 1
+  },
+  {
+    "hook": "on_llm_error",
+    "error": {
+      "__exception__": "ConnectionError"
+    },
+    "run_id": "00000000-0000-7000-8000-000000000003",
+    "parent_run_id": null,
+    "tags": [],
+    "response": {
+      "generations": [
+        []
+      ],
+      "llm_output": null
+    }
+  }
+]

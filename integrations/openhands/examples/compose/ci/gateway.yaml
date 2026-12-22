@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# undenia-gateway for the CI run of the OpenHands GUI example: the fake
+# provider and the MCP server share the gateway's network namespace, so they
+# are reached on loopback.
+listen: 0.0.0.0:8787
+admin_listen: 127.0.0.1:8788
+data_dir: /var/lib/undenia-gateway
+identity:
+  signing_key: { env: UNDENIA_GATEWAY_SIGNING_KEY }
+auth:
+  token_key: { env: UNDENIA_GATEWAY_TOKEN_KEY }
+admin:
+  token: { env: UNDENIA_GATEWAY_ADMIN_TOKEN }
+upstreams:
+  - name: openai
+    kind: openai
+    base_url: http://127.0.0.1:9000
+    api_key: { env: OPENAI_API_KEY }
+mcp:
+  servers:
+    - name: notes
+      url: http://127.0.0.1:9100/mcp
+  policy:
+    version: 1
+    default: allow
+  allowed_hosts: [localhost, 127.0.0.1, host.docker.internal]
+recording:
+  store_bodies: false
+  checkpoint_every_secs: 1
+sink:
+  kind: none

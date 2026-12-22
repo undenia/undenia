@@ -1,0 +1,41 @@
+[
+  {
+    "hook": "on_tool_start",
+    "serialized": {
+      "name": "lookup",
+      "description": "Look up an account."
+    },
+    "input_str": "{'account': '<arg>'}",
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": [],
+    "metadata": {
+      "undenia_agent_id": "fixture-agent"
+    },
+    "inputs": {
+      "account": "<arg>"
+    },
+    "color": "green",
+    "name": null,
+    "tool_call_id": "call_fixture1"
+  },
+  {
+    "hook": "on_tool_end",
+    "output": {
+      "content": "<tool result>",
+      "additional_kwargs": {},
+      "response_metadata": {},
+      "type": "tool",
+      "name": "lookup",
+      "id": "lc_00000000-0000-7000-8000-000000000002",
+      "tool_call_id": "call_fixture1",
+      "artifact": null,
+      "status": "success"
+    },
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": [],
+    "color": "green",
+    "name": "lookup"
+  }
+]

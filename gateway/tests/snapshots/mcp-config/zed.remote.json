@@ -1,0 +1,10 @@
+{
+  "context_servers": {
+    "github": {
+      "url": "https://gateway.example.com/mcp/github",
+      "headers": {
+        "Authorization": "Bearer <gateway token>"
+      }
+    }
+  }
+}

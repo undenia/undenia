@@ -1,0 +1,59 @@
+[
+  {
+    "hook": "on_llm_start",
+    "serialized": {
+      "lc": 1,
+      "type": "not_implemented",
+      "id": [
+        "langchain_core",
+        "language_models",
+        "fake",
+        "FakeListLLM"
+      ],
+      "repr": "<repr>",
+      "name": "FakeListLLM"
+    },
+    "prompts": [
+      "<prompt>"
+    ],
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": [],
+    "metadata": {
+      "undenia_agent_id": "fixture-agent",
+      "ls_provider": "fakelist",
+      "ls_model_type": "llm",
+      "lc_versions": {
+        "langchain-core": "<version>"
+      }
+    },
+    "invocation_params": {
+      "responses": [
+        "<answer>"
+      ],
+      "_type": "fake-list",
+      "stop": null
+    },
+    "options": {
+      "stop": null
+    },
+    "name": null,
+    "batch_size": 1
+  },
+  {
+    "hook": "on_llm_end",
+    "response": {
+      "generations": [
+        [
+          {
+            "text": "<answer>"
+          }
+        ]
+      ],
+      "llm_output": null
+    },
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": []
+  }
+]

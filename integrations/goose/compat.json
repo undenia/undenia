@@ -1,0 +1,101 @@
+{
+  "key": "goose",
+  "title": "Goose",
+  "kind": "setup",
+  "guide": "goose",
+  "workflow": "integrations-goose.yml",
+  "readme": "integrations/goose/README.md",
+  "packages": [
+    {
+      "name": "undenia-goose-hooks",
+      "registry": "pypi",
+      "release_tag": "integration-goose-hooks-v",
+      "readme": "integrations/goose-hooks/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "hooks-test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Goose CLI",
+      "package": "aaif-goose/goose",
+      "registry": "github",
+      "lowest": "1.30.0",
+      "locked": "1.64.0",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "goose"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Goose CLI (hooks plugin)",
+      "package": "aaif-goose/goose",
+      "registry": "github",
+      "for": "undenia-goose-hooks",
+      "lowest": "1.34.0",
+      "locked": "1.64.0",
+      "canary": "latest",
+      "note": {
+        "en": "undenia-goose-hooks needs Goose 1.34.0 or newer (plugin hooks).",
+        "fr": "undenia-goose-hooks nécessite Goose 1.34.0 ou plus récent (hooks de plugin).",
+        "es": "undenia-goose-hooks necesita Goose 1.34.0 o posterior (hooks de plugins)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^hooks-lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "hooks-e2e",
+            "key": "goose"
+          }
+        }
+      ]
+    }
+  ]
+}
