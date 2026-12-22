@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# cargo-mutants configuration (https://mutants.rs/), read from this path by
+# `cargo mutants` run at the repository root. Used by
+# .github/workflows/mutation.yml: weekly full run, and the diff of every pull
+# request that touches the evidence format or the verifiers.
+#
+# Scope: the code that builds and verifies the evidence (format, hash chain,
+# checkpoints and signatures, Merkle anchoring, verification) and the two
+# verifier front ends. The score threshold lives in the workflow
+# (MUTATION_MIN_SCORE), next to COVERAGE_MIN_LINES in rust.yml.
+
+examine_globs = [
+  "spec/rust/src/**/*.rs",
+  "verifier/cli/src/**/*.rs",
+  "verifier/wasm/src/**/*.rs",
+]
+
+# Surviving mutants that cannot be killed by a test, each with its reason.
+# Keep this list short: a mutant that a test could catch gets a test instead.
+# Patterns match the mutant name printed by `cargo mutants --list`.
+exclude_re = []
+
+# Every mutant runs the tests of the three crates in scope: the library's own
+# tests, plus the verifier front ends' tests, which drive the library end to
+# end on the shared fixtures (spec/fixtures). Other workspace crates (gateway,
+# sensors) are out of scope and would only slow each run down.
+test_package = ["undenia-format", "undenia-verify", "undenia-verify-wasm"]
+
+# Property tests (proptest) dominate the test time; a mutant that sends one
+# into a much slower path is caught as a timeout, which counts as caught.
+timeout_multiplier = 3.0
+minimum_test_timeout = 120.0
+
+# Spread slow and fast files over the CI shards.
+sharding = "round-robin"
