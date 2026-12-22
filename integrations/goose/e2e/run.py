@@ -56,7 +56,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
-from checks import Expectations, check_export, parse_events  # noqa: E402
+from checks import Expectations, check_export, count_leaks, parse_events  # noqa: E402
 
 PROMPT_TEXT = "PROMPT-MARK-3318 look up the salary of bob"
 ANSWER_TEXT = "ANSWER-MARK-9024"
@@ -822,11 +822,12 @@ sink:
     check(bool(env_requests), "built-in OpenAI provider: model calls recorded by the gateway")
     if recipe_ran:
         secrets |= {"recipe task": RECIPE_TASK, "file name": FILE_NAME}
-    for line in check_export(
-        export.read_bytes(),
-        Expectations(agent="goose-e2e", recipe=recipe_ran),
-        secrets,
-    ):
+    raw = export.read_bytes()
+    check(
+        count_leaks(raw, secrets.values()) == 0,
+        f"export holds none of the {len(secrets)} prompt, answer, tool, key and token values",
+    )
+    for line in check_export(raw, Expectations(agent="goose-e2e", recipe=recipe_ran)):
         print("ok   " + line)
 
     if not args.keep:

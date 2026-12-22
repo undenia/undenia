@@ -9,10 +9,17 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
-from hypothesis import given, settings
+from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from checks import Expectations, ExportCheckError, check_export, is_digest, parse_events
+from checks import (
+    Expectations,
+    ExportCheckError,
+    check_export,
+    count_leaks,
+    is_digest,
+    parse_events,
+)
 
 Export = Callable[[list[dict[str, Any]]], bytes]
 EXPECT = Expectations(agent="goose-e2e")
@@ -20,17 +27,19 @@ SECRETS = {"prompt": "PROMPT-MARK-3318", "token": "ugw1.claims.mac"}
 
 
 def test_recorded_export_passes(events: list[dict[str, Any]], export_of: Export) -> None:
-    done = check_export(export_of(events), EXPECT, SECRETS)
+    raw = export_of(events)
+    assert count_leaks(raw, SECRETS.values()) == 0
+    done = check_export(raw, EXPECT)
     assert "tool denied by the gateway policy recorded as blocked" in done
     assert "recipe extension call recorded (server filesystem)" in done
-    assert len(done) == len(SECRETS) + 14
+    assert len(done) == 14
 
 
 def test_recipe_is_optional(events: list[dict[str, Any]], export_of: Export) -> None:
     without = [e for e in events if e["data"].get("server") != "filesystem"]
     with pytest.raises(ExportCheckError, match="recipe"):
-        check_export(export_of(without), EXPECT, {})
-    check_export(export_of(without), Expectations(agent="goose-e2e", recipe=False), {})
+        check_export(export_of(without), EXPECT)
+    check_export(export_of(without), Expectations(agent="goose-e2e", recipe=False))
 
 
 def test_parse_events_skips_checkpoints_and_blank_lines(
@@ -121,7 +130,7 @@ def test_each_check_detects_its_failure(
     events = copy.deepcopy(events)
     mutation(events)
     with pytest.raises(ExportCheckError, match=message):
-        check_export(export_of(events), EXPECT, {})
+        check_export(export_of(events), EXPECT)
 
 
 SAFE = st.characters(min_codepoint=0x21, max_codepoint=0x7E, exclude_characters='"\\')
@@ -135,9 +144,9 @@ def test_any_leaked_content_is_detected(secret: str, where: int) -> None:
 
     events = load_events()
     target = events[where % len(events)]
+    assume(count_leaks(to_export(events), [secret]) == 0)
     target["data"]["leak"] = f"x{secret}x"
-    with pytest.raises(ExportCheckError, match="does not contain"):
-        check_export(to_export(events), EXPECT, {"content": secret})
+    assert count_leaks(to_export(events), [secret, "absent-value-0000"]) == 1
 
 
 def test_fixture_holds_no_content(events: list[dict[str, Any]]) -> None:

@@ -8,7 +8,7 @@ export (``tests/fixtures/export.jsonl``) without Goose or the gateway.
 from __future__ import annotations
 
 import json
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -75,11 +75,17 @@ def _pair(
     )
 
 
-def check_export(raw: bytes, expect: Expectations, secrets: Mapping[str, str]) -> list[str]:
-    """Check the export; return the checks passed, raise :class:`ExportCheckError` otherwise."""
+def count_leaks(raw: bytes, secrets: Iterable[str]) -> int:
+    """How many of ``secrets`` appear in clear in the export.
+
+    Only a count is returned, so that no caller ends up printing a secret.
+    """
+    return sum(1 for value in secrets if value.encode() in raw)
+
+
+def check_export(raw: bytes, expect: Expectations) -> list[str]:
+    """Check the events; return the checks passed, raise :class:`ExportCheckError` otherwise."""
     done: list[str] = []
-    for label, value in secrets.items():
-        _require(value.encode() not in raw, f"export does not contain the {label}", done)
 
     events = parse_events(raw)
     _require(
