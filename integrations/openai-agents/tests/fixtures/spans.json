@@ -1,0 +1,3298 @@
+{
+ "openai_agents_version": "0.29.0",
+ "scenarios": {
+  "chat_broken_tool": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.590770+00:00",
+     "error": null,
+     "parent_id": "span_8c1764c781e2434e9427ab6d",
+     "span_id": "span_3728b765ec62497babbae1f4",
+     "started_at": "2026-12-22T13:41:19.590761+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "annotations": null,
+        "audio": null,
+        "content": null,
+        "function_call": null,
+        "refusal": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{}",
+           "name": "transfer_to_weather_specialist"
+          },
+          "id": "call_7",
+          "type": "function"
+         }
+        ]
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "Handoff to the Weather specialist agent to handle the request. ",
+         "name": "transfer_to_weather_specialist",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.622809+00:00",
+     "error": null,
+     "parent_id": "span_8c1764c781e2434e9427ab6d",
+     "span_id": "span_5b486f6a08274d5295a88301",
+     "started_at": "2026-12-22T13:41:19.591175+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.623621+00:00",
+     "error": null,
+     "parent_id": "span_8c1764c781e2434e9427ab6d",
+     "span_id": "span_15cfd606297a48ab84d0b60c",
+     "started_at": "2026-12-22T13:41:19.623506+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.623686+00:00",
+     "error": null,
+     "parent_id": "span_6e9cb59dfd024e7396848c7d",
+     "span_id": "span_8c1764c781e2434e9427ab6d",
+     "started_at": "2026-12-22T13:41:19.590640+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.623710+00:00",
+     "error": null,
+     "parent_id": "span_cada4587c06948fabeaa6c9f",
+     "span_id": "span_6e9cb59dfd024e7396848c7d",
+     "started_at": "2026-12-22T13:41:19.590609+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{}",
+           "name": "transfer_to_weather_specialist"
+          },
+          "id": "call_7",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "{\"assistant\": \"Weather specialist\"}",
+        "role": "tool",
+        "tool_call_id": "call_7"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "annotations": null,
+        "audio": null,
+        "content": null,
+        "function_call": null,
+        "refusal": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+           "name": "broken"
+          },
+          "id": "call_8",
+          "type": "function"
+         }
+        ]
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "A tool that fails.",
+         "name": "broken",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "broken_args",
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.627229+00:00",
+     "error": null,
+     "parent_id": "span_a761a268386d4a518aa0291c",
+     "span_id": "span_2f6ad047b2444ee5a0ffb20d",
+     "started_at": "2026-12-22T13:41:19.624241+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "input": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+      "mcp_data": null,
+      "name": "broken",
+      "output": "An error occurred while running the tool."
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.628760+00:00",
+     "error": {
+      "data": {
+       "error": "Tool execution failed. Error details are redacted.",
+       "tool_name": "broken"
+      },
+      "message": "Error running tool (non-fatal)"
+     },
+     "parent_id": "span_a761a268386d4a518aa0291c",
+     "span_id": "span_a6b288e155704da3b20b24a8",
+     "started_at": "2026-12-22T13:41:19.627804+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.628902+00:00",
+     "error": null,
+     "parent_id": "span_16185a9221a146dcb0054af7",
+     "span_id": "span_a761a268386d4a518aa0291c",
+     "started_at": "2026-12-22T13:41:19.623783+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{}",
+           "name": "transfer_to_weather_specialist"
+          },
+          "id": "call_7",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "{\"assistant\": \"Weather specialist\"}",
+        "role": "tool",
+        "tool_call_id": "call_7"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+           "name": "broken"
+          },
+          "id": "call_8",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "An error occurred while running the tool.",
+        "role": "tool",
+        "tool_call_id": "call_8"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "annotations": null,
+        "audio": null,
+        "content": "ANSWER-MARK-5521 the forecast is sunny",
+        "function_call": null,
+        "refusal": null,
+        "role": "assistant",
+        "tool_calls": null
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "A tool that fails.",
+         "name": "broken",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "broken_args",
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.633753+00:00",
+     "error": null,
+     "parent_id": "span_597f1b915562401aa6e0d0b6",
+     "span_id": "span_24774369fa2f4423b2fe4e65",
+     "started_at": "2026-12-22T13:41:19.630087+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.634383+00:00",
+     "error": null,
+     "parent_id": "span_16185a9221a146dcb0054af7",
+     "span_id": "span_597f1b915562401aa6e0d0b6",
+     "started_at": "2026-12-22T13:41:19.629053+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "broken"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.634485+00:00",
+     "error": null,
+     "parent_id": "span_cada4587c06948fabeaa6c9f",
+     "span_id": "span_16185a9221a146dcb0054af7",
+     "started_at": "2026-12-22T13:41:19.623747+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.634513+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_cada4587c06948fabeaa6c9f",
+     "started_at": "2026-12-22T13:41:19.590542+00:00",
+     "trace_id": "trace_bae6e2f958cb46bf821c56c3962dbfb5",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "chat_stream": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.643496+00:00",
+     "error": null,
+     "parent_id": "span_6754368e1b99445587809cb4",
+     "span_id": "span_f01622b7bd8343ea9214371a",
+     "started_at": "2026-12-22T13:41:19.643486+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1797946879.6464612,
+        "error": null,
+        "id": "__fake_id__",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{}",
+          "async_": null,
+          "call_id": "call_10",
+          "caller": null,
+          "id": "__fake_id__",
+          "name": "transfer_to_weather_specialist",
+          "namespace": null,
+          "provider_data": {
+           "model": "gpt-test",
+           "response_id": "chatcmpl-10"
+          },
+          "status": null,
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": false,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": null,
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "Handoff to the Weather specialist agent to handle the request. ",
+         "name": "transfer_to_weather_specialist",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {},
+          "required": [],
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.685630+00:00",
+     "error": null,
+     "parent_id": "span_aa92fc1cbaea4308847c02ef",
+     "span_id": "span_deb418abaf974cf69afd5f44",
+     "started_at": "2026-12-22T13:41:19.643829+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.686561+00:00",
+     "error": null,
+     "parent_id": "span_aa92fc1cbaea4308847c02ef",
+     "span_id": "span_636bdcfedd5249c6a4649417",
+     "started_at": "2026-12-22T13:41:19.686440+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.686642+00:00",
+     "error": null,
+     "parent_id": "span_6754368e1b99445587809cb4",
+     "span_id": "span_aa92fc1cbaea4308847c02ef",
+     "started_at": "2026-12-22T13:41:19.643379+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.686697+00:00",
+     "error": null,
+     "parent_id": "span_6f455f5276cf427b80ad5c57",
+     "span_id": "span_6754368e1b99445587809cb4",
+     "started_at": "2026-12-22T13:41:19.643340+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{}",
+           "name": "transfer_to_weather_specialist"
+          },
+          "id": "call_10",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "{\"assistant\": \"Weather specialist\"}",
+        "role": "tool",
+        "tool_call_id": "call_10"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1797946879.6906846,
+        "error": null,
+        "id": "__fake_id__",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+          "async_": null,
+          "call_id": "call_11",
+          "caller": null,
+          "id": "__fake_id__",
+          "name": "lookup",
+          "namespace": null,
+          "provider_data": {
+           "model": "gpt-test",
+           "response_id": "chatcmpl-11"
+          },
+          "status": null,
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": false,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": null,
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "Look the weather up.",
+         "name": "lookup",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "lookup_args",
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.692569+00:00",
+     "error": null,
+     "parent_id": "span_7911d5e000144df3ae029145",
+     "span_id": "span_2e99545250534b45abaf5769",
+     "started_at": "2026-12-22T13:41:19.687273+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "input": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+      "mcp_data": null,
+      "name": "lookup",
+      "output": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob"
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.693997+00:00",
+     "error": null,
+     "parent_id": "span_7911d5e000144df3ae029145",
+     "span_id": "span_cbbedc76e74b47d8a37b2780",
+     "started_at": "2026-12-22T13:41:19.693247+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.694165+00:00",
+     "error": null,
+     "parent_id": "span_2bcc25fedfa149ecac52d8f8",
+     "span_id": "span_7911d5e000144df3ae029145",
+     "started_at": "2026-12-22T13:41:19.686828+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{}",
+           "name": "transfer_to_weather_specialist"
+          },
+          "id": "call_10",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "{\"assistant\": \"Weather specialist\"}",
+        "role": "tool",
+        "tool_call_id": "call_10"
+       },
+       {
+        "content": null,
+        "role": "assistant",
+        "tool_calls": [
+         {
+          "function": {
+           "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+           "name": "lookup"
+          },
+          "id": "call_11",
+          "type": "function"
+         }
+        ]
+       },
+       {
+        "content": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob",
+        "role": "tool",
+        "tool_call_id": "call_11"
+       }
+      ],
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "metadata": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": [
+       {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1797946879.6988866,
+        "error": null,
+        "id": "__fake_id__",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "content": [
+           {
+            "annotations": [],
+            "logprobs": [],
+            "text": "ANSWER-MARK-5521 the forecast is sunny",
+            "type": "output_text"
+           }
+          ],
+          "id": "__fake_id__",
+          "phase": null,
+          "provider_data": {
+           "model": "gpt-test",
+           "response_id": "chatcmpl-12"
+          },
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+         }
+        ],
+        "parallel_tool_calls": false,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": null,
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      ],
+      "tools": [
+       {
+        "function": {
+         "description": "Look the weather up.",
+         "name": "lookup",
+         "parameters": {
+          "additionalProperties": false,
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "lookup_args",
+          "type": "object"
+         },
+         "strict": true
+        },
+        "type": "function"
+       }
+      ],
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.700864+00:00",
+     "error": null,
+     "parent_id": "span_5dab100181ab47b695d85477",
+     "span_id": "span_239160f6eb3341d19295359c",
+     "started_at": "2026-12-22T13:41:19.694727+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.701502+00:00",
+     "error": null,
+     "parent_id": "span_2bcc25fedfa149ecac52d8f8",
+     "span_id": "span_5dab100181ab47b695d85477",
+     "started_at": "2026-12-22T13:41:19.694340+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "lookup"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.701583+00:00",
+     "error": null,
+     "parent_id": "span_6f455f5276cf427b80ad5c57",
+     "span_id": "span_2bcc25fedfa149ecac52d8f8",
+     "started_at": "2026-12-22T13:41:19.686792+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.701608+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_6f455f5276cf427b80ad5c57",
+     "started_at": "2026-12-22T13:41:19.643258+00:00",
+     "trace_id": "trace_0901886fa6eb46a99e201fe1df86efd8",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "chat_withheld": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.746450+00:00",
+     "error": null,
+     "parent_id": "span_b8c8276ba39f416f93e0ef56",
+     "span_id": "span_2b31fb9d9ccc4dc6be7c0451",
+     "started_at": "2026-12-22T13:41:19.746441+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "input": null,
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": null,
+      "tools": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.751069+00:00",
+     "error": null,
+     "parent_id": "span_b8c8276ba39f416f93e0ef56",
+     "span_id": "span_a63b46052adf4b46be86fd55",
+     "started_at": "2026-12-22T13:41:19.746777+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.751759+00:00",
+     "error": null,
+     "parent_id": "span_b8c8276ba39f416f93e0ef56",
+     "span_id": "span_15c9f8223dad4bc2a79b2a25",
+     "started_at": "2026-12-22T13:41:19.751648+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.751812+00:00",
+     "error": null,
+     "parent_id": "span_ca3aa1123cfe412b82b5df9e",
+     "span_id": "span_b8c8276ba39f416f93e0ef56",
+     "started_at": "2026-12-22T13:41:19.746307+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.751833+00:00",
+     "error": null,
+     "parent_id": "span_28ce5074dd1043339050d7ad",
+     "span_id": "span_ca3aa1123cfe412b82b5df9e",
+     "started_at": "2026-12-22T13:41:19.746275+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "input": null,
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": null,
+      "tools": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.755277+00:00",
+     "error": null,
+     "parent_id": "span_6ab8f2c0887f433d99f4c5f7",
+     "span_id": "span_15ee28cd95424a04ba65f10f",
+     "started_at": "2026-12-22T13:41:19.752385+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "input": null,
+      "mcp_data": null,
+      "name": "broken",
+      "output": null
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.756489+00:00",
+     "error": {
+      "data": {
+       "error": "Tool execution failed. Error details are redacted.",
+       "tool_name": "broken"
+      },
+      "message": "Error running tool (non-fatal)"
+     },
+     "parent_id": "span_6ab8f2c0887f433d99f4c5f7",
+     "span_id": "span_fc07398247dc497f917689f6",
+     "started_at": "2026-12-22T13:41:19.755783+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.756624+00:00",
+     "error": null,
+     "parent_id": "span_0d6f1ef827724f72aaed3abd",
+     "span_id": "span_6ab8f2c0887f433d99f4c5f7",
+     "started_at": "2026-12-22T13:41:19.752018+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "input": null,
+      "model": "gpt-test",
+      "model_config": {
+       "base_url": "http://127.0.0.1:35003/v1/",
+       "context_management": null,
+       "frequency_penalty": null,
+       "include_usage": null,
+       "max_tokens": null,
+       "parallel_tool_calls": null,
+       "presence_penalty": null,
+       "prompt_cache_options": null,
+       "prompt_cache_retention": null,
+       "reasoning": null,
+       "response_include": null,
+       "retry": null,
+       "store": null,
+       "temperature": null,
+       "timeout": null,
+       "tool_choice": null,
+       "top_logprobs": null,
+       "top_p": null,
+       "truncation": null,
+       "verbosity": null
+      },
+      "output": null,
+      "tools": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "GenerationSpanData",
+     "ended_at": "2026-12-22T13:41:19.762859+00:00",
+     "error": null,
+     "parent_id": "span_18479f6eeccd4bb89c537f4c",
+     "span_id": "span_c154683be2fb4f93b6c82932",
+     "started_at": "2026-12-22T13:41:19.757129+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "generation"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.763390+00:00",
+     "error": null,
+     "parent_id": "span_0d6f1ef827724f72aaed3abd",
+     "span_id": "span_18479f6eeccd4bb89c537f4c",
+     "started_at": "2026-12-22T13:41:19.756703+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "broken"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.763480+00:00",
+     "error": null,
+     "parent_id": "span_28ce5074dd1043339050d7ad",
+     "span_id": "span_0d6f1ef827724f72aaed3abd",
+     "started_at": "2026-12-22T13:41:19.751968+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.763510+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_28ce5074dd1043339050d7ad",
+     "started_at": "2026-12-22T13:41:19.746201+00:00",
+     "trace_id": "trace_3a621358dfb241ee8297d9b2c0003853",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "mcp": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "result": [
+       "search_notes"
+      ],
+      "server": "notes"
+     },
+     "class": "MCPListToolsSpanData",
+     "ended_at": "2026-12-22T13:41:20.347814+00:00",
+     "error": null,
+     "parent_id": "span_2154cabcec644b72b4a600f2",
+     "span_id": "span_ce3511c18e334703956eeabe",
+     "started_at": "2026-12-22T13:41:20.345822+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "mcp_tools"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_19",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+          "async_": null,
+          "call_id": "call_19",
+          "caller": null,
+          "id": "fc_19",
+          "name": "search_notes",
+          "namespace": null,
+          "status": "completed",
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:20.354567+00:00",
+     "error": null,
+     "parent_id": "span_2154cabcec644b72b4a600f2",
+     "span_id": "span_4375c25c166e4346a00431a9",
+     "started_at": "2026-12-22T13:41:20.348513+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "input": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+      "mcp_data": {
+       "server": "notes"
+      },
+      "name": "search_notes",
+      "output": {
+       "text": "MCP-RESULT-MARK-6620 for ARG-MARK-9034 street of bob",
+       "type": "text"
+      }
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:20.390553+00:00",
+     "error": null,
+     "parent_id": "span_2154cabcec644b72b4a600f2",
+     "span_id": "span_5e3d78d4423248b09952e0b8",
+     "started_at": "2026-12-22T13:41:20.355322+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Notes",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:20.390757+00:00",
+     "error": null,
+     "parent_id": "span_e7ad6f34980942d682c654f0",
+     "span_id": "span_2154cabcec644b72b4a600f2",
+     "started_at": "2026-12-22T13:41:20.345584+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "result": [
+       "search_notes"
+      ],
+      "server": "notes"
+     },
+     "class": "MCPListToolsSpanData",
+     "ended_at": "2026-12-22T13:41:20.393294+00:00",
+     "error": null,
+     "parent_id": "span_0c618fa8444f4afa88a49344",
+     "span_id": "span_b0c10193eb104c83b57c93cb",
+     "started_at": "2026-12-22T13:41:20.390972+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "mcp_tools"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+        "call_id": "call_19",
+        "id": "fc_19",
+        "name": "search_notes",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_19",
+        "output": [
+         {
+          "text": "MCP-RESULT-MARK-6620 for ARG-MARK-9034 street of bob",
+          "type": "input_text"
+         }
+        ],
+        "type": "function_call_output"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_20",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "content": [
+           {
+            "annotations": [],
+            "logprobs": null,
+            "text": "ANSWER-MARK-5521 the forecast is sunny",
+            "type": "output_text"
+           }
+          ],
+          "id": "msg_20",
+          "phase": null,
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:20.399798+00:00",
+     "error": null,
+     "parent_id": "span_0c618fa8444f4afa88a49344",
+     "span_id": "span_82f3f3c1c2ef4c279f97e53d",
+     "started_at": "2026-12-22T13:41:20.394023+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "agent_name": "Notes",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:20.400516+00:00",
+     "error": null,
+     "parent_id": "span_e7ad6f34980942d682c654f0",
+     "span_id": "span_0c618fa8444f4afa88a49344",
+     "started_at": "2026-12-22T13:41:20.390868+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Notes",
+      "output_type": "str",
+      "tools": [
+       "search_notes"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:20.400622+00:00",
+     "error": null,
+     "parent_id": "span_67a2ec27d60146079e73fd84",
+     "span_id": "span_e7ad6f34980942d682c654f0",
+     "started_at": "2026-12-22T13:41:20.345545+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "Agent workflow",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 22,
+       "output_tokens": 6,
+       "requests": 2,
+       "total_tokens": 28
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:20.400650+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_67a2ec27d60146079e73fd84",
+     "started_at": "2026-12-22T13:41:20.345430+00:00",
+     "trace_id": "trace_42973e64dbbc43438efe1a6e8414c20a",
+     "type": "task"
+    }
+   ],
+   "workflow": "Agent workflow"
+  },
+  "responses_failed": {
+   "outcome": "BadRequestError",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.574364+00:00",
+     "error": null,
+     "parent_id": "span_2538ccea453b4e409b9ae9bd",
+     "span_id": "span_e1f51bf2f6334413bd6ee09d",
+     "started_at": "2026-12-22T13:41:19.574347+00:00",
+     "trace_id": "trace_2ce7e6b257ba44af80e125bea36ccbaf",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": null,
+      "response": null,
+      "usage": null
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.578063+00:00",
+     "error": {
+      "data": {
+       "error": "Error code: 400 - bad request"
+      },
+      "message": "Error getting response"
+     },
+     "parent_id": "span_2538ccea453b4e409b9ae9bd",
+     "span_id": "span_eb75bbd60ada4f36bbbced63",
+     "started_at": "2026-12-22T13:41:19.574630+00:00",
+     "trace_id": "trace_2ce7e6b257ba44af80e125bea36ccbaf",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": null
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.578302+00:00",
+     "error": null,
+     "parent_id": "span_9de7945f9e6d4e159f0f1131",
+     "span_id": "span_2538ccea453b4e409b9ae9bd",
+     "started_at": "2026-12-22T13:41:19.574221+00:00",
+     "trace_id": "trace_2ce7e6b257ba44af80e125bea36ccbaf",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.578383+00:00",
+     "error": {
+      "data": {
+       "error": "Error code: 400 - bad request"
+      },
+      "message": "Error in agent run"
+     },
+     "parent_id": "span_93cebdb77f7a4384abad728f",
+     "span_id": "span_9de7945f9e6d4e159f0f1131",
+     "started_at": "2026-12-22T13:41:19.574188+00:00",
+     "trace_id": "trace_2ce7e6b257ba44af80e125bea36ccbaf",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": null
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.578721+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_93cebdb77f7a4384abad728f",
+     "started_at": "2026-12-22T13:41:19.574113+00:00",
+     "trace_id": "trace_2ce7e6b257ba44af80e125bea36ccbaf",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "responses_stream": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.529570+00:00",
+     "error": null,
+     "parent_id": "span_a12adbf51dba4e8794436494",
+     "span_id": "span_bc76541c1f4d4411b2c8fc54",
+     "started_at": "2026-12-22T13:41:19.529556+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_4",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{}",
+          "async_": null,
+          "call_id": "call_4",
+          "caller": null,
+          "id": "fc_4",
+          "name": "transfer_to_weather_specialist",
+          "namespace": null,
+          "status": "completed",
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.550140+00:00",
+     "error": null,
+     "parent_id": "span_72908efa5ff947598acb7102",
+     "span_id": "span_048444a4e5e344bab5ea8032",
+     "started_at": "2026-12-22T13:41:19.530016+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.551015+00:00",
+     "error": null,
+     "parent_id": "span_72908efa5ff947598acb7102",
+     "span_id": "span_5549fde1e71a47c994e36878",
+     "started_at": "2026-12-22T13:41:19.550835+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.551109+00:00",
+     "error": null,
+     "parent_id": "span_a12adbf51dba4e8794436494",
+     "span_id": "span_72908efa5ff947598acb7102",
+     "started_at": "2026-12-22T13:41:19.529442+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.551175+00:00",
+     "error": null,
+     "parent_id": "span_5e888ec261f349b0ba6b5749",
+     "span_id": "span_a12adbf51dba4e8794436494",
+     "started_at": "2026-12-22T13:41:19.529397+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "arguments": "{}",
+        "call_id": "call_4",
+        "id": "fc_4",
+        "name": "transfer_to_weather_specialist",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_4",
+        "output": "{\"assistant\": \"Weather specialist\"}",
+        "type": "function_call_output"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_5",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+          "async_": null,
+          "call_id": "call_5",
+          "caller": null,
+          "id": "fc_5",
+          "name": "lookup",
+          "namespace": null,
+          "status": "completed",
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.555637+00:00",
+     "error": null,
+     "parent_id": "span_84336733d32046d09238ba9e",
+     "span_id": "span_a20efb51864446c5948495ff",
+     "started_at": "2026-12-22T13:41:19.551652+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "input": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+      "mcp_data": null,
+      "name": "lookup",
+      "output": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob"
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.557056+00:00",
+     "error": null,
+     "parent_id": "span_84336733d32046d09238ba9e",
+     "span_id": "span_6c3388af90984316a60c37db",
+     "started_at": "2026-12-22T13:41:19.556344+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.557221+00:00",
+     "error": null,
+     "parent_id": "span_498f760ca6bf40b28dfaeaac",
+     "span_id": "span_84336733d32046d09238ba9e",
+     "started_at": "2026-12-22T13:41:19.551325+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "arguments": "{}",
+        "call_id": "call_4",
+        "id": "fc_4",
+        "name": "transfer_to_weather_specialist",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_4",
+        "output": "{\"assistant\": \"Weather specialist\"}",
+        "type": "function_call_output"
+       },
+       {
+        "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+        "call_id": "call_5",
+        "id": "fc_5",
+        "name": "lookup",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_5",
+        "output": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob",
+        "type": "function_call_output"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_6",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "content": [
+           {
+            "annotations": [],
+            "logprobs": null,
+            "text": "ANSWER-MARK-5521 the forecast is sunny",
+            "type": "output_text"
+           }
+          ],
+          "id": "msg_6",
+          "phase": null,
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.564272+00:00",
+     "error": null,
+     "parent_id": "span_b78c71b030814bd0922ffbfc",
+     "span_id": "span_26042a1a8b4b40dfbce1e317",
+     "started_at": "2026-12-22T13:41:19.557719+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.564850+00:00",
+     "error": null,
+     "parent_id": "span_498f760ca6bf40b28dfaeaac",
+     "span_id": "span_b78c71b030814bd0922ffbfc",
+     "started_at": "2026-12-22T13:41:19.557398+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "lookup"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.564983+00:00",
+     "error": null,
+     "parent_id": "span_5e888ec261f349b0ba6b5749",
+     "span_id": "span_498f760ca6bf40b28dfaeaac",
+     "started_at": "2026-12-22T13:41:19.551283+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.565027+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_5e888ec261f349b0ba6b5749",
+     "started_at": "2026-12-22T13:41:19.529295+00:00",
+     "trace_id": "trace_17ad1109f1e94a199384341856d24cc2",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "responses_tool": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.403238+00:00",
+     "error": null,
+     "parent_id": "span_33e59e8568d2428aa5cc4fbf",
+     "span_id": "span_b2564e513e2645f5afb2b496",
+     "started_at": "2026-12-22T13:41:19.403220+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_1",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{}",
+          "async_": null,
+          "call_id": "call_1",
+          "caller": null,
+          "id": "fc_1",
+          "name": "transfer_to_weather_specialist",
+          "namespace": null,
+          "status": "completed",
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.478368+00:00",
+     "error": null,
+     "parent_id": "span_33e59e8568d2428aa5cc4fbf",
+     "span_id": "span_7bc5083e89e24225bf25b213",
+     "started_at": "2026-12-22T13:41:19.403791+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.507404+00:00",
+     "error": null,
+     "parent_id": "span_33e59e8568d2428aa5cc4fbf",
+     "span_id": "span_c6a63d1d9b744ff0a32a0691",
+     "started_at": "2026-12-22T13:41:19.507251+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.507482+00:00",
+     "error": null,
+     "parent_id": "span_5f485132e416407290a0e823",
+     "span_id": "span_33e59e8568d2428aa5cc4fbf",
+     "started_at": "2026-12-22T13:41:19.402983+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.507524+00:00",
+     "error": null,
+     "parent_id": "span_87bfea3f6be842ebbf2d2b04",
+     "span_id": "span_5f485132e416407290a0e823",
+     "started_at": "2026-12-22T13:41:19.402884+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "arguments": "{}",
+        "call_id": "call_1",
+        "id": "fc_1",
+        "name": "transfer_to_weather_specialist",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_1",
+        "output": "{\"assistant\": \"Weather specialist\"}",
+        "type": "function_call_output"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_2",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+          "async_": null,
+          "call_id": "call_2",
+          "caller": null,
+          "id": "fc_2",
+          "name": "lookup",
+          "namespace": null,
+          "status": "completed",
+          "type": "function_call"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.511540+00:00",
+     "error": null,
+     "parent_id": "span_64d0a716a2814b318dcf33e9",
+     "span_id": "span_b5d2932cbc7d426381b447c1",
+     "started_at": "2026-12-22T13:41:19.508088+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "input": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+      "mcp_data": null,
+      "name": "lookup",
+      "output": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob"
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.513201+00:00",
+     "error": null,
+     "parent_id": "span_64d0a716a2814b318dcf33e9",
+     "span_id": "span_248fcbc8e0084ed591f0f4c7",
+     "started_at": "2026-12-22T13:41:19.512428+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.513387+00:00",
+     "error": null,
+     "parent_id": "span_ae91fc0ab028475690855700",
+     "span_id": "span_64d0a716a2814b318dcf33e9",
+     "started_at": "2026-12-22T13:41:19.507627+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": [
+       {
+        "content": "PROMPT-MARK-1187 what is the weather for carol",
+        "role": "user"
+       },
+       {
+        "arguments": "{}",
+        "call_id": "call_1",
+        "id": "fc_1",
+        "name": "transfer_to_weather_specialist",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_1",
+        "output": "{\"assistant\": \"Weather specialist\"}",
+        "type": "function_call_output"
+       },
+       {
+        "arguments": "{\"query\": \"ARG-MARK-9034 street of bob\"}",
+        "call_id": "call_2",
+        "id": "fc_2",
+        "name": "lookup",
+        "status": "completed",
+        "type": "function_call"
+       },
+       {
+        "call_id": "call_2",
+        "output": "RESULT-MARK-3302 sunny for ARG-MARK-9034 street of bob",
+        "type": "function_call_output"
+       }
+      ],
+      "response": {
+       "__pydantic__": "Response",
+       "value": {
+        "access_programs": null,
+        "background": null,
+        "completed_at": null,
+        "conversation": null,
+        "created_at": 1798000000.0,
+        "error": null,
+        "id": "resp_3",
+        "image": null,
+        "incomplete_details": null,
+        "input_transformations": null,
+        "instructions": null,
+        "max_output_tokens": null,
+        "max_tool_calls": null,
+        "metadata": null,
+        "model": "gpt-test",
+        "moderation": null,
+        "object": "response",
+        "output": [
+         {
+          "content": [
+           {
+            "annotations": [],
+            "logprobs": null,
+            "text": "ANSWER-MARK-5521 the forecast is sunny",
+            "type": "output_text"
+           }
+          ],
+          "id": "msg_3",
+          "phase": null,
+          "role": "assistant",
+          "status": "completed",
+          "type": "message"
+         }
+        ],
+        "parallel_tool_calls": true,
+        "previous_response_id": null,
+        "prompt": null,
+        "prompt_cache_diagnostics": null,
+        "prompt_cache_key": null,
+        "prompt_cache_options": null,
+        "prompt_cache_retention": null,
+        "reasoning": null,
+        "safety_identifier": null,
+        "service_tier": null,
+        "status": "completed",
+        "temperature": null,
+        "text": null,
+        "tool_choice": "auto",
+        "tool_usage": null,
+        "tools": [],
+        "top_logprobs": null,
+        "top_p": null,
+        "truncation": null,
+        "usage": {
+         "input_tokens": 11,
+         "input_tokens_details": {
+          "cache_write_tokens": null,
+          "cache_write_tokens_details": null,
+          "cached_tokens": 0
+         },
+         "output_tokens": 3,
+         "output_tokens_details": {
+          "reasoning_tokens": 0
+         },
+         "total_tokens": 14
+        },
+        "user": null
+       }
+      },
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.519219+00:00",
+     "error": null,
+     "parent_id": "span_e775e9a4b6f84019bd0669ec",
+     "span_id": "span_bdb6ec0a91dd446e88d1aed5",
+     "started_at": "2026-12-22T13:41:19.513980+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.519874+00:00",
+     "error": null,
+     "parent_id": "span_ae91fc0ab028475690855700",
+     "span_id": "span_e775e9a4b6f84019bd0669ec",
+     "started_at": "2026-12-22T13:41:19.513485+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "lookup"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.520083+00:00",
+     "error": null,
+     "parent_id": "span_87bfea3f6be842ebbf2d2b04",
+     "span_id": "span_ae91fc0ab028475690855700",
+     "started_at": "2026-12-22T13:41:19.507579+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.520119+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_87bfea3f6be842ebbf2d2b04",
+     "started_at": "2026-12-22T13:41:19.402757+00:00",
+     "trace_id": "trace_7a8d12fbb2084e718dae8e503ab96724",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  },
+  "responses_withheld": {
+   "outcome": "ok",
+   "spans": [
+    {
+     "attrs": {
+      "name": "polite",
+      "triggered": false
+     },
+     "class": "GuardrailSpanData",
+     "ended_at": "2026-12-22T13:41:19.716719+00:00",
+     "error": null,
+     "parent_id": "span_cbcfa39d2a564288b6acb0aa",
+     "span_id": "span_0f3cd42670bb4aea8205c2b9",
+     "started_at": "2026-12-22T13:41:19.716711+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "guardrail"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": null,
+      "response": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.723010+00:00",
+     "error": null,
+     "parent_id": "span_cbcfa39d2a564288b6acb0aa",
+     "span_id": "span_faf7bc43f68e4bc790e53562",
+     "started_at": "2026-12-22T13:41:19.717045+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "from_agent": "Triage",
+      "to_agent": "Weather specialist"
+     },
+     "class": "HandoffSpanData",
+     "ended_at": "2026-12-22T13:41:19.723698+00:00",
+     "error": null,
+     "parent_id": "span_cbcfa39d2a564288b6acb0aa",
+     "span_id": "span_d64b34730bc34b06b76711d8",
+     "started_at": "2026-12-22T13:41:19.723589+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "handoff"
+    },
+    {
+     "attrs": {
+      "agent_name": "Triage",
+      "metadata": null,
+      "turn": 1,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.723750+00:00",
+     "error": null,
+     "parent_id": "span_10d547a003c642e6bfe482ae",
+     "span_id": "span_cbcfa39d2a564288b6acb0aa",
+     "started_at": "2026-12-22T13:41:19.716588+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [
+       "Weather specialist"
+      ],
+      "metadata": null,
+      "name": "Triage",
+      "output_type": "str",
+      "tools": []
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.723771+00:00",
+     "error": null,
+     "parent_id": "span_4ef37f6eb4f94560bdfbfcf9",
+     "span_id": "span_10d547a003c642e6bfe482ae",
+     "started_at": "2026-12-22T13:41:19.716558+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": null,
+      "response": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.727148+00:00",
+     "error": null,
+     "parent_id": "span_018c7df007814b039982b4db",
+     "span_id": "span_0716d73e2bb64f28a1bf84ab",
+     "started_at": "2026-12-22T13:41:19.724191+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "input": null,
+      "mcp_data": null,
+      "name": "lookup",
+      "output": null
+     },
+     "class": "FunctionSpanData",
+     "ended_at": "2026-12-22T13:41:19.728308+00:00",
+     "error": null,
+     "parent_id": "span_018c7df007814b039982b4db",
+     "span_id": "span_88d3313b5dca4d22b6349f19",
+     "started_at": "2026-12-22T13:41:19.727660+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "function"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 2,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.728435+00:00",
+     "error": null,
+     "parent_id": "span_5e0b4925a1734a9f80858741",
+     "span_id": "span_018c7df007814b039982b4db",
+     "started_at": "2026-12-22T13:41:19.723846+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "_response_id": null,
+      "input": null,
+      "response": null,
+      "usage": {
+       "input_tokens": 11,
+       "input_tokens_details": {
+        "cache_write_tokens": 0,
+        "cache_write_tokens_details": null,
+        "cached_tokens": 0
+       },
+       "output_tokens": 3,
+       "output_tokens_details": {
+        "reasoning_tokens": 0
+       },
+       "requests": 1,
+       "total_tokens": 14
+      }
+     },
+     "class": "ResponseSpanData",
+     "ended_at": "2026-12-22T13:41:19.733543+00:00",
+     "error": null,
+     "parent_id": "span_287912cd55794477b6a1c32c",
+     "span_id": "span_fe3d8b8cba0e4bf39c234123",
+     "started_at": "2026-12-22T13:41:19.728814+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "response"
+    },
+    {
+     "attrs": {
+      "agent_name": "Weather specialist",
+      "metadata": null,
+      "turn": 3,
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 11,
+       "output_tokens": 3
+      }
+     },
+     "class": "TurnSpanData",
+     "ended_at": "2026-12-22T13:41:19.734364+00:00",
+     "error": null,
+     "parent_id": "span_5e0b4925a1734a9f80858741",
+     "span_id": "span_287912cd55794477b6a1c32c",
+     "started_at": "2026-12-22T13:41:19.728513+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "turn"
+    },
+    {
+     "attrs": {
+      "handoffs": [],
+      "metadata": null,
+      "name": "Weather specialist",
+      "output_type": "str",
+      "tools": [
+       "lookup"
+      ]
+     },
+     "class": "AgentSpanData",
+     "ended_at": "2026-12-22T13:41:19.734468+00:00",
+     "error": null,
+     "parent_id": "span_4ef37f6eb4f94560bdfbfcf9",
+     "span_id": "span_5e0b4925a1734a9f80858741",
+     "started_at": "2026-12-22T13:41:19.723808+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "agent"
+    },
+    {
+     "attrs": {
+      "metadata": null,
+      "name": "weather-desk",
+      "usage": {
+       "cache_write_input_tokens": 0,
+       "cached_input_tokens": 0,
+       "input_tokens": 33,
+       "output_tokens": 9,
+       "requests": 3,
+       "total_tokens": 42
+      }
+     },
+     "class": "TaskSpanData",
+     "ended_at": "2026-12-22T13:41:19.734494+00:00",
+     "error": null,
+     "parent_id": null,
+     "span_id": "span_4ef37f6eb4f94560bdfbfcf9",
+     "started_at": "2026-12-22T13:41:19.716479+00:00",
+     "trace_id": "trace_c3648a5bc6c0464a899050fe0fa4fb64",
+     "type": "task"
+    }
+   ],
+   "workflow": "weather-desk"
+  }
+ }
+}
