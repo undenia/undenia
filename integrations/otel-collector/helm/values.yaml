@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Values for the official OpenTelemetry Collector Helm chart
+# (https://open-telemetry.github.io/opentelemetry-helm-charts, chart
+# `opentelemetry-collector`), adding the Undenia pipeline of
+# config/undenia.yaml. Use them on top of your own values:
+#
+#   kubectl create secret generic undenia-collector \
+#     --from-literal=token="$(undenia-gateway token --agent otel-collector-prod --ttl 2592000)"
+#   helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
+#   helm upgrade --install otel-collector open-telemetry/opentelemetry-collector \
+#     -f your-values.yaml -f undenia-values.yaml
+#
+# Helm merges `config` with the chart's defaults and your values: this file
+# only adds the `filter/undenia` and `batch/undenia` processors, the
+# `otlphttp/undenia` exporter and the `traces/undenia` pipeline. Your
+# `traces` pipeline and its exporters are left as they are.
+#
+# Tested with chart 0.185.0 (Collector 0.167.0): `helm template` with these
+# values renders a configuration that `otelcol-contrib validate` accepts.
+
+# The contrib image ships the filter processor. Pin the tag (or the digest)
+# your organisation has vetted.
+image:
+  repository: otel/opentelemetry-collector-contrib
+command:
+  name: otelcol-contrib
+
+mode: deployment
+
+extraEnvs:
+  # In-cluster address of undenia-gateway's agent listener. Use https and
+  # the gateway's TLS settings outside a trusted network.
+  - name: UNDENIA_ENDPOINT
+    value: http://undenia-gateway.undenia.svc.cluster.local:8787
+  - name: UNDENIA_TOKEN
+    valueFrom:
+      secretKeyRef:
+        name: undenia-collector
+        key: token
+
+config:
+  processors:
+    filter/undenia:
+      error_mode: ignore
+      trace_conditions:
+        - >-
+          span.attributes["gen_ai.operation.name"] == nil and
+          span.attributes["gen_ai.provider.name"] == nil and
+          span.attributes["gen_ai.system"] == nil and
+          span.attributes["llm.request.type"] == nil and
+          span.attributes["gen_ai.agent.id"] == nil and
+          span.attributes["gen_ai.agent.name"] == nil and
+          span.attributes["gen_ai.tool.name"] == nil and
+          span.attributes["openinference.span.kind"] == nil and
+          span.attributes["ai.operationId"] == nil
+    batch/undenia:
+      timeout: 5s
+      send_batch_size: 1024
+      send_batch_max_size: 4096
+  exporters:
+    otlphttp/undenia:
+      traces_endpoint: ${env:UNDENIA_ENDPOINT}/v1/otlp/traces
+      headers:
+        Authorization: Bearer ${env:UNDENIA_TOKEN}
+      compression: gzip
+      encoding: proto
+      timeout: 10s
+      sending_queue:
+        enabled: true
+        num_consumers: 2
+        queue_size: 1000
+      retry_on_failure:
+        enabled: true
+        initial_interval: 1s
+        max_interval: 30s
+        max_elapsed_time: 1h
+  service:
+    pipelines:
+      traces/undenia:
+        receivers: [otlp]
+        processors: [filter/undenia, batch/undenia]
+        exporters: [otlphttp/undenia]

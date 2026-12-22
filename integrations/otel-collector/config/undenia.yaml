@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Undenia pipeline for an existing OpenTelemetry Collector (contrib or any
+# distribution with the filter processor, the batch processor and the
+# otlphttp exporter). Load it NEXT TO your own configuration:
+#
+#   otelcol-contrib --config your-config.yaml --config undenia.yaml
+#
+# The Collector merges the two files. This one only ADDS components and one
+# pipeline (`traces/undenia`); it reuses your `otlp` receiver and never
+# touches your other pipelines, so your tracing backend keeps receiving
+# every span, sampled or not, as before.
+#
+# Two environment variables:
+#   UNDENIA_ENDPOINT  base URL of undenia-gateway's agent listener,
+#                     for example https://undenia-gateway.internal:8443
+#   UNDENIA_TOKEN     a gateway token (`undenia-gateway token --agent ...`),
+#                     one per Collector
+#
+# What leaves the Collector: only spans that undenia-gateway reads (model
+# calls, tool calls, agent spans), with their content. The gateway reduces
+# prompts, answers, tool arguments and results to SHA-256 on reception and
+# never stores them; set `otlp.content: reject` on the gateway to refuse
+# spans that carry content at all.
+#
+# Tested with otelcol-contrib 0.146.1 to the latest release (see
+# integrations/otel-collector/e2e/otelcol-versions.txt).
+
+processors:
+  # Keep only the spans undenia-gateway's OTLP receiver maps: everything else
+  # (HTTP, database, queue spans...) never leaves for the gateway. A span is
+  # DROPPED when it has none of the attributes the receiver detects
+  # (OpenTelemetry GenAI conventions and OpenLLMetry, OpenInference, Vercel
+  # AI SDK). Keep this list in sync with gateway/src/otlp/tables.rs (a test
+  # does it).
+  filter/undenia:
+    error_mode: ignore
+    trace_conditions:
+      - >-
+        span.attributes["gen_ai.operation.name"] == nil and
+        span.attributes["gen_ai.provider.name"] == nil and
+        span.attributes["gen_ai.system"] == nil and
+        span.attributes["llm.request.type"] == nil and
+        span.attributes["gen_ai.agent.id"] == nil and
+        span.attributes["gen_ai.agent.name"] == nil and
+        span.attributes["gen_ai.tool.name"] == nil and
+        span.attributes["openinference.span.kind"] == nil and
+        span.attributes["ai.operationId"] == nil
+
+  # A few seconds of batching puts an agent span and the calls it made in
+  # the same request more often, which lets the gateway name the agent of
+  # each call (`declared_agent_id`).
+  batch/undenia:
+    timeout: 5s
+    send_batch_size: 1024
+    send_batch_max_size: 4096
+
+exporters:
+  otlphttp/undenia:
+    traces_endpoint: ${env:UNDENIA_ENDPOINT}/v1/otlp/traces
+    headers:
+      # Header values are opaque in the Collector: never printed in its logs
+      # or in `print-config`. Never put the token in the URL.
+      Authorization: Bearer ${env:UNDENIA_TOKEN}
+    compression: gzip
+    encoding: proto
+    timeout: 10s
+    # Spans wait in a bounded in-memory queue while the gateway is down or
+    # busy (it answers 429 / 503 with Retry-After), so your other pipelines
+    # are never held by it. Add a file_storage extension and
+    # `sending_queue.storage` to keep the queue across Collector restarts.
+    sending_queue:
+      enabled: true
+      num_consumers: 2
+      queue_size: 1000
+    retry_on_failure:
+      enabled: true
+      initial_interval: 1s
+      max_interval: 30s
+      max_elapsed_time: 1h
+
+service:
+  pipelines:
+    traces/undenia:
+      receivers: [otlp]
+      processors: [filter/undenia, batch/undenia]
+      exporters: [otlphttp/undenia]

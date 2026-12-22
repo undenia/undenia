@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Optional overlay for undenia.yaml: send WHOLE traces that contain at least
+# one span undenia-gateway reads, instead of those spans alone.
+#
+#   otelcol-contrib --config your-config.yaml --config undenia.yaml \
+#                   --config undenia-whole-traces.yaml
+#
+# Why: the gateway names the agent of a model or tool call from the nearest
+# agent span above it in the same request. With the span filter of
+# undenia.yaml, a span of your own between the agent span and the call (a
+# "plan" or "step" span without GenAI attributes) is dropped, so the walk
+# stops there and the call is attributed to `service.name`. This overlay
+# keeps every span of such traces and holds each trace for `decision_wait`,
+# so the agent span and its calls reach the gateway together.
+#
+# Cost: the Collector keeps traces in memory for `decision_wait` (bounded by
+# `num_traces`), and spans without GenAI attributes also travel to the
+# gateway, which reads only the ones it maps and drops the rest without
+# copying anything from them. The policy keeps EVERY trace with a GenAI
+# span: no probabilistic sampling in front of the gateway, since evidence
+# that was sampled out is evidence that is missing.
+#
+# Tested with otelcol-contrib 0.146.1 to the latest release.
+
+processors:
+  tail_sampling/undenia:
+    decision_wait: 10s
+    num_traces: 50000
+    expected_new_traces_per_sec: 100
+    decision_cache:
+      # Spans that end after the decision (a long agent span) follow the
+      # decision taken for their trace.
+      sampled_cache_size: 200000
+      non_sampled_cache_size: 200000
+    policies:
+      - name: keep-every-trace-with-genai-spans
+        type: ottl_condition
+        ottl_condition:
+          error_mode: ignore
+          span:
+            - span.attributes["gen_ai.operation.name"] != nil
+            - span.attributes["gen_ai.provider.name"] != nil
+            - span.attributes["gen_ai.system"] != nil
+            - span.attributes["llm.request.type"] != nil
+            - span.attributes["gen_ai.agent.id"] != nil
+            - span.attributes["gen_ai.agent.name"] != nil
+            - span.attributes["gen_ai.tool.name"] != nil
+            - span.attributes["openinference.span.kind"] != nil
+            - span.attributes["ai.operationId"] != nil
+
+service:
+  pipelines:
+    traces/undenia:
+      processors: [tail_sampling/undenia, batch/undenia]
