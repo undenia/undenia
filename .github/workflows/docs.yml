@@ -28,6 +28,9 @@ on:
       - "gateway/**"
       - "community-server/**"
       - "verifier/cli/**"
+      - "integrations/*/compat.json"
+      - "gateway/examples/mcp-clients/compat.json"
+      - "docs/scripts/gen-connectors.mjs"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
@@ -36,6 +39,9 @@ on:
       - "gateway/**"
       - "community-server/**"
       - "verifier/cli/**"
+      - "integrations/*/compat.json"
+      - "gateway/examples/mcp-clients/compat.json"
+      - "docs/scripts/gen-connectors.mjs"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
     inputs:
@@ -61,6 +67,8 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: read
+      # Last weekly canary run of each connector, for reference/connectors.
+      actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
@@ -135,9 +143,20 @@ jobs:
       - name: Unit tests (versions, links, CSP)
         working-directory: docs
         run: npm test
+      # Only this first-party script (no dependencies) sees the token; the
+      # build reads the file. Without it (API down), the page has no status.
+      - name: Connector canary and release status (GitHub API)
+        working-directory: docs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/gen-connectors.mjs --status-out "$RUNNER_TEMP/connectors-status.json" \
+            || echo "::warning::Connector status not available; reference/connectors is built without it."
       - name: Build (reference, type check, site, CSP and .htaccess)
         working-directory: docs
         env:
+          CONNECTORS_STATUS_FILE: ${{ runner.temp }}/connectors-status.json
+          CONNECTORS_STATUS: offline
           DOCS_VERSION: ${{ steps.version.outputs.version }}
           DOCS_GIT_REVISION: ${{ inputs.version || github.sha }}
           UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
@@ -155,6 +174,7 @@ jobs:
           grep -q "RewriteBase /${VERSION}/" dist/.htaccess
           test -f dist/en/reference/cli/undenia-verify/index.html
           test -f dist/en/reference/python/index.html
+          for lang in en fr es; do test -f "dist/${lang}/reference/connectors/index.html"; done
           test -d dist/en/reference/typescript
           # Every internal link points inside this version.
           if grep -rhoE 'href="/(en|fr|es)/' dist --include='*.html' | head -1 | grep -q .; then

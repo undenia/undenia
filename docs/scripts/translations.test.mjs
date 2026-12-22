@@ -1,7 +1,8 @@
 // Translation checks of the documentation: every English page exists in French
 // and Spanish, with a title, translated prose and links that stay in the same
 // language. Pages listed in PENDING exist in English only for now (Starlight
-// shows the English page with a notice). Generated reference pages are English only.
+// shows the English page with a notice). Generated reference pages are English only,
+// except reference/connectors.md, which gen-connectors.mjs writes in every language.
 import assert from 'node:assert/strict';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
@@ -9,7 +10,7 @@ import { test } from 'node:test';
 
 const locales = ['en', 'fr', 'es'];
 const content = new URL('../src/content/docs/', import.meta.url).pathname;
-const GENERATED = /^reference\/(cli\/|python\.md$|typescript\/)/;
+const GENERATED = /^reference\/(cli\/|python\.md$|typescript\/|connectors\.md$)/;
 const PENDING = new Set(['guides/sdks.md']);
 
 async function pages(locale) {
