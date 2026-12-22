@@ -19,7 +19,7 @@ The events go to the local Undenia sensor or to the Undenia gateway, which chain
 pip install google-adk-undenia
 ```
 
-Python 3.10 or newer, `google-adk` 1.9 or newer (1.x and 2.x). CI tests 1.9.0, the newest 1.x, the locked 2.x version on Python 3.11 and 3.13, and the newest release every week.
+Python 3.11 or newer, `google-adk` 1.9 or newer (1.x and 2.x). CI tests 1.9.0, the newest 1.x, the locked 2.x version on Python 3.11 and 3.13, and the newest release every week.
 
 ## Use
 

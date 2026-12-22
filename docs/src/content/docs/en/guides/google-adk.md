@@ -8,7 +8,7 @@ The Google ADK connector is a plugin for Google's [Agent Development Kit](https:
 ## Install
 
 ```bash
-pip install google-adk-undenia      # Python 3.10+, google-adk 1.9+ (1.x and 2.x)
+pip install google-adk-undenia      # Python 3.11+, google-adk 1.9+ (1.x and 2.x)
 ```
 
 ## Configure

@@ -112,7 +112,7 @@ ADK also emits OpenTelemetry spans (`invoke_agent`, `call_llm`, `execute_tool`, 
 
 ### Packaging and installation
 
-- PyPI package `google-adk-undenia` (Apache-2.0), depends on `undenia` and `google-adk>=1.9,<3`.
+- PyPI package `google-adk-undenia` (Apache-2.0), depends on `undenia` and `google-adk>=1.9,<3`; Python 3.11 or newer (3.10 reached its end of life in October 2026, and the dependencies ADK resolves there carry known OpenTelemetry advisories).
 - Registration: `App(name=..., root_agent=..., plugins=[UndeniaPlugin()])` (ADK 1.14+), or `Runner(..., plugins=[UndeniaPlugin()])`; no code at all with `adk web --extra_plugins google_adk_undenia.UndeniaPlugin` (or `adk api_server`), the plugin reading its settings from `UNDENIA_*` variables.
 - Release: tag `integration-google-adk-v<version>` publishes with PyPI trusted publishing (`.github/workflows/release-integration-google-adk.yml`); the tag must match `_version.py`.
 - Java ADK (`google/adk-java`) has the same plugin model (`BasePlugin`); a Java connector on the Java SDK is a later story, as the user story says ("Python, then Java").
@@ -125,7 +125,7 @@ ADK also emits OpenTelemetry spans (`invoke_agent`, `call_llm`, `execute_tool`, 
 - Integration tests with a real ADK runner and its own `Gemini` model class against the fake Gemini API: non-streamed and streamed tool turns, failed model and tool calls, an `AgentTool` sub-agent, a real MCP server over stdio (`McpToolset`), Undenia down does not break ADK, strict mode blocks a tool and a model call when Undenia is down (the tool does not run, the provider sees nothing) and lets them run when Undenia accepts them, and the event loop keeps running while a strict declaration waits.
 - The quickstart example runs in CI against a fake Unix-socket sensor.
 - End to end (`e2e/run.py`): ADK with the plugin configured from `UNDENIA_*` variables declares to `undenia-gateway` over TLS with a gateway token (plain, streamed, failed, strict runs), then a strict run against an unreachable Undenia; the export verifies as intact with `undenia-verify` and `undenia-verify-py`, the events are attributed to the token with `declared_agent_id` `<app>/<agent>`, and no prompt, instruction, answer, argument, result, user id or key appears in it.
-- CI: ADK 1.9.0 (Python 3.10), the newest 1.x (Python 3.11), the locked 2.17.1 (Python 3.11 and 3.13), the newest release (Python 3.13), plus the end-to-end job; weekly run that opens an issue on failure.
+- CI: ADK 1.9.0 (Python 3.11), the newest 1.x (Python 3.11), the locked 2.17.1 (Python 3.11 and 3.13), the newest release (Python 3.13), plus the end-to-end job; weekly run that opens an issue on failure.
 
 ## Security considerations
 
