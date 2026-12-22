@@ -123,7 +123,7 @@ Strict mode (`strict: true`, `UNDENIA_OPENCODE_STRICT=true`): `tool.execute.befo
 
 - npm `opencode-undenia`, `integrations/opencode/`, Apache-2.0, ESM, Node.js ≥ 20.19 (OpenCode runs plugins in Bun; the end-to-end test runs the plugin there).
 - The main entry point exports the plugin function only, as default and named export of the same function (OpenCode 1.x calls every exported function; the same function is loaded once, verified). The library API is `opencode-undenia/core`.
-- Runtime dependency: `@undenia/sdk` (a `file:` dependency in the monorepo, `^<sdk version>` in the published package; the release workflow checks that version exists on npm and smoke-tests the tarball with it). `@opencode-ai/plugin` is a dev dependency for types and an optional peer dependency.
+- Runtime dependency: `@undenia/sdk` (a `file:` dependency in the monorepo, `^<sdk version>` in the published package; the release workflow checks that version exists on npm and smoke-tests the tarball with it). `@opencode-ai/plugin` is not a dependency at all: its own dependencies (`effect`, `@opencode-ai/sdk` → `cross-spawn`) carry open advisories and would enter the lock file for types only. The plugin declares the subset of the signature it uses, and CI checks it against `@opencode-ai/plugin` of each tested OpenCode release, installed outside the lock file (`compat/opencode-plugin.ts`, `pnpm typecheck:opencode`).
 - Release: tag `integration-opencode-v*`, npm trusted publishing with provenance, publish job holding only `id-token: write`.
 
 ## Security considerations

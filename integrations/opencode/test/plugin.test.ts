@@ -14,22 +14,22 @@ describe("plugin entry point", () => {
   });
 
   it("returns the hooks", async () => {
-    const hooks = await entry.UndeniaPlugin({} as never, { agentId: "x" });
+    const hooks = await entry.UndeniaPlugin({}, { agentId: "x" });
     expect(Object.keys(hooks).sort()).toEqual(
       ["chat.message", "chat.params", "config", "dispose", "event", "permission.ask", "tool.execute.after", "tool.execute.before"].sort(),
     );
     await hooks.dispose?.();
-    const noOptions = await entry.UndeniaPlugin({} as never);
+    const noOptions = await entry.UndeniaPlugin({});
     await noOptions.dispose?.();
   });
 
   it("a misconfiguration disables the plugin without breaking OpenCode", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const hooks = await entry.UndeniaPlugin({} as never, { token: "nope" });
+    const hooks = await entry.UndeniaPlugin({}, { token: "nope" });
     expect(hooks).toEqual({});
     expect(spy.mock.calls[0]![0]).toMatch(/opencode-undenia: disabled: .*UNDENIA_TOKEN/);
     expect(spy.mock.calls[0]![0]).not.toContain("nope");
-    const hooks2 = await entry.UndeniaPlugin({} as never, { strict: "perhaps" });
+    const hooks2 = await entry.UndeniaPlugin({}, { strict: "perhaps" });
     expect(hooks2).toEqual({});
     spy.mockRestore();
   });

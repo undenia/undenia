@@ -98,6 +98,7 @@ The plugin runs inside OpenCode, on the developer's machine: it is a witness. It
 (cd ../../sdks/typescript && pnpm install && pnpm build)
 pnpm install
 pnpm check                                             # typecheck, lint, unit tests with coverage, build
+pnpm add -D @opencode-ai/plugin@<version> && pnpm typecheck:opencode   # types against an OpenCode release (do not commit)
 OPENCODE_BIN=$(which opencode) pnpm test:integration   # real opencode, fake provider, fake MCP server
 OPENCODE_BIN=$(which opencode) node e2e/run.mjs --bin-dir ../../target/debug   # through undenia-gateway
 OPENCODE_BIN=$(which opencode) node test/support/capture.mjs                   # refresh the fixtures

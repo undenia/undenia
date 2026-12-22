@@ -50,22 +50,14 @@
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "coverage": "vitest run --coverage",
-    "check": "pnpm typecheck && pnpm lint && pnpm coverage && pnpm build"
+    "check": "pnpm typecheck && pnpm lint && pnpm coverage && pnpm build",
+    "typecheck:opencode": "tsc -p tsconfig.opencode.json"
   },
   "dependencies": {
     "@undenia/sdk": "file:../../sdks/typescript"
   },
-  "peerDependencies": {
-    "@opencode-ai/plugin": ">=1.15.0"
-  },
-  "peerDependenciesMeta": {
-    "@opencode-ai/plugin": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@opencode-ai/plugin": "1.19.6",
     "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",

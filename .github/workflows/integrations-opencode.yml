@@ -116,10 +116,18 @@ jobs:
           bin="${RUNNER_TEMP}/opencode/node_modules/opencode-linux-x64/bin/opencode"
           "$bin" --version
           echo "OPENCODE_BIN=$bin" >> "$GITHUB_ENV"
+          echo "OPENCODE_VERSION=$version" >> "$GITHUB_ENV"
       - name: Integration tests (real opencode, fake provider)
         env:
           OPENCODE_SHARED_HOME: ${{ runner.temp }}/opencode-home
         run: pnpm test:integration
+      # @opencode-ai/plugin is not a dependency (its own dependencies would
+      # enter the lock file for types only): it is added here, at the version
+      # of the OpenCode under test, and thrown away with the runner.
+      - name: Types match @opencode-ai/plugin of this OpenCode release
+        run: |
+          pnpm add --save-dev --ignore-scripts "@opencode-ai/plugin@${OPENCODE_VERSION}"
+          pnpm typecheck:opencode
 
   e2e:
     name: end to end (OpenCode → undenia-gateway)

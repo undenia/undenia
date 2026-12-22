@@ -13,12 +13,19 @@
  * exported function as a plugin). The library API is in `opencode-undenia/core`.
  * @module
  */
-import type { Plugin } from "@opencode-ai/plugin";
+import { Connector, type ConnectorHooks } from "./connector.js";
 
-import { Connector } from "./connector.js";
+/**
+ * OpenCode's plugin signature, as far as this plugin uses it. It is
+ * structurally compatible with `Plugin` of `@opencode-ai/plugin`, which CI
+ * checks against the supported OpenCode releases (`pnpm typecheck:opencode`);
+ * that package is not a dependency, so its own dependencies stay out of the
+ * lock file.
+ */
+export type OpencodePlugin = (input: unknown, options?: Record<string, unknown>) => Promise<Partial<ConnectorHooks>>;
 
 /** The OpenCode plugin. Options come from `opencode.json` and `UNDENIA_*` variables. */
-export const UndeniaPlugin: Plugin = (_input, options) => {
+export const UndeniaPlugin: OpencodePlugin = (_input, options) => {
   let connector: Connector;
   try {
     connector = new Connector({}, options ?? {});
