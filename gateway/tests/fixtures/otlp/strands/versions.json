@@ -1,0 +1,5 @@
+{
+  "openai": "3.75.0",
+  "opentelemetry-sdk": "1.46.2",
+  "strands-agents": "1.70.0"
+}

@@ -326,7 +326,9 @@ pub fn map_request(
                 let class = table.and_then(|t| (t.classify)(&attrs));
                 let agent = table.and_then(|t| {
                     let id = attrs.label(t.agent_id);
-                    let name = attrs.label(t.agent_name);
+                    let name = attrs
+                        .label(t.agent_name)
+                        .or_else(|| id.is_none().then(|| (t.agent_fallback)(&attrs)).flatten());
                     (id.is_some() || name.is_some()).then_some((id, name))
                 });
                 items.push(Item {

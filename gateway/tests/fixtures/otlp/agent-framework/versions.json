@@ -1,0 +1,6 @@
+{
+  "agent-framework-core": "1.29.0",
+  "agent-framework-openai": "1.19.1",
+  "openai": "3.75.0",
+  "opentelemetry-sdk": "1.46.2"
+}
