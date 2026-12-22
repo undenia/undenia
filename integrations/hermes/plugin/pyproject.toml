@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# Read by Hermes' package manager when the plugin is installed with `hermes plugins install`:
+# it installs these dependencies into Hermes' environment. Nothing here is built or published.
+[project]
+name = "hermes-undenia-plugin"
+version = "0.1.0"
+description = "Hermes Agent directory plugin that loads hermes-undenia."
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["hermes-undenia>=0.1.0,<1"]
