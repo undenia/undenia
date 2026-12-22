@@ -36,7 +36,7 @@ bytes = "1"
 flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
 futures-util = { version = "0.3", default-features = false, features = ["std"] }
 getrandom = { version = "0.4", features = ["std"] }
-hmac = "0.12"
+hmac = "0.13"
 http = "1"
 http-body-util = "0.1"
 prost = { version = "0.14", default-features = false, features = ["std", "derive"] }
