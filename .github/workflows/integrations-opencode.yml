@@ -1,0 +1,207 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenCode connector (integrations/opencode): lint, unit tests, integration
+# tests against the real `opencode` binary (lowest supported, tested and
+# latest releases) and the end-to-end chain OpenCode → undenia-gateway →
+# verified export. Runs weekly too, to catch an OpenCode release that changes
+# its plugin hooks (#58).
+name: OpenCode connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/opencode/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-opencode.yml"
+  pull_request:
+    paths:
+      - "integrations/opencode/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-opencode.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Lowest supported OpenCode release, and the release the fixtures were
+  # captured from (test/fixtures/opencode-<version>.json).
+  OPENCODE_LOWEST: "1.15.0"
+  OPENCODE_TESTED: "1.19.6"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/opencode
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}, opencode ${{ matrix.opencode }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: "22"
+            opencode: lowest
+          - node: "22"
+            opencode: tested
+          - node: "24"
+            opencode: tested
+          # Newest release on npm (weekly canary).
+          - node: "24"
+            opencode: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/opencode/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (file dependency)
+        working-directory: sdks/typescript
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+      - name: Install (lockfile only, no install scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Audit runtime dependencies
+        run: pnpm audit --prod
+      - name: Lint
+        run: pnpm lint
+      - name: Type-check
+        run: pnpm typecheck
+      - name: Unit tests with coverage (90 % minimum)
+        run: pnpm coverage
+      - name: Build
+        run: pnpm build
+      - name: Install OpenCode
+        env:
+          WHICH: ${{ matrix.opencode }}
+        run: |
+          set -euo pipefail
+          case "$WHICH" in
+            lowest) version="$OPENCODE_LOWEST" ;;
+            tested) version="$OPENCODE_TESTED" ;;
+            latest) version="$(npm view opencode-ai version)" ;;
+          esac
+          # The platform package holds the binary; no install script runs.
+          npm install --prefix "${RUNNER_TEMP}/opencode" --ignore-scripts --no-save --no-audit --no-fund "opencode-linux-x64@${version}"
+          bin="${RUNNER_TEMP}/opencode/node_modules/opencode-linux-x64/bin/opencode"
+          "$bin" --version
+          echo "OPENCODE_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Integration tests (real opencode, fake provider)
+        env:
+          OPENCODE_SHARED_HOME: ${{ runner.temp }}/opencode-home
+        run: pnpm test:integration
+
+  e2e:
+    name: end to end (OpenCode → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv (runs undenia-verify-py)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/opencode/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the plugin
+        run: |
+          (cd ../../sdks/typescript && pnpm install --frozen-lockfile --ignore-scripts && pnpm build)
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+          (cd ../../sdks/python && uv sync --locked)
+      - name: Install OpenCode
+        run: |
+          set -euo pipefail
+          npm install --prefix "${RUNNER_TEMP}/opencode" --ignore-scripts --no-save --no-audit --no-fund "opencode-linux-x64@${OPENCODE_TESTED}"
+          echo "OPENCODE_BIN=${RUNNER_TEMP}/opencode/node_modules/opencode-linux-x64/bin/opencode" >> "$GITHUB_ENV"
+      - name: Run
+        env:
+          OPENCODE_SHARED_HOME: ${{ runner.temp }}/opencode-home
+        run: node e2e/run.mjs --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OpenCode connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            body="The weekly run against the latest OpenCode release failed: $RUN_URL"
+            gh issue create -R "$REPO" --title "$title" --label "connector: opencode" --label bug --body "$body" \
+              || gh issue create -R "$REPO" --title "$title" --label bug --body "$body"
+          fi
