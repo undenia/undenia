@@ -1,0 +1,1080 @@
+{
+ "google_adk": "2.17.1",
+ "records": [
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "3e46364d-0f5f-4a10-bc88-ecda48583afc"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-8a201d6f-6b4d-4e30-83f3-a6c80fbbc131",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>"
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "model_call"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "3e46364d-0f5f-4a10-bc88-ecda48583afc"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-8a201d6f-6b4d-4e30-83f3-a6c80fbbc131",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "text": "<content replaced>"
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "model_call"
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>",
+     "tools": [
+      {
+       "function_declarations": [
+        {
+         "description": "Return the weather for a place.",
+         "name": "get_weather",
+         "parameters_json_schema": {
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "get_weatherParams",
+          "type": "object"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "function_call": {
+        "args": {
+         "query": "<content replaced>"
+        },
+        "id": "adk-a42fb6b2-67f4-47ac-b57f-9a2452b4e746",
+        "name": "get_weather"
+       }
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "partial": true,
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "function_call": {
+        "args": {
+         "query": "<content replaced>"
+        },
+        "id": "adk-a42fb6b2-67f4-47ac-b57f-9a2452b4e746",
+        "name": "get_weather"
+       }
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "partial": false,
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "before_tool",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-a42fb6b2-67f4-47ac-b57f-9a2452b4e746",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "scenario": "streamed_model_call_with_tool",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "get_weather"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "after_tool",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-a42fb6b2-67f4-47ac-b57f-9a2452b4e746",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "result": {
+    "forecast": "<content replaced>",
+    "query": "<content replaced>"
+   },
+   "scenario": "streamed_model_call_with_tool",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "get_weather"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>",
+     "tools": [
+      {
+       "function_declarations": [
+        {
+         "description": "Return the weather for a place.",
+         "name": "get_weather",
+         "parameters_json_schema": {
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "get_weatherParams",
+          "type": "object"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     },
+     {
+      "parts": [
+       {
+        "function_call": {
+         "args": {
+          "query": "<content replaced>"
+         },
+         "name": "get_weather"
+        }
+       }
+      ],
+      "role": "model"
+     },
+     {
+      "parts": [
+       {
+        "function_response": {
+         "name": "get_weather",
+         "response": {
+          "forecast": "<content replaced>",
+          "query": "<content replaced>"
+         }
+        }
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "text": "<content replaced>"
+      }
+     ],
+     "role": "model"
+    },
+    "model_version": "fake-gemini-001",
+    "partial": true
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "text": "<content replaced>"
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "partial": true,
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": "sse"
+     },
+     "session": {
+      "id": "57abd0bc-c42b-4037-aae2-dbd1160f937c"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-c85cdda2-5459-40d0-8b89-ffe83402917c",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "text": "<content replaced>"
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "partial": false,
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "streamed_model_call_with_tool"
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "8a3ff5a3-eb26-4c74-8d38-5efdd409ad2b"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-7900fb2d-5282-4e29-9287-dc82c9c57cf0",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>"
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-fail-model"
+   },
+   "scenario": "failed_model_call"
+  },
+  {
+   "callback": "on_model_error",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "8a3ff5a3-eb26-4c74-8d38-5efdd409ad2b"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-7900fb2d-5282-4e29-9287-dc82c9c57cf0",
+    "node_path": "weather_agent@1"
+   },
+   "error": {
+    "class": "ClientError",
+    "code": 400,
+    "message": "<content replaced>",
+    "status": "INVALID_ARGUMENT"
+   },
+   "llm_request": {
+    "config": {
+     "http_options": {
+      "headers": {
+       "user-agent": "google-adk/2.17.1 gl-python/3.12.3",
+       "x-goog-api-client": "google-adk/2.17.1 gl-python/3.12.3"
+      }
+     },
+     "system_instruction": "<content replaced>"
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-fail-model"
+   },
+   "scenario": "failed_model_call"
+  },
+  {
+   "callback": "run_raised",
+   "error": {
+    "class": "ClientError",
+    "code": 400,
+    "message": "<content replaced>",
+    "status": "INVALID_ARGUMENT"
+   },
+   "scenario": "failed_model_call"
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>",
+     "tools": [
+      {
+       "function_declarations": [
+        {
+         "description": "Return the weather for a place.",
+         "name": "get_weather",
+         "parameters_json_schema": {
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "get_weatherParams",
+          "type": "object"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "tool_call"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "function_call": {
+        "args": {
+         "query": "<content replaced>"
+        },
+        "name": "get_weather"
+       }
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "tool_call"
+  },
+  {
+   "callback": "before_tool",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-b0c21799-c3b5-40c4-8c1a-c231acff58dd",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "scenario": "tool_call",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "get_weather"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "after_tool",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-b0c21799-c3b5-40c4-8c1a-c231acff58dd",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "result": {
+    "forecast": "<content replaced>",
+    "query": "<content replaced>"
+   },
+   "scenario": "tool_call",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "get_weather"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>",
+     "tools": [
+      {
+       "function_declarations": [
+        {
+         "description": "Return the weather for a place.",
+         "name": "get_weather",
+         "parameters_json_schema": {
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "get_weatherParams",
+          "type": "object"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     },
+     {
+      "parts": [
+       {
+        "function_call": {
+         "args": {
+          "query": "<content replaced>"
+         },
+         "name": "get_weather"
+        }
+       }
+      ],
+      "role": "model"
+     },
+     {
+      "parts": [
+       {
+        "function_response": {
+         "name": "get_weather",
+         "response": {
+          "forecast": "<content replaced>",
+          "query": "<content replaced>"
+         }
+        }
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "tool_call"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "368b4b03-a12e-40ed-9290-d0c6bfbea5a1"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-97c99702-ad8c-4253-938b-d82f5439b867",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "text": "<content replaced>"
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "tool_call"
+  },
+  {
+   "callback": "before_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "95f7e5f1-72a1-4a57-89bb-05ed2aecac44"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-87ad8375-3219-41fe-b8ff-d3a947540e6f",
+    "node_path": "weather_agent@1"
+   },
+   "llm_request": {
+    "config": {
+     "system_instruction": "<content replaced>",
+     "tools": [
+      {
+       "function_declarations": [
+        {
+         "description": "A tool that always fails.",
+         "name": "broken_lookup",
+         "parameters_json_schema": {
+          "properties": {
+           "query": {
+            "title": "Query",
+            "type": "string"
+           }
+          },
+          "required": [
+           "query"
+          ],
+          "title": "broken_lookupParams",
+          "type": "object"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    "contents": [
+     {
+      "parts": [
+       {
+        "text": "<content replaced>"
+       }
+      ],
+      "role": "user"
+     }
+    ],
+    "live_connect_config": {
+     "input_audio_transcription": {},
+     "output_audio_transcription": {}
+    },
+    "model": "gemini-2.5-flash"
+   },
+   "scenario": "failed_tool_call"
+  },
+  {
+   "callback": "after_model",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "95f7e5f1-72a1-4a57-89bb-05ed2aecac44"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "invocation_id": "e-87ad8375-3219-41fe-b8ff-d3a947540e6f",
+    "node_path": "weather_agent@1"
+   },
+   "llm_response": {
+    "content": {
+     "parts": [
+      {
+       "function_call": {
+        "args": {
+         "query": "<content replaced>"
+        },
+        "name": "broken_lookup"
+       }
+      }
+     ],
+     "role": "model"
+    },
+    "finish_reason": "STOP",
+    "model_version": "fake-gemini-001",
+    "usage_metadata": {
+     "cached_content_token_count": 2,
+     "candidates_token_count": 3,
+     "prompt_token_count": 11,
+     "thoughts_token_count": 1,
+     "total_token_count": 14
+    }
+   },
+   "scenario": "failed_tool_call"
+  },
+  {
+   "callback": "before_tool",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "95f7e5f1-72a1-4a57-89bb-05ed2aecac44"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-b7ac065f-1526-45cf-895d-362225a8044e",
+    "invocation_id": "e-87ad8375-3219-41fe-b8ff-d3a947540e6f",
+    "node_path": "weather_agent@1"
+   },
+   "scenario": "failed_tool_call",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "broken_lookup"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "on_tool_error",
+   "context": {
+    "_invocation_context": {
+     "app_name": "weather_app",
+     "branch": null,
+     "run_config": {
+      "streaming_mode": null
+     },
+     "session": {
+      "id": "95f7e5f1-72a1-4a57-89bb-05ed2aecac44"
+     },
+     "user_id": "user-1"
+    },
+    "agent_name": "weather_agent",
+    "function_call_id": "adk-b7ac065f-1526-45cf-895d-362225a8044e",
+    "invocation_id": "e-87ad8375-3219-41fe-b8ff-d3a947540e6f",
+    "node_path": "weather_agent@1"
+   },
+   "error": {
+    "class": "RuntimeError",
+    "message": "<content replaced>"
+   },
+   "scenario": "failed_tool_call",
+   "tool": {
+    "class": "FunctionTool",
+    "is_long_running": false,
+    "name": "broken_lookup"
+   },
+   "tool_args": {
+    "query": "<content replaced>"
+   }
+  },
+  {
+   "callback": "run_raised",
+   "error": {
+    "class": "RuntimeError",
+    "message": "<content replaced>"
+   },
+   "scenario": "failed_tool_call"
+  }
+ ]
+}
