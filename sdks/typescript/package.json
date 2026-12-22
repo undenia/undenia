@@ -61,6 +61,12 @@
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   },
+  "pnpm": {
+    "overrides": {
+      "@stryker-mutator/core>minimatch": "^11.0.15",
+      "typed-rest-client>qs": "^6.16.1"
+    }
+  },
   "publishConfig": {
     "access": "public",
     "provenance": true
