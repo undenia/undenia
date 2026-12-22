@@ -59,9 +59,15 @@ BACKUP_SUFFIX = ".undenia-backup"
 DEFAULT_GATEWAY = "http://127.0.0.1:8787"
 # Headers that carry a credential for the upstream MCP server: it belongs to
 # the gateway (``mcp.servers[].bearer``), never to the agent.
-CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key", "api-key", "proxy-authorization"})
+UPSTREAM_HEADERS_TO_DROP = frozenset(
+    {"authorization", "x-api-key", "api-key", "proxy-authorization"}
+)
 # Keys of an HTTP MCP server entry that send a credential.
-HTTP_AUTH_KEYS = ("bearer_token_env_var", "http_headers_helper", "http_headers_helper_env_vars")
+UPSTREAM_FIELDS_TO_DROP = (
+    "bearer_token_env_var",
+    "http_headers_helper",
+    "http_headers_helper_env_vars",
+)
 # Providers built into Codex that call a model directly.
 BUILTIN_PROVIDERS = ("openai", "oss", "ollama", "lmstudio", "amazon-bedrock")
 # Pattern that keeps the gateway token out of the environment of shell commands.
@@ -219,22 +225,22 @@ def proxy_http(
     entry: Any, name: str, server: str, common: list[str], mcp_config: McpConfig, report: Report
 ) -> None:
     snippet = parse_snippet(mcp_config(["--server", server, *common]), server)
-    dropped = [k for k in HTTP_AUTH_KEYS if k in entry]
+    dropped = [k for k in UPSTREAM_FIELDS_TO_DROP if k in entry]
     for table_key in ("http_headers", "env_http_headers"):
         headers = entry.get(table_key)
         if not isinstance(headers, dict):
             continue
-        found = {str(h).lower() for h in headers} & CREDENTIAL_HEADERS
-        for header in [h for h in headers if str(h).lower() in CREDENTIAL_HEADERS]:
+        found = {str(h).lower() for h in headers} & UPSTREAM_HEADERS_TO_DROP
+        for header in [h for h in headers if str(h).lower() in UPSTREAM_HEADERS_TO_DROP]:
             del headers[header]
         # Name the removed headers from the constant list (lowercase), never
         # from the configuration, so that nothing read there is printed.
         dropped.extend(
-            f"{table_key}.{name}" for name in sorted(CREDENTIAL_HEADERS) if name in found
+            f"{table_key}.{name}" for name in sorted(UPSTREAM_HEADERS_TO_DROP) if name in found
         )
         if not headers:
             del entry[table_key]
-    for key in HTTP_AUTH_KEYS:
+    for key in UPSTREAM_FIELDS_TO_DROP:
         if key in entry:
             del entry[key]
     if dropped:
