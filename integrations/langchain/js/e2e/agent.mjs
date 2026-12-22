@@ -6,6 +6,8 @@
 // script starts the gateway and the fake provider, runs this file with
 // GATEWAY_URL, UNDENIA_ENDPOINT, UNDENIA_TOKEN, UNDENIA_CA_FILE and the marker
 // strings in the environment, then checks the exported chain.
+import { createServer } from "node:net";
+
 import { HumanMessage } from "@langchain/core/messages";
 import { tool } from "@langchain/core/tools";
 import { MessagesAnnotation, START, StateGraph } from "@langchain/langgraph";
@@ -13,7 +15,7 @@ import { ToolNode, toolsCondition } from "@langchain/langgraph/prebuilt";
 import { ChatOpenAI } from "@langchain/openai";
 import { z } from "zod";
 
-import { UndeniaCallbackHandler, undeniaConfig } from "../dist/index.js";
+import { UndeniaCallbackHandler, UndeniaUnavailableError, undeniaConfig } from "../dist/index.js";
 
 const env = process.env;
 const lookupSalary = tool(async ({ employee }) => `${env.TOOL_RESULT} for ${employee}`, {
@@ -54,6 +56,35 @@ try {
   failed = true;
 }
 if (!failed) throw new Error("the failing model did not fail");
+// Strict mode, Undenia up: the declaration is accepted by the gateway before the call.
+const strictUp = new UndeniaCallbackHandler({ strict: true, clientOptions: { flushIntervalMs: 100 } });
+const strictReply = await model("gpt-js-strict").invoke(env.PROMPT_TEXT, { callbacks: [strictUp] });
+if (strictReply.content !== env.ANSWER_TEXT) throw new Error("strict mode: unexpected answer");
+if (!(await strictUp.flush(10_000))) throw new Error("strict mode: flush timed out");
+const strictStats = strictUp.stats;
+await strictUp.close();
+if (strictStats.strictDeclared !== 1 || strictStats.errors) throw new Error(`strict mode up: ${JSON.stringify(strictStats)}`);
+// Strict mode, Undenia down (nothing listens): the call is refused and never reaches the gateway.
+const deadPort = await new Promise((resolve) => {
+  const s = createServer();
+  s.listen(0, "127.0.0.1", () => {
+    const { port } = s.address();
+    s.close(() => resolve(port));
+  });
+});
+const strictDown = new UndeniaCallbackHandler({ endpoint: `https://localhost:${deadPort}`, strict: true, onError: () => undefined });
+let refused = false;
+const quiet = console.error;
+console.error = () => undefined; // LangChain logs the handler error it re-raises
+try {
+  await model("gpt-js-strict-down").invoke(env.PROMPT_TEXT, { callbacks: [strictDown] });
+} catch (e) {
+  refused = e instanceof UndeniaUnavailableError;
+} finally {
+  console.error = quiet;
+}
+await strictDown.close(100);
+if (!refused) throw new Error("strict mode: the call was not refused with Undenia down");
 if (!(await handler.flush(10_000))) throw new Error("flush timed out");
 const stats = handler.stats;
 await handler.close();

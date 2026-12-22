@@ -13,7 +13,8 @@ let defaultInstance: UndeniaCallbackHandler | undefined;
 /**
  * The process-wide handler configured from environment variables:
  * `UNDENIA_ENDPOINT`, `UNDENIA_TOKEN`, `UNDENIA_LANGCHAIN_AGENT_FROM`
- * (comma-separated), `UNDENIA_LANGCHAIN_DEFAULT_AGENT`.
+ * (comma-separated), `UNDENIA_LANGCHAIN_DEFAULT_AGENT`,
+ * `UNDENIA_LANGCHAIN_STRICT` (`true` turns strict mode on).
  */
 export function defaultHandler(): UndeniaCallbackHandler {
   defaultInstance ??= handlerFromEnv();
@@ -31,6 +32,7 @@ export function handlerFromEnv(env: Record<string, string | undefined> = process
     ...(env.UNDENIA_TOKEN ? { token: env.UNDENIA_TOKEN } : {}),
     agentFrom: sources.length ? sources : DEFAULT_AGENT_SOURCES,
     defaultAgentId: env.UNDENIA_LANGCHAIN_DEFAULT_AGENT || DEFAULT_AGENT_ID,
+    strict: ["1", "true", "yes", "on"].includes((env.UNDENIA_LANGCHAIN_STRICT ?? "").trim().toLowerCase()),
   });
 }
 

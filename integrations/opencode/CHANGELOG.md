@@ -14,3 +14,7 @@ All notable changes to `opencode-undenia` are documented here. The format follow
 - `connector_dropped`: the number of events this process could not send, chained in the following events.
 - `opencode-undenia/core`: the connector and the pure mapping, for tests and embedding.
 - Fixtures captured from OpenCode 1.19.6, integration tests against the real `opencode` binary (1.15.0, 1.19.6, latest), end-to-end script through `undenia-gateway`, release workflow for npm with provenance.
+
+### Changed
+
+- Strict mode sends the `mcp.call` with the SDK's `Client.sendNow()` (bounded by `strictTimeout`, aborted when late) instead of encoding the envelope itself. The `strictTransport` option is removed: strict mode uses the same transport as the queue. Needs `@undenia/sdk` 0.2.0 (#108).

@@ -105,7 +105,7 @@ The claimed `agent.id` is `<prefix>/<agent>` (default prefix `opencode`, option 
 
 Default mode: `emit` only enqueues (SDK bounded queue, batches, retries with jittered backoff); every hook catches everything, counts it and passes a short message (never content) to the optional `onError`; the host tool always proceeds. `session.idle` triggers a background flush, `dispose` a flush and close. A misconfiguration (invalid option, a token in `opencode.json`) disables the plugin with one line on stderr; OpenCode keeps working. The number of events that could not be sent is chained in the next events as `connector_dropped` (the gateway and sensor accept only `llm.*`, `mcp.*`, `approval.*` from SDKs, so no dedicated kind).
 
-Strict mode (`strict: true`, `UNDENIA_OPENCODE_STRICT=true`): `tool.execute.before` sends the `mcp.call` at once, outside the queue (one attempt, bounded by `strictTimeout`, default 2 s). If the transport does not accept it, the hook throws `StrictModeError`; OpenCode turns it into the tool's error, the tool does not run, and its result is not declared. The TypeScript SDK has no `sendNow()` yet (the Python SDK has `Client.send_now()`): the connector builds the envelope with the SDK's exported building blocks (`sanitizeData`, `canonicalize`, `uuid7`, `formatTime`) and calls the transport directly. Moving this into the SDK is listed as a follow-up.
+Strict mode (`strict: true`, `UNDENIA_OPENCODE_STRICT=true`): `tool.execute.before` sends the `mcp.call` at once, outside the queue (one attempt, bounded by `strictTimeout`, default 2 s). If the transport does not accept it, the hook throws `StrictModeError`; OpenCode turns it into the tool's error, the tool does not run, and its result is not declared. **Strict mode note (#108):** the `mcp.call` goes through the SDK's `Client.sendNow()` (`@undenia/sdk` 0.2.0, same contract as the Python `send_now()`): same envelope as the queued events, one attempt, aborted after `strictTimeout`. The connector no longer builds envelopes, and the separate `strictTransport` option is gone: the queue and strict mode share one transport, the timeout being enforced by `sendNow()`.
 
 ### Configuration
 
@@ -151,6 +151,5 @@ Strict mode (`strict: true`, `UNDENIA_OPENCODE_STRICT=true`): `tool.execute.befo
 ## Open questions
 
 - A dedicated `tool.*` kind (or `server` naming) for non-MCP tools, which needs a SPEC change.
-- `Client.sendNow()` in the TypeScript SDK, so strict modes share one implementation.
 - Port to OpenCode's next plugin system (`@opencode/plugin`) when it ships.
 - Should the plugin record who answered a permission prompt when OpenCode exposes it?

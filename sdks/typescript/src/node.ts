@@ -10,7 +10,7 @@ import * as https from "node:https";
 import * as net from "node:net";
 import { platform } from "node:process";
 
-import { Client, type ClientOptions, SDK_NAME, type Transport, TransportError } from "./client.js";
+import { Client, type ClientOptions, SDK_NAME, type Transport, TransportError, type TransportSendOptions } from "./client.js";
 import { type KeyValidity, type LineItem, loadTrustedKeys, MAX_LINE_BYTES, Report, verifyItems, type VerifyOptions } from "./verify.js";
 import { VERSION } from "./version.js";
 
@@ -28,13 +28,21 @@ function frame(batch: Uint8Array[]): Buffer {
   return Buffer.concat(batch.flatMap((b) => [Buffer.from(b), Buffer.from("\n")]));
 }
 
-function streamSend(connect: () => net.Socket, payload: Buffer, timeoutMs: number, label: string): Promise<void> {
+function streamSend(connect: () => net.Socket, payload: Buffer, timeoutMs: number, label: string, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new TransportError(`${label}: aborted`, true));
+      return;
+    }
     const socket = connect();
     let settled = false;
+    const onAbort = (): void => {
+      done(new Error("aborted"));
+    };
     const done = (err?: Error): void => {
       if (settled) return;
       settled = true;
+      signal?.removeEventListener("abort", onAbort);
       socket.destroy();
       if (err) reject(new TransportError(`${label}: ${(err as NodeJS.ErrnoException).code ?? err.message}`, true));
       else resolve();
@@ -42,6 +50,7 @@ function streamSend(connect: () => net.Socket, payload: Buffer, timeoutMs: numbe
     socket.setTimeout(timeoutMs, () => {
       done(new Error("timeout"));
     });
+    signal?.addEventListener("abort", onAbort, { once: true });
     socket.once("error", done);
     socket.once("connect", () => {
       socket.end(payload, () => {
@@ -58,8 +67,8 @@ export class UnixSocketTransport implements Transport {
     readonly timeoutMs = 2000,
   ) {}
 
-  send(batch: Uint8Array[]): Promise<void> {
-    return streamSend(() => net.createConnection({ path: this.path }), frame(batch), this.timeoutMs, "unix socket");
+  send(batch: Uint8Array[], options: TransportSendOptions = {}): Promise<void> {
+    return streamSend(() => net.createConnection({ path: this.path }), frame(batch), this.timeoutMs, "unix socket", options.signal);
   }
 }
 
@@ -73,8 +82,8 @@ export class NamedPipeTransport implements Transport {
     this.path = name.startsWith("\\\\") ? name : `\\\\.\\pipe\\${name}`;
   }
 
-  send(batch: Uint8Array[]): Promise<void> {
-    return streamSend(() => net.createConnection({ path: this.path }), frame(batch), this.timeoutMs, "named pipe");
+  send(batch: Uint8Array[], options: TransportSendOptions = {}): Promise<void> {
+    return streamSend(() => net.createConnection({ path: this.path }), frame(batch), this.timeoutMs, "named pipe", options.signal);
   }
 }
 
@@ -117,7 +126,7 @@ export class HttpsTransport implements Transport {
     this.tls = { minVersion: "TLSv1.3", ...(ca ? { ca } : {}), ...(cert ? { cert } : {}), ...(key ? { key } : {}) };
   }
 
-  send(batch: Uint8Array[]): Promise<void> {
+  send(batch: Uint8Array[], options: TransportSendOptions = {}): Promise<void> {
     const body = Buffer.concat([
       Buffer.from('{"events":['),
       ...batch.flatMap((b, i) => (i ? [Buffer.from(","), Buffer.from(b)] : [Buffer.from(b)])),
@@ -131,7 +140,7 @@ export class HttpsTransport implements Transport {
     if (this.token) headers.Authorization = `Bearer ${this.token}`;
     return new Promise((resolve, reject) => {
       const req = https.request(
-        { ...this.tls, host: this.host, port: this.port, path: this.path, method: "POST", headers, timeout: this.timeoutMs, agent: false },
+        { ...this.tls, host: this.host, port: this.port, path: this.path, method: "POST", headers, timeout: this.timeoutMs, agent: false, ...(options.signal ? { signal: options.signal } : {}) },
         (res) => {
           let seen = 0;
           res.on("data", (chunk: Buffer) => {

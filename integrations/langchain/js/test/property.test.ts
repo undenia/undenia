@@ -18,8 +18,8 @@ const secret = fc
 describe("no content leaks", () => {
   it("holds for any prompt, answer, argument and result", async () => {
     await fc.assert(
-      fc.asyncProperty(secret, secret, secret, secret, secret, fc.boolean(), async (system, prompt, answer, arg, result, stream) => {
-        const { handler, transport } = memoryHandler();
+      fc.asyncProperty(secret, secret, secret, secret, secret, fc.boolean(), fc.boolean(), async (system, prompt, answer, arg, result, stream, strict) => {
+        const { handler, transport } = memoryHandler({ strict });
         const config = { callbacks: [handler], configurable: { thread_id: prompt } };
         const model = new FakeStreamingChatModel({ responses: [new AIMessage(answer)], sleep: 0 });
         const messages = [new SystemMessage(system), new HumanMessage(prompt)];
