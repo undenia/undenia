@@ -13,7 +13,14 @@ from undenia.client import content_sha256
 
 from crewai_undenia._mapping import to_jsonable as _to_jsonable
 
-from .conftest import MemoryTransport, fixture_names, load_fixture, replay, wait_for
+from .conftest import (
+    MemoryTransport,
+    fixture_names,
+    in_call_order,
+    load_fixture,
+    replay,
+    wait_for,
+)
 
 MARKS = (
     "PROMPT-MARK",
@@ -131,14 +138,9 @@ def test_out_of_order_handlers(name: str, make_listener: Any, transport: MemoryT
     records = load_fixture(name)
     listener = make_listener()
     replay(listener, records[:1] + list(reversed(records[1:])))
-    events = _settle(listener, transport, 6)
-    kinds = [e["kind"] for e in events]
-    assert kinds.count("llm.request") == kinds.count("llm.response") == 2
-    for i in range(0, 6, 2):  # each pair is declared together, start first
-        assert events[i]["kind"].endswith((".request", ".call"))
-        assert events[i]["data"].get("request_id", events[i]["data"].get("call_id")) == events[
-            i + 1
-        ]["data"].get("request_id", events[i + 1]["data"].get("call_id"))
+    events = in_call_order(_settle(listener, transport, 6))
+    pair = ["llm.request", "llm.response"]
+    assert [e["kind"] for e in events] == [*pair, "mcp.call", "mcp.result", *pair]
     assert listener.stats.incomplete_pairs == 0
 
 

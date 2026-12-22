@@ -285,7 +285,15 @@ sink:
     def of(crew: str) -> list[dict[str, Any]]:
         return [e for e in crewai_events if e["data"].get("declared_agent_id") == crew]
 
-    audit = of("audit-crew/Researcher")
+    def in_call_order(evs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        # The two events of a call are adjacent; pairs of calls that end at the
+        # same moment may come in either order (CrewAI runs handlers
+        # concurrently): sort pairs by their start time.
+        pairs = [evs[i : i + 2] for i in range(0, len(evs), 2)]
+        pairs.sort(key=lambda p: p[0]["data"].get("started_at", ""))
+        return [e for pair in pairs for e in pair]
+
+    audit = in_call_order(of("audit-crew/Researcher"))
     check(
         [e["kind"] for e in audit]
         == ["llm.request", "llm.response", "mcp.call", "mcp.result", "llm.request", "llm.response"],

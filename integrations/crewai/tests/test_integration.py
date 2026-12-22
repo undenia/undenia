@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from undenia.client import Client, content_sha256
 
-from .conftest import MemoryTransport, wait_for
+from .conftest import MemoryTransport, in_call_order, wait_for
 from .fake_provider import ANSWER_TEXT, FAIL_MODEL, TOOL_ARG_TEXT, FakeProvider, fake_provider
 
 pytestmark = pytest.mark.integration
@@ -118,7 +118,7 @@ def test_crew_with_local_tool(
     listener = make_listener()
     result = _crew(provider, stream=stream).kickoff()
     assert ANSWER_TEXT in str(result)
-    events = _settle(listener, transport, 6)
+    events = in_call_order(_settle(listener, transport, 6))
     assert [e["kind"] for e in events] == [
         "llm.request",
         "llm.response",
@@ -159,7 +159,7 @@ def test_failed_tool(
 ) -> None:
     listener = make_listener()
     _crew(provider, tools=[_broken_tool()]).kickoff()
-    events = _settle(listener, transport, 6)
+    events = in_call_order(_settle(listener, transport, 6))
     result = next(e["data"] for e in events if e["kind"] == "mcp.result")
     assert result["error"] == "RuntimeError"
     assert result["tool"] == "broken_tool"

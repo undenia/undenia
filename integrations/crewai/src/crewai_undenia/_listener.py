@@ -214,6 +214,7 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
         self._factory = client_factory or self._default_factory
         self._on_error = on_error
         self._lock = threading.Lock()
+        self._emit_lock = threading.Lock()  # keeps the two events of a pair adjacent in a queue
         self._clients: OrderedDict[str, Client] = OrderedDict()
         self._agents = _Lru()  # CrewAI agent id -> crew name
         self._tasks = _Lru()  # CrewAI task id -> explicit task name
@@ -500,12 +501,13 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
     ) -> None:
         dropped = self._dropped_so_far()
         client = self._client(ctx.agent_id, ctx.agent_name)
-        for event in events:
-            if dropped:
-                # Chained with the event: a reader sees that earlier events
-                # of this process never reached Undenia.
-                event.data["connector_dropped"] = dropped
-            client.emit(event.kind, event.data)
+        with self._emit_lock:
+            for event in events:
+                if dropped:
+                    # Chained with the event: a reader sees that earlier events
+                    # of this process never reached Undenia.
+                    event.data["connector_dropped"] = dropped
+                client.emit(event.kind, event.data)
         with self._lock:
             if llm:
                 self._stats.llm_calls_recorded += 1

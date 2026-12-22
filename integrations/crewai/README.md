@@ -81,7 +81,7 @@ Nothing else is copied: not the agent's goal or backstory, the task description,
 
 The connector never breaks or slows a crew. CrewAI runs event handlers in its own thread pool; the connector's handlers take about 0.3 ms per model call (p50) and never wait for the network. Events go into a bounded in-memory queue sent by a background thread. Errors are counted (`listener.stats`) and never raised into CrewAI. If the queue is full, the newest event is dropped and counted. The total is chained in the following events as `connector_dropped`, so a reader of the chain knows that something is missing.
 
-Both events of a call are declared together when the call ends (CrewAI may run the handler of the end before the one of the start). A call still open when the process exits is declared with `unfinished: true`; a call still running when the process is killed is lost.
+Both events of a call are declared together, adjacent, when the call ends (CrewAI may run the handler of the end before the one of the start). Two calls that end at nearly the same moment may reach the chain in either order: `started_at` and `ended_at` give the real order. A call still open when the process exits is declared with `unfinished: true`; a call still running when the process is killed is lost.
 
 ## With undenia-litellm
 

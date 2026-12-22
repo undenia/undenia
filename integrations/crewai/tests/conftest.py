@@ -125,3 +125,27 @@ def wait_for(predicate: Any, timeout: float = 5.0) -> bool:
             return True
         time.sleep(0.02)
     return bool(predicate())
+
+
+def _pair_id(event: dict[str, Any]) -> Any:
+    return event["data"].get("request_id", event["data"].get("call_id"))
+
+
+def in_call_order(events: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Check that each call is a pair of adjacent events, and sort pairs by start time.
+
+    CrewAI runs handlers concurrently: the pairs of two calls that end at the
+    same moment can reach the chain in either order (``started_at`` keeps the
+    real order), but the two events of a pair are always adjacent, start first.
+    """
+    assert len(events) % 2 == 0, [e["kind"] for e in events]
+    pairs = [events[i : i + 2] for i in range(0, len(events), 2)]
+    for first, second in pairs:
+        assert first["kind"] in {"llm.request", "mcp.call"}, first["kind"]
+        assert (
+            second["kind"]
+            == {"llm.request": "llm.response", "mcp.call": "mcp.result"}[first["kind"]]
+        )
+        assert _pair_id(first) == _pair_id(second)
+    pairs.sort(key=lambda p: p[0]["data"].get("started_at") or p[1]["data"].get("ended_at", ""))
+    return [e for pair in pairs for e in pair]
