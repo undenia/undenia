@@ -20,6 +20,8 @@ The repository goes public when this milestone works end to end.
 - [ ] Cross-checking what the agent says against what the sensor saw
 - [ ] Docker and Kubernetes (Helm chart, DaemonSet)
 - [ ] Community detection rules
+- [ ] Connectors to agent frameworks and AI gateways: LiteLLM first ([#42](https://github.com/undenia/undenia/issues/42)), then the list in [#92](https://github.com/undenia/undenia/issues/92)
+- [ ] OpenTelemetry GenAI receiver in the gateway ([#51](https://github.com/undenia/undenia/issues/51))
 
 ## 0.3 — hardening
 

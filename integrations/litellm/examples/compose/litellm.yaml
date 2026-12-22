@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# LiteLLM proxy: models go through undenia-gateway, and every call is declared
+# to it by the Undenia connector.
+model_list:
+  - model_name: gpt-4o-mini
+    litellm_params:
+      model: openai/gpt-4o-mini
+      api_base: http://gateway:8787/openai/v1
+      api_key: os.environ/UNDENIA_TOKEN
+litellm_settings:
+  callbacks: undenia_litellm.proxy_handler_instance

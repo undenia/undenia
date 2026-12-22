@@ -56,6 +56,8 @@ litellm.completion(model="gpt-4o-mini", messages=[{"role": "user", "content": "H
 | Agent id when no source matches | `default_agent_id` | `UNDENIA_LITELLM_DEFAULT_AGENT` | `litellm` |
 | Clients kept in memory (one per agent) | `max_clients` | none | 256 |
 | Called with a short message on each internal error | `on_error` | none | none |
+| Refuse model calls that cannot be recorded (proxy) | `strict` | `UNDENIA_LITELLM_STRICT` | off |
+| How long strict mode waits for Undenia, in seconds | `strict_timeout` | `UNDENIA_LITELLM_STRICT_TIMEOUT` | 2 |
 
 Other keyword arguments go to the SDK `Client`, for example `queue_size`, `timeout` and `transport`. The `UNDENIA_CA_FILE`, `UNDENIA_CLIENT_CERT` and `UNDENIA_CLIENT_KEY` variables work as in the [Python SDK](../../sdks/python/README.md).
 
@@ -80,7 +82,27 @@ Only hashes. Prompts, messages, embedding inputs, responses, tool arguments and 
 
 Nothing else is copied. That rules out headers, the virtual key, emails, IP addresses, user agents and model parameters.
 
-The connector never breaks or slows a LiteLLM call. Events go into a bounded in-memory queue, and a background thread sends them. Errors are counted (`logger.stats`) and never raised into LiteLLM. If the queue is full, the newest event is dropped and counted.
+The connector never breaks or slows a LiteLLM call. Events go into a bounded in-memory queue, and a background thread sends them. Errors are counted (`logger.stats`) and never raised into LiteLLM. If the queue is full, the newest event is dropped and counted. The total is chained in the following events as `connector_dropped`, so a reader of the chain knows that something is missing.
+
+## Strict mode
+
+On the proxy, `UNDENIA_LITELLM_STRICT=true` makes the connector declare each model call before LiteLLM sends it, with `declared_before_call: true`, and wait until the sensor or the gateway accepts it. If that fails or takes longer than `UNDENIA_LITELLM_STRICT_TIMEOUT` seconds, the call is refused with HTTP 503 and never reaches the provider. The response is declared after the call as usual. Strict mode covers model calls only: MCP tool calls through LiteLLM's MCP gateway are recorded after the fact. With the LiteLLM SDK there is no hook that can refuse a call, so strict mode does nothing there.
+
+## Overhead
+
+`bench/latency.py`, 300 calls with a mocked answer, connector sending to a local Unix socket (2 vCPU container, Python 3.13, LiteLLM 1.114.2):
+
+| | p50 | p99 |
+| --- | --- | --- |
+| `acompletion`, no connector | 2.72 ms | 3.52 ms |
+| `acompletion`, connector (default mode) | 3.18 ms | 5.57 ms |
+| Strict mode: declaration before the call | 0.34 ms | 0.61 ms |
+
+The default mode adds about 0.5 ms per call at the median. Strict mode also adds the network round trip to the sensor or the gateway.
+
+## Try it with Docker Compose
+
+[`examples/compose/`](examples/compose/) runs a LiteLLM proxy with the connector and `undenia-gateway` behind TLS, on one machine.
 
 ## Trust model, in plain words
 
