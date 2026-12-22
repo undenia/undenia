@@ -1,0 +1,384 @@
+[
+ {
+  "class": "CrewKickoffStartedEvent",
+  "event": {
+   "agent_id": null,
+   "agent_role": null,
+   "crew_name": "audit-crew",
+   "emission_sequence": 1,
+   "event_id": "17406073-da24-40f6-9bf1-7203508389a4",
+   "fingerprint_metadata": null,
+   "parent_event_id": null,
+   "previous_event_id": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": null,
+   "task_name": null,
+   "timestamp": "2026-12-22T13:52:26.141241+00:00",
+   "triggered_by_event_id": null,
+   "type": "crew_kickoff_started"
+  },
+  "source": {
+   "agents": [
+    {
+     "id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+     "role": "Researcher"
+    }
+   ],
+   "name": "audit-crew",
+   "tasks": [
+    {
+     "id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+     "name": "count-task"
+    }
+   ],
+   "type": "Crew"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "532de9e7-3473-4aca-90ad-5ee5b39b615c",
+   "emission_sequence": 5,
+   "event_id": "651ad4c0-eccc-4ef7-9752-5e9ea80555ab",
+   "fingerprint_metadata": null,
+   "messages": [
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "parent_event_id": "329e55df-e207-44d8-a0e7-f6096915c8da",
+   "previous_event_id": "57a60361-c30b-4e07-a73e-7b33ea7c0370",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:26.182390+00:00",
+   "tools": [
+    {
+     "function": {
+      "description": "'Count the words in a text.'",
+      "name": "'word_count'",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': [\"'text'\"], 'type': 'object', 'additionalProperties': False}",
+      "strict": "True"
+     },
+     "type": "function"
+    }
+   ],
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "532de9e7-3473-4aca-90ad-5ee5b39b615c",
+   "emission_sequence": 6,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "3e034cec-9326-4d84-be14-b18bea99d86c",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "329e55df-e207-44d8-a0e7-f6096915c8da",
+   "previous_event_id": "651ad4c0-eccc-4ef7-9752-5e9ea80555ab",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "651ad4c0-eccc-4ef7-9752-5e9ea80555ab",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.139240+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "532de9e7-3473-4aca-90ad-5ee5b39b615c",
+   "emission_sequence": 7,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "9e21fd5d-bc31-4bec-91af-e28f62aecb5b",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "0228e5fe-6092-4b70-9ade-ab495ea2ec55",
+   "previous_event_id": "3e034cec-9326-4d84-be14-b18bea99d86c",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "329e55df-e207-44d8-a0e7-f6096915c8da",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.139789+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "0c9da888-4626-430c-a2e2-c930f644a50b",
+   "emission_sequence": 10,
+   "event_id": "0a92fa50-8ff9-4b85-a9bb-f0423f31b1c2",
+   "fingerprint_metadata": null,
+   "messages": [
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    },
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "parent_event_id": "d008e14b-42b0-407f-879a-1c86f5d8e50d",
+   "previous_event_id": "11550946-d480-4af0-b2e2-53cad7e5bb72",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.154591+00:00",
+   "tools": [
+    {
+     "function": {
+      "description": "'Count the words in a text.'",
+      "name": "'word_count'",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': [\"'text'\"], 'type': 'object', 'additionalProperties': False}",
+      "strict": "True"
+     },
+     "type": "function"
+    }
+   ],
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "0c9da888-4626-430c-a2e2-c930f644a50b",
+   "emission_sequence": 11,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "e28bbe55-c039-4173-bfdd-fad87cf9d04f",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "d008e14b-42b0-407f-879a-1c86f5d8e50d",
+   "previous_event_id": "0a92fa50-8ff9-4b85-a9bb-f0423f31b1c2",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "0a92fa50-8ff9-4b85-a9bb-f0423f31b1c2",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.165313+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "0c9da888-4626-430c-a2e2-c930f644a50b",
+   "emission_sequence": 12,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "9484572e-3ec7-4e7f-be45-6c029fdeb1d4",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "0228e5fe-6092-4b70-9ade-ab495ea2ec55",
+   "previous_event_id": "e28bbe55-c039-4173-bfdd-fad87cf9d04f",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "d008e14b-42b0-407f-879a-1c86f5d8e50d",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.165622+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "539e0ee4-8562-4243-8c8a-7109e75d8f83",
+   "emission_sequence": 15,
+   "event_id": "749be0f6-c8dd-4251-8c17-0d20192c2bbd",
+   "fingerprint_metadata": null,
+   "messages": [
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    },
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    },
+    {
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "parent_event_id": "a3a6a06f-dc5c-4275-94f8-cb0ded9ddec3",
+   "previous_event_id": "b2c94e2a-00ee-48ae-bd60-d5771ba089ab",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.171743+00:00",
+   "tools": [
+    {
+     "function": {
+      "description": "'Count the words in a text.'",
+      "name": "'word_count'",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': [\"'text'\"], 'type': 'object', 'additionalProperties': False}",
+      "strict": "True"
+     },
+     "type": "function"
+    }
+   ],
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "539e0ee4-8562-4243-8c8a-7109e75d8f83",
+   "emission_sequence": 16,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "79944760-cb1d-4233-9f61-de68ca5346c4",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "a3a6a06f-dc5c-4275-94f8-cb0ded9ddec3",
+   "previous_event_id": "749be0f6-c8dd-4251-8c17-0d20192c2bbd",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "749be0f6-c8dd-4251-8c17-0d20192c2bbd",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.182385+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "5e95545e-4cee-49f5-9add-39f9163d30c6",
+   "agent_role": "Researcher",
+   "call_id": "539e0ee4-8562-4243-8c8a-7109e75d8f83",
+   "emission_sequence": 17,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "9dd5d8d7-06b1-4e47-99ab-0b5c8deb87c0",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "0228e5fe-6092-4b70-9ade-ab495ea2ec55",
+   "previous_event_id": "79944760-cb1d-4233-9f61-de68ca5346c4",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "a3a6a06f-dc5c-4275-94f8-cb0ded9ddec3",
+   "task_id": "1cf5cd6b-1e73-472b-b216-1e6151748f9c",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:27.182608+00:00",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:45571/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ }
+]
