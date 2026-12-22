@@ -1,7 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# Capture harness of the OTLP receiver's framework fixtures (#111). Not
-# published. This environment only decodes, scrubs and summarizes OTLP; the
-# frameworks are installed per capture with `uv run --with` (frameworks.py).
+# Capture harness of the OTLP receiver's framework fixtures (#111) and
+# end-to-end check of the OTLP/gRPC listener and OTLP logs (#112). Not
+# published. Agent frameworks are installed per capture with `uv run --with`
+# (frameworks.py); this environment holds the OTLP decoding, the scrubber,
+# the Undenia SDK (documented hashes, verifier) and the OpenTelemetry SDK,
+# exporters and OpenAI instrumentation used by grpc_logs_e2e.py.
 [project]
 name = "undenia-otlp-capture"
 version = "0.0.0"
@@ -9,8 +12,17 @@ description = "Captures real OTLP requests of agent frameworks as content-free f
 requires-python = ">=3.11"
 license = "Apache-2.0"
 dependencies = [
+  "undenia>=0.1.0",
   "opentelemetry-proto>=1.30,<2",
   "protobuf>=5,<8",
+  "opentelemetry-api>=1.30,<2",
+  "opentelemetry-sdk>=1.30,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
+  "opentelemetry-exporter-otlp-proto-grpc>=1.30,<2",
+  "opentelemetry-instrumentation-openai-v2>=2.2b0",
+  # openai-v2 2.4b0 imports a module removed in opentelemetry-util-genai 1.0b0.
+  "opentelemetry-util-genai>=0.2b0,<1.0",
+  "openai>=1.60,<3",
 ]
 
 [dependency-groups]
@@ -19,13 +31,25 @@ dev = ["mypy>=1.10", "types-protobuf>=5"]
 [tool.uv]
 package = false
 
+[tool.uv.sources]
+undenia = { path = "../../../../sdks/python", editable = true }
+
 [tool.mypy]
 strict = true
 python_version = "3.11"
-files = ["capture.py", "scrub.py", "attributes.py", "frameworks.py", "fake_provider.py"]
+files = [
+  "capture.py",
+  "scrub.py",
+  "attributes.py",
+  "frameworks.py",
+  "fake_provider.py",
+  "grpc_logs_e2e.py",
+]
+
+mypy_path = "apps"
 
 [[tool.mypy.overrides]]
-module = ["opentelemetry.*"]
+module = ["opentelemetry.*", "openai.*"]
 ignore_missing_imports = true
 
 [tool.ruff]

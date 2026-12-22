@@ -14,6 +14,7 @@ section "Phase 2b".
 | `strands` | Strands Agents | native, default conventions |
 | `strands-latest` | Strands Agents | native, `gen_ai_latest_experimental` |
 | `agent-framework` | Microsoft Agent Framework | native (`configure_otel_providers`) |
+| `python-openai-v2-logs` | OpenTelemetry Python, OpenAI instrumentation | default conventions: content as **log events** (traces here, logs in `gateway/tests/fixtures/otlp-logs/`) |
 
 Each app (`apps/`) runs one agent with one `lookup_invoice` tool against
 `fake_provider.py` (loopback, no real provider, no real key): two model calls
@@ -35,6 +36,20 @@ uv run --locked python scrub.py check ../../fixtures/otlp/strands
 Each capture writes the scrubbed request bodies (`NN-<spans>-spans-<root
 span>.pb`), `attributes.json` (attribute keys and event names per scope and
 span class: what the weekly canary diffs) and `versions.json`.
+
+## OTLP/gRPC and logs, end to end
+
+`grpc_logs_e2e.py` starts the real `undenia-gateway` with `otlp.grpc_listen`
+and runs `apps/openai_v2_logs_app.py` with the official OpenTelemetry Python
+exporters, once over gRPC and once over HTTP: both runs must give the same
+evidence, with the log events' content hashed into the model and tool calls
+(recomputed from the documented form), nothing leaked, and the app neither
+broken nor held when the listener refuses its token or is down.
+
+```bash
+cargo build -p undenia-gateway -p undenia-verify   # from the repository root
+uv run --locked python grpc_logs_e2e.py --bin-dir ../../../../target/debug
+```
 
 ## Content
 

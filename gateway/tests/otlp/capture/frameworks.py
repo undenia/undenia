@@ -21,6 +21,10 @@ class Framework:
     pinned: tuple[str, ...]
     versions_of: tuple[str, ...]
     env: dict[str, str] = field(default_factory=dict)
+    # Run with this project's locked environment, not `uv run --with`.
+    local: bool = False
+    # The app exports OTLP logs too.
+    logs: bool = False
 
     @property
     def latest(self) -> tuple[str, ...]:
@@ -125,6 +129,21 @@ FRAMEWORKS: dict[str, Framework] = {
                 *_OTEL,
             ),
             versions_of=("agent-framework-core", "agent-framework-openai", "openai"),
+        ),
+        # Content as OTLP log events (#112): OpenTelemetry Python's OpenAI
+        # instrumentation, default conventions. Locked in this project.
+        Framework(
+            name="python-openai-v2-logs",
+            app="apps/openai_v2_logs_app.py",
+            pinned=(),
+            versions_of=("opentelemetry-instrumentation-openai-v2", "openai"),
+            env={
+                "APP_SERVICE": "logs-app",
+                "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
+                "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT": "true",
+            },
+            local=True,
+            logs=True,
         ),
     ]
 }

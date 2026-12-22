@@ -11,7 +11,9 @@ pointed at the capture server, then scrub every request body
   bodies, in the order received (replayed by ``gateway/tests/otlp.rs``);
 - ``<out>/attributes.json``: the attribute sets of the spans
   (``attributes.py``), diffed by the weekly canary;
-- ``<out>/versions.json``: the versions the capture ran with.
+- ``<out>/versions.json``: the versions the capture ran with;
+- ``<out-root>-logs/<framework>/logs-NN.pb``: the scrubbed
+  ``ExportLogsServiceRequest`` bodies, for apps that export logs.
 
 No network beyond the package index, no real model provider, no real key.
 
@@ -56,6 +58,7 @@ UUID_RE = r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA
 
 class _Capture(BaseHTTPRequestHandler):
     bodies: list[bytes]
+    logs: list[bytes]
     other: list[str]
 
     def log_message(self, *args: Any) -> None:
@@ -72,10 +75,11 @@ class _Capture(BaseHTTPRequestHandler):
             raw = self.rfile.read(int(self.headers.get("content-length", "0")))
         if self.headers.get("content-encoding") == "gzip":
             raw = gzip.decompress(raw)
-        if self.path.rstrip("/").endswith("/v1/traces") and "json" not in (
-            self.headers.get("content-type") or ""
-        ):
+        protobuf = "json" not in (self.headers.get("content-type") or "")
+        if self.path.rstrip("/").endswith("/v1/traces") and protobuf:
             self.bodies.append(raw)
+        elif self.path.rstrip("/").endswith("/v1/logs") and protobuf:
+            self.logs.append(raw)
         else:
             self.other.append(f"{self.path} {self.headers.get('content-type')}")
         self.send_response(200)
@@ -98,18 +102,23 @@ def _label(body: bytes, index: int) -> str:
     return f"{index:02d}-{len(names)}-spans-{first[:40] or 'span'}.pb"
 
 
-def _uv_run(fw: Framework, latest: bool) -> list[str]:
+def _python(fw: Framework, latest: bool) -> list[str]:
+    """The interpreter command for the framework's app."""
+    if fw.local:
+        # Locked in this project (the OpenTelemetry end-to-end workflow
+        # already runs the latest OpenTelemetry releases).
+        return [sys.executable]
     cmd = ["uv", "run", "--no-project", "--isolated", "--python", PYTHON]
     for spec in fw.latest if latest else fw.pinned:
         cmd += ["--with", spec]
     if latest:
         cmd += ["--refresh"]
-    return cmd
+    return [*cmd, "python"]
 
 
 def capture(fw: Framework, out: Path, latest: bool) -> list[Path]:
     otlp_port, provider_port = _free_port(), _free_port()
-    handler: type[_Capture] = type("Capture", (_Capture,), {"bodies": [], "other": []})
+    handler: type[_Capture] = type("Capture", (_Capture,), {"bodies": [], "logs": [], "other": []})
     server = ThreadingHTTPServer(("127.0.0.1", otlp_port), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     provider = fake_provider.start(provider_port)
@@ -123,19 +132,20 @@ def capture(fw: Framework, out: Path, latest: bool) -> list[Path]:
         "OTEL_EXPORTER_OTLP_ENDPOINT": f"http://127.0.0.1:{otlp_port}",
         "OTEL_EXPORTER_OTLP_PROTOCOL": "http/protobuf",
         "OTEL_TRACES_EXPORTER": "otlp",
-        "OTEL_LOGS_EXPORTER": "none",
+        "OTEL_LOGS_EXPORTER": "otlp" if fw.logs else "none",
         "OTEL_METRICS_EXPORTER": "none",
         # One batch at shutdown, so the capture does not depend on timing.
         "OTEL_BSP_SCHEDULE_DELAY": "600000",
+        "OTEL_BLRP_SCHEDULE_DELAY": "600000",
         "OTEL_BSP_MAX_EXPORT_BATCH_SIZE": "512",
         "PYTHONUNBUFFERED": "1",
         **fw.env,
     }
-    cmd = [*_uv_run(fw, latest), "python", str(HERE / fw.app)]
+    cmd = [*_python(fw, latest), str(HERE / fw.app)]
     try:
         subprocess.run(cmd, env=env, check=True, timeout=900, cwd=HERE)
         versions = subprocess.run(
-            [*_uv_run(fw, latest), "python", str(HERE / "apps" / "_versions.py"), *fw.versions_of],
+            [*_python(fw, latest), str(HERE / "apps" / "_versions.py"), *fw.versions_of],
             env=env,
             check=True,
             timeout=300,
@@ -149,6 +159,10 @@ def capture(fw: Framework, out: Path, latest: bool) -> list[Path]:
     if not handler.bodies:
         raise SystemExit(f"{fw.name}: no OTLP trace request received ({handler.other})")
     scrubbed = [scrub.scrub(b) for b in handler.bodies]
+    scrubbed_logs = [scrub.scrub_logs(b) for b in handler.logs]
+    for i, body in enumerate(scrubbed_logs):
+        if left := scrub.logs_problems(body):
+            raise SystemExit(f"{fw.name}: logs request {i} still holds {left}")
     for i, body in enumerate(scrubbed):
         if left := scrub.problems(body):
             raise SystemExit(f"{fw.name}: request {i} still holds {left}")
@@ -161,6 +175,15 @@ def capture(fw: Framework, out: Path, latest: bool) -> list[Path]:
         path.write_bytes(body)
         written.append(path)
     (out / "attributes.json").write_text(attributes.dump(attributes.summarize(scrubbed)))
+    logs_out = out.parent.parent / f"{out.parent.name}-logs" / out.name
+    if logs_out.exists():
+        shutil.rmtree(logs_out)
+    if scrubbed_logs:
+        logs_out.mkdir(parents=True)
+        for i, body in enumerate(scrubbed_logs):
+            path = logs_out / f"logs-{i:02d}.pb"
+            path.write_bytes(body)
+            written.append(path)
     (out / "versions.json").write_text(json.dumps(json.loads(versions), indent=2) + "\n")
     return written
 
