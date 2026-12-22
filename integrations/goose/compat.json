@@ -1,0 +1,42 @@
+{
+  "key": "goose",
+  "title": "Goose",
+  "kind": "setup",
+  "guide": "goose",
+  "workflow": "integrations-goose.yml",
+  "readme": "integrations/goose/README.md",
+  "packages": [],
+  "tools": [
+    {
+      "name": "Goose CLI",
+      "package": "aaif-goose/goose",
+      "registry": "github",
+      "lowest": "1.30.0",
+      "locked": "1.64.0",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/goose/e2e/goose-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "goose"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "key": "hermes",
+  "title": "Hermes Agent",
+  "kind": "connector",
+  "guide": "hermes",
+  "workflow": "integrations-hermes.yml",
+  "packages": [
+    {
+      "name": "hermes-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-hermes-v",
+      "readme": "integrations/hermes/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Hermes Agent",
+      "package": "hermes-agent",
+      "registry": "pypi",
+      "lowest": "0.16.0",
+      "locked": "0.19.0",
+      "canary": "main",
+      "note": {
+        "en": "0.19.0 is the last release on PyPI; the weekly canary installs the main branch from Git (Python 3.14).",
+        "fr": "La 0.19.0 est la dernière version publiée sur PyPI ; le canari hebdomadaire installe la branche main depuis Git (Python 3.14).",
+        "es": "La 0.19.0 es la última versión publicada en PyPI; el canario semanal instala la rama main desde Git (Python 3.14)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "hermes"
+          }
+        },
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "test",
+            "key": "hermes"
+          }
+        },
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "e2e",
+            "key": "hermes"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "hermes"
+          }
+        }
+      ]
+    }
+  ]
+}
