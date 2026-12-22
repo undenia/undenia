@@ -321,3 +321,139 @@ def test_concurrent_calls(logger: UndeniaLogger, transport: MemoryTransport) -> 
     assert len(events) == 100
     assert len({e["data"]["request_id"] for e in events}) == 50
     assert json.dumps(events).count("billing-bot") >= 100
+
+
+class _User:
+    key_alias = "billing-bot"
+    team_alias = "finance"
+    team_id = None
+    user_id = None
+    end_user_id = None
+    token = "hashed-token"  # noqa: S105 - test value
+
+
+class _Recorder:
+    def __init__(self, accept: bool = True, delay: float = 0.0) -> None:
+        self.accept = accept
+        self.delay = delay
+        self.lines: list[bytes] = []
+
+    def send(self, batch: list[bytes]) -> None:
+        from undenia.client import TransportError
+
+        time.sleep(self.delay)
+        if not self.accept:
+            raise TransportError("sensor down", retryable=True)
+        self.lines.extend(batch)
+
+    @property
+    def events(self) -> list[dict[str, Any]]:
+        return [json.loads(line) for line in self.lines]
+
+
+def _strict_logger(recorder: _Recorder, **kw: Any) -> UndeniaLogger:
+    def make(agent_id: str, agent_name: str) -> Client:
+        return Client(
+            agent_id=agent_id,
+            agent_name=agent_name,
+            transport=recorder,
+            flush_interval=0.01,
+            max_retries=0,
+        )
+
+    return UndeniaLogger(client_factory=make, strict=True, **kw)
+
+
+def test_strict_declares_before_and_only_once() -> None:
+    recorder = _Recorder()
+    logger = _strict_logger(recorder)
+    data: dict[str, Any] = {"model": "gpt-test", "messages": _messages(), "user": "customer-42"}
+    asyncio.run(logger.async_pre_call_hook(_User(), None, data, "acompletion"))
+    the_id = data["litellm_call_id"]
+    assert len(recorder.events) == 1
+    request = recorder.events[0]
+    assert request["kind"] == "llm.request"
+    assert request["data"]["declared_before_call"] is True
+    assert request["data"]["request_id"] == the_id
+    assert request["data"]["body_sha256"] == content_sha256(_messages())
+    assert request["agent"]["id"] == "billing-bot"
+    # After the call, only the response is added.
+    payload = completion(litellm_call_id=the_id)
+    logger.log_success_event(
+        {"standard_logging_object": payload, "messages": _messages()}, None, 0, 0
+    )
+    logger.flush()
+    kinds = [e["kind"] for e in recorder.events]
+    assert kinds == ["llm.request", "llm.response"]
+    assert logger.stats.strict_declared == 1 and logger.stats.strict_refused == 0
+    assert b"payroll" not in b"".join(recorder.lines)
+    logger.close()
+
+
+def test_strict_keeps_an_existing_call_id() -> None:
+    recorder = _Recorder()
+    logger = _strict_logger(recorder)
+    data: dict[str, Any] = {"model": "m", "messages": [], "litellm_call_id": "given"}
+    asyncio.run(logger.async_pre_call_hook(_User(), None, data, "acompletion"))
+    assert data["litellm_call_id"] == "given"
+    assert recorder.events[0]["data"]["request_id"] == "given"
+
+
+def test_strict_refuses_when_undenia_is_down() -> None:
+    from fastapi import HTTPException
+
+    logger = _strict_logger(_Recorder(accept=False))
+    with pytest.raises(HTTPException) as info:
+        asyncio.run(logger.async_pre_call_hook(_User(), None, {"model": "m", "messages": []}, "x"))
+    assert info.value.status_code == 503
+    assert logger.stats.strict_refused == 1
+
+
+def test_strict_refuses_on_timeout() -> None:
+    from fastapi import HTTPException
+
+    logger = _strict_logger(_Recorder(delay=0.5), strict_timeout=0.05)
+    with pytest.raises(HTTPException):
+        asyncio.run(logger.async_pre_call_hook(_User(), None, {"model": "m", "messages": []}, "x"))
+    assert logger.stats.strict_refused == 1
+    assert logger.stats.errors == 1
+
+
+def test_strict_off_and_odd_data_do_nothing() -> None:
+    recorder = _Recorder(accept=False)
+    logger = UndeniaLogger(client_factory=lambda a, b: Client(agent_id=a, transport=recorder))
+    asyncio.run(logger.async_pre_call_hook(_User(), None, {"model": "m"}, "x"))
+    strict = _strict_logger(recorder)
+    asyncio.run(strict.async_pre_call_hook(_User(), None, "not a dict", "x"))
+    assert recorder.lines == []
+
+
+def test_dropped_events_are_counted_in_later_events() -> None:
+    recorder = _Recorder(accept=False)
+
+    def make(agent_id: str, agent_name: str) -> Client:
+        return Client(agent_id=agent_id, transport=recorder, max_retries=0, flush_interval=0.01)
+
+    logger = UndeniaLogger(client_factory=make)
+    logger.log_success_event({"standard_logging_object": completion(id="a")}, None, 0, 0)
+    logger.flush()
+    assert logger.stats.dropped_after_retries >= 1
+    recorder.accept = True
+    logger.log_success_event({"standard_logging_object": completion(id="b")}, None, 0, 0)
+    logger.flush()
+    later = [e for e in recorder.events if e["data"]["request_id"] == "call-b"]
+    assert later and later[0]["data"]["connector_dropped"] >= 1
+    logger.close()
+
+
+def test_invalid_strict_timeout() -> None:
+    with pytest.raises(ValueError, match="strict_timeout"):
+        UndeniaLogger(strict=True, strict_timeout=0)
+
+
+def test_logger_from_env_strict() -> None:
+    logger = logger_from_env(
+        {"UNDENIA_LITELLM_STRICT": "true", "UNDENIA_LITELLM_STRICT_TIMEOUT": "0.5"}
+    )
+    assert logger._strict and logger._strict_timeout == 0.5
+    assert not logger_from_env({})._strict

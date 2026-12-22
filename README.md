@@ -43,6 +43,7 @@ flowchart LR
 | [`gateway/`](gateway/) | LLM and MCP proxy that records model and tool calls |
 | [`verifier/`](verifier/) | Offline verifier (CLI) and WebAssembly library |
 | [`sdks/`](sdks/) | Python and TypeScript SDKs, agent framework hooks |
+| [`integrations/`](integrations/) | Connectors to third-party tools: [LiteLLM](integrations/litellm/) today, the others tracked in [#92](https://github.com/undenia/undenia/issues/92) |
 | [`ui/`](ui/) | Design system and Community screens, published as `@undenia/ui` |
 | [`community-server/`](community-server/) | Self-hosted ingestion and dashboard |
 | [`packaging/`](packaging/) | Installers: MSI, PKG, DEB, RPM, container images |

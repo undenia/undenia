@@ -36,7 +36,7 @@ Changelog = "https://github.com/undenia/undenia/blob/main/integrations/litellm/C
 Design = "https://github.com/undenia/undenia/blob/main/design/0001-litellm-connector.md"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6.100", "mypy>=1.10", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6.100", "mypy>=1.10", "ruff>=0.6", "fastapi>=0.110"]
 
 [tool.uv.sources]
 # In this repository the connector is built and tested against the SDK next to it.
@@ -86,3 +86,5 @@ ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY
 "tests/**" = ["S101", "S108", "PLC0415", "PT018"]
 # The end-to-end script starts local processes and uses fixed test secrets.
 "e2e/**" = ["S105", "S310", "S603", "S607"]
+# Example scripts run in CI containers: plain asserts and short-lived files.
+"examples/**" = ["S101", "PT018", "SIM115"]

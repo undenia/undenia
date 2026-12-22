@@ -83,7 +83,9 @@ One SDK `Client` is kept per agent id, at most 256; the least recently used one 
 
 ### Failure behaviour
 
-Default mode is the SDK's: `emit` only enqueues; the queue is bounded; a full queue drops the newest event and counts it; nothing raised inside the connector reaches LiteLLM (errors go to `on_error` and to the counters). Strict mode (#46) is the only way to make a call depend on Undenia.
+Default mode is the SDK's: `emit` only enqueues; the queue is bounded; a full queue drops the newest event and counts it; nothing raised inside the connector reaches LiteLLM (errors go to `on_error` and to the counters). The number of events the process could not send is chained in each following event as `connector_dropped`. A connector-specific kind would have been clearer, but the sensor and the gateway accept only `llm.*`, `mcp.*` and `approval.*` from SDKs.
+
+Strict mode (#46, proxy only) is the only way to make a call depend on Undenia. `async_pre_call_hook` declares `llm.request` before LiteLLM routes the call, with `declared_before_call: true`, using the SDK's `Client.send_now()` (one attempt, no queue). If the transport does not accept it within `strict_timeout` (default 2 s), the hook raises HTTP 503 and the call never reaches the provider. The hook makes sure the request carries a `litellm_call_id`, so the response declared after the call has the same `request_id`, and the logger skips the request it already declared. At that point LiteLLM has not chosen a deployment yet, so the early request names the model group, and the provider is `litellm-proxy`. The response carries the real model and provider. MCP tool calls and SDK calls have no hook that can refuse them, so they stay recorded after the fact.
 
 ### Packaging
 

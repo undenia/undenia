@@ -110,6 +110,7 @@ export default defineConfig({
             { slug: 'guides/verify-a-log' },
             { slug: 'guides/sdks' },
             { slug: 'guides/kubernetes' },
+            { slug: 'guides/litellm' },
           ],
         },
         {
