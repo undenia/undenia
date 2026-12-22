@@ -38,7 +38,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
-aya = "0.14"
+aya = "0.16"
 rustix = { version = "1", features = ["process", "thread", "fs", "system"] }
 
 [dev-dependencies]
