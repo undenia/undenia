@@ -1,0 +1,6 @@
+# Written by setup.sh and the CI run: never commit them.
+.env
+ci/state/
+ci-logs.txt
+export.jsonl
+identity.json
