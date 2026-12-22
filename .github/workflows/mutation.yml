@@ -19,6 +19,9 @@ on:
     # Mondays, 04:23 UTC.
     - cron: "23 4 * * 1"
   workflow_dispatch:
+  # TEMPORARY (baseline from the PR branch, removed before merge).
+  push:
+    branches: [ci/mutation-testing]
   pull_request:
     paths:
       - "spec/rust/src/**"
