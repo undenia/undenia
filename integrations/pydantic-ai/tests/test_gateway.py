@@ -11,8 +11,8 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import time
-from pathlib import Path
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import app

@@ -92,8 +92,7 @@ jobs:
           uv sync --locked
           case "$PYDANTIC_AI" in
             locked) ;;
-            # shellcheck disable=SC2086 # one requirement per word
-            lowest) uv pip install $LOWEST ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
             latest) uv pip install --upgrade "pydantic-ai-slim[openai]" opentelemetry-api \
                       opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
           esac
@@ -150,8 +149,7 @@ jobs:
           uv sync --locked
           case "$PYDANTIC_AI" in
             locked) ;;
-            # shellcheck disable=SC2086 # one requirement per word
-            lowest) uv pip install $LOWEST ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
             latest) uv pip install --upgrade "pydantic-ai-slim[openai]" opentelemetry-api \
                       opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
           esac
