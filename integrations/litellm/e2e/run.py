@@ -56,6 +56,10 @@ def free_port() -> int:
         return int(s.getsockname()[1])
 
 
+# Models the fake provider was actually asked for.
+SEEN_MODELS: list[str] = []
+
+
 class FakeOpenAI(BaseHTTPRequestHandler):
     def log_message(self, *args: Any) -> None:
         return
@@ -63,6 +67,7 @@ class FakeOpenAI(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("content-length", "0"))
         request = json.loads(self.rfile.read(length) or b"{}")
+        SEEN_MODELS.append(str(request.get("model")))
         if self.headers.get("authorization") != f"Bearer {PROVIDER_KEY}":
             self._send(401, {"error": {"message": "bad key"}})
             return
@@ -287,6 +292,16 @@ sink:
       model: openai/gpt-test
       api_base: http://127.0.0.1:{gw_port}/openai/v1
       api_key: os.environ/UNDENIA_GATEWAY_AGENT_TOKEN
+  - model_name: gpt-strict
+    litellm_params:
+      model: openai/gpt-strict
+      api_base: http://127.0.0.1:{gw_port}/openai/v1
+      api_key: os.environ/UNDENIA_GATEWAY_AGENT_TOKEN
+  - model_name: gpt-strict-down
+    litellm_params:
+      model: openai/gpt-strict-down
+      api_base: http://127.0.0.1:{gw_port}/openai/v1
+      api_key: os.environ/UNDENIA_GATEWAY_AGENT_TOKEN
   - model_name: always-fails
     litellm_params:
       model: openai/always-fails
@@ -306,22 +321,20 @@ litellm_settings:
         "UNDENIA_LITELLM_DEFAULT_AGENT": "litellm-e2e",
         "LITELLM_MASTER_KEY": MASTER_KEY,
     }
+    strict_port, strict_down_port, dead_port = free_port(), free_port(), free_port()
+    strict_env = {**proxy_env, "UNDENIA_LITELLM_STRICT": "true"}
+    # Nothing listens on dead_port: Undenia is "down" for this proxy.
+    strict_down_env = {**strict_env, "UNDENIA_ENDPOINT": f"https://localhost:{dead_port}"}
+
+    def litellm_proxy(port: int, environ: dict[str, str], log: str) -> Any:
+        cmd = [str(Path(sys.executable).with_name("litellm")), "--config", str(proxy_cfg)]
+        return process([*cmd, "--host", "127.0.0.1", "--port", str(port)], environ, work / log)
 
     with (
         process([str(gateway_bin), "serve", "--config", str(gw_cfg)], env, work / "gateway.log"),
-        process(
-            [
-                str(Path(sys.executable).with_name("litellm")),
-                "--config",
-                str(proxy_cfg),
-                "--host",
-                "127.0.0.1",
-                "--port",
-                str(proxy_port),
-            ],
-            proxy_env,
-            work / "litellm.log",
-        ) as proxy,
+        litellm_proxy(proxy_port, proxy_env, "litellm.log") as proxy,
+        litellm_proxy(strict_port, strict_env, "litellm-strict.log") as strict_proxy,
+        litellm_proxy(strict_down_port, strict_down_env, "litellm-strict-down.log") as down_proxy,
     ):
         wait_http(f"http://127.0.0.1:{gw_port}/")
         wait_http(f"http://127.0.0.1:{proxy_port}/health/liveliness", timeout=120)
@@ -342,9 +355,25 @@ litellm_settings:
             {"model": "always-fails", "messages": [{"role": "user", "content": PROMPT_TEXT}]},
         )
         check(status == 429, "provider error is returned by the proxy")
+
+        wait_http(f"http://127.0.0.1:{strict_port}/health/liveliness", timeout=120)
+        wait_http(f"http://127.0.0.1:{strict_down_port}/health/liveliness", timeout=120)
+        status, body = post(
+            f"http://127.0.0.1:{strict_port}/v1/chat/completions",
+            {"model": "gpt-strict", "messages": [{"role": "user", "content": PROMPT_TEXT}]},
+        )
+        check(status == 200, "strict mode: the call goes through when Undenia accepts it")
+        status, _ = post(
+            f"http://127.0.0.1:{strict_down_port}/v1/chat/completions",
+            {"model": "gpt-strict-down", "messages": [{"role": "user", "content": PROMPT_TEXT}]},
+        )
+        check(status == 503, "strict mode: the call is refused when Undenia is down")
+
         time.sleep(4)  # connector flush (0.5 s) and gateway checkpoint (1 s)
-        proxy.terminate()
-        proxy.wait(timeout=20)
+        for p in (proxy, strict_proxy, down_proxy):
+            p.terminate()
+        for p in (proxy, strict_proxy, down_proxy):
+            p.wait(timeout=20)
         time.sleep(2)
 
     export = work / "export.jsonl"
@@ -408,8 +437,13 @@ litellm_settings:
     events = [e for e in events if "kind" in e]
     declared = [e for e in events if e["data"].get("source") == "declared"]
     litellm_events = [e for e in declared if e["data"].get("via", {}).get("name") == "litellm"]
-    requests = [e for e in litellm_events if e["kind"] == "llm.request"]
-    responses = [e for e in litellm_events if e["kind"] == "llm.response"]
+
+    def model(e: dict[str, Any]) -> str:
+        return str(e["data"].get("model", "")).split("/")[-1]
+
+    normal = [e for e in litellm_events if model(e) in {"gpt-test", "always-fails"}]
+    requests = [e for e in normal if e["kind"] == "llm.request"]
+    responses = [e for e in normal if e["kind"] == "llm.response"]
     check(len(requests) == 4 and len(responses) == 4, "4 declared request/response pairs")
     check(
         {e["data"]["request_id"] for e in requests} == {e["data"]["request_id"] for e in responses},
@@ -430,6 +464,21 @@ litellm_settings:
     )
     observed = [e for e in events if e["kind"].startswith("llm.") and e not in declared]
     check(len(observed) >= 6, "the gateway also recorded what left for the provider")
+
+    strict = [e for e in litellm_events if model(e) == "gpt-strict"]
+    check(
+        [e["kind"] for e in strict] == ["llm.request", "llm.response"],
+        "strict mode: one request declared before the call, one response after",
+    )
+    check(strict[0]["data"].get("declared_before_call") is True, "strict request marked as such")
+    check(
+        strict[0]["data"]["request_id"] == strict[1]["data"]["request_id"],
+        "strict request and response share LiteLLM's call id",
+    )
+    check(
+        "gpt-strict" in SEEN_MODELS and "gpt-strict-down" not in SEEN_MODELS,
+        "strict mode: the refused call never reached the provider",
+    )
     if not args.keep:
         for path in sorted(work.rglob("*"), reverse=True):
             path.unlink() if path.is_file() else path.rmdir()
