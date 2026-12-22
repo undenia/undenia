@@ -79,7 +79,8 @@
   },
   "pnpm": {
     "overrides": {
-      "@undenia/sdk": "link:../../../sdks/typescript"
+      "@undenia/sdk": "link:../../../sdks/typescript",
+      "uri-js": "npm:uri-js-replace@^1.0.3"
     }
   },
   "publishConfig": {
