@@ -104,5 +104,10 @@
     "access": "public",
     "provenance": true
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "overrides": {
+      "json-schema": "npm:@types/json-schema@7.0.15"
+    }
+  }
 }
