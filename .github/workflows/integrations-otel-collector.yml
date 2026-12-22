@@ -140,6 +140,7 @@ jobs:
           echo "${HELM_SHA256}  helm.tgz" | sha256sum -c -
           tar -xzf helm.tgz linux-amd64/helm
           helm=$RUNNER_TEMP/linux-amd64/helm
+          mkdir -p chart
           "$helm" repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
           if [ "$OTELCOL" = latest ]; then
             "$helm" pull open-telemetry/opentelemetry-collector -d chart
