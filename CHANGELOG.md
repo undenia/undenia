@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Connectors in `integrations/`: LiteLLM, LangChain / LangGraph, CrewAI, OpenAI Agents SDK, OpenClaw, Hermes Agent, OpenCode, OpenHands, and a tested Goose setup; each with a design document, tests, an end-to-end run through `undenia-gateway`, CI with a weekly canary, and a guide in English, French and Spanish.
+- Documentation: the Guides menu is generated from its folder, so a new guide needs no menu change.
 - Repository structure, governance and contribution guidelines.
 - Evidence format draft 3 (`spec/SPEC.md`) and its reference implementation, the `undenia-format` crate. Draft 3 adds the `sensor.tamper` kind, the ingestion semantics (hello, acknowledgements, retransmission, fork), `BatchAck.has_stored` and HTTPS enrolment.
 - `undenia-format`: `CheckpointSigner`, `Checkpoint::sign_with`, `ChainWriter::checkpoint_with` and `UnsignedCheckpoint`, to sign checkpoints with a key that never enters the process (TPM, Secure Enclave, OS keystore); the signature is verified before the checkpoint is returned.
@@ -19,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Evidence format: optional `data.completeness` (`"best_effort"`, `"exhaustive"`, SPEC §6). Events from a capture that can miss events without recording a `sensor.gap` carry `"best_effort"`; `undenia-format`, `undenia-verify` (CLI and WebAssembly) and the Python and TypeScript SDKs count them per sensor (`best_effort_events`) and report the informative finding `best_effort_capture` (severity `info`), which changes neither the status nor the exit code. New vector `valid-best-effort-capture.jsonl`. Metric `undenia_sensor_capture_best_effort`.
 - `@undenia/ui`: `PartialCaptureBadge`, `isBestEffortEvent`, `countBestEffort`; `EventTimeline` and `ChainStatus` show a "partial capture" badge (en, fr, es).
 - macOS release: package build without extension, Developer ID signing, notarization and stapling in the release workflow, enabled by the variable `APPLE_SIGNING_ENABLED`.
+- `undenia-gateway`: OpenTelemetry GenAI receiver (`POST /v1/otlp/traces`, OTLP/HTTP protobuf and JSON). Spans of model and tool calls (GenAI semantic conventions, OpenInference, Vercel AI SDK) become declared `llm.*` and `mcp.*` events, content hashed at reception (#51, `design/0002-otel-receiver.md`).
 
 ### Changed
 

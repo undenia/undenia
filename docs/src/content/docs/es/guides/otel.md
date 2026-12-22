@@ -1,0 +1,116 @@
+---
+title: OpenTelemetry (GenAI)
+description: Registre las llamadas a modelos y herramientas que describen sus spans GenAI de OpenTelemetry, sin cambiar su código.
+---
+
+Si sus agentes o frameworks ya emiten trazas de OpenTelemetry, `undenia-gateway` puede convertirlas en evidencia. Basta con dirigir su exportador de trazas OTLP/HTTP a la pasarela: cada span que describe una llamada a un modelo se convierte en un evento `llm.request` y un evento `llm.response`, y cada span que describe una llamada a una herramienta se convierte en un evento `mcp.call` y un evento `mcp.result`. La pasarela los encadena y los firma con su propia clave. Los prompts, las respuestas, los argumentos y los resultados de las herramientas se reducen a su hash SHA-256 en cuanto llegan: nunca se almacenan, no se escriben en los registros ni se copian en un evento.
+
+El receptor lee tres convenciones de spans:
+
+- las [convenciones semánticas GenAI de OpenTelemetry](https://github.com/open-telemetry/semantic-conventions-genai) (`gen_ai.*`), desde semconv 1.26 hasta las versiones publicadas por separado, además de los atributos aplanados de OpenLLMetry;
+- [OpenInference](https://github.com/Arize-ai/openinference) (`openinference.span.kind`, `llm.*`, `tool.*`, `input.value`, `output.value`), que usan las instrumentaciones de Arize, smolagents y Agno;
+- la telemetría `ai.*` del Vercel AI SDK (`LegacyOpenTelemetry`). Su nueva integración `OpenTelemetry` emite las convenciones GenAI.
+
+## Activación
+
+El receptor viene con `undenia-gateway` y está activo por defecto en `POST /v1/otlp/traces`, en el puerto de escucha de los agentes. Acepta OTLP/HTTP con cuerpo protobuf o JSON, comprimido con gzip o sin comprimir. Emita un token de pasarela para la aplicación (`undenia-gateway token --agent <id>`) y configure las variables estándar del exportador:
+
+```bash
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://gateway.example.com/v1/otlp/traces
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer%20<token de pasarela>"
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_TRACES_COMPRESSION=gzip
+export OTEL_TRACES_SAMPLER=parentbased_always_on
+```
+
+El espacio después de `Bearer` se escribe `%20`, como exige la especificación de OpenTelemetry para los valores de cabecera. No se acepta OTLP sobre gRPC: use `http/protobuf` o `http/json`.
+
+Si sus spans ya pasan por un OpenTelemetry Collector, añada la pasarela como un exportador más:
+
+```yaml
+exporters:
+  otlphttp/undenia:
+    traces_endpoint: https://gateway.example.com/v1/otlp/traces
+    headers:
+      Authorization: "Bearer ${env:UNDENIA_TOKEN}"
+service:
+  pipelines:
+    traces:
+      exporters: [otlphttp/undenia]
+```
+
+En ese caso los eventos se atribuyen al token del collector: dé a cada collector su propio token.
+
+Ajustes opcionales, en la configuración de la pasarela:
+
+```yaml
+otlp:
+  enabled: true                   # sirve POST /v1/otlp/traces
+  max_body_bytes: 4194304         # cuerpo de la petición tal como llega
+  max_decompressed_bytes: 16777216
+  max_spans_per_request: 10000
+  spans_per_minute: 60000         # por token; por encima, el exportador recibe 429 y reintenta
+  content: hash                   # o reject
+```
+
+## Captura del contenido
+
+La mayoría de las instrumentaciones solo ponen los prompts y las respuestas en los spans si se activa la captura del contenido (por ejemplo `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`). Con la captura activada, la pasarela calcula el hash del contenido y descarta el texto en claro al recibirlo: así, `body_sha256`, `args_sha256` y `result_sha256` permiten demostrar más tarde qué contenido exacto se intercambió. Con la captura desactivada, los eventos registran igualmente quién llamó a qué modelo o herramienta, cuándo, con cuántos tokens y con qué resultado, y llevan `body_missing: true` (o `args_missing`, `result_missing`).
+
+Si el contenido no debe llegar nunca a la pasarela, configure `otlp.content: reject`: los spans que llevan contenido se rechazan (se cuentan en `rejected_spans` de la respuesta OTLP). Mantenga entonces la captura desactivada en sus instrumentaciones.
+
+Para comprobar un hash, calcúlelo como lo hace la pasarela: el JSON canónico RFC 8785 de `{"attributes": {<nombre>: <valor>}, "events": [...]}` con los atributos de contenido del span y, después, SHA-256 en base64url. Con el SDK de Python:
+
+```python
+from undenia.client import content_sha256
+
+content_sha256({"attributes": {"gen_ai.tool.call.arguments": arguments_json}, "events": []})
+```
+
+Los enteros fuera de ±(2^53−1) y los números decimales se escriben como cadenas, y los bytes en base64. El contenido que aparece en eventos del span figura en `events`, con la forma `{"name": ..., "attributes": {...}}`.
+
+## Qué se registra
+
+| Span | Eventos | Datos registrados |
+| --- | --- | --- |
+| `gen_ai.operation.name` = `chat`, `text_completion`, `generate_content`, `embeddings`; OpenInference `LLM`, `EMBEDDING`; Vercel `ai.*.doGenerate`, `doStream`, `doEmbed` | `llm.request` + `llm.response` | `provider`, `model`, `request_model`, `request_id` (el identificador del span), `response_id`, `tokens_in`, `tokens_out`, `finish_reasons`, `body_sha256` de la entrada y de la salida, `error` y `error_message_sha256` cuando el estado del span es un error |
+| `execute_tool` (también los spans de cliente MCP); OpenInference `TOOL`; Vercel `ai.toolCall` | `mcp.call` + `mcp.result` | `server` (`<service.name>:local`, o la dirección del servidor MCP), `tool`, `call_id`, `tool_type`, `args_sha256`, `result_sha256`, `error` |
+| `invoke_agent`, `create_agent`, workflows, pasos; OpenInference `AGENT`, `CHAIN`; Vercel `ai.generateText` | ninguno | da nombre al agente de los spans que cuelgan de él |
+
+Cada evento lleva además `via` (`service.name` y `service.version` del recurso), `convention`, `operation`, `trace_id`, `span_id`, `parent_span_id`, `started_at`, `ended_at`, `otel_scope` (nombre y versión de la instrumentación), `semconv` (a partir de la URL del esquema) y `conversation_id` si existe. No se copia nada más: los demás atributos, los nombres de los spans, los identificadores de usuario, las URL y los mensajes de excepción se descartan.
+
+Cuando un span de llamada a un modelo contiene otro (una función del SDK alrededor de la petición al proveedor, un span `execute_tool` alrededor de un span de cliente MCP), solo se registra el más interno. Un span que un exportador envía dos veces al reintentar se registra una sola vez.
+
+## Qué agente se registra
+
+Cada evento se atribuye al agente del token de pasarela, como todo lo que registra la pasarela. El agente que nombran los spans se conserva en `declared_agent_id` y `declared_agent_name`: el `gen_ai.agent.id` o el `gen_ai.agent.name` del propio span (`agent.name` en OpenInference, `ai.telemetry.functionId` en Vercel); si no, el de su ancestro más cercano en la misma exportación; y si no, el `service.name` del recurso.
+
+## Compatibilidad
+
+Probado con peticiones OTLP capturadas de cada instrumentación (`gateway/tests/fixtures/otlp/`) y, para OpenTelemetry Python, con una prueba de extremo a extremo.
+
+| Origen | Qué envía | Qué registra Undenia |
+| --- | --- | --- |
+| OpenTelemetry Python, `opentelemetry-instrumentation-openai-v2` 2.4b0 con `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental` y captura `span_only` | spans `chat` y `embeddings` (semconv 1.37), mensajes en los spans | llamadas a modelos con el hash de los mensajes; embeddings sin contenido (`body_missing`) |
+| La misma instrumentación, con la configuración por defecto (semconv 1.30) | spans sin contenido; los mensajes van a eventos de logs | llamadas a modelos sin contenido (`body_missing`) |
+| Pydantic AI 1.107 (`Agent.instrument_all()`) | `chat`, `execute_tool` (`tool_arguments`, `tool_response`), `invoke_agent` | llamadas a modelos y herramientas con hashes; agente tomado de `gen_ai.agent.name` |
+| OpenInference, `openinference-instrumentation-openai` 0.1.81 | spans `LLM`, `EMBEDDING`, `TOOL`, `AGENT`, mensajes aplanados | llamadas a modelos y herramientas con hashes |
+| Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | llamadas a modelos y herramientas con hashes; agente tomado de `functionId` |
+| Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | llamadas a modelos y herramientas con hashes |
+| OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | prompts y respuestas aplanados | llamadas a modelos con hashes (solo pruebas unitarias) |
+
+LangGraph, CrewAI, Strands, Microsoft Agent Framework, el OpenAI Agents SDK (a través de OpenInference), Codex CLI y Gemini CLI también emiten estas convenciones, pero todavía no tienen ninguna captura.
+
+`opentelemetry-instrumentation-openai-v2` 2.4b0 necesita `opentelemetry-util-genai` en una versión anterior a la 1.0: las versiones posteriores eliminaron un módulo que importa.
+
+## Comportamiento ante fallos
+
+El exportador funciona en segundo plano dentro de su aplicación: una pasarela caída, lenta o que rechaza el token nunca rompe ni bloquea sus llamadas. El SDK de OpenTelemetry descarta el lote al agotarse su plazo (`OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`, 10 segundos por defecto). La pasarela responde `429` con `Retry-After` cuando se supera el presupuesto de spans y `503` cuando no puede registrar, para que los exportadores reintenten; responde `400` a una petición mal formada, `413` a una demasiado grande y `415` a otra codificación o compresión. Los spans con un identificador de traza o de span no válido se cuentan en `rejected_spans` y el resto de la petición se registra.
+
+## Límites
+
+- Los spans se notifican a posteriori, cuando terminan. La pasarela registra lo que la aplicación notifica, firmado a su llegada: la aplicación puede omitir spans. Para registrar también lo que salió realmente hacia el proveedor, haga pasar las llamadas a modelos por el proxy LLM de la pasarela, como hace la prueba de extremo a extremo.
+- **El muestreo da una evidencia incompleta.** Un span descartado por el muestreo nunca se exporta. Use `parentbased_always_on` (o ningún muestreo) en las trazas que contienen spans GenAI, y evite el muestreo de cola (tail sampling) delante de la pasarela.
+- Los exportadores envían los hijos antes que sus padres. Cuando un span `invoke_agent` llega en una exportación posterior a la de sus hijos, estos se nombran según `service.name`. Procure que cada ejecución de un agente quepa en una sola exportación (el intervalo por defecto entre lotes es de 5 segundos) o ponga `gen_ai.agent.name` en los spans hijos.
+- No se lee el contenido que las instrumentaciones envían como eventos de logs en lugar de en los spans: esas llamadas se registran sin contenido.
+- El contenido almacenado en otro lugar y referenciado por una URI (atributos `*_ref`) no se descarga ni se hashea.

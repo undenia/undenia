@@ -1,6 +1,8 @@
 ---
 title: Kubernetes
 description: Capturar todos los contenedores de un clúster con un sensor por nodo.
+sidebar:
+  order: 3
 ---
 
 El sensor de Linux utiliza eBPF, que se ejecuta en el núcleo del nodo. Un sensor por nodo ve todos los contenedores de ese nodo, por lo que el sensor se despliega como DaemonSet.

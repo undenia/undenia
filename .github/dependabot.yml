@@ -31,6 +31,10 @@ updates:
       - /ui
       - /sdks/typescript
       - /docs
+      - /integrations/langchain/js
+      - /integrations/openai-agents/js
+      - /integrations/openclaw
+      - /integrations/opencode
     schedule:
       interval: weekly
       day: monday
@@ -51,6 +55,14 @@ updates:
   - package-ecosystem: pip
     directories:
       - /sdks/python
+      - /integrations/litellm
+      - /integrations/langchain
+      - /integrations/crewai
+      - /integrations/openai-agents
+      - /integrations/hermes
+      - /integrations/openhands
+      - /integrations/goose
+      - /integrations/otel/e2e
     schedule:
       interval: weekly
       day: monday

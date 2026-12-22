@@ -1,0 +1,116 @@
+---
+title: OpenTelemetry (GenAI)
+description: Record the model and tool calls described by your OpenTelemetry GenAI spans, without changing your code.
+---
+
+If your agents or frameworks already emit OpenTelemetry traces, `undenia-gateway` can turn them into evidence. Point your OTLP/HTTP trace exporter at the gateway: every span that describes a model call becomes an `llm.request` and an `llm.response` event, and every span that describes a tool call becomes an `mcp.call` and an `mcp.result` event. The gateway chains and signs them with its own key. Prompts, answers, tool arguments and results are reduced to SHA-256 hashes as soon as they arrive: they are never stored, logged or copied into an event.
+
+The receiver reads three span conventions:
+
+- the [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai) (`gen_ai.*`), from semconv 1.26 to the standalone releases, and the flattened attributes of OpenLLMetry;
+- [OpenInference](https://github.com/Arize-ai/openinference) (`openinference.span.kind`, `llm.*`, `tool.*`, `input.value`, `output.value`), used by the Arize instrumentations, smolagents and Agno;
+- the Vercel AI SDK's `ai.*` telemetry (`LegacyOpenTelemetry`). Its newer `OpenTelemetry` integration emits GenAI conventions.
+
+## Enable it
+
+The receiver ships with `undenia-gateway` and is on by default at `POST /v1/otlp/traces` on the agent listener. It accepts OTLP/HTTP with protobuf or JSON bodies, compressed with gzip or not. Issue a gateway token for the application (`undenia-gateway token --agent <id>`), then set the standard exporter variables:
+
+```bash
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://gateway.example.com/v1/otlp/traces
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer%20<gateway token>"
+export OTEL_EXPORTER_OTLP_TRACES_PROTOCOL=http/protobuf
+export OTEL_EXPORTER_OTLP_TRACES_COMPRESSION=gzip
+export OTEL_TRACES_SAMPLER=parentbased_always_on
+```
+
+The space after `Bearer` is written `%20`, as the OpenTelemetry specification requires for header values. OTLP over gRPC is not accepted: use `http/protobuf` or `http/json`.
+
+If your spans already go through an OpenTelemetry Collector, add the gateway as one more exporter:
+
+```yaml
+exporters:
+  otlphttp/undenia:
+    traces_endpoint: https://gateway.example.com/v1/otlp/traces
+    headers:
+      Authorization: "Bearer ${env:UNDENIA_TOKEN}"
+service:
+  pipelines:
+    traces:
+      exporters: [otlphttp/undenia]
+```
+
+Events are then attributed to the collector's token: give each collector its own token.
+
+Optional settings, in the gateway configuration:
+
+```yaml
+otlp:
+  enabled: true                   # serve POST /v1/otlp/traces
+  max_body_bytes: 4194304         # request body as received
+  max_decompressed_bytes: 16777216
+  max_spans_per_request: 10000
+  spans_per_minute: 60000         # per token; beyond it the exporter gets 429 and retries
+  content: hash                   # or reject
+```
+
+## Content capture
+
+Most instrumentations only put prompts and answers on spans when you turn content capture on (for example `OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT`). With capture on, the gateway hashes the content and drops the clear text at reception, so `body_sha256`, `args_sha256` and `result_sha256` let you prove later which exact content was exchanged. With capture off, events still record who called which model or tool, when, with how many tokens and with what outcome, and carry `body_missing: true` (or `args_missing`, `result_missing`).
+
+If content must never reach the gateway at all, set `otlp.content: reject`: spans that carry content are refused (counted in the OTLP response's `rejected_spans`), so keep capture off in your instrumentations.
+
+To check a hash, compute it the way the gateway does: the RFC 8785 canonical JSON of `{"attributes": {<name>: <value>}, "events": [...]}` with the content attributes of the span, then SHA-256 in base64url. With the Python SDK:
+
+```python
+from undenia.client import content_sha256
+
+content_sha256({"attributes": {"gen_ai.tool.call.arguments": arguments_json}, "events": []})
+```
+
+Integers outside ±(2^53−1) and doubles are written as strings, bytes in base64. Content found in span events is listed under `events` as `{"name": ..., "attributes": {...}}`.
+
+## What is recorded
+
+| Span | Events | Recorded |
+| --- | --- | --- |
+| `gen_ai.operation.name` = `chat`, `text_completion`, `generate_content`, `embeddings`; OpenInference `LLM`, `EMBEDDING`; Vercel `ai.*.doGenerate`, `doStream`, `doEmbed` | `llm.request` + `llm.response` | `provider`, `model`, `request_model`, `request_id` (the span id), `response_id`, `tokens_in`, `tokens_out`, `finish_reasons`, `body_sha256` of the input and of the output, `error` and `error_message_sha256` when the span status is an error |
+| `execute_tool` (also MCP client spans); OpenInference `TOOL`; Vercel `ai.toolCall` | `mcp.call` + `mcp.result` | `server` (`<service.name>:local`, or the MCP server address), `tool`, `call_id`, `tool_type`, `args_sha256`, `result_sha256`, `error` |
+| `invoke_agent`, `create_agent`, workflows, steps; OpenInference `AGENT`, `CHAIN`; Vercel `ai.generateText` | none | names the agent of the spans below it |
+
+Every event also carries `via` (`service.name` and `service.version` of the resource), `convention`, `operation`, `trace_id`, `span_id`, `parent_span_id`, `started_at`, `ended_at`, `otel_scope` (instrumentation name and version), `semconv` (from the schema URL) and `conversation_id` when present. Nothing else is copied: other attributes, span names, user identifiers, URLs and exception messages are dropped.
+
+When a model-call span contains another model-call span (an SDK function around the provider request, an `execute_tool` span around an MCP client span), only the innermost one is recorded. A span sent twice by a retrying exporter is recorded once.
+
+## Which agent is recorded
+
+Each event is attributed to the agent of the gateway token, like everything the gateway records. The agent named by the spans is kept as `declared_agent_id` and `declared_agent_name`: the span's own `gen_ai.agent.id` or `gen_ai.agent.name` (OpenInference `agent.name`, Vercel `ai.telemetry.functionId`), else that of its nearest ancestor in the same export, else the resource's `service.name`.
+
+## Compatibility
+
+Tested with OTLP requests captured from each instrumentation (`gateway/tests/fixtures/otlp/`) and, for OpenTelemetry Python, an end-to-end run.
+
+| Source | What it sends | What Undenia records |
+| --- | --- | --- |
+| OpenTelemetry Python, `opentelemetry-instrumentation-openai-v2` 2.4b0 with `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental` and content capture `span_only` | `chat` and `embeddings` spans (semconv 1.37), messages on spans | model calls with hashes of the messages; embeddings without content (`body_missing`) |
+| Same instrumentation, default settings (semconv 1.30) | spans without content; messages go to log events | model calls without content (`body_missing`) |
+| Pydantic AI 1.107 (`Agent.instrument_all()`) | `chat`, `execute_tool` (`tool_arguments`, `tool_response`), `invoke_agent` | model and tool calls with hashes; agent from `gen_ai.agent.name` |
+| OpenInference, `openinference-instrumentation-openai` 0.1.81 | `LLM`, `EMBEDDING`, `TOOL`, `AGENT` spans, flattened messages | model and tool calls with hashes |
+| Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | model and tool calls with hashes; agent from `functionId` |
+| Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | model and tool calls with hashes |
+| OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | flattened prompts and completions | model calls with hashes (unit tests only) |
+
+LangGraph, CrewAI, Strands, Microsoft Agent Framework, the OpenAI Agents SDK (through OpenInference), Codex CLI and Gemini CLI emit these conventions too but have no captured fixture yet.
+
+`opentelemetry-instrumentation-openai-v2` 2.4b0 needs `opentelemetry-util-genai` below 1.0: newer releases removed a module it imports.
+
+## Failure behaviour
+
+The exporter runs in the background of your application: a gateway that is down, slow or refusing the token never breaks or blocks your calls. The OpenTelemetry SDK drops the batch after its timeout (`OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`, 10 seconds by default). The gateway answers `429` with `Retry-After` beyond the span budget and `503` when it cannot record, so exporters retry; it answers `400` to a malformed request, `413` to one that is too large, `415` to another encoding or compression. Spans with invalid trace or span ids are counted in `rejected_spans` and the rest of the request is recorded.
+
+## Limits
+
+- Spans are reported after the fact, when they end. The gateway records what the application reports, signed on arrival: the application can leave spans out. To also record what really left for the provider, route the model calls through the gateway's LLM proxy, as the end-to-end test does.
+- **Sampling gives incomplete evidence.** A sampled-out span is never exported. Use `parentbased_always_on` (or no sampling) for traces that contain GenAI spans, and avoid tail sampling in front of the gateway.
+- Exporters send children before their parents. When an `invoke_agent` span arrives in a later export than its children, the children are named after `service.name`. Keep agent runs within one export (the default batch delay is 5 seconds) or put `gen_ai.agent.name` on the child spans.
+- Content that instrumentations send as log events, not on spans, is not read: those calls are recorded without content.
+- Content stored elsewhere and referenced by URI (`*_ref` attributes) is neither fetched nor hashed.

@@ -31,6 +31,9 @@ agent ──(gateway token)──▶ undenia-gateway ──(provider key)──�
   that hash. Deleting a body (GDPR erasure) leaves the chain intact.
 - **Fail closed**: if an event cannot be recorded, the call is refused; if no
   human decides in time, the tool call is denied.
+- **OpenTelemetry receiver**: applications that already export OpenTelemetry
+  GenAI spans send them to `POST /v1/otlp/traces`; model and tool calls become
+  declared events, with content hashed at reception.
 
 ## Quick start
 
@@ -255,6 +258,39 @@ with `data.source = "declared"` and the claimed `id`, `time`, `agent.id` and
 `sdk` kept as `declared_id`, `declared_time`, `declared_agent_id` and `sdk`,
 as the sensor does for its local SDK socket. Answers `202 {"accepted":n}`.
 
+### OpenTelemetry traces (declared events)
+
+Applications and frameworks that emit OpenTelemetry GenAI spans can send them
+to the gateway instead of (or as well as) their usual backend:
+`POST /v1/otlp/traces` on the agent listener, OTLP/HTTP with protobuf
+(`application/x-protobuf`) or JSON (`application/json`) bodies, optionally
+gzip-compressed, authenticated with the gateway token:
+
+```sh
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:8787/v1/otlp/traces
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer%20$UNDENIA_TOKEN"
+```
+
+Spans following the GenAI semantic conventions (`gen_ai.*`, semconv 1.26 and
+later, and OpenLLMetry's attributes), OpenInference or the Vercel AI SDK's
+`ai.*` telemetry are mapped with one table per convention: model calls become
+`llm.request` + `llm.response`, tool calls `mcp.call` + `mcp.result`, and agent
+spans (`invoke_agent`...) name the `declared_agent_id` of their descendants.
+Events are recorded like those of `/v1/declared` (attributed to the token's
+agent, `data.source = "declared"`), with `via` = the resource's `service.name`
+and `service.version`, `trace_id` and `span_id`. Prompts, messages, tool
+arguments and results are reduced to SHA-256 at reception and never stored or
+logged; only the identifiers of the mapping tables are copied. Answers follow
+OTLP: `200` with `partial_success` for spans with invalid ids, `400`, `413`,
+`415`, and `429`/`503` with `Retry-After`. Settings (`otlp:` in the
+configuration): `enabled` (default `true`), `max_body_bytes` (4 MiB),
+`max_decompressed_bytes` (16 MiB), `max_spans_per_request` (10,000),
+`spans_per_minute` per token (60,000), `remembered_spans` (100,000, to skip
+exporter retries and wrapper spans), `content` (`hash`, or `reject` to refuse
+spans carrying content). Mapping, compatibility table and limits:
+[OpenTelemetry guide](https://docs.undenia.com/guides/otel/) and
+[`design/0002-otel-receiver.md`](../design/0002-otel-receiver.md).
+
 ## MCP policy and approvals
 
 The policy is a YAML file (`mcp.policy_file`), validated at startup; unknown
@@ -435,6 +471,9 @@ replica per gateway identity: each replica owns one chain.
   OpenAI streams, the client must request `stream_options.include_usage`.
 - The result reported by the stdio wrapper is declared by the wrapper process,
   which runs as the agent's user.
+- OpenTelemetry spans are declared after the fact by the application, and
+  sampled-out spans are never exported: use `parentbased_always_on` for GenAI
+  traces. OTLP over gRPC is not accepted (use `http/protobuf`).
 
 ## Development
 

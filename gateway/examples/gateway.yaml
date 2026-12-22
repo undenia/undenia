@@ -101,3 +101,13 @@ sink:
 #   kind: http
 #   url: https://undenia.example/api/v1/ingest
 #   token: { env: UNDENIA_COMMUNITY_TOKEN }
+
+# OpenTelemetry receiver (POST /v1/otlp/traces): GenAI spans become declared
+# events, content hashed at reception. On by default; these are the defaults.
+# otlp:
+#   enabled: true
+#   max_body_bytes: 4194304
+#   max_decompressed_bytes: 16777216
+#   max_spans_per_request: 10000
+#   spans_per_minute: 60000
+#   content: hash        # or reject: refuse spans that carry content
