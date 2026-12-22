@@ -363,6 +363,15 @@ def check_js(ours: list[dict[str, Any]], seen: list[str]) -> None:
     failed = [e for e in js if e["kind"] == "llm.response" and e["data"]["model"] == "always-fails"]
     check(len(failed) == 1 and failed[0]["data"].get("error"), "JS: failed call declared")
     check("gpt-js" in seen, "JS: calls went through the gateway")
+    strict = [e for e in js if e["kind"] == "llm.request" and e["data"]["model"] == "gpt-js-strict"]
+    check(
+        len(strict) == 1 and strict[0]["data"].get("declared_before_call") is True,
+        "JS strict mode: the declaration was accepted by the gateway before the call",
+    )
+    check(
+        "gpt-js-strict-down" not in seen,
+        "JS strict mode: with Undenia down the call never reached the provider",
+    )
     py = [e for e in ours if e["data"].get("sdk", {}).get("name") == "undenia-python"]
     same_prompt = {e["data"]["body_sha256"] for e in py if e["kind"] == "llm.request"} & {
         e["data"]["body_sha256"] for e in js if e["kind"] == "llm.request"

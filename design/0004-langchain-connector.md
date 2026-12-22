@@ -117,7 +117,7 @@ One SDK client is kept per agent id (at most 256, least recently used one flushe
 
 Default mode is the SDK's: `emit` only enqueues; the queue is bounded; a full queue drops the newest event and counts it; nothing raised inside the handler reaches LangChain (every hook catches everything; errors go to `on_error` and the counters, and a broken `on_error` is ignored). The number of events the process could not send is chained in each following event as `connector_dropped`. Tests: a transport that hangs 2 s per batch does not slow 20 model calls and 20 tool calls past 1.5 s; a mapping function that raises leaves the call's result unchanged.
 
-Strict mode (Python, `strict=True`): the start event is sent with `Client.send_now()` (one attempt, bounded by the client's transport timeout, no queue) and carries `declared_before_call: true`. If the transport does not accept it, or the connector fails, the handler raises `UndeniaUnavailableError`; it sets LangChain's `raise_error` so that LangChain re-raises it, and the model call or the tool never runs (tested, and in the end-to-end test against a dead endpoint). Waiting happens in the caller's thread or event loop, because the handler runs inline. The TypeScript SDK has no `sendNow`, so the TypeScript package has no strict mode yet.
+Strict mode (Python, `strict=True`): the start event is sent with `Client.send_now()` (one attempt, bounded by the client's transport timeout, no queue) and carries `declared_before_call: true`. If the transport does not accept it, or the connector fails, the handler raises `UndeniaUnavailableError`; it sets LangChain's `raise_error` so that LangChain re-raises it, and the model call or the tool never runs (tested, and in the end-to-end test against a dead endpoint). Waiting happens in the caller's thread or event loop, because the handler runs inline.
 
 ### Packaging
 
@@ -133,6 +133,8 @@ Strict mode (Python, `strict=True`): the start event is sent with `Client.send_n
 - Hashes of short or guessable content can be brute-forced. This is true of every declared event; the documentation repeats it.
 - Identity: `metadata.undenia_agent_id` is chosen by the application, like every declared field; the sensor or gateway attribution (process or token) is what a reader trusts.
 - Supply chain: `langchain-core` is the only new runtime dependency (MIT). Lock files are hashed and audited; LangGraph, the MCP adapters and `langchain-openai` are development dependencies only.
+
+**Strict mode in TypeScript (#108).** `@undenia/sdk` 0.2.0 has `Client.sendNow()`, the same contract as the Python `send_now()`, but asynchronous: it resolves when the sensor or the gateway accepted the event and rejects within its timeout otherwise. With `strict: true` (or `UNDENIA_LANGCHAIN_STRICT=true`), `handleChatModelStart`, `handleLLMStart` and `handleToolStart` return the `sendNow()` promise; LangChain.js awaits handlers (`awaitHandlers`) and, because the handler sets `raiseError`, re-throws `UndeniaUnavailableError` from `CallbackManager.handleToolStart` / `handleChatModelStart` before the model or the tool runs (verified in `@langchain/core` 1.x: `consumeCallback` re-throws when `raiseError` is set; LangChain also logs the error with `console.error`). The wait is bounded by `strictTimeoutMs` (default 2,000 ms), after which the request is aborted. Default mode is unchanged and synchronous. Tested with fake models and LangGraph.js graphs, and in `e2e/run.py --js` against `undenia-gateway` (accepted before the call; refused with a dead endpoint, and the call never reaches the provider).
 
 ## Alternatives
 
@@ -151,5 +153,4 @@ Strict mode (Python, `strict=True`): the start event is sent with `Client.send_n
 
 - Should local tools get a dedicated `tool.call` / `tool.result` kind (SPEC change, sensor and gateway allow-lists)?
 - Should `langchain-mcp-adapters` record the server name in the tool metadata upstream, so that `get_mcp_tools()` becomes unnecessary? A pull request there would be small.
-- Strict mode for TypeScript needs `Client.sendNow()` in `@undenia/sdk`.
 - Should retriever runs (RAG queries and documents) be recorded? There is no SPEC kind for them today.

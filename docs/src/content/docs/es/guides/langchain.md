@@ -40,7 +40,7 @@ Las herramientas que vienen de servidores MCP a través de `langchain-mcp-adapte
 
 ## Modo estricto
 
-Con `strict=True` (o `UNDENIA_LANGCHAIN_STRICT=true`, solo en Python), el conector declara cada llamada a un modelo o a una herramienta antes de que empiece. Si Undenia no acepta la declaración dentro del plazo del cliente (2 segundos por defecto), el manejador lanza `UndeniaUnavailableError` y la llamada no se hace. En el modo por defecto, una caída de Undenia nunca bloquea ni ralentiza una llamada. Los eventos que no se pudieron enviar se cuentan, y ese número se encadena en los eventos siguientes (`connector_dropped`).
+Con `strict=True` en Python, `strict: true` en TypeScript, o `UNDENIA_LANGCHAIN_STRICT=true`, el conector declara cada llamada a un modelo o a una herramienta antes de que empiece (`send_now()` / `sendNow()` del SDK, ver [SDK](/es/guides/sdks/)). Si Undenia no acepta la declaración a tiempo (2 segundos por defecto; `strictTimeoutMs` en TypeScript), el manejador lanza `UndeniaUnavailableError` y la llamada no se hace: para ello, el manejador activa la opción `raiseError` de LangChain. En el modo por defecto, una caída de Undenia nunca bloquea ni ralentiza una llamada. Los eventos que no se pudieron enviar se cuentan, y ese número se encadena en los eventos siguientes (`connector_dropped`).
 
 ## La configuración más sólida
 
@@ -51,4 +51,4 @@ El conector convierte tu aplicación en un testigo: alguien que controle la apli
 - Los hashes cubren lo que se dijo: cada mensaje se reduce a su tipo, su contenido, su nombre y sus llamadas a herramientas antes de calcular el hash, así que una misma conversación da el mismo hash en Python y en TypeScript. Un contenido corto o fácil de adivinar se puede recuperar a partir de su hash.
 - El conector solo conoce lo que LangChain comunica a los callbacks. Un modelo o una herramienta llamados directamente, fuera de LangChain, no se registran.
 - Las ejecuciones de retrievers (consultas y documentos RAG) no se registran.
-- El paquete de TypeScript todavía no tiene modo estricto ni `enable()` para todo el proceso.
+- El paquete de TypeScript todavía no tiene `enable()` para todo el proceso.

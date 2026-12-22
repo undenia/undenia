@@ -8,7 +8,13 @@
  * @module
  */
 export { defaultHandler, handlerFromEnv, undeniaConfig, type UndeniaConfigOptions, withMcpServer, type WithMetadata } from "./config.js";
-export { type ClientFactory, type ConnectorStats, UndeniaCallbackHandler, type UndeniaCallbackHandlerOptions } from "./handler.js";
+export {
+  type ClientFactory,
+  type ConnectorStats,
+  UndeniaCallbackHandler,
+  type UndeniaCallbackHandlerOptions,
+  UndeniaUnavailableError,
+} from "./handler.js";
 export {
   type AgentSource,
   DEFAULT_AGENT_ID,

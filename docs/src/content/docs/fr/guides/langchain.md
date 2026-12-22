@@ -40,7 +40,7 @@ Les outils qui viennent de serveurs MCP via `langchain-mcp-adapters` sont enregi
 
 ## Mode strict
 
-Avec `strict=True` (ou `UNDENIA_LANGCHAIN_STRICT=true`, en Python seulement), le connecteur déclare chaque appel de modèle et d'outil avant qu'il commence. Si Undenia n'accepte pas la déclaration dans le délai du client (2 secondes par défaut), le gestionnaire lève `UndeniaUnavailableError` et l'appel n'a pas lieu. En mode par défaut, une panne d'Undenia ne bloque ni ne ralentit jamais un appel. Les événements qui n'ont pas pu partir sont comptés, et ce compte est chaîné dans les événements suivants (`connector_dropped`).
+Avec `strict=True` en Python, `strict: true` en TypeScript, ou `UNDENIA_LANGCHAIN_STRICT=true`, le connecteur déclare chaque appel de modèle et d'outil avant qu'il commence (`send_now()` / `sendNow()` du SDK, voir [SDK](/fr/guides/sdks/)). Si Undenia n'accepte pas la déclaration à temps (2 secondes par défaut ; `strictTimeoutMs` en TypeScript), le gestionnaire lève `UndeniaUnavailableError` et l'appel n'a pas lieu : le gestionnaire active pour cela l'option `raiseError` de LangChain. En mode par défaut, une panne d'Undenia ne bloque ni ne ralentit jamais un appel. Les événements qui n'ont pas pu partir sont comptés, et ce compte est chaîné dans les événements suivants (`connector_dropped`).
 
 ## Installation la plus solide
 
@@ -51,4 +51,4 @@ Le connecteur fait de votre application un témoin : quelqu'un qui contrôle l'a
 - Les hash portent sur ce qui a été dit : un message est réduit à son type, son contenu, son nom et ses appels d'outils avant d'être haché, si bien qu'une même conversation donne le même hash en Python et en TypeScript. Un contenu court ou facile à deviner peut être retrouvé à partir de son hash.
 - Le connecteur ne connaît que ce que LangChain transmet aux callbacks. Un modèle ou un outil appelé directement, hors de LangChain, n'est pas enregistré.
 - Les exécutions de retrievers (requêtes et documents RAG) ne sont pas enregistrées.
-- Le paquet TypeScript n'a pas encore de mode strict ni de `enable()` pour tout le processus.
+- Le paquet TypeScript n'a pas encore de `enable()` pour tout le processus.
