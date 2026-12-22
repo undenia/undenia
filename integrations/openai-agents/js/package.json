@@ -11,20 +11,38 @@
     "directory": "integrations/openai-agents/js"
   },
   "bugs": "https://github.com/undenia/undenia/issues",
-  "keywords": ["ai-agents", "audit", "openai-agents", "tracing", "mcp", "tamper-evident"],
+  "keywords": [
+    "ai-agents",
+    "audit",
+    "openai-agents",
+    "tracing",
+    "mcp",
+    "tamper-evident"
+  ],
   "type": "module",
   "sideEffects": false,
   "engines": {
     "node": ">=22"
   },
-  "files": ["dist", "README.md", "CHANGELOG.md", "LICENSE"],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
     },
     "./package.json": "./package.json"
   },
@@ -62,5 +80,10 @@
     "access": "public",
     "provenance": true
   },
-  "packageManager": "pnpm@10.28.0"
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "overrides": {
+      "uri-js": "npm:uri-js-replace@^1.0.3"
+    }
+  }
 }

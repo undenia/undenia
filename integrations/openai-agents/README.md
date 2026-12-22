@@ -39,8 +39,8 @@ or, configured from the environment:
 ```python
 import openai_agents_undenia
 
-openai_agents_undenia.install()                 # next to the SDK's other processors
-openai_agents_undenia.install(exclusive=True)   # instead of them (no export to the OpenAI dashboard)
+openai_agents_undenia.install()  # next to the SDK's other processors
+openai_agents_undenia.install(exclusive=True)  # instead of them (no export to the OpenAI dashboard)
 ```
 
 ```bash
