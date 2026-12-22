@@ -3,7 +3,7 @@ title: OpenTelemetry (GenAI)
 description: Registre las llamadas a modelos y herramientas que describen sus spans GenAI de OpenTelemetry, sin cambiar su código.
 ---
 
-Si sus agentes o frameworks ya emiten trazas de OpenTelemetry, `undenia-gateway` puede convertirlas en evidencia. Basta con dirigir su exportador de trazas OTLP/HTTP a la pasarela: cada span que describe una llamada a un modelo se convierte en un evento `llm.request` y un evento `llm.response`, y cada span que describe una llamada a una herramienta se convierte en un evento `mcp.call` y un evento `mcp.result`. La pasarela los encadena y los firma con su propia clave. Los prompts, las respuestas, los argumentos y los resultados de las herramientas se reducen a su hash SHA-256 en cuanto llegan: nunca se almacenan, no se escriben en los registros ni se copian en un evento.
+Si sus agentes o frameworks ya emiten trazas de OpenTelemetry, `undenia-gateway` puede convertirlas en evidencia. Basta con dirigir su exportador de trazas OTLP (HTTP o gRPC) a la pasarela: cada span que describe una llamada a un modelo se convierte en un evento `llm.request` y un evento `llm.response`, y cada span que describe una llamada a una herramienta se convierte en un evento `mcp.call` y un evento `mcp.result`. La pasarela los encadena y los firma con su propia clave. Los prompts, las respuestas, los argumentos y los resultados de las herramientas se reducen a su hash SHA-256 en cuanto llegan: nunca se almacenan, no se escriben en los registros ni se copian en un evento.
 
 El receptor lee tres convenciones de spans:
 
@@ -13,7 +13,7 @@ El receptor lee tres convenciones de spans:
 
 ## Activación
 
-El receptor viene con `undenia-gateway` y está activo por defecto en `POST /v1/otlp/traces`, en el puerto de escucha de los agentes. Acepta OTLP/HTTP con cuerpo protobuf o JSON, comprimido con gzip o sin comprimir. Emita un token de pasarela para la aplicación (`undenia-gateway token --agent <id>`) y configure las variables estándar del exportador:
+El receptor viene con `undenia-gateway` y está activo por defecto en `POST /v1/otlp/traces` (y `POST /v1/otlp/logs`, véase [Contenido enviado como eventos de logs](#contenido-enviado-como-eventos-de-logs)), en el puerto de escucha de los agentes. Acepta OTLP/HTTP con cuerpo protobuf o JSON, comprimido con gzip o sin comprimir, y OTLP/gRPC en un puerto propio cuando se define `otlp.grpc_listen`. Emita un token de pasarela para la aplicación (`undenia-gateway token --agent <id>`) y configure las variables estándar del exportador:
 
 ```bash
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=https://gateway.example.com/v1/otlp/traces
@@ -23,19 +23,44 @@ export OTEL_EXPORTER_OTLP_TRACES_COMPRESSION=gzip
 export OTEL_TRACES_SAMPLER=parentbased_always_on
 ```
 
-El espacio después de `Bearer` se escribe `%20`, como exige la especificación de OpenTelemetry para los valores de cabecera. No se acepta OTLP sobre gRPC: use `http/protobuf` o `http/json`.
+El espacio después de `Bearer` se escribe `%20`, como exige la especificación de OpenTelemetry para los valores de cabecera.
 
-Si sus spans ya pasan por un OpenTelemetry Collector, añada la pasarela como un exportador más:
+### Por gRPC
+
+Muchos SDK y collectors usan por defecto OTLP/gRPC en el puerto 4317. Configure `otlp.grpc_listen` (desactivado por defecto) y la pasarela servirá allí los métodos de exportación de `TraceService` y `LogsService`, con el mismo código que las rutas HTTP: el mismo token de pasarela (metadato `authorization: Bearer <token>`), los mismos límites de frecuencia y de tamaño, la misma evidencia. Se aceptan peticiones comprimidas con gzip.
+
+```yaml
+otlp:
+  grpc_listen: 0.0.0.0:4317
+```
+
+```bash
+export OTEL_EXPORTER_OTLP_PROTOCOL=grpc
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://gateway.example.com:4317
+export OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer%20<token de pasarela>"
+```
+
+Como el receptor HTTP, el receptor gRPC habla en claro (HTTP/2 sin TLS): ponga TLS delante (un balanceador o un proxy que reenvíe gRPC) o manténgalo en una red privada. Los exportadores reciben `UNAUTHENTICATED` sin un token válido, `INVALID_ARGUMENT` ante una petición mal formada o demasiado grande (sin reintento) y `UNAVAILABLE` cuando el presupuesto de spans o el registrador la rechazan (con reintento).
+
+Si sus spans ya pasan por un OpenTelemetry Collector, añada la pasarela como un exportador más (también para los logs, cuando sus instrumentaciones envían el contenido como eventos de logs):
 
 ```yaml
 exporters:
   otlphttp/undenia:
     traces_endpoint: https://gateway.example.com/v1/otlp/traces
+    logs_endpoint: https://gateway.example.com/v1/otlp/logs
     headers:
       Authorization: "Bearer ${env:UNDENIA_TOKEN}"
+  # o por gRPC, hacia otlp.grpc_listen (TLS terminado delante de la pasarela)
+  otlp/undenia:
+    endpoint: gateway.example.com:4317
+    headers:
+      authorization: "Bearer ${env:UNDENIA_TOKEN}"
 service:
   pipelines:
     traces:
+      exporters: [otlphttp/undenia]
+    logs:
       exporters: [otlphttp/undenia]
 ```
 
@@ -49,8 +74,13 @@ otlp:
   max_body_bytes: 4194304         # cuerpo de la petición tal como llega
   max_decompressed_bytes: 16777216
   max_spans_per_request: 10000
-  spans_per_minute: 60000         # por token; por encima, el exportador recibe 429 y reintenta
+  spans_per_minute: 60000         # por token (spans y registros de logs); por encima, 429 y reintento
   content: hash                   # o reject
+  grpc_listen: 0.0.0.0:4317       # receptor OTLP/gRPC, desactivado si no se define
+  logs_buffer: 100000             # hashes de registros de logs que esperan su span
+  logs_ttl_secs: 60               # cuánto espera un hash a su span
+  logs_wait_ms: 2000              # cuánto espera un span sin contenido a sus logs
+  max_held_spans: 10000           # spans en espera a la vez; por encima, se registra el más antiguo
 ```
 
 ## Captura del contenido
@@ -68,6 +98,18 @@ content_sha256({"attributes": {"gen_ai.tool.call.arguments": arguments_json}, "e
 ```
 
 Los enteros fuera de ±(2^53−1) y los números decimales se escriben como cadenas, y los bytes en base64. El contenido que aparece en eventos del span figura en `events`, con la forma `{"name": ..., "attributes": {...}}`.
+
+## Contenido enviado como eventos de logs
+
+Algunas instrumentaciones envían los prompts y las respuestas como **eventos de logs** OTLP vinculados al span, y no en el span: la instrumentación de OpenAI de OpenTelemetry Python con sus convenciones por defecto (`gen_ai.user.message`, `gen_ai.choice`...) y otras con eventos `gen_ai.client.inference.operation.details`. Exporte también sus logs a la pasarela (`OTEL_LOGS_EXPORTER=otlp`, endpoint `/v1/otlp/logs`, o el receptor gRPC) y ese contenido se incorporará, como hash, a los eventos de su span:
+
+- cada registro de log GenAI se reduce a un hash SHA-256 en cuanto llega, y solo se conserva ese hash, con los identificadores de traza y de span, a la espera del span (con el límite de `otlp.logs_buffer` y durante `otlp.logs_ttl_secs` como máximo). Los cuerpos nunca se almacenan, no se escriben en los registros ni se copian;
+- cuando llega el span, los hashes de sus registros de entrada (mensajes, instrucciones, argumentos de herramienta) se combinan en `body_sha256` de `llm.request` (o `args_sha256` de `mcp.call`), y los de sus registros de salida (elecciones, resultados de herramienta) en `body_sha256` de `llm.response` (o `result_sha256`). `body_log_records` (`args_log_records`, `result_log_records`) indica cuántos registros se combinaron, y `body_missing` desaparece;
+- los logs y las trazas salen de la aplicación con ritmos distintos (por defecto, cada segundo los logs y cada cinco segundos los spans), así que un span de llamada a un modelo o a una herramienta sin contenido, de un token que envía logs, espera hasta `otlp.logs_wait_ms` a sus registros antes de registrarse. Los registros que llegan más tarde se descartan.
+
+Los registros de logs de un token solo se asocian con spans del mismo token. Los demás registros se cuentan y se ignoran. Con `otlp.content: reject`, los registros de logs GenAI se rechazan (`rejected_log_records`).
+
+Para comprobar uno de estos hashes: el hash de un registro es `content_sha256({"name": <nombre del evento>, "attributes": {...}, "body": <cuerpo>})`, con todos los atributos del registro salvo `event.name` (para `gen_ai.client.inference.operation.details`, solo sus atributos de contenido y `"body": null`); el hash combinado es `content_sha256({"span": <el hash del contenido del propio span, o None>, "logs": [<hashes en orden cronológico>]})`.
 
 ## Qué se registra
 
@@ -92,7 +134,7 @@ Probado con peticiones OTLP capturadas de cada instrumentación (`gateway/tests/
 | Origen | Qué envía | Qué registra Undenia |
 | --- | --- | --- |
 | OpenTelemetry Python, `opentelemetry-instrumentation-openai-v2` 2.4b0 con `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental` y captura `span_only` | spans `chat` y `embeddings` (semconv 1.37), mensajes en los spans | llamadas a modelos con el hash de los mensajes; embeddings sin contenido (`body_missing`) |
-| La misma instrumentación, con la configuración por defecto (semconv 1.30) | spans sin contenido; los mensajes van a eventos de logs | llamadas a modelos sin contenido (`body_missing`) |
+| La misma instrumentación, con la configuración por defecto (semconv 1.30) | spans sin contenido; los mensajes van a eventos de logs | llamadas a modelos sin contenido (`body_missing`); si los logs también se exportan a la pasarela, llamadas a modelos con el hash de los eventos de logs (`body_log_records`) |
 | Pydantic AI 1.107 (`Agent.instrument_all()`) | `chat`, `execute_tool` (`tool_arguments`, `tool_response`), `invoke_agent` | llamadas a modelos y herramientas con hashes; agente tomado de `gen_ai.agent.name` |
 | OpenInference, `openinference-instrumentation-openai` 0.1.81 | spans `LLM`, `EMBEDDING`, `TOOL`, `AGENT`, mensajes aplanados | llamadas a modelos y herramientas con hashes |
 | Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | llamadas a modelos y herramientas con hashes; agente tomado de `functionId` |
@@ -117,12 +159,12 @@ Codex CLI y Gemini CLI también emiten estas convenciones, pero todavía no tien
 
 ## Comportamiento ante fallos
 
-El exportador funciona en segundo plano dentro de su aplicación: una pasarela caída, lenta o que rechaza el token nunca rompe ni bloquea sus llamadas. El SDK de OpenTelemetry descarta el lote al agotarse su plazo (`OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`, 10 segundos por defecto). La pasarela responde `429` con `Retry-After` cuando se supera el presupuesto de spans y `503` cuando no puede registrar, para que los exportadores reintenten; responde `400` a una petición mal formada, `413` a una demasiado grande y `415` a otra codificación o compresión. Los spans con un identificador de traza o de span no válido se cuentan en `rejected_spans` y el resto de la petición se registra.
+El exportador funciona en segundo plano dentro de su aplicación: una pasarela caída, lenta o que rechaza el token nunca rompe ni bloquea sus llamadas. El SDK de OpenTelemetry descarta el lote al agotarse su plazo (`OTEL_EXPORTER_OTLP_TRACES_TIMEOUT`, 10 segundos por defecto). La pasarela responde `429` con `Retry-After` cuando se supera el presupuesto de spans y `503` cuando no puede registrar, para que los exportadores reintenten; responde `400` a una petición mal formada, `413` a una demasiado grande y `415` a otra codificación o compresión. Los spans con un identificador de traza o de span no válido se cuentan en `rejected_spans` y el resto de la petición se registra. Por gRPC, los mismos casos dan `UNAUTHENTICATED`, `INVALID_ARGUMENT` y `UNAVAILABLE`.
 
 ## Límites
 
 - Los spans se notifican a posteriori, cuando terminan. La pasarela registra lo que la aplicación notifica, firmado a su llegada: la aplicación puede omitir spans. Para registrar también lo que salió realmente hacia el proveedor, haga pasar las llamadas a modelos por el proxy LLM de la pasarela, como hace la prueba de extremo a extremo.
 - **El muestreo da una evidencia incompleta.** Un span descartado por el muestreo nunca se exporta. Use `parentbased_always_on` (o ningún muestreo) en las trazas que contienen spans GenAI, y evite el muestreo de cola (tail sampling) delante de la pasarela.
 - Los exportadores envían los hijos antes que sus padres. Cuando un span `invoke_agent` llega en una exportación posterior a la de sus hijos, estos se nombran según `service.name`. Procure que cada ejecución de un agente quepa en una sola exportación (el intervalo por defecto entre lotes es de 5 segundos) o ponga `gen_ai.agent.name` en los spans hijos.
-- No se lee el contenido que las instrumentaciones envían como eventos de logs en lugar de en los spans: esas llamadas se registran sin contenido.
+- El contenido enviado como eventos de logs solo se asocia a spans del mismo token, y solo si los registros llegan antes del span o menos de `otlp.logs_wait_ms` después. Los spans de un token empiezan a esperar cuando ese token ya ha enviado logs GenAI: exporte los logs al menos con la misma frecuencia que las trazas (así lo hacen los valores por defecto de los SDK). Un span en espera ya ha recibido su respuesta: si después falla el registro, el exportador no puede reintentarlo (el fallo se cuenta y se registra en el log).
 - El contenido almacenado en otro lugar y referenciado por una URI (atributos `*_ref`) no se descarga ni se hashea.
