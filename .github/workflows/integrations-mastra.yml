@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: Apache-2.0
+# Mastra connector (integrations/mastra): typecheck, lint and tests (unit,
+# recorded fixtures, a real Mastra with a fake provider, the quickstart
+# example, the no-leak property) on the lowest, the locked and the latest
+# supported Mastra, and the end-to-end chain Mastra → undenia-gateway →
+# verified export. Runs weekly too, to catch a Mastra release that changes
+# its spans (#68).
+name: Mastra connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/mastra/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-mastra.yml"
+  pull_request:
+    paths:
+      - "integrations/mastra/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-mastra.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/mastra
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}, @mastra/core ${{ matrix.mastra }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported release (the first 1.x, with @mastra/observability
+          # 1.0.0). @mastra/mcp needs @mastra/core >= 1.83: the MCP scenarios
+          # are skipped there.
+          - node: "22"
+            mastra: "1.0.0"
+            observability: "1.0.0"
+          # Versions in pnpm-lock.yaml, on the oldest and newest supported Node.
+          - node: "22"
+            mastra: locked
+          - node: "24"
+            mastra: locked
+          # Newest releases on npm (weekly canary).
+          - node: "24"
+            mastra: latest
+            observability: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/mastra/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (linked from the repository)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install
+        env:
+          MASTRA: ${{ matrix.mastra }}
+          OBSERVABILITY: ${{ matrix.observability }}
+        run: |
+          pnpm install --frozen-lockfile
+          case "$MASTRA" in
+            locked) ;;
+            latest) pnpm add -D @mastra/core@latest @mastra/observability@latest @mastra/mcp@latest ;;
+            *) pnpm add -D "@mastra/core@${MASTRA}" "@mastra/observability@${OBSERVABILITY}" ;;
+          esac
+          pnpm list @mastra/core @mastra/observability @mastra/mcp
+      - name: Typecheck and lint
+        if: matrix.mastra == 'locked'
+        run: pnpm typecheck && pnpm lint
+      - name: Tests with coverage (includes the quickstart example)
+        run: pnpm coverage
+      - name: Build
+        run: pnpm build
+
+  e2e:
+    name: end to end (Mastra → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/mastra/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the connector
+        working-directory: .
+        run: |
+          (cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build)
+          (cd integrations/mastra && pnpm install --frozen-lockfile && pnpm build)
+      - name: Install the Python verifier
+        working-directory: sdks/python
+        run: uv sync --locked
+      - name: Run
+        run: node e2e/run.mjs --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Mastra connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: mastra" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: mastra" --label bug \
+              --body "The weekly run against the latest Mastra releases failed: $RUN_URL"
+          fi
