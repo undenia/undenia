@@ -2,22 +2,22 @@
 # SPDX-License-Identifier: Apache-2.0
 # Install the official Goose CLI release binary, checked by SHA-256.
 #
-#   e2e/install_goose.sh lowest|locked|latest DEST_DIR
+#   e2e/install_goose.sh lowest|locked|hooks-lowest|latest DEST_DIR
 #
-# lowest and locked come from e2e/goose-versions.txt (version + checksum
+# lowest, locked and hooks-lowest come from e2e/goose-versions.txt (version + checksum
 # pinned in the repository). latest asks the GitHub API for the newest release
 # and checks the archive against the digest GitHub recorded at upload; it needs
 # GH_TOKEN (any token that can read public repositories).
 set -euo pipefail
 
-which=${1:?usage: install_goose.sh lowest|locked|latest DEST_DIR}
-dest=${2:?usage: install_goose.sh lowest|locked|latest DEST_DIR}
+which=${1:?usage: install_goose.sh lowest|locked|hooks-lowest|latest DEST_DIR}
+dest=${2:?usage: install_goose.sh lowest|locked|hooks-lowest|latest DEST_DIR}
 repo=aaif-goose/goose
 asset=goose-x86_64-unknown-linux-gnu.tar.bz2
 here=$(cd "$(dirname "$0")" && pwd)
 
 case "$which" in
-  lowest|locked)
+  lowest|locked|hooks-lowest)
     read -r version sha256 < <(awk -v n="$which" '$1 == n { print $2, $3 }' "$here/goose-versions.txt")
     ;;
   latest)

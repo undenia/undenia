@@ -398,8 +398,32 @@ def cmd_install(args: argparse.Namespace) -> int:
     return 0
 
 
-def check_config(config: dict[str, Any], config_dir: Path, gateway: str | None) -> list[str]:
-    """Problems that let calls bypass the gateway; empty when none."""
+def hooks_plugin_dir(env: dict[str, str] | None = None) -> Path:
+    """Where ``undenia-goose-hooks install`` puts the Goose hooks plugin by default."""
+    env = dict(os.environ) if env is None else env
+    root = env.get("GOOSE_PATH_ROOT")
+    base = Path(root) if root and Path(root).is_absolute() else Path.home()
+    return base / ".agents" / "plugins" / "undenia"
+
+
+def has_hooks_plugin(plugin_dir: Path) -> bool:
+    """True when ``plugin_dir`` holds the plugin of ``undenia-goose-hooks``."""
+    try:
+        manifest = json.loads((plugin_dir / "plugin.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(manifest, dict) and isinstance(manifest.get("x-undenia"), dict)
+
+
+def check_config(
+    config: dict[str, Any], config_dir: Path, gateway: str | None, *, hooks: bool = False
+) -> list[str]:
+    """Problems that let calls bypass the gateway; empty when none.
+
+    With ``hooks``, extensions that run inside Goose are accepted: the
+    ``undenia-goose-hooks`` plugin declares their tool calls (declared
+    evidence, not observed by the gateway).
+    """
     problems: list[str] = []
     provider = config.get("active_provider") or config.get("GOOSE_PROVIDER")
     env_provider = os.environ.get("GOOSE_PROVIDER")
@@ -410,14 +434,15 @@ def check_config(config: dict[str, Any], config_dir: Path, gateway: str | None) 
         problems.append(f"custom_providers/{PROVIDER_ID}.json is missing")
     extensions = config.get("extensions") or {}
     for name in DEFAULT_IN_PROCESS:
-        if name not in extensions:
+        if name not in extensions and not hooks:
             problems.append(f"extension {name!r} (platform, on by default) runs inside Goose")
     for key, ext in extensions.items():
         if not isinstance(ext, dict) or not ext.get("enabled", True):
             continue
         kind = ext.get("type")
         if kind in IN_PROCESS_TYPES:
-            problems.append(f"extension {key!r} ({kind}) runs inside Goose: not recorded")
+            if not hooks:
+                problems.append(f"extension {key!r} ({kind}) runs inside Goose: not recorded")
         elif kind == "stdio" and not is_wrapped(ext):
             problems.append(f"extension {key!r} (stdio) is not wrapped by mcp-stdio")
         elif kind == "streamable_http" and not is_proxied(ext, gateway):
@@ -430,7 +455,19 @@ def check_config(config: dict[str, Any], config_dir: Path, gateway: str | None) 
 def cmd_check(args: argparse.Namespace) -> int:
     gateway = normalize_gateway(args.gateway) if args.gateway else None
     config = load_config(args.config_dir / "config.yaml")
-    problems = check_config(config, args.config_dir, gateway)
+    hooks = False
+    extra: list[str] = []
+    if args.allow_hooks:
+        plugin_dir = args.hooks_plugin_dir or hooks_plugin_dir()
+        hooks = has_hooks_plugin(plugin_dir)
+        if hooks:
+            print(
+                f"note: tool calls of extensions running inside Goose are declared by the "
+                f"hooks plugin in {plugin_dir} (declared, not observed by the gateway)"
+            )
+        else:
+            extra.append(f"--allow-hooks: no undenia-goose-hooks plugin in {plugin_dir}")
+    problems = [*check_config(config, args.config_dir, gateway, hooks=hooks), *extra]
     for p in problems:
         print(f"bypass: {p}")
     if not problems:
@@ -494,6 +531,17 @@ def build_parser() -> argparse.ArgumentParser:
 
     check = sub.add_parser("check", help="list what bypasses the gateway (exit 1 if anything)")
     check.add_argument("--gateway", default=None, help="expected gateway URL")
+    check.add_argument(
+        "--allow-hooks",
+        action="store_true",
+        help="accept in-process extensions when the undenia-goose-hooks plugin declares them",
+    )
+    check.add_argument(
+        "--hooks-plugin-dir",
+        type=Path,
+        default=None,
+        help="the hooks plugin directory (default: ~/.agents/plugins/undenia)",
+    )
     check.set_defaults(func=cmd_check)
 
     restore = sub.add_parser("restore", help="put back the config.yaml saved by install")
