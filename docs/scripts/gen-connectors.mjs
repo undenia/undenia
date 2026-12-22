@@ -1,7 +1,7 @@
 // Generates the connector compatibility page, before the Astro build:
 //   src/content/docs/{en,fr,es}/reference/connectors.md
 // from the manifests integrations/<key>/compat.json (and
-// gateway/examples/mcp-clients/compat.json), which CI checks against the
+// gateway/examples/mcp-clients/ci/compat.json), which CI checks against the
 // workflows (.github/scripts/check-connectors-compat.py).
 //
 // The last weekly canary run of each connector and its latest release come
@@ -22,21 +22,18 @@ import { join } from 'node:path';
 
 const docs = new URL('..', import.meta.url).pathname;
 export const REPO_ROOT = join(docs, '..');
-const MANIFEST_DIRS = ['integrations', 'gateway/examples'];
+// integrations/<key>/compat.json, and the MCP client setups' one in their CI kit.
+const EXTRA_MANIFESTS = ['gateway/examples/mcp-clients/ci/compat.json'];
 export const LOCALES = ['en', 'fr', 'es'];
 const TIMEOUT_MS = 6000;
 
 // --- manifests ---------------------------------------------------------------
 
 export function manifestPaths(root = REPO_ROOT) {
-  const out = [];
-  for (const dir of MANIFEST_DIRS) {
-    const base = join(root, dir);
-    if (!existsSync(base)) continue;
-    for (const entry of readdirSync(base, { withFileTypes: true })) {
-      const file = join(dir, entry.name, 'compat.json');
-      if (entry.isDirectory() && existsSync(join(root, file))) out.push(file);
-    }
+  const out = EXTRA_MANIFESTS.filter((file) => existsSync(join(root, file)));
+  for (const entry of readdirSync(join(root, 'integrations'), { withFileTypes: true })) {
+    const file = join('integrations', entry.name, 'compat.json');
+    if (entry.isDirectory() && existsSync(join(root, file))) out.push(file);
   }
   return out.sort();
 }

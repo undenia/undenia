@@ -4,7 +4,7 @@
 
 Every connector declares the versions of the tool it is tested with in a
 `compat.json` manifest (`integrations/<key>/compat.json`, and
-`gateway/examples/mcp-clients/compat.json` for the MCP client setups). The
+`gateway/examples/mcp-clients/ci/compat.json` for the MCP client setups). The
 documentation page `reference/connectors` is generated from these manifests
 (`docs/scripts/gen-connectors.mjs`), so they must say what CI really tests.
 
@@ -42,7 +42,9 @@ from typing import Any
 import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
-MANIFEST_GLOBS = ("integrations/*/compat.json", "gateway/examples/*/compat.json")
+# The MCP client setups keep theirs in the CI kit: gateway/examples/mcp-clients
+# may only hold the client snippets (gateway/tests/mcp_config_snapshots.rs).
+MANIFEST_GLOBS = ("integrations/*/compat.json", "gateway/examples/mcp-clients/ci/compat.json")
 WORKFLOW_GLOB = ".github/workflows/integrations-*.yml"
 REPO = "undenia/undenia"
 DOCS_PAGE = "https://docs.undenia.com/latest/en/reference/connectors/"
@@ -103,8 +105,10 @@ def validate_shape(path: str, m: Any, p: Problems) -> bool:
     for extra in sorted(set(m) - allowed):
         p.add(path, f"unknown field {extra!r}")
     folder = Path(path).parent.name
-    if m.get("key") != folder:
+    if path.startswith("integrations/") and m.get("key") != folder:
         p.add(path, f"key must be the folder name {folder!r}")
+    if not (_str(m.get("key")) and re.fullmatch(r"[a-z0-9-]+", m["key"])):
+        p.add(path, "key must be lowercase letters, digits and dashes")
     for field in ("title", "guide", "workflow"):
         if not _str(m.get(field)):
             p.add(path, f"{field} must be a non-empty string")

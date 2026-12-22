@@ -20,7 +20,7 @@ User documentation of Undenia, in English, French and Spanish, built with [Starl
 | Reference → Python SDK | docstrings of the public API (`undenia.__all__`) | [`scripts/gen_python_reference.py`](scripts/gen_python_reference.py) |
 | Reference → TypeScript SDK | TSDoc comments of `@undenia/sdk` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) |
 
-| Reference → Connector compatibility (en, fr, es) | `integrations/*/compat.json` and `gateway/examples/mcp-clients/compat.json`; last weekly canary run and latest release from the GitHub API | [`scripts/gen-connectors.mjs`](scripts/gen-connectors.mjs) |
+| Reference → Connector compatibility (en, fr, es) | `integrations/*/compat.json` and `gateway/examples/mcp-clients/ci/compat.json`; last weekly canary run and latest release from the GitHub API | [`scripts/gen-connectors.mjs`](scripts/gen-connectors.mjs) |
 
 These pages are not committed (see `.gitignore`) and, except the connector compatibility page, exist in English only. To change them, change the help text or the doc comments in the code, or the connector's `compat.json`.
 
