@@ -156,7 +156,7 @@ impl fmt::Debug for Secret {
 /// Fills a buffer with random bytes from the operating system.
 pub fn random_bytes<const N: usize>() -> Result<[u8; N], std::io::Error> {
     let mut b = [0u8; N];
-    getrandom::getrandom(&mut b).map_err(std::io::Error::other)?;
+    getrandom::fill(&mut b).map_err(std::io::Error::other)?;
     Ok(b)
 }
 
