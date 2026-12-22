@@ -8,6 +8,8 @@
 //! The agent only holds a short-lived gateway token ([`token`]); the real
 //! provider keys stay on the gateway. Bodies are redacted ([`redact`]),
 //! hashed, encrypted and stored apart ([`blob`]); events only carry hashes.
+//! Applications that export OpenTelemetry GenAI spans can send them to the
+//! OTLP/HTTP receiver ([`otlp`]), which records them as declared events.
 
 #![forbid(unsafe_code)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
@@ -19,6 +21,7 @@ pub mod declared;
 pub mod error;
 pub mod llm;
 pub mod mcp;
+pub mod otlp;
 pub mod policy;
 pub mod ratelimit;
 pub mod recorder;

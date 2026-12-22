@@ -21,6 +21,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Evidence format: optional `data.completeness` (`"best_effort"`, `"exhaustive"`, SPEC §6). Events from a capture that can miss events without recording a `sensor.gap` carry `"best_effort"`; `undenia-format`, `undenia-verify` (CLI and WebAssembly) and the Python and TypeScript SDKs count them per sensor (`best_effort_events`) and report the informative finding `best_effort_capture` (severity `info`), which changes neither the status nor the exit code. New vector `valid-best-effort-capture.jsonl`. Metric `undenia_sensor_capture_best_effort`.
 - `@undenia/ui`: `PartialCaptureBadge`, `isBestEffortEvent`, `countBestEffort`; `EventTimeline` and `ChainStatus` show a "partial capture" badge (en, fr, es).
 - macOS release: package build without extension, Developer ID signing, notarization and stapling in the release workflow, enabled by the variable `APPLE_SIGNING_ENABLED`.
+- `undenia-gateway`: OpenTelemetry GenAI receiver (`POST /v1/otlp/traces`, OTLP/HTTP protobuf and JSON). Spans of model and tool calls (GenAI semantic conventions, OpenInference, Vercel AI SDK) become declared `llm.*` and `mcp.*` events, content hashed at reception (#51, `design/0002-otel-receiver.md`).
 
 ### Changed
 

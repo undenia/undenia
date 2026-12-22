@@ -52,6 +52,9 @@ pub struct Config {
     /// Where evidence is sent.
     #[serde(default)]
     pub sink: SinkConfig,
+    /// OTLP/HTTP trace receiver (`POST /v1/otlp/traces`).
+    #[serde(default)]
+    pub otlp: crate::otlp::OtlpConfig,
 }
 
 fn default_listen() -> SocketAddr {
@@ -423,6 +426,8 @@ impl Config {
             1,
             100_000,
         )?;
+
+        self.otlp.validate()?;
 
         let mut names = std::collections::BTreeSet::new();
         for u in &self.upstreams {

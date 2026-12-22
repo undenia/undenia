@@ -60,6 +60,8 @@ pub struct AppState {
     pub guard: Arc<McpGuard>,
     /// Pending approvals.
     pub approvals: Arc<Approvals>,
+    /// OTLP trace receiver.
+    pub otlp: Arc<crate::otlp::Receiver>,
 }
 
 impl std::fmt::Debug for AppState {
@@ -226,13 +228,15 @@ impl Gateway {
             http,
             guard,
             approvals,
+            otlp: Arc::new(crate::otlp::Receiver::new(cfg.otlp.clone())),
         });
         let stop = CancellationToken::new();
 
         let mut agent_router = Router::new()
             .route(CALL_PATH, post(mcp_call))
             .route(RESULT_PATH, post(mcp_result))
-            .route("/v1/declared", post(declared_events));
+            .route("/v1/declared", post(declared_events))
+            .route(crate::otlp::PATH, post(crate::otlp::handle));
         let allowed_hosts = if cfg.mcp.allowed_hosts.is_empty() {
             vec![
                 "localhost".to_owned(),
