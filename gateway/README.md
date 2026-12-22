@@ -161,46 +161,87 @@ the Undenia sensor on the machine.
 
 ### MCP clients
 
-**Remote (Streamable HTTP) servers** are declared in the gateway configuration
-(`mcp.servers`) and exposed at `http://127.0.0.1:8787/mcp/<name>`. The client
-sends its gateway token as a bearer token.
+`undenia-gateway mcp-config` prints the configuration for your MCP client, in
+the client's own format (Claude Code, Claude Desktop, Codex CLI, Gemini CLI,
+Cursor, VS Code, GitHub Copilot, Cline, Continue, Goose, OpenCode, Zed,
+Windsurf). Copy-paste files for each client, tested in CI, are in
+[`examples/mcp-clients/`](examples/mcp-clients/); the full guide is
+[docs.undenia.com → MCP clients](https://docs.undenia.com/latest/en/guides/mcp-clients/).
 
-- Claude Code:
-  `claude mcp add --transport http github http://127.0.0.1:8787/mcp/github --header "Authorization: Bearer $UNDENIA_TOKEN"`
-- Codex (`~/.codex/config.toml`):
-  ```toml
-  [mcp_servers.github]
-  url = "http://127.0.0.1:8787/mcp/github"
-  bearer_token_env_var = "UNDENIA_TOKEN"
-  ```
-- Cursor (`.cursor/mcp.json`) and other clients with `url` and `headers`:
-  ```json
-  { "mcpServers": { "github": { "url": "http://127.0.0.1:8787/mcp/github",
-      "headers": { "Authorization": "Bearer <gateway token>" } } } }
-  ```
+**Local (stdio) servers** keep running on the agent's machine: the client
+starts `undenia-gateway mcp-stdio`, which starts the real server as a child
+process and asks the gateway to check and record every tool call. Give the
+server's command after `--`:
 
-**Local (stdio) servers** keep running on the agent's machine: replace the
-server command with `undenia-gateway mcp-stdio`, which starts the real server
-as a child process and asks the gateway to check and record every tool call.
-The token is read from `UNDENIA_GATEWAY_TOKEN`.
+```sh
+undenia-gateway mcp-config --client claude-code --server filesystem \
+  -- npx -y @modelcontextprotocol/server-filesystem /srv/work
+```
 
 ```json
 {
   "mcpServers": {
     "filesystem": {
+      "type": "stdio",
       "command": "undenia-gateway",
       "args": ["mcp-stdio", "--server", "filesystem", "--gateway", "http://127.0.0.1:8787",
                "--", "npx", "-y", "@modelcontextprotocol/server-filesystem", "/srv/work"],
-      "env": { "UNDENIA_GATEWAY_TOKEN": "<gateway token>" }
+      "env": { "UNDENIA_GATEWAY_TOKEN": "${UNDENIA_GATEWAY_TOKEN}" }
     }
   }
 }
 ```
 
-With Claude Code: `claude mcp add filesystem -e UNDENIA_GATEWAY_TOKEN=$UNDENIA_TOKEN -- undenia-gateway mcp-stdio --server filesystem -- npx -y @modelcontextprotocol/server-filesystem /srv/work`.
-With Codex: `command = "undenia-gateway"`, `args = [...]` and `env = { UNDENIA_GATEWAY_TOKEN = "..." }`
-under `[mcp_servers.filesystem]`. If the gateway cannot be reached, the
-wrapper refuses every tool call.
+**Remote (Streamable HTTP) servers** are declared in the gateway
+configuration (`mcp.servers`) and exposed at `http://127.0.0.1:8787/mcp/<name>`;
+the client sends its gateway token as `Authorization: Bearer`. With
+`--config`, the command takes the address from `listen` and checks that the
+server is declared and that the host is in `mcp.allowed_hosts`:
+
+```sh
+undenia-gateway mcp-config --client codex --server github --config /etc/undenia/gateway.yaml
+```
+
+```toml
+[mcp_servers.github]
+url = "http://127.0.0.1:8787/mcp/github"
+bearer_token_env_var = "UNDENIA_GATEWAY_TOKEN"
+```
+
+Snippets never contain the token: they reference `UNDENIA_GATEWAY_TOKEN`
+(`--token-env` to change it) with the client's own syntax. Claude Desktop,
+Cline and Zed do not expand variables: their snippets hold `<gateway token>`
+to replace, or use a token file. Claude Desktop reads only stdio servers from
+its configuration file; its remote servers are custom connectors that
+Anthropic's cloud reaches over public HTTPS. Gemini CLI hides variables whose
+name contains `TOKEN` from MCP servers: its snippet lists the variable in
+`security.environmentVariableRedaction.allowed`. If the gateway cannot be
+reached, the wrapper refuses every tool call.
+
+**Token rotation for long-running clients.** One token per client
+installation (its agent identity); tokens expire (`auth.max_token_ttl_secs`).
+A rotation job on a host that holds the token key writes a fresh token to the
+client's token file, atomically and readable by its owner only:
+
+```sh
+# every 30 minutes (cron, systemd timer, Kubernetes CronJob)
+undenia-gateway token --config /etc/undenia/gateway.yaml --agent laptop-alice --ttl 3600 \
+  --out /home/alice/.config/undenia/gateway-token
+```
+
+- stdio servers: `mcp-config ... --token-file <path>` makes the wrapper read
+  the file before each call (`mcp-stdio --token-file`), so the new token is
+  used without restarting the client; a missing or expired token refuses the
+  call;
+- Streamable HTTP with Claude Code and Codex: `--token-file` produces a
+  headers helper (`headersHelper`, `http_headers_helper`) that runs
+  `undenia-gateway mcp-headers --token-file <path>` at each connection and
+  prints `{"Authorization": "Bearer <token>"}`;
+- other clients read the token when they connect: restart them (or reconnect
+  the server) after a rotation, or give them a token that lasts the session.
+
+`undenia-gateway token --format env` prints `UNDENIA_GATEWAY_TOKEN=<token>`
+for an environment file, `--format header-json` the header JSON.
 
 ### Undenia SDKs (declared events)
 
@@ -334,6 +375,14 @@ The gateway can only record what goes through it. Make it the only way out:
    claims and what the gateway recorded is visible.
 4. **Separate users**: run the gateway under its own system user (or pod), so
    the agent cannot read its keys, its journal or its configuration.
+5. **MCP servers only through the gateway**: the same egress rules apply to
+   remote MCP servers (only the gateway reaches them, and only the gateway
+   holds their credentials in `mcp.servers`). For local servers, distribute
+   the client configuration centrally where the client allows it (Claude Code
+   managed MCP settings, Codex administrator `requirements.toml`, VS Code and
+   Copilot organization policies) so that users cannot replace the wrapper
+   by the bare server; the sensor shows an MCP server process whose parent is
+   not `undenia-gateway mcp-stdio`.
 
 ## Security decisions
 
