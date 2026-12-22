@@ -1,0 +1,240 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenAI Agents SDK connector (integrations/openai-agents): lint and tests of
+# the Python package and of the JavaScript package (js/) on the lowest, the
+# locked and the latest supported Agents SDK, the quickstart example, and the
+# end-to-end chain agents → undenia-gateway → verified export. Runs weekly
+# too, to catch a new Agents SDK release that changes its spans (#55).
+name: OpenAI Agents SDK connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/openai-agents/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openai-agents.yml"
+  pull_request:
+    paths:
+      - "integrations/openai-agents/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openai-agents.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/openai-agents
+
+jobs:
+  python:
+    name: python ${{ matrix.python }}, openai-agents ${{ matrix.agents }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported Agents SDK, with the openai release of the same
+          # week (0.17.0 breaks on later openai 2.x releases on its own).
+          - python: "3.11"
+            agents: "0.17.0"
+            openai: "2.36.0"
+          # Version in uv.lock, on the oldest and newest supported Python.
+          - python: "3.11"
+            agents: locked
+          - python: "3.13"
+            agents: locked
+          # Newest release on PyPI (weekly canary).
+          - python: "3.13"
+            agents: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          AGENTS: ${{ matrix.agents }}
+          OPENAI: ${{ matrix.openai }}
+        run: |
+          uv sync --locked
+          case "$AGENTS" in
+            locked) ;;
+            latest) uv pip install --upgrade openai-agents openai ;;
+            *) uv pip install "openai-agents==${AGENTS}" "openai==${OPENAI}" ;;
+          esac
+          uv pip show openai-agents openai | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        if: matrix.agents == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest (includes the quickstart example)
+        run: uv run --no-sync pytest
+
+  javascript:
+    name: node ${{ matrix.node }}, @openai/agents ${{ matrix.agents }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: "22"
+            agents: "0.20.0"
+          - node: "22"
+            agents: locked
+          - node: "24"
+            agents: locked
+          - node: "24"
+            agents: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openai-agents/js/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (linked from the repository)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install
+        working-directory: integrations/openai-agents/js
+        env:
+          AGENTS: ${{ matrix.agents }}
+        run: |
+          pnpm install --frozen-lockfile
+          case "$AGENTS" in
+            locked) ;;
+            *) pnpm add -D "@openai/agents@${AGENTS}" "@openai/agents-core@${AGENTS}" "@openai/agents-openai@${AGENTS}" ;;
+          esac
+          pnpm list @openai/agents-core
+      - name: Typecheck and lint
+        if: matrix.agents == 'locked'
+        working-directory: integrations/openai-agents/js
+        run: pnpm typecheck && pnpm lint
+      - name: Tests with coverage
+        working-directory: integrations/openai-agents/js
+        run: pnpm coverage
+      - name: Build
+        working-directory: integrations/openai-agents/js
+        run: pnpm build
+
+  e2e:
+    name: end to end (agents → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openai-agents/js/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the JavaScript connector
+        working-directory: .
+        run: |
+          (cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build)
+          (cd integrations/openai-agents/js && pnpm install --frozen-lockfile && pnpm build)
+      - name: Install
+        run: uv sync --locked
+      - name: Run (Python and JavaScript connectors)
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --js
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [python, javascript, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OpenAI Agents SDK connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: openai-agents" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: openai-agents" --label bug \
+              --body "The weekly run against the latest OpenAI Agents SDK releases failed: $RUN_URL"
+          fi
