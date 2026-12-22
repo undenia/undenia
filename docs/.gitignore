@@ -5,3 +5,5 @@ dist/
 src/content/docs/en/reference/cli/
 src/content/docs/en/reference/python.md
 src/content/docs/en/reference/typescript/
+# Generated from integrations/*/compat.json at build time (scripts/gen-connectors.mjs).
+src/content/docs/*/reference/connectors.md

@@ -1,0 +1,171 @@
+{
+  "key": "langchain",
+  "title": "LangChain and LangGraph",
+  "kind": "connector",
+  "guide": "langchain",
+  "workflow": "integrations-langchain.yml",
+  "packages": [
+    {
+      "name": "langchain-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-langchain-v",
+      "readme": "integrations/langchain/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@undenia/langchain",
+      "registry": "npm",
+      "release_tag": "integration-langchain-v",
+      "readme": "integrations/langchain/js/README.md",
+      "runtimes": {
+        "node": [
+          "20.19",
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "typescript",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "LangChain",
+      "package": "langchain-core",
+      "registry": "pypi",
+      "for": "langchain-undenia",
+      "supported": {
+        "pyproject": "integrations/langchain/pyproject.toml"
+      },
+      "lowest": "1.0.0",
+      "locked": {
+        "uv_lock": "integrations/langchain/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "python",
+            "pattern": "\"langchain-core==([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "langchain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LangGraph",
+      "package": "langgraph",
+      "registry": "pypi",
+      "for": "langchain-undenia",
+      "lowest": "1.0.0",
+      "locked": {
+        "uv_lock": "integrations/langchain/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "python",
+            "pattern": "\"langgraph==([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "langchain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LangChain.js",
+      "package": "@langchain/core",
+      "registry": "npm",
+      "for": "@undenia/langchain",
+      "supported": {
+        "package_json": {
+          "file": "integrations/langchain/js/package.json",
+          "field": "peerDependencies"
+        }
+      },
+      "lowest": "1.0.0",
+      "locked": {
+        "pnpm_lock": "integrations/langchain/js/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "typescript",
+            "pattern": "\"@langchain/core@([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "typescript",
+            "key": "langchain"
+          }
+        }
+      ]
+    },
+    {
+      "name": "LangGraph.js",
+      "package": "@langchain/langgraph",
+      "registry": "npm",
+      "for": "@undenia/langchain",
+      "lowest": "1.0.0",
+      "locked": {
+        "pnpm_lock": "integrations/langchain/js/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "typescript",
+            "pattern": "\"@langchain/langgraph@([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "typescript",
+            "key": "langchain"
+          }
+        }
+      ]
+    }
+  ]
+}

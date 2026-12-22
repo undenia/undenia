@@ -1,5 +1,7 @@
 # @undenia/mastra
 
+[![Tested with Mastra 1.0.0 to latest](https://img.shields.io/badge/tested%20with%20Mastra-1.0.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#mastra) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-mastra.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-mastra.yml?query=event%3Aschedule)
+
 Undenia exporter for [Mastra](https://mastra.ai) AI tracing. It turns every model call and tool call of your Mastra agents and workflows into tamper-evident evidence: declared events that the local [Undenia](https://undenia.com) sensor or `undenia-gateway` chain and sign. Only SHA-256 hashes of prompts, responses, tool arguments and results leave your process.
 
 ```bash

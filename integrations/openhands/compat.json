@@ -1,0 +1,60 @@
+{
+  "key": "openhands",
+  "title": "OpenHands",
+  "kind": "connector",
+  "guide": "openhands",
+  "workflow": "integrations-openhands.yml",
+  "packages": [
+    {
+      "name": "openhands-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-openhands-v",
+      "readme": "integrations/openhands/README.md",
+      "runtimes": {
+        "python": [
+          "3.12",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "OpenHands software agent SDK",
+      "package": "openhands-sdk",
+      "registry": "pypi",
+      "lowest": "1.60.0",
+      "locked": "1.73.1",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "openhands"
+          }
+        },
+        {
+          "field": "locked",
+          "env": "OPENHANDS_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "openhands"
+          }
+        }
+      ]
+    }
+  ]
+}

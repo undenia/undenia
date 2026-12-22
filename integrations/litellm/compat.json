@@ -1,0 +1,66 @@
+{
+  "key": "litellm",
+  "title": "LiteLLM",
+  "kind": "connector",
+  "guide": "litellm",
+  "workflow": "integrations-litellm.yml",
+  "packages": [
+    {
+      "name": "undenia-litellm",
+      "registry": "pypi",
+      "release_tag": "integration-litellm-v",
+      "readme": "integrations/litellm/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "LiteLLM",
+      "package": "litellm",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/litellm/pyproject.toml"
+      },
+      "lowest": "1.100.0",
+      "locked": {
+        "uv_lock": "integrations/litellm/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "1.107.0 is excluded (compromised release).",
+        "fr": "La 1.107.0 est exclue (version compromise).",
+        "es": "Se excluye la 1.107.0 (versión comprometida)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "litellm"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "litellm"
+          }
+        }
+      ]
+    }
+  ]
+}

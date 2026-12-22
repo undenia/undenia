@@ -1,5 +1,7 @@
 # Undenia connector for LiteLLM
 
+[![Tested with LiteLLM 1.100.0 to latest](https://img.shields.io/badge/tested%20with%20LiteLLM-1.100.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#litellm) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-litellm.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-litellm.yml?query=event%3Aschedule)
+
 `undenia-litellm` records every model call and every MCP tool call that goes through [LiteLLM](https://github.com/BerriAI/litellm) as [Undenia](https://undenia.com) evidence. It works with the LiteLLM Python SDK and with the LiteLLM proxy. You don't change your agents or replace LiteLLM.
 
 Each call becomes two declared events (SPEC §6):

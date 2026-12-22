@@ -1,5 +1,7 @@
 # Undenia for Pydantic AI
 
+[![Tested with Pydantic AI 1.0.0 to latest](https://img.shields.io/badge/tested%20with%20Pydantic%20AI-1.0.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#pydantic-ai) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-pydantic-ai.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-pydantic-ai.yml?query=event%3Aschedule)
+
 [Pydantic AI](https://github.com/pydantic/pydantic-ai) already describes every
 model call and tool call with OpenTelemetry GenAI spans. Send them to
 `undenia-gateway`'s OTLP receiver (`POST /v1/otlp/traces`) and each model call

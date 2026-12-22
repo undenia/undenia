@@ -1,0 +1,134 @@
+# SPDX-License-Identifier: Apache-2.0
+# Connector compatibility matrix (#116).
+#
+# check   on every change to a connector or its workflow: the compat.json
+#         manifests match the workflow matrices, the lock files and the README
+#         badges (.github/scripts/check-connectors-compat.py), and the docs
+#         generator (docs/scripts/gen-connectors.mjs) reads the same versions.
+#         A version changed in a workflow without its manifest fails here.
+# status  every Monday after the connectors' weekly canary runs: the last
+#         canary result of each connector and its latest release, from the
+#         GitHub API, as the artifact `connectors-status` and the job summary.
+#         Docs builds read the same data (or such a file, CONNECTORS_STATUS_FILE)
+#         to fill the page reference/connectors.
+name: Connector compatibility
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/**"
+      - "gateway/examples/mcp-clients/**"
+      - ".github/workflows/integrations-*.yml"
+      - ".github/workflows/connectors-compat.yml"
+      - ".github/scripts/check-connectors-compat.py"
+      - "docs/scripts/gen-connectors*.mjs"
+  pull_request:
+    paths:
+      - "integrations/**"
+      - "gateway/examples/mcp-clients/**"
+      - ".github/workflows/integrations-*.yml"
+      - ".github/workflows/connectors-compat.yml"
+      - ".github/scripts/check-connectors-compat.py"
+      - "docs/scripts/gen-connectors*.mjs"
+  schedule:
+    # The canaries run on Mondays from 05:17 UTC and take up to ~45 minutes.
+    - cron: "23 8 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  check:
+    name: manifests match the workflows
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      # The runner's python3 has PyYAML; tomllib is in the standard library.
+      - name: Manifests against workflows, lock files and READMEs
+        run: python3 .github/scripts/check-connectors-compat.py
+      - name: The check detects version changes (mutation self-test)
+        run: python3 .github/scripts/check-connectors-compat.py --self-test
+      - name: The docs generator reads the same versions as the check
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/check-connectors-compat.py --resolved > "$RUNNER_TEMP/py.json"
+          (cd docs && node scripts/gen-connectors.mjs --resolved) \
+            | python3 -c 'import json, sys; print(json.dumps(json.load(sys.stdin), indent=2, sort_keys=True))' \
+            > "$RUNNER_TEMP/js.json"
+          diff -u "$RUNNER_TEMP/py.json" "$RUNNER_TEMP/js.json"
+      - name: Generator tests (no network)
+        working-directory: docs
+        run: node --test scripts/gen-connectors.test.mjs
+      - name: Generate the page offline
+        working-directory: docs
+        env:
+          CONNECTORS_STATUS: offline
+        run: |
+          node scripts/gen-connectors.mjs
+          for lang in en fr es; do test -s "src/content/docs/${lang}/reference/connectors.md"; done
+
+  status:
+    name: last canary results and releases
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Fetch the status from the GitHub API
+        working-directory: docs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/gen-connectors.mjs --status-out "$RUNNER_TEMP/connectors-status.json"
+      - name: Job summary (the compatibility page with this status)
+        working-directory: docs
+        env:
+          CONNECTORS_STATUS_FILE: ${{ runner.temp }}/connectors-status.json
+          CONNECTORS_STATUS: offline
+        run: |
+          node scripts/gen-connectors.mjs
+          sed -n '/^## Summary/,/^## Details/p' src/content/docs/en/reference/connectors.md \
+            | sed '$d' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the status
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: connectors-status
+          path: ${{ runner.temp }}/connectors-status.json
+          retention-days: 30

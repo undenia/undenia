@@ -66,7 +66,7 @@ tower = { version = "0.5", default-features = false, features = ["util"] }
 tower-http = { version = "0.6", default-features = false, features = ["limit", "set-header", "timeout"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi", "std"] }
-utoipa = { version = "5", features = ["preserve_order"] }
+utoipa = { version = "6", features = ["preserve_order"] }
 yaml-rust2 = { version = "0.10", default-features = false }
 
 [build-dependencies]

@@ -1,0 +1,65 @@
+{
+  "key": "llamaindex",
+  "title": "LlamaIndex",
+  "kind": "connector",
+  "guide": "llamaindex",
+  "workflow": "integrations-llamaindex.yml",
+  "packages": [
+    {
+      "name": "llama-index-instrumentation-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-llamaindex-v",
+      "readme": "integrations/llamaindex/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "LlamaIndex",
+      "package": "llama-index-core",
+      "registry": "pypi",
+      "lowest": "0.13.0",
+      "locked": "0.14.26",
+      "canary": "latest",
+      "note": {
+        "en": "llama-index-core is not a dependency of the package (it runs next to the application's LlamaIndex) and is kept out of uv.lock: the tested version is pinned in the workflow.",
+        "fr": "llama-index-core n'est pas une dépendance du paquet (il fonctionne à côté du LlamaIndex de l'application) et reste hors d'uv.lock : la version testée est fixée dans le workflow.",
+        "es": "llama-index-core no es una dependencia del paquete (funciona junto al LlamaIndex de la aplicación) y queda fuera de uv.lock: la versión probada se fija en el workflow."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "llamaindex"
+          }
+        },
+        {
+          "field": "locked",
+          "env": "LLAMAINDEX_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "llamaindex"
+          }
+        }
+      ]
+    }
+  ]
+}

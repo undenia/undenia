@@ -1,5 +1,7 @@
 # Undenia connector for Google ADK
 
+[![Tested with Google ADK 1.9.0 to latest](https://img.shields.io/badge/tested%20with%20Google%20ADK-1.9.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#google-adk) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-google-adk.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-google-adk.yml?query=event%3Aschedule)
+
 `google-adk-undenia` is a plugin for Google's [Agent Development Kit](https://github.com/google/adk-python) (ADK). It records every model call and every tool call of your agents as [Undenia](https://undenia.com) evidence. You add one plugin to your app; your agents don't change.
 
 | ADK plugin callback | Undenia events |

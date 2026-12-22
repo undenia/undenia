@@ -1,5 +1,7 @@
 # Undenia connector for OpenHands
 
+[![Tested with OpenHands software agent SDK 1.60.0 to latest](https://img.shields.io/badge/tested%20with%20OpenHands%20software%20agent%20SDK-1.60.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#openhands) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-openhands.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-openhands.yml?query=event%3Aschedule)
+
 `openhands-undenia` records what [OpenHands](https://github.com/OpenHands/OpenHands) agents do as [Undenia](https://undenia.com) evidence: every action (shell commands, file edits, browsing, MCP tools), every observation and every model call. It hooks into the OpenHands software agent SDK (`openhands-sdk`) from the outside. You don't fork OpenHands or change your agents.
 
 | OpenHands activity | Undenia events |

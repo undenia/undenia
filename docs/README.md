@@ -20,7 +20,11 @@ User documentation of Undenia, in English, French and Spanish, built with [Starl
 | Reference → Python SDK | docstrings of the public API (`undenia.__all__`) | [`scripts/gen_python_reference.py`](scripts/gen_python_reference.py) |
 | Reference → TypeScript SDK | TSDoc comments of `@undenia/sdk` | [starlight-typedoc](https://github.com/HiDeoo/starlight-typedoc) |
 
-These pages are not committed (see `.gitignore`) and exist in English only. To change them, change the help text or the doc comments in the code.
+| Reference → Connector compatibility (en, fr, es) | `integrations/*/compat.json` and `gateway/examples/mcp-clients/ci/compat.json`; last weekly canary run and latest release from the GitHub API | [`scripts/gen-connectors.mjs`](scripts/gen-connectors.mjs) |
+
+These pages are not committed (see `.gitignore`) and, except the connector compatibility page, exist in English only. To change them, change the help text or the doc comments in the code, or the connector's `compat.json`.
+
+The compatibility manifests are checked against the connector workflows, lock files and README badges by [`check-connectors-compat.py`](../.github/scripts/check-connectors-compat.py) (workflow `connectors-compat.yml`): when you change a tested version in a workflow, update the manifest and run `python3 .github/scripts/check-connectors-compat.py --fix` to refresh the badges. Without network access (or with `CONNECTORS_STATUS=offline`), the page is built without the canary and release status.
 
 ## Layout
 

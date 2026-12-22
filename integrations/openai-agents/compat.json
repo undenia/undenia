@@ -1,0 +1,140 @@
+{
+  "key": "openai-agents",
+  "title": "OpenAI Agents SDK",
+  "kind": "connector",
+  "guide": "openai-agents",
+  "workflow": "integrations-openai-agents.yml",
+  "packages": [
+    {
+      "name": "openai-agents-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-openai-agents-v",
+      "readme": "integrations/openai-agents/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@undenia/openai-agents",
+      "registry": "npm",
+      "release_tag": "integration-openai-agents-v",
+      "readme": "integrations/openai-agents/js/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "javascript",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "OpenAI Agents SDK",
+      "package": "openai-agents",
+      "registry": "pypi",
+      "for": "openai-agents-undenia",
+      "supported": {
+        "pyproject": "integrations/openai-agents/pyproject.toml"
+      },
+      "lowest": "0.17.0",
+      "locked": {
+        "uv_lock": "integrations/openai-agents/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "agents"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "agents"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenAI Python library",
+      "package": "openai",
+      "registry": "pypi",
+      "for": "openai-agents-undenia",
+      "lowest": "2.36.0",
+      "locked": {
+        "uv_lock": "integrations/openai-agents/uv.lock"
+      },
+      "note": {
+        "en": "The lowest version is tested with the lowest Agents SDK.",
+        "fr": "La version minimale est testée avec la version minimale de l'Agents SDK.",
+        "es": "La versión mínima se prueba con la versión mínima del Agents SDK."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "openai"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenAI Agents SDK (JavaScript)",
+      "package": "@openai/agents-core",
+      "registry": "npm",
+      "for": "@undenia/openai-agents",
+      "supported": {
+        "package_json": {
+          "file": "integrations/openai-agents/js/package.json",
+          "field": "peerDependencies"
+        }
+      },
+      "lowest": "0.20.0",
+      "locked": {
+        "pnpm_lock": "integrations/openai-agents/js/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "javascript",
+            "key": "agents"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "javascript",
+            "key": "agents"
+          }
+        }
+      ]
+    }
+  ]
+}
