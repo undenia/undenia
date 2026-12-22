@@ -49,9 +49,9 @@ export UNDENIA_TOKEN=<gateway token>
 from undenia_llamaindex import UndeniaRecorder
 
 recorder = UndeniaRecorder("https://gateway.example.com", token=token, default_agent_id="docs-bot")
-recorder.attach()           # or undenia_llamaindex.enable(recorder)
+recorder.attach()  # or undenia_llamaindex.enable(recorder)
 ...
-recorder.flush()            # before a short script exits
+recorder.flush()  # before a short script exits
 ```
 
 Name the agent of a block of calls, whatever runs inside it:
