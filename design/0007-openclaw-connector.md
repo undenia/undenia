@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Authors: The Undenia Authors
-- Discussion: user story #56 (connector roadmap, RFC #19); pull request to be linked
+- Discussion: #104 (user story #56, connector roadmap RFC #19)
 
 ## Summary
 

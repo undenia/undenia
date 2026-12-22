@@ -9,7 +9,7 @@ COPY sdks/typescript sdks/typescript
 COPY integrations/openclaw integrations/openclaw
 # The plugin and the SDK come from this repository, so the example works
 # before (and without) an npm release: both are packed like npm would ship them.
-RUN cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build && npm pack --ignore-scripts --pack-destination /pkgs \
+RUN mkdir -p /pkgs && cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build && npm pack --ignore-scripts --pack-destination /pkgs \
  && cd ../../integrations/openclaw && pnpm install --frozen-lockfile && pnpm build && npm pack --ignore-scripts --pack-destination /pkgs
 
 FROM docker.io/library/node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
