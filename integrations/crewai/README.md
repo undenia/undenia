@@ -60,8 +60,19 @@ print(listener.stats)  # calls recorded, events sent, dropped, errors
 | Model calls routed through LiteLLM (see below) | `llm_events` | `UNDENIA_CREWAI_LLM_EVENTS` (`auto`, `always`, `never`) | `auto` |
 | Clients kept in memory (one per agent) | `max_clients` | none | 256 |
 | Called with a short message on each internal error | `on_error` | none | none |
+| Strict mode (see below) | `strict` | `UNDENIA_CREWAI_STRICT` (`true`) | off |
+| How long strict mode waits for Undenia, in seconds | `strict_timeout` | `UNDENIA_CREWAI_STRICT_TIMEOUT` | 2 |
 
 Other keyword arguments go to the SDK `Client`, for example `queue_size`, `timeout` and `transport`. The `UNDENIA_CA_FILE`, `UNDENIA_CLIENT_CERT` and `UNDENIA_CLIENT_KEY` variables work as in the [Python SDK](../../sdks/python/README.md).
+
+## Strict mode
+
+By default, nothing the connector does can stop a call. With `UNDENIA_CREWAI_STRICT=true` (or `UndeniaListener(strict=True)`), a model call or a tool use that Undenia cannot record does not run. The listener registers CrewAI `before_llm_call` and `before_tool_call` hooks that declare the request half (`llm.request`, `mcp.call`, with `declared_before_call: true`) with `send_now`, waiting at most `UNDENIA_CREWAI_STRICT_TIMEOUT` seconds (default 2). If Undenia does not accept it, the hook blocks the call:
+
+- a model call raises CrewAI's `LLMCallBlockedError` (a `ValueError`), which ends the crew before anything reaches the provider;
+- a tool is not run; the agent gets "Tool execution blocked by hook" as its result, and its next model call is gated too.
+
+When the call ends, the listener declares only the response half, with the request's id: no call is recorded twice. `listener.stats` counts `strict_declared` and `strict_refused`.
 
 ## Which agent is recorded
 
@@ -95,7 +106,7 @@ CrewAI is a witness. Its events are *declared*. Undenia chains and signs them on
 
 ## Limits
 
-- No strict mode yet: calls are recorded after the fact, never refused when Undenia is down.
+- Strict mode needs the listener to exist before the crew runs (CrewAI copies its hooks into each agent executor), and does not gate model calls left to `undenia-litellm` or not recorded (`llm_events="never"`).
 - Only what CrewAI's events report is recorded: a tool run outside CrewAI's tool machinery is not.
 - Crew, task and agent lifecycle events (kickoff, delegation, task output) are not recorded.
 

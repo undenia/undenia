@@ -14,7 +14,9 @@ call and tool use with this connector to the same gateway (``POST
 both verifiers, and the script asserts that the declared events are there,
 attributed to the application's gateway token with the crew agent as
 ``declared_agent_id``, and that no prompt, answer, tool argument or result,
-provider key or token leaked.
+provider key or token leaked. Strict mode is checked too: with Undenia
+unreachable no model call leaves; with Undenia reachable each call is
+declared before it runs and recorded once.
 
 Usage (from integrations/crewai, after ``cargo build -p undenia-gateway -p undenia-verify``)::
 
@@ -200,22 +202,43 @@ sink:
             stdout=gateway_log,
             stderr=subprocess.STDOUT,
         )
-        try:
-            wait_http(f"http://127.0.0.1:{gw_port}/")
-            app = subprocess.run(
-                [sys.executable, str(HERE / "crew_app.py")],
-                env=app_env,
+
+        def run_app(mode: str, environ: dict[str, str]) -> subprocess.CompletedProcess[str]:
+            done = subprocess.run(
+                [sys.executable, str(HERE / "crew_app.py"), mode],
+                env=environ,
                 capture_output=True,
                 text=True,
                 timeout=600,
                 check=False,
             )
-            print(app.stdout.strip()[-2000:])
-            if app.returncode != 0:
-                print(app.stderr[-4000:])
+            print(done.stdout.strip()[-2000:])
+            if done.returncode != 0:
+                print(done.stderr[-4000:])
+            return done
+
+        try:
+            wait_http(f"http://127.0.0.1:{gw_port}/")
+            app = run_app("default", app_env)
             check(app.returncode == 0, "the CrewAI application ran and the connector flushed")
             check(ANSWER_TEXT in app.stdout, "crews answered through undenia-gateway")
             check(len(provider.requests) >= 4, "the provider was reached through the gateway")
+
+            # Strict mode, Undenia unreachable: no model call may leave.
+            before = len(provider.requests)
+            down = run_app(
+                "strict-down",
+                {**app_env, "UNDENIA_CREWAI_STRICT": "true",
+                 "UNDENIA_ENDPOINT": f"https://localhost:{free_port()}"},
+            )  # fmt: skip
+            check(down.returncode == 0, "strict mode, Undenia down: the crew was refused")
+            check(len(provider.requests) == before, "strict mode, Undenia down: no model call left")
+
+            # Strict mode, Undenia reachable: the crew runs, each call recorded once.
+            up = run_app("strict-up", {**app_env, "UNDENIA_CREWAI_STRICT": "true"})
+            check(up.returncode == 0, "strict mode, Undenia up: the crew ran")
+            check(ANSWER_TEXT in up.stdout, "strict mode, Undenia up: the crew answered")
+            check(len(provider.requests) == before + 2, "strict mode: two model calls left")
             time.sleep(3)  # gateway checkpoint (1 s)
         finally:
             gateway.terminate()
@@ -326,6 +349,27 @@ sink:
     )
     observed = [e for e in events if e["kind"].startswith("llm.") and e not in declared]
     check(len(observed) >= 8, "the gateway also recorded what left for the provider")
+
+    check(not of("strict-down-crew/Researcher"), "strict mode, Undenia down: nothing declared")
+    strict = of("strict-crew/Researcher")
+    kinds = sorted(e["kind"] for e in strict)
+    check(
+        kinds == sorted(["llm.request", "llm.response"] * 2 + ["mcp.call", "mcp.result"]),
+        "strict mode: each model call and tool use declared exactly once",
+    )
+    check(
+        all(e["data"].get("declared_before_call") is True for e in strict),
+        "strict mode: calls declared before they ran",
+    )
+    ids = [e["data"].get("request_id") or e["data"].get("call_id") for e in strict]
+    check(all(ids.count(i) == 2 for i in ids), "strict mode: each response names its request")
+    for i in set(ids):
+        first = next(
+            e["kind"]
+            for e in strict
+            if i in (e["data"].get("request_id"), e["data"].get("call_id"))
+        )
+        check(first in {"llm.request", "mcp.call"}, "strict mode: request chained before response")
     if not args.keep:
         for path in sorted(work.rglob("*"), reverse=True):
             path.unlink() if path.is_file() else path.rmdir()

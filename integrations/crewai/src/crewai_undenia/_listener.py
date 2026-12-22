@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import contextvars
+import datetime as _dt
+import logging
 import os
 import sys
 import threading
@@ -26,7 +29,14 @@ from crewai.events import (
     ToolUsageStartedEvent,
     crewai_event_bus,
 )
+from crewai.hooks import (
+    register_before_llm_call_hook,
+    register_before_tool_call_hook,
+    unregister_before_llm_call_hook,
+    unregister_before_tool_call_hook,
+)
 from undenia.client import Client, ClientStats
+from undenia.encoding import uuid7
 
 from ._mapping import (
     DEFAULT_AGENT_ID,
@@ -40,6 +50,7 @@ from ._mapping import (
     tool_events,
 )
 from ._pairing import Pair, Pairer
+from ._strict import REFUSAL_MESSAGE, Predeclared, send_before
 
 try:  # present in every supported CrewAI version; optional so that a rename does not break us
     from crewai.events.types.mcp_events import MCPToolExecutionStartedEvent
@@ -54,6 +65,12 @@ except ImportError:  # pragma: no cover - depends on the CrewAI version
         return name
 
 
+try:  # the id CrewAI gives a model call, set while ``LLM.call`` runs
+    from crewai.llms.base_llm import _current_call_id as _call_id_var
+except ImportError:  # pragma: no cover - depends on the CrewAI version
+    _call_id_var = None
+
+
 __all__ = [
     "LLM_EVENT_MODES",
     "ConnectorStats",
@@ -66,6 +83,7 @@ ClientFactory = Callable[[str, str], Client]
 LLM_EVENT_MODES = frozenset({"auto", "always", "never"})
 
 _REGISTRY_SIZE = 4096
+_log = logging.getLogger("crewai_undenia")
 _LITELLM_CALLBACK_LISTS = (
     "callbacks",
     "success_callback",
@@ -80,6 +98,16 @@ def _crewai_version() -> str | None:
         return version("crewai")
     except Exception:
         return None
+
+
+def _crewai_call_id() -> str | None:
+    if _call_id_var is None:  # pragma: no cover - depends on the CrewAI version
+        return None
+    try:
+        value = _call_id_var.get()
+    except Exception:  # pragma: no cover - defensive
+        return None
+    return value if isinstance(value, str) and value else None
 
 
 def undenia_litellm_active() -> bool:
@@ -111,6 +139,8 @@ class ConnectorStats:
     llm_calls_left_to_litellm: int = 0
     duplicates_skipped: int = 0
     pending: int = 0
+    strict_declared: int = 0
+    strict_refused: int = 0
     errors: int = 0
     clients: int = 0
     queued: int = 0
@@ -132,6 +162,7 @@ class _Item:
     api_base: str | None = None
     server: str = LOCAL_SERVER
     tool: str | None = None
+    token: str | None = None  # set by a strict-mode hook in the context of the call
 
 
 class _Lru:
@@ -185,6 +216,13 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
     when its logger is registered in this process, so that they are not
     recorded twice; ``"always"`` records them anyway; ``"never"`` records
     tool uses only.
+
+    With ``strict=True``, CrewAI ``before_llm_call`` and ``before_tool_call``
+    hooks declare each model call and tool use before it runs, and block it
+    (the hook returns ``False``) when Undenia does not accept the declaration
+    within ``strict_timeout`` seconds. The listener then declares only the
+    response half, so no call is recorded twice. Model calls left to
+    ``undenia-litellm`` (or ``llm_events="never"``) are not gated.
     """
 
     def __init__(
@@ -197,6 +235,8 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
         max_clients: int = 256,
         client_factory: ClientFactory | None = None,
         on_error: Callable[[str], None] | None = None,
+        strict: bool = False,
+        strict_timeout: float = 2.0,
         **client_options: Any,
     ) -> None:
         if not default_agent_id or not default_agent_id.strip():
@@ -205,6 +245,21 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
             raise ValueError(f"llm_events must be one of {', '.join(sorted(LLM_EVENT_MODES))}")
         if not 1 <= max_clients <= 100_000:
             raise ValueError("max_clients out of range")
+        if not 0 < strict_timeout <= 60:
+            raise ValueError("strict_timeout out of range")
+        self._strict = strict
+        self._strict_timeout = strict_timeout
+        self._hooks_registered = False
+        # Set by the strict-mode hooks in CrewAI's context just before a call;
+        # CrewAI copies that context into its event handlers.
+        self._llm_token: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+            f"crewai_undenia_llm_{id(self)}", default=None
+        )
+        self._tool_token: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+            f"crewai_undenia_tool_{id(self)}", default=None
+        )
+        self._predeclared_llm = Predeclared()
+        self._predeclared_tools = Predeclared()
         self._endpoint = endpoint
         self._token = token
         self._default_agent_id = default_agent_id.strip()
@@ -226,6 +281,8 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
         self._crewai_version = _crewai_version()
         self._active = True
         super().__init__()
+        if strict:
+            self._register_hooks()
         ref = weakref.ref(self)
         atexit.register(_close_at_exit, ref)
 
@@ -335,12 +392,155 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
         return all(results)
 
     def disable(self) -> None:
-        """Stop recording. CrewAI keeps calling the handlers, which return at once."""
+        """Stop recording. CrewAI keeps calling the handlers, which return at once.
+
+        In strict mode the hooks are unregistered too: calls are no longer gated
+        (executors CrewAI created before keep their copy of the hooks, which
+        then let every call through).
+        """
         self._active = False
+        self._unregister_hooks()
 
     def enable(self) -> None:
         """Start recording again after :meth:`disable`."""
         self._active = True
+        if self._strict:
+            self._register_hooks()
+
+    @property
+    def strict(self) -> bool:
+        """Whether calls are declared before they run and blocked when that fails."""
+        return self._strict
+
+    # -- strict mode -----------------------------------------------------------------
+
+    def _register_hooks(self) -> None:
+        if self._hooks_registered:
+            return
+        register_before_llm_call_hook(self._strict_llm_hook)
+        register_before_tool_call_hook(self._strict_tool_hook)
+        self._hooks_registered = True
+
+    def _unregister_hooks(self) -> None:
+        if not self._hooks_registered:
+            return
+        unregister_before_llm_call_hook(self._strict_llm_hook)
+        unregister_before_tool_call_hook(self._strict_tool_hook)
+        self._hooks_registered = False
+
+    def _strict_llm_hook(self, context: Any) -> bool | None:
+        """CrewAI ``before_llm_call`` hook: ``None`` lets the call run, ``False`` blocks it.
+
+        Never raises: CrewAI lets a call run when its hook raises.
+        """
+        return self._gate(self._declare_llm_before, context)
+
+    def _strict_tool_hook(self, context: Any) -> bool | None:
+        """CrewAI ``before_tool_call`` hook: ``None`` lets the tool run, ``False`` blocks it."""
+        return self._gate(self._declare_tool_before, context)
+
+    def _gate(self, declare: Callable[[Any], bool], context: Any) -> bool | None:
+        if not self._active:
+            return None
+        try:
+            accepted = declare(context)
+        except Exception as exc:  # a connector error: fail closed
+            self._error(f"crewai-undenia: strict: {type(exc).__name__}")
+            accepted = False
+        if accepted:
+            return None
+        with self._lock:
+            self._stats.strict_refused += 1
+        _log.warning(REFUSAL_MESSAGE)
+        return False
+
+    def _hook_context(self, context: Any) -> Context:
+        """Who makes the call, from a hook context, resolved as for CrewAI's events."""
+        agent = get(context, "agent")
+        task = get(context, "task")
+        crew_name = _text(get(get(context, "crew"), "name"))
+        agent_id = _text(get(agent, "id"))
+        task_id = _text(get(task, "id"))
+        task_name = _text(get(task, "name"))
+        with self._lock:
+            if crew_name and agent_id:
+                self._agents.put(agent_id, crew_name)
+            if task_id and task_name:
+                self._tasks.put(task_id, task_name)
+        return self._context(
+            {
+                "agent": agent,
+                "agent_id": agent_id,
+                "agent_role": get(agent, "role"),
+                "task_id": task_id,
+            }
+        )
+
+    def _send_before(self, ctx: Context, event: DeclaredEvent) -> bool:
+        event.data["declared_before_call"] = True
+        client = self._client(ctx.agent_id, ctx.agent_name)
+        accepted = send_before(client, event.kind, event.data, self._strict_timeout)
+        if accepted:
+            with self._lock:
+                self._stats.strict_declared += 1
+        return accepted
+
+    def _declare_llm_before(self, context: Any) -> bool:
+        llm = get(context, "llm")
+        if self._skip_llm(llm):
+            return True  # recorded by undenia-litellm, or not at all: not gated here
+        call_id = _crewai_call_id()
+        if call_id:
+            # Inside ``LLM.call``: the hooks may already have run for this call
+            # in the agent executor (some CrewAI versions run them twice).
+            pending = self._llm_token.get()
+            if pending and self._predeclared_llm.bind(pending, call_id):
+                return True
+            if self._predeclared_llm.has_call(call_id):
+                return True
+        token = call_id or uuid7()
+        ctx = self._hook_context(context)
+        start = {
+            "call_id": token,
+            "messages": get(context, "messages"),
+            "model": get(llm, "model"),
+            "timestamp": _dt.datetime.now(_dt.UTC),
+        }
+        request = llm_events(
+            start,
+            None,
+            ctx=ctx,
+            provider=_text(get(llm, "provider")),
+            api_base=_text(get(llm, "base_url")) or _text(get(llm, "api_base")),
+            crewai_version=self._crewai_version,
+        )[0]
+        if not self._send_before(ctx, request):
+            return False
+        self._predeclared_llm.add(token, call_id)
+        self._llm_token.set(token)
+        return True
+
+    def _declare_tool_before(self, context: Any) -> bool:
+        name = _text(get(context, "tool_name"))
+        ctx = self._hook_context(context)
+        server, tool = self._tool_identity(
+            None, {"tool_name": name, "agent": get(context, "agent")}
+        )
+        token = uuid7()
+        start = {
+            "event_id": token,
+            "tool_name": name,
+            "tool_args": get(context, "tool_input"),
+            "timestamp": _dt.datetime.now(_dt.UTC),
+        }
+        call = tool_events(
+            start, None, ctx=ctx, server=server, tool=tool, crewai_version=self._crewai_version
+        )[0]
+        if not self._send_before(ctx, call):
+            return False
+        self._predeclared_tools.add(token)
+        self._tool_token.set(token)
+        return True
 
     # -- identity --------------------------------------------------------------------
 
@@ -439,6 +639,7 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
             failed=failed,
             provider=_text(get(source, "provider")),
             api_base=_text(get(source, "base_url")) or _text(get(source, "api_base")),
+            token=self._llm_token.get() if self._strict else None,
         )
         call_id = _text(get(event, "call_id"))
         if is_start:
@@ -453,7 +654,14 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
 
     def _tool(self, source: Any, event: Any, is_start: bool, failed: bool) -> None:
         server, tool = self._tool_identity(source, event)
-        item = _Item(event, self._context(event), failed=failed, server=server, tool=tool)
+        item = _Item(
+            event,
+            self._context(event),
+            failed=failed,
+            server=server,
+            tool=tool,
+            token=self._tool_token.get() if self._strict else None,
+        )
         if is_start:
             key: Hashable = ("tool", _text(get(event, "event_id")))
             self._emit_tools(self._tool_pairs.add_start(key, item))
@@ -476,6 +684,13 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
                 failed=bool(end and end.failed),
                 crewai_version=self._crewai_version,
             )
+            if self._strict:
+                call_id = _text(get(start.event if start else None, "call_id")) or _text(
+                    get(end.event if end else None, "call_id")
+                )
+                token = self._predeclared_llm.take(call_id, _tokens(start, end))
+                if token is not None:
+                    events = _response_only(events, token, "request_id", with_request=start)
             self._declare(
                 first.ctx, events, llm=True, complete=start is not None and end is not None
             )
@@ -492,6 +707,10 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
                 failed=bool(end and end.failed),
                 crewai_version=self._crewai_version,
             )
+            if self._strict:
+                token = self._predeclared_tools.take(None, _tokens(start, end))
+                if token is not None:
+                    events = _response_only(events, token, "call_id", with_request=None)
             self._declare(
                 first.ctx, events, llm=False, complete=start is not None and end is not None
             )
@@ -571,6 +790,39 @@ class UndeniaListener(BaseEventListener):  # type: ignore[misc]
                 self._on_error(message)
 
 
+def _tokens(start: _Item | None, end: _Item | None) -> list[str | None]:
+    """Strict-mode tokens seen with a call's events: the end's first.
+
+    The end event always follows the hook in CrewAI's context; the start
+    event precedes it in some code paths (native tool calls, direct
+    ``LLM.call``), where it may carry the token of an earlier call.
+    """
+    return [end.token if end else None, start.token if start else None]
+
+
+def _response_only(
+    events: list[DeclaredEvent], token: str, id_key: str, *, with_request: _Item | None
+) -> list[DeclaredEvent]:
+    """The response half of a call whose request half a strict-mode hook already declared.
+
+    The response takes the declared request's id; CrewAI's own id is kept as
+    ``crewai_call_id``. For model calls, ``request_body_sha256`` is the hash
+    of the messages CrewAI actually sent (hooks registered after this one may
+    change them after the declaration).
+    """
+    request, response = events
+    data = response.data
+    own = data.get(id_key)
+    if own != token:
+        if own and own != "unknown":
+            data["crewai_call_id"] = own
+        data[id_key] = token
+    if with_request is not None and "request_missing" not in request.data:
+        data["request_body_sha256"] = request.data["body_sha256"]
+    data["declared_before_call"] = True
+    return [response]
+
+
 def _mcp_info(tool: Any) -> tuple[str, str] | None:
     """``(server label, tool name on the server)`` for CrewAI's MCP tools, else ``None``."""
     for candidate in (tool, get(tool, "_original_tool")):
@@ -610,7 +862,8 @@ def listener_from_env(environ: Mapping[str, str] | None = None) -> UndeniaListen
     ``UNDENIA_ENDPOINT`` and ``UNDENIA_TOKEN`` are read by the SDK client;
     ``UNDENIA_CREWAI_DEFAULT_AGENT`` is the prefix used for agents outside a
     crew (default ``crewai``); ``UNDENIA_CREWAI_LLM_EVENTS`` is ``auto``,
-    ``always`` or ``never``.
+    ``always`` or ``never``; ``UNDENIA_CREWAI_STRICT=true`` turns strict mode
+    on, with ``UNDENIA_CREWAI_STRICT_TIMEOUT`` seconds (default 2).
     """
     env = os.environ if environ is None else environ
     return UndeniaListener(
@@ -618,4 +871,6 @@ def listener_from_env(environ: Mapping[str, str] | None = None) -> UndeniaListen
         token=env.get("UNDENIA_TOKEN") or None,
         default_agent_id=env.get("UNDENIA_CREWAI_DEFAULT_AGENT") or DEFAULT_AGENT_ID,
         llm_events=(env.get("UNDENIA_CREWAI_LLM_EVENTS") or "auto").strip().lower(),
+        strict=env.get("UNDENIA_CREWAI_STRICT", "").strip().lower() in {"1", "true", "yes", "on"},
+        strict_timeout=float(env.get("UNDENIA_CREWAI_STRICT_TIMEOUT") or 2.0),
     )
