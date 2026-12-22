@@ -40,7 +40,7 @@ Tools that come from MCP servers through `langchain-mcp-adapters` are recorded w
 
 ## Strict mode
 
-With `strict=True` (or `UNDENIA_LANGCHAIN_STRICT=true`, Python only), the connector declares each model and tool call before it starts. If Undenia does not accept the declaration within the client's timeout (2 seconds by default), the handler raises `UndeniaUnavailableError` and the call is not made. In the default mode, a failure of Undenia never blocks or slows a call. Events that could not be sent are counted, and the count is chained in the next events (`connector_dropped`).
+With `strict=True` in Python, `strict: true` in TypeScript, or `UNDENIA_LANGCHAIN_STRICT=true`, the connector declares each model and tool call before it starts (SDK `send_now()` / `sendNow()`, see [SDKs](/en/guides/sdks/)). If Undenia does not accept the declaration in time (2 seconds by default; `strictTimeoutMs` in TypeScript), the handler raises `UndeniaUnavailableError` and the call is not made: the handler sets LangChain's `raiseError` for this. In the default mode, a failure of Undenia never blocks or slows a call. Events that could not be sent are counted, and the count is chained in the next events (`connector_dropped`).
 
 ## Strongest setup
 
@@ -51,4 +51,4 @@ The connector makes your application a witness. Someone who controls the applica
 - Hashes cover what was said: a message is reduced to its type, content, name and tool calls before hashing, so the same conversation gives the same hash in Python and TypeScript. Short or guessable content can be found again from its hash.
 - The connector only knows what LangChain reports to callbacks. A model or tool called directly, outside LangChain, is not recorded.
 - Retriever runs (RAG queries and documents) are not recorded.
-- The TypeScript package has no strict mode and no process-wide `enable()` yet.
+- The TypeScript package has no process-wide `enable()` yet.

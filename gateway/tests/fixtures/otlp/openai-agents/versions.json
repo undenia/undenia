@@ -1,0 +1,6 @@
+{
+  "openai": "3.75.0",
+  "openai-agents": "0.29.0",
+  "openinference-instrumentation-openai-agents": "2.9.4",
+  "opentelemetry-sdk": "1.46.2"
+}

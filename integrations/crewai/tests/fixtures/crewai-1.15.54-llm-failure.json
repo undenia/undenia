@@ -1,0 +1,399 @@
+[
+ {
+  "class": "CrewKickoffStartedEvent",
+  "event": {
+   "agent_id": null,
+   "agent_role": null,
+   "crew_name": "audit-crew",
+   "emission_sequence": 1,
+   "event_id": "9e6e9062-7893-48b5-b012-f310f821888d",
+   "fingerprint_metadata": null,
+   "parent_event_id": null,
+   "previous_event_id": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "task_id": null,
+   "task_name": null,
+   "timestamp": "2026-12-22T13:52:53.103632Z",
+   "triggered_by_event_id": null,
+   "type": "crew_kickoff_started"
+  },
+  "source": {
+   "agents": [
+    {
+     "id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+     "role": "Researcher"
+    }
+   ],
+   "name": "audit-crew",
+   "tasks": [
+    {
+     "id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+     "name": "count-task"
+    }
+   ],
+   "type": "Crew"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "87720a2a-968d-4bba-bfcf-e096c2b977bd",
+   "emission_sequence": 6,
+   "event_id": "ff640f30-c693-4892-95d6-bf75ca6c79e9",
+   "fingerprint_metadata": null,
+   "frequency_penalty": null,
+   "max_tokens": null,
+   "messages": [
+    {
+     "cache_breakpoint": true,
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "cache_breakpoint": true,
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "n": null,
+   "parent_event_id": "14580718-074e-43b1-ab39-8473f489ef9f",
+   "presence_penalty": null,
+   "previous_event_id": "14580718-074e-43b1-ab39-8473f489ef9f",
+   "seed": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "stop_sequences": [
+    "\nObservation:"
+   ],
+   "stream": false,
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "temperature": null,
+   "timestamp": "2026-12-22T13:52:53.147067Z",
+   "tools": [
+    {
+     "function": {
+      "description": "Count the words in a text.",
+      "name": "word_count",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': ['text'], 'type': 'object', 'additionalProperties': False}",
+      "strict": true
+     },
+     "type": "function"
+    }
+   ],
+   "top_p": null,
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "87720a2a-968d-4bba-bfcf-e096c2b977bd",
+   "emission_sequence": 7,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "2a95e618-9c4a-4040-b105-9b4a74b44103",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "14580718-074e-43b1-ab39-8473f489ef9f",
+   "previous_event_id": "ff640f30-c693-4892-95d6-bf75ca6c79e9",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "ff640f30-c693-4892-95d6-bf75ca6c79e9",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.681904Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "87720a2a-968d-4bba-bfcf-e096c2b977bd",
+   "emission_sequence": 8,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "81861d24-87c5-4125-b128-2d7689aa15c1",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "2327cae5-a453-4cc3-b69e-e24859da8820",
+   "previous_event_id": "2a95e618-9c4a-4040-b105-9b4a74b44103",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "14580718-074e-43b1-ab39-8473f489ef9f",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.682317Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "24a861f1-736a-47ee-826a-959a1b798b0c",
+   "emission_sequence": 14,
+   "event_id": "b9b92e81-5bf3-42c4-9ee5-dbaea5cafbba",
+   "fingerprint_metadata": null,
+   "frequency_penalty": null,
+   "max_tokens": null,
+   "messages": [
+    {
+     "cache_breakpoint": true,
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "cache_breakpoint": true,
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "n": null,
+   "parent_event_id": "3dcdf760-5def-4690-aa14-939deadeb572",
+   "presence_penalty": null,
+   "previous_event_id": "3dcdf760-5def-4690-aa14-939deadeb572",
+   "seed": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "stop_sequences": [
+    "\nObservation:"
+   ],
+   "stream": false,
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "temperature": null,
+   "timestamp": "2026-12-22T13:52:53.703752Z",
+   "tools": [
+    {
+     "function": {
+      "description": "Count the words in a text.",
+      "name": "word_count",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': ['text'], 'type': 'object', 'additionalProperties': False}",
+      "strict": true
+     },
+     "type": "function"
+    }
+   ],
+   "top_p": null,
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "24a861f1-736a-47ee-826a-959a1b798b0c",
+   "emission_sequence": 15,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "b40c3fbe-be20-4cb7-9194-af26b005ac6a",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "3dcdf760-5def-4690-aa14-939deadeb572",
+   "previous_event_id": "b9b92e81-5bf3-42c4-9ee5-dbaea5cafbba",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "b9b92e81-5bf3-42c4-9ee5-dbaea5cafbba",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.711589Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "24a861f1-736a-47ee-826a-959a1b798b0c",
+   "emission_sequence": 16,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "e2f00616-16b9-4d5a-b731-c38a0d802199",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "8c59f928-5016-45ba-9959-e019482a7a34",
+   "previous_event_id": "b40c3fbe-be20-4cb7-9194-af26b005ac6a",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "3dcdf760-5def-4690-aa14-939deadeb572",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.711774Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallStartedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "4c1163d0-69f0-49d1-ac34-d261d318bfbf",
+   "emission_sequence": 22,
+   "event_id": "02ea4003-a708-4a63-8d41-c275426b8744",
+   "fingerprint_metadata": null,
+   "frequency_penalty": null,
+   "max_tokens": null,
+   "messages": [
+    {
+     "cache_breakpoint": true,
+     "content": "You are Researcher. PROMPT-MARK backstory\nYour personal goal is: count words",
+     "role": "system"
+    },
+    {
+     "cache_breakpoint": true,
+     "content": "\nCurrent Task: PROMPT-MARK-7731 count the words\n\nThis is the expected criteria for your final answer: a number\nyou MUST return the actual complete content as the final answer, not a summary.",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-fail",
+   "n": null,
+   "parent_event_id": "cf4c8c1b-051a-4e48-9ecf-96ae890a083f",
+   "presence_penalty": null,
+   "previous_event_id": "cf4c8c1b-051a-4e48-9ecf-96ae890a083f",
+   "seed": null,
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": null,
+   "stop_sequences": [
+    "\nObservation:"
+   ],
+   "stream": false,
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "temperature": null,
+   "timestamp": "2026-12-22T13:52:53.718056Z",
+   "tools": [
+    {
+     "function": {
+      "description": "Count the words in a text.",
+      "name": "word_count",
+      "parameters": "{'properties': {'text': \"{'title': 'Text', 'type': 'string'}\"}, 'required': ['text'], 'type': 'object', 'additionalProperties': False}",
+      "strict": true
+     },
+     "type": "function"
+    }
+   ],
+   "top_p": null,
+   "triggered_by_event_id": null,
+   "type": "llm_call_started"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "4c1163d0-69f0-49d1-ac34-d261d318bfbf",
+   "emission_sequence": 23,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "ba86baaf-62f3-45e7-be1c-336946a406b0",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "cf4c8c1b-051a-4e48-9ecf-96ae890a083f",
+   "previous_event_id": "02ea4003-a708-4a63-8d41-c275426b8744",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "02ea4003-a708-4a63-8d41-c275426b8744",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.723317Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ },
+ {
+  "class": "LLMCallFailedEvent",
+  "event": {
+   "agent_id": "e2409d82-8ceb-43a1-b376-9cd769059087",
+   "agent_role": "Researcher",
+   "call_id": "4c1163d0-69f0-49d1-ac34-d261d318bfbf",
+   "emission_sequence": 24,
+   "error": "OpenAI API call failed: Error code: 400 - {'error': {'message': 'bad request', 'type': 'invalid_request'}}",
+   "event_id": "0182e4f3-ef6a-4e46-931b-49916a152f36",
+   "fingerprint_metadata": null,
+   "model": "gpt-fail",
+   "parent_event_id": "0dc88a59-748e-4e5e-8de2-3f4fcf1e26e4",
+   "previous_event_id": "ba86baaf-62f3-45e7-be1c-336946a406b0",
+   "source_fingerprint": null,
+   "source_type": null,
+   "started_event_id": "cf4c8c1b-051a-4e48-9ecf-96ae890a083f",
+   "task_id": "480bfdb6-7688-4612-9cf8-036e377fb013",
+   "task_name": "count-task",
+   "timestamp": "2026-12-22T13:52:53.723496Z",
+   "triggered_by_event_id": null,
+   "type": "llm_call_failed"
+  },
+  "source": {
+   "base_url": "http://127.0.0.1:32807/v1",
+   "is_litellm": false,
+   "provider": "openai",
+   "type": "OpenAICompletion"
+  }
+ }
+]

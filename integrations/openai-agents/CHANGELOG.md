@@ -13,4 +13,5 @@ All notable changes to `openai-agents-undenia` (and to `@undenia/openai-agents`,
 - `connector_dropped`: the number of events this process could not send, chained in the following events.
 - `install()` and `processor_from_env()` (`UNDENIA_ENDPOINT`, `UNDENIA_TOKEN`, `UNDENIA_OPENAI_AGENTS_AGENT_FROM`, `UNDENIA_OPENAI_AGENTS_DEFAULT_AGENT`).
 - `build_events` and `guardrail_approval`, the mapping on recorded spans.
+- Strict mode (Python, #109): `processor.run_hooks()` returns `StrictRunHooks` for `Runner.run(..., hooks=...)`, which declare each model call and tool call before it runs and raise `UndeniaStrictModeError` when Undenia does not accept the declaration within `strict_timeout` seconds (`UNDENIA_OPENAI_AGENTS_STRICT`, `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT`). The processor then declares only the response half, so no call is recorded twice.
 - Quickstart example tested in CI, end-to-end script through `undenia-gateway`, overhead benchmark, release workflow for PyPI and npm.

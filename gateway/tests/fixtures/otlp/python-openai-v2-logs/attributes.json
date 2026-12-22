@@ -1,0 +1,32 @@
+{
+  "logs.app gen_ai:execute_tool": {
+    "attributes": [
+      "gen_ai.operation.name",
+      "gen_ai.tool.call.id",
+      "gen_ai.tool.name"
+    ],
+    "events": []
+  },
+  "logs.app gen_ai:invoke_agent": {
+    "attributes": [
+      "gen_ai.agent.name",
+      "gen_ai.operation.name"
+    ],
+    "events": []
+  },
+  "opentelemetry.instrumentation.openai_v2 gen_ai:chat": {
+    "attributes": [
+      "gen_ai.operation.name",
+      "gen_ai.request.model",
+      "gen_ai.response.finish_reasons",
+      "gen_ai.response.id",
+      "gen_ai.response.model",
+      "gen_ai.system",
+      "gen_ai.usage.input_tokens",
+      "gen_ai.usage.output_tokens",
+      "server.address",
+      "server.port"
+    ],
+    "events": []
+  }
+}

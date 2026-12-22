@@ -45,6 +45,8 @@ await handler.flush();
 | `client` (an SDK `Client`: every event under its agent) | none | none |
 | `agentFrom`: `metadata`, `graph`, `node`, `runName` | `UNDENIA_LANGCHAIN_AGENT_FROM` | `["metadata", "graph", "runName"]` |
 | `defaultAgentId` | `UNDENIA_LANGCHAIN_DEFAULT_AGENT` | `langchain` |
+| `strict`: declare each model and tool call before it starts, refuse it if Undenia does not accept | `UNDENIA_LANGCHAIN_STRICT` | `false` |
+| `strictTimeoutMs` | none | `2000` |
 | `maxClients`, `onError`, `clientOptions` (`queueSize`, `timeoutMs`…) | none | 256, none, SDK defaults |
 
 Agent sources work as in the Python package: `metadata.undenia_agent_id` of the run, the innermost LangGraph graph name (not the default `LangGraph`), the node (opt-in), the run name.
@@ -53,9 +55,17 @@ Agent sources work as in the Python package: `metadata.undenia_agent_id` of the 
 
 Only hashes of messages, prompts, generations, tool arguments and results, plus provider, model, run ids, the model's tool call id, token counts, the LangGraph graph, node and step, a hash of the thread id, durations and, on failure, the error class. Tool arguments arrive as a JSON string in LangChain.js: a JSON object is hashed as the object, like the Python package does.
 
-The handler never throws into LangChain and never waits on the network: events go to the SDK's bounded queue, errors are counted in `handler.stats`, and the number of events lost so far is chained as `connector_dropped`.
+By default the handler never throws into LangChain and never waits on the network: events go to the SDK's bounded queue, errors are counted in `handler.stats`, and the number of events lost so far is chained as `connector_dropped`.
 
-Not in this package (yet): the strict mode of the Python package, which needs a "send now" call that the TypeScript SDK does not have; a process-wide `enable()`.
+## Strict mode
+
+```ts
+const handler = new UndeniaCallbackHandler({ strict: true, strictTimeoutMs: 2000 });
+```
+
+Each `llm.request` and `mcp.call` is sent with the SDK's `Client.sendNow()` before the call starts and carries `declared_before_call: true`. If the sensor or the gateway does not accept it within `strictTimeoutMs`, or the handler itself fails, the handler throws `UndeniaUnavailableError` and the model call or the tool does not run: the handler sets LangChain's `raiseError` so that LangChain re-throws it (LangChain also logs it with `console.error`). Results (`llm.response`, `mcp.result`) still go through the queue. Same behaviour as the Python package's `strict=True`; counted in `handler.stats.strictDeclared` and `strictRefused`.
+
+Not in this package (yet): a process-wide `enable()`.
 
 ## Development
 

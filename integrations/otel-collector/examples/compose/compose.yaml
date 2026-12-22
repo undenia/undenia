@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# An OpenTelemetry Collector (official contrib image) that receives your
+# applications' traces and forwards their GenAI spans to undenia-gateway.
+#
+#   cp env.example .env        # then set UNDENIA_ENDPOINT and UNDENIA_TOKEN
+#   docker compose up -d
+#
+# Applications on this host export to it with
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318   (or :4317 for gRPC)
+#
+# Tested in CI (.github/workflows/integrations-otel-collector.yml) with a
+# real undenia-gateway.
+
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:0.167.0
+    command:
+      - --config=/etc/otelcol/standalone.yaml
+      - --config=/etc/otelcol/undenia.yaml
+    environment:
+      OTLP_HOST: 0.0.0.0
+      UNDENIA_ENDPOINT: ${UNDENIA_ENDPOINT:?set UNDENIA_ENDPOINT, the URL of undenia-gateway}
+      UNDENIA_TOKEN: ${UNDENIA_TOKEN:?set UNDENIA_TOKEN, a gateway token for this Collector}
+    volumes:
+      - ../../config/standalone.yaml:/etc/otelcol/standalone.yaml:ro
+      - ../../config/undenia.yaml:/etc/otelcol/undenia.yaml:ro
+    ports:
+      - 127.0.0.1:4317:4317
+      - 127.0.0.1:4318:4318
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

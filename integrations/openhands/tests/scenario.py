@@ -15,6 +15,7 @@ from .conftest import FakeProvider, tool_call
 PROMPT = "PROMPT-MARK-5521 refactor the payroll module of alice"
 NOTE = "NOTE-MARK-8812 salary of bob"
 MCP_SERVER = Path(__file__).with_name("mcp_server.py")
+ACP_SERVER = Path(__file__).with_name("acp_server.py")
 
 
 def build_llm(provider: FakeProvider, *, stream: bool = False) -> Any:
@@ -33,7 +34,7 @@ def build_llm(provider: FakeProvider, *, stream: bool = False) -> Any:
 def build_agent(
     provider: FakeProvider,
     *,
-    mcp: bool = False,
+    mcp: bool | Sequence[str] = False,
     stream: bool = False,
     tools: Sequence[str] = ("write_note",),
 ) -> Any:
@@ -43,8 +44,9 @@ def build_agent(
     from . import ohtools  # noqa: F401 - registers write_note
 
     servers: dict[str, Any] = {}
-    if mcp:
-        servers = {"notes": {"command": sys.executable, "args": [str(MCP_SERVER)]}}
+    names = ["notes"] if mcp is True else list(mcp or [])
+    for name in names:
+        servers[name] = {"command": sys.executable, "args": [str(MCP_SERVER)]}
     llm = build_llm(provider, stream=stream)
     specs = [Tool(name=name) for name in tools]
     try:
@@ -60,7 +62,7 @@ def run(
     script: list[dict[str, Any] | int],
     *,
     callbacks: Sequence[Callable[[Any], None]] = (),
-    mcp: bool = False,
+    mcp: bool | Sequence[str] = False,
     stream: bool = False,
     tools: Sequence[str] = ("write_note",),
     conversation_id: Any = None,
@@ -79,6 +81,32 @@ def run(
         visualizer=None,
         conversation_id=conversation_id,
         **kwargs,
+    )
+    try:
+        conversation.send_message(PROMPT)
+        conversation.run()
+    finally:
+        conversation.close()
+    return conversation
+
+
+def run_acp(
+    workspace: Path,
+    *,
+    callbacks: Sequence[Callable[[Any], None]] = (),
+    conversation_id: Any = None,
+) -> Any:
+    """A conversation of OpenHands' ACPAgent with the fake ACP server of the tests."""
+    from openhands.sdk import Conversation
+    from openhands.sdk.agent import ACPAgent
+
+    agent = ACPAgent(acp_command=[sys.executable, str(ACP_SERVER)])
+    conversation = Conversation(
+        agent=agent,
+        workspace=str(workspace),
+        callbacks=list(callbacks),
+        visualizer=None,
+        conversation_id=conversation_id,
     )
     try:
         conversation.send_message(PROMPT)

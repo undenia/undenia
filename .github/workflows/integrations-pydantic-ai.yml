@@ -1,0 +1,192 @@
+# SPDX-License-Identifier: Apache-2.0
+# Pydantic AI (integrations/pydantic-ai): lint, tests of the helper and of the
+# captured spans on the lowest, locked and latest Pydantic AI, and the
+# end-to-end chain Pydantic AI → undenia-gateway (LLM proxy + OTLP receiver)
+# → verified export. Runs weekly too, to catch a Pydantic AI or OpenTelemetry
+# release that changes the spans (#64).
+name: Pydantic AI connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/pydantic-ai/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-pydantic-ai.yml"
+  pull_request:
+    paths:
+      - "integrations/pydantic-ai/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-pydantic-ai.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Lowest supported Pydantic AI, with the lowest OpenTelemetry the helper
+  # supports (Pydantic AI 1.0 needs an OpenTelemetry API with `_events`).
+  LOWEST: >-
+    pydantic-ai-slim[openai]==1.0.0
+    opentelemetry-api==1.35.0
+    opentelemetry-sdk==1.35.0
+    opentelemetry-exporter-otlp-proto-http==1.35.0
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/pydantic-ai
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, pydantic-ai ${{ matrix.pydantic_ai }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            pydantic_ai: lowest
+          # Version in uv.lock, on the oldest and newest supported Python.
+          - python: "3.11"
+            pydantic_ai: locked
+          - python: "3.13"
+            pydantic_ai: locked
+          # Newest releases on PyPI (weekly canary).
+          - python: "3.13"
+            pydantic_ai: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          PYDANTIC_AI: ${{ matrix.pydantic_ai }}
+        run: |
+          uv sync --locked
+          case "$PYDANTIC_AI" in
+            locked) ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
+            latest) uv pip install --upgrade "pydantic-ai-slim[openai]" opentelemetry-api \
+                      opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show pydantic-ai-slim opentelemetry-sdk | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the locked releases; other releases are covered by the tests.
+        if: matrix.pydantic_ai == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  e2e:
+    name: end to end (pydantic-ai ${{ matrix.pydantic_ai }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        pydantic_ai: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        env:
+          PYDANTIC_AI: ${{ matrix.pydantic_ai }}
+        run: |
+          uv sync --locked
+          case "$PYDANTIC_AI" in
+            locked) ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
+            latest) uv pip install --upgrade "pydantic-ai-slim[openai]" opentelemetry-api \
+                      opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show pydantic-ai-slim opentelemetry-sdk | grep -i -E '^(name|version)'
+      - name: Gateway tests (fixtures replay, live runs, no-leak property)
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway --no-cov
+      - name: End to end
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Pydantic AI connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: pydantic-ai" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: pydantic-ai" --label bug \
+              --body "The weekly run against the latest Pydantic AI release failed: $RUN_URL"
+          fi

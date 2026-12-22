@@ -43,7 +43,9 @@ describe("Recorder", () => {
     const r = new Recorder({ transport: new CaptureTransport() });
     const big = Object.fromEntries(Array.from({ length: 40 }, (_, i) => [`k${i}`, "x".repeat(60_000)]));
     expect(await r.sendNow(a, "mcp.call", big, 100)).toBe(false);
-    expect(r.stats.strictFailed).toBe(1);
+    expect(r.stats).toMatchObject({ strictFailed: 1, dropped: 1 });
+    expect(await r.sendNow(a, "", {}, 100)).toBe(false);
+    expect(r.stats).toMatchObject({ strictFailed: 2, dropped: 2, lastError: "strict  not sent: RangeError" });
   });
 
   it("sendNow reports transports that throw non-transport errors", async () => {
@@ -52,7 +54,25 @@ describe("Recorder", () => {
     const errors: string[] = [];
     const r = new Recorder({ transport, onError: (m) => errors.push(m) });
     expect(await r.sendNow(a, "mcp.call", {}, 100)).toBe(false);
-    expect(errors[0]).toBe("strict mcp.call not accepted: TypeError");
+    expect(errors.at(-1)).toBe("strict mcp.call not accepted: sendNow: transport failed: TypeError");
+  });
+
+  it("sendNow goes through the SDK client of the agent and is bounded by the timeout", async () => {
+    const transport = new CaptureTransport();
+    const r = new Recorder({ transport });
+    expect(await r.sendNow(a, "mcp.call", { tool: "t", args: { x: 1 } }, 500)).toBe(true);
+    expect(transport.events[0]).toMatchObject({ kind: "mcp.call", agent: { id: "a", name: "A" }, data: { tool: "t" } });
+    expect(transport.events[0]!.data).toHaveProperty("args_sha256");
+    expect(r.stats).toMatchObject({ sent: 1, strictAccepted: 1, dropped: 0 });
+    transport.delayMs = 1000;
+    const errors: string[] = [];
+    const slow = new Recorder({ transport, onError: (m) => errors.push(m) });
+    const started = performance.now();
+    expect(await slow.sendNow(a, "mcp.call", {}, 50)).toBe(false);
+    expect(performance.now() - started).toBeLessThan(900);
+    expect(errors.at(-1)).toBe("strict mcp.call not accepted: sendNow: not accepted within 50 ms");
+    expect(slow.stats).toMatchObject({ strictFailed: 1, dropped: 1 });
+    await r.close();
   });
 
   it("kick sends right away and pending tells whether anything is queued", async () => {

@@ -2,23 +2,11 @@
 /**
  * Sends declared events through the Undenia SDK: one SDK `Client` (bounded
  * queue, background batches) per declared agent, all sharing one transport,
- * plus a direct "send now and wait for the acknowledgement" path for strict
- * mode. Nothing here ever throws into OpenClaw.
+ * plus the SDK's `Client.sendNow()` ("send now and wait for the
+ * acknowledgement") for strict mode. Nothing here ever throws into OpenClaw.
  * @module
  */
-import {
-  canonicalize,
-  Client,
-  DEFAULT_ENDPOINT,
-  formatTime,
-  MAX_DECLARED_EVENT_BYTES,
-  sanitizeData,
-  SDK_NAME,
-  type Transport,
-  transportFromEndpoint,
-  uuid7,
-  VERSION,
-} from "@undenia/sdk/node";
+import { Client, DEFAULT_ENDPOINT, type Transport, TransportError, transportFromEndpoint } from "@undenia/sdk/node";
 
 import type { Agent } from "./mapping.js";
 
@@ -86,7 +74,7 @@ export class Recorder {
   private readonly retired: ClientTotals = { ...ZERO };
   private readonly closing = new Set<Promise<unknown>>();
   private readonly options: RecorderOptions;
-  private strictSent = 0;
+  /** Strict events lost before reaching a client (recorder closed, programming error). */
   private strictLost = 0;
   private counters = { strictAccepted: 0, strictFailed: 0, errors: 0, lastError: null as string | null };
   private closed = false;
@@ -101,7 +89,7 @@ export class Recorder {
     const t = this.totals();
     return {
       queued: t.queued,
-      sent: t.sent + this.strictSent,
+      sent: t.sent,
       dropped: this.dropped(t),
       strictAccepted: this.counters.strictAccepted,
       strictFailed: this.counters.strictFailed,
@@ -151,54 +139,28 @@ export class Recorder {
   }
 
   /**
-   * Send one event at once, bypassing the queue, and wait at most `timeoutMs`
-   * for the sensor or the gateway to accept it (one attempt). Resolves true
-   * only when it was accepted in time. Never rejects.
+   * Send one event at once with the SDK's `Client.sendNow()` (outside the
+   * queue, one attempt) and wait at most `timeoutMs` for the sensor or the
+   * gateway to accept it. Resolves true only when it was accepted in time.
+   * Never rejects.
    */
   async sendNow(agent: Agent, kind: string, data: Record<string, unknown>, timeoutMs: number): Promise<boolean> {
-    let encoded: Uint8Array;
     try {
       if (this.closed) throw new RangeError("recorder is closed");
-      encoded = canonicalize({
-        v: 1,
-        type: "declared",
-        id: uuid7(),
-        time: formatTime(),
-        kind,
-        agent,
-        data: sanitizeData(this.withDropCount(data)),
-        sdk: { name: SDK_NAME, version: VERSION },
-      });
-      if (encoded.length > MAX_DECLARED_EVENT_BYTES) throw new RangeError("event too large");
+      await this.client(agent).sendNow(kind, this.withDropCount(data), { timeoutMs });
+      this.counters.strictAccepted++;
+      return true;
     } catch (e) {
-      this.strictLost++;
       this.counters.strictFailed++;
-      this.error(`strict ${kind} not encoded: ${errorName(e)}`);
+      if (e instanceof TransportError) {
+        // Counted by the client (rejected or droppedAfterRetries).
+        this.error(`strict ${kind} not accepted: ${e.message}`);
+      } else {
+        this.strictLost++;
+        this.error(`strict ${kind} not sent: ${errorName(e)}`);
+      }
       return false;
     }
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<"timeout">((resolve) => {
-      timer = setTimeout(() => {
-        resolve("timeout");
-      }, timeoutMs);
-    });
-    try {
-      const outcome = await Promise.race([this.transport.send([encoded]).then(() => "ok" as const), timeout]);
-      if (outcome === "ok") {
-        this.strictSent++;
-        this.counters.strictAccepted++;
-        return true;
-      }
-      this.error(`strict ${kind} not accepted within ${timeoutMs} ms`);
-    } catch (e) {
-      const message = e instanceof Error && e.name === "TransportError" ? e.message : errorName(e);
-      this.error(`strict ${kind} not accepted: ${message}`);
-    } finally {
-      clearTimeout(timer);
-    }
-    this.strictLost++;
-    this.counters.strictFailed++;
-    return false;
   }
 
   /** Start sending what is queued now, without waiting (keeps a short-lived process alive until it is sent). */

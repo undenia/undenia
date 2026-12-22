@@ -9,7 +9,7 @@ events. See ``design/0011-openhands-connector.md`` for the rules.
 from __future__ import annotations
 
 import datetime as _dt
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -17,6 +17,8 @@ from undenia.chain import format_time
 from undenia.client import content_sha256
 
 __all__ = [
+    "ACP_KIND",
+    "ACP_SERVER",
     "ACTION_KINDS",
     "DEFAULT_AGENT_ID",
     "EVENT_FIELDS",
@@ -27,13 +29,21 @@ __all__ = [
     "agent_name_for",
     "build_events",
     "event_time",
+    "is_mcp_event",
+    "mcp_route",
 ]
 
 SERVER = "openhands:runtime"
+#: ``server`` of tool calls run by an agent behind the Agent Client Protocol
+#: (Claude Code, Codex, Gemini CLI... started by OpenHands' ``ACPAgent``).
+ACP_SERVER = "openhands:acp"
 DEFAULT_AGENT_ID = "openhands"
 
 ACTION_KINDS = frozenset({"ActionEvent"})
 RESULT_KINDS = frozenset({"ObservationEvent", "UserRejectObservation", "AgentErrorEvent"})
+ACP_KIND = "ACPToolCallEvent"
+#: ACP tool call statuses after which OpenHands sends no more updates.
+ACP_FINAL = frozenset({"completed", "failed"})
 
 # The only members of an event the connector reads. Everything else (thoughts,
 # reasoning, the LLM chat replay, summaries) is never even serialized.
@@ -55,6 +65,14 @@ EVENT_FIELDS = frozenset(
         "rejection_source",
         "error",
         "cancelled",
+        # ACPToolCallEvent
+        "title",
+        "status",
+        "tool_kind",
+        "raw_input",
+        "raw_output",
+        "content",
+        "is_error",
     }
 )
 
@@ -81,6 +99,8 @@ class PendingCall:
     args_sha256: str
     started: _dt.datetime | None
     tool_kind: str
+    #: ``(server, tool)`` of an MCP tool whose server is known.
+    route: tuple[str, str] | None = None
 
 
 def cut(value: str, limit: int) -> str:
@@ -136,18 +156,65 @@ def _tool_kind(action_type: str | None, observation_type: str | None) -> str:
     return "builtin"
 
 
+def is_mcp_event(event: Mapping[str, Any]) -> bool:
+    """Whether an action or observation event is about an MCP tool."""
+    action_type = _str(_mapping(event.get("action")).get("kind"))
+    observation_type = _str(_mapping(event.get("observation")).get("kind"))
+    return _tool_kind(action_type, observation_type) == "mcp"
+
+
+def mcp_route(
+    tool: str, servers: Sequence[str], server_tool: str | None = None
+) -> tuple[str, str] | None:
+    """``(server, tool name on that server)`` of an MCP tool the agent calls ``tool``.
+
+    ``servers`` are the names of the agent's MCP configuration. OpenHands
+    names the tools of a configuration with several servers
+    ``<server>_<tool>``, and those of a single server by their own name.
+    ``server_tool`` is the name the server knows the tool by, when OpenHands
+    exposes it (``MCPToolExecutor.server_tool_name``); it settles the
+    ambiguous cases. ``None`` when the server cannot be told.
+    """
+    names = [s for s in servers if isinstance(s, str) and s]
+    if server_tool:
+        if server_tool != tool:
+            prefix = tool[: -len(server_tool) - 1]
+            if tool.endswith(f"_{server_tool}") and prefix in names:
+                return prefix, server_tool
+            return None
+        return (names[0], tool) if len(names) == 1 else None
+    if len(names) == 1:
+        return names[0], tool
+    matches = [s for s in names if tool.startswith(f"{s}_") and len(tool) > len(s) + 1]
+    if not matches:
+        return None
+    server = max(matches, key=len)
+    return server, tool[len(server) + 1 :]
+
+
 def _common(
     event: Mapping[str, Any],
     *,
     conversation_id: str | None,
     agent_class: str | None,
     openhands_version: str | None,
+    route: tuple[str, str] | None = None,
 ) -> dict[str, Any]:
+    tool = cut(_str(event.get("tool_name")) or "unknown", MAX_LABEL_BYTES)
     out: dict[str, Any] = {
         "server": SERVER,
-        "tool": cut(_str(event.get("tool_name")) or "unknown", MAX_LABEL_BYTES),
+        "tool": tool,
         "call_id": cut(_str(event.get("tool_call_id")) or "", MAX_ID_BYTES),
     }
+    if route is not None:
+        # The MCP server and the tool's own name on it, as undenia-gateway
+        # records them when the server sits behind it; the name the agent saw
+        # is kept when it differs.
+        server, server_tool = route
+        out["server"] = cut(server, MAX_LABEL_BYTES)
+        out["tool"] = cut(server_tool, MAX_LABEL_BYTES)
+        if out["tool"] != tool:
+            out["agent_tool"] = tool
     event_id = _str(event.get("id"))
     if event_id:
         out["event_id"] = cut(event_id, MAX_ID_BYTES)
@@ -164,7 +231,9 @@ def _common(
     return out
 
 
-def _call(event: Mapping[str, Any], common: dict[str, Any]) -> tuple[DeclaredEvent, PendingCall]:
+def _call(
+    event: Mapping[str, Any], common: dict[str, Any], route: tuple[str, str] | None
+) -> tuple[DeclaredEvent, PendingCall]:
     action = event.get("action")
     data = dict(common)
     when = event_time(event)
@@ -190,7 +259,7 @@ def _call(event: Mapping[str, Any], common: dict[str, Any]) -> tuple[DeclaredEve
     if when is not None:
         data["started_at"] = format_time(when)
     data["args_sha256"] = args_sha
-    return DeclaredEvent("mcp.call", data), PendingCall(args_sha, when, kind)
+    return DeclaredEvent("mcp.call", data), PendingCall(args_sha, when, kind, route)
 
 
 def _result(
@@ -243,6 +312,58 @@ def _result(
     return DeclaredEvent("mcp.result", data)
 
 
+def _acp(
+    event: Mapping[str, Any],
+    *,
+    conversation_id: str | None,
+    agent_class: str | None,
+    openhands_version: str | None,
+    pending: PendingCall | None,
+) -> tuple[list[DeclaredEvent], PendingCall | None]:
+    """An ACP tool call: one pair, from its final state.
+
+    OpenHands sends an ``ACPToolCallEvent`` each time the ACP server reports
+    progress, with the same ``tool_call_id``. The tool already runs in the ACP
+    server's process, so nothing here can refuse it: the connector waits for
+    the final state (``completed`` or ``failed``) and declares the call and its
+    result together. Earlier updates only give the start time.
+    """
+    when = event_time(event)
+    status = _str(event.get("status"))
+    if status not in ACP_FINAL:
+        return [], PendingCall(_hash(event.get("raw_input")), when, "acp")
+    common = _common(
+        {"tool_name": event.get("tool_kind") or "unknown", **event},
+        conversation_id=conversation_id,
+        agent_class=agent_class,
+        openhands_version=openhands_version,
+    )
+    # The ACP kind of the tool (read, edit, execute, fetch...) names it; the
+    # title is free text written by the ACP server (it often holds the
+    # command or the path) and is hashed only.
+    common["server"] = ACP_SERVER
+    common["tool_kind"] = "acp"
+    common["title_sha256"] = _hash(event.get("title"))
+    common["acp_status"] = status
+    started = pending.started if pending is not None else None
+    call = dict(common)
+    call["args_sha256"] = _hash(event.get("raw_input"))
+    if started is not None:
+        call["started_at"] = format_time(started)
+    result = dict(common)
+    result["args_sha256"] = call["args_sha256"]
+    if status == "failed" or event.get("is_error") is True:
+        result["error"] = "tool_error"
+    if when is not None:
+        result["ended_at"] = format_time(when)
+        if started is not None and (elapsed := (when - started).total_seconds()) >= 0:
+            result["duration_ms"] = round(elapsed * 1000)
+    result["result_sha256"] = _hash(
+        {"raw_output": event.get("raw_output"), "content": event.get("content")}
+    )
+    return [DeclaredEvent("mcp.call", call), DeclaredEvent("mcp.result", result)], None
+
+
 def build_events(
     event: Mapping[str, Any],
     *,
@@ -250,24 +371,42 @@ def build_events(
     agent_class: str | None = None,
     openhands_version: str | None = None,
     pending: PendingCall | None = None,
+    route: tuple[str, str] | None = None,
 ) -> tuple[list[DeclaredEvent], PendingCall | None]:
     """Map one OpenHands event to the events to declare.
 
     Returns the declared events (none for events that are not tool activity,
     such as messages or state updates) and, for an action, what its result
     will need (:class:`PendingCall`). ``pending`` is what the matching action
-    returned, when the caller kept it.
+    returned, when the caller kept it. ``route`` is the ``(server, tool)`` of
+    an MCP tool whose server is known (:func:`mcp_route`); without it, the
+    server is ``openhands:runtime``.
+
+    An ``ACPToolCallEvent`` gives no events until its final state, and then
+    both the call and the result; before that it returns the start time to
+    keep (pass it back as ``pending``).
     """
     kind = _str(event.get("kind"))
+    if kind == ACP_KIND:
+        return _acp(
+            event,
+            conversation_id=conversation_id,
+            agent_class=agent_class,
+            openhands_version=openhands_version,
+            pending=pending,
+        )
     if kind not in ACTION_KINDS and kind not in RESULT_KINDS:
         return [], None
+    if route is None and pending is not None:
+        route = pending.route
     common = _common(
         event,
         conversation_id=conversation_id,
         agent_class=agent_class,
         openhands_version=openhands_version,
+        route=route,
     )
     if kind in ACTION_KINDS:
-        call, new_pending = _call(event, common)
+        call, new_pending = _call(event, common, route)
         return [call], new_pending
     return [_result(event, common, pending)], None

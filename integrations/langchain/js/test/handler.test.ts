@@ -133,7 +133,7 @@ describe("chat models", () => {
 
   it("records a text LLM run", () => {
     const { handler, transport } = memoryHandler();
-    handler.handleLLMStart({ lc: 1, type: "not_implemented", id: ["x", "FakeLLM"] }, ["p"], "r1");
+    void handler.handleLLMStart({ lc: 1, type: "not_implemented", id: ["x", "FakeLLM"] }, ["p"], "r1");
     handler.handleLLMEnd({ generations: [[{ text: "t" }]], llmOutput: { tokenUsage: { promptTokens: 2, completionTokens: 1 } } }, "r1");
     return eventsOf(handler, transport).then(([req, resp]) => {
       expect(req!.data.call_type).toBe("llm");
@@ -162,7 +162,7 @@ describe("tools", () => {
   it("records the tool call id and an error turned into a ToolMessage", async () => {
     const { handler, transport } = memoryHandler();
     await lookupSalary.invoke({ name: "lookup_salary", args: { employee: "alice" }, id: "call_7", type: "tool_call" }, { callbacks: [handler] });
-    handler.handleToolStart({ lc: 1, type: "not_implemented", id: ["t"] }, "x", "r9", undefined, [], {}, "t");
+    void handler.handleToolStart({ lc: 1, type: "not_implemented", id: ["t"] }, "x", "r9", undefined, [], {}, "t");
     handler.handleToolEnd({ status: "error", content: "bad" }, "r9");
     const events = await eventsOf(handler, transport);
     expect(events[0]!.data.tool_call_id).toBe(reports.toolCallId ? "call_7" : undefined);
@@ -342,9 +342,9 @@ describe("failure isolation", () => {
     });
     await new FakeListChatModel({ responses: ["ok"] }).invoke("hi", { callbacks: [handler] });
     await lookupSalary.invoke({ employee: "x" }, { callbacks: [handler] });
-    handler.handleLLMStart({ lc: 1, type: "not_implemented", id: ["m"] }, ["p"], "e1");
+    void handler.handleLLMStart({ lc: 1, type: "not_implemented", id: ["m"] }, ["p"], "e1");
     handler.handleLLMError(new Error("x"), "e1");
-    handler.handleToolStart({ lc: 1, type: "not_implemented", id: ["t"] }, "x", "e2");
+    void handler.handleToolStart({ lc: 1, type: "not_implemented", id: ["t"] }, "x", "e2");
     handler.handleToolError(new Error("x"), "e2");
     expect(handler.stats.errors).toBe(4);
     handler.handleChainStart(null as never, {}, "c1", undefined, {} as never);
@@ -366,7 +366,7 @@ describe("failure isolation", () => {
     const chains = handler as unknown as { chains: Map<string, unknown>; pending: Map<string, unknown> };
     for (let i = 0; i < 20_005; i++) handler.handleChainStart({ lc: 1, type: "not_implemented", id: ["c"] }, {}, `c${i}`);
     expect(chains.chains.size).toBe(20_000);
-    for (let i = 0; i < 10_002; i++) handler.handleChatModelStart({ lc: 1, type: "not_implemented", id: ["m"] }, [[]], `m${i}`);
+    for (let i = 0; i < 10_002; i++) void handler.handleChatModelStart({ lc: 1, type: "not_implemented", id: ["m"] }, [[]], `m${i}`);
     expect(handler.stats.pendingEvicted).toBe(2);
     await handler.close();
   });
@@ -376,7 +376,7 @@ describe("failure isolation", () => {
     expect(() => new UndeniaCallbackHandler({ defaultAgentId: "" })).toThrow(RangeError);
     expect(() => new UndeniaCallbackHandler({ maxClients: 0 })).toThrow(RangeError);
     const handler = new UndeniaCallbackHandler({ endpoint: "https://gateway.invalid", token: "t", onError: () => undefined, clientOptions: { queueSize: 5 } });
-    handler.handleChatModelStart({ lc: 1, type: "not_implemented", id: ["m"] }, [[]], "x1");
+    void handler.handleChatModelStart({ lc: 1, type: "not_implemented", id: ["m"] }, [[]], "x1");
     expect(handler.stats.clients).toBe(1);
     expect(handler.stats.queued).toBe(1);
     await handler.close(10);
