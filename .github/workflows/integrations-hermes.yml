@@ -1,0 +1,209 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hermes Agent connector (integrations/hermes): lint, tests against a real
+# Hermes Agent (lowest supported, last on PyPI, and the newest from Git), and the
+# end-to-end chain Hermes → undenia-gateway → verified export. Runs weekly too,
+# to catch a Hermes change that breaks the plugin hooks (#57).
+name: Hermes Agent connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/hermes/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-hermes.yml"
+  pull_request:
+    paths:
+      - "integrations/hermes/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-hermes.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Hermes stopped publishing to PyPI after 0.19; newer releases install from Git.
+  HERMES_GIT: https://github.com/NousResearch/hermes-agent
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/hermes
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, hermes ${{ matrix.hermes }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported Hermes Agent (first with the api_request_error hook).
+          - python: "3.11"
+            hermes: "0.16.0"
+          # Last release on PyPI, on the oldest and newest Python it supports.
+          - python: "3.11"
+            hermes: "0.19.0"
+          - python: "3.13"
+            hermes: "0.19.0"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        # hermes-agent is installed here, at the tested version, and kept out of uv.lock:
+        # its releases pin exact dependency versions that the plugin never ships.
+        env:
+          HERMES: ${{ matrix.hermes }}
+        run: |
+          uv sync --locked
+          uv pip install "hermes-agent==${HERMES}"
+          uv pip show hermes-agent | grep -i '^version'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  hermes-git:
+    name: python 3.14, hermes from Git (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.14"
+          enable-cache: false
+      - name: Install Hermes from Git (editable, as its developer setup does)
+        run: |
+          git clone --depth 1 "$HERMES_GIT" "$RUNNER_TEMP/hermes-agent"
+          git -C "$RUNNER_TEMP/hermes-agent" log -1 --format='hermes-agent %H %cd'
+          uv venv -p 3.14 "$RUNNER_TEMP/venv"
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install -e "$RUNNER_TEMP/hermes-agent" \
+            -e ../../sdks/python -e . pytest pytest-cov hypothesis
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip show hermes-agent | grep -i '^version'
+      - name: pytest
+        run: '"$RUNNER_TEMP/venv/bin/python" -m pytest -p no:cacheprovider'
+
+  e2e:
+    name: end to end (Hermes ${{ matrix.hermes }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        hermes: ["0.19.0", main]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.hermes == 'main' && '3.14' || '3.13' }}
+          enable-cache: false
+      - name: Install
+        env:
+          HERMES: ${{ matrix.hermes }}
+        run: |
+          if [ "$HERMES" != main ]; then
+            uv sync --locked
+            uv pip install "hermes-agent==${HERMES}"
+            echo "PYTHON_BIN=$(uv run --no-sync python -c 'import sys; print(sys.executable)')" >> "$GITHUB_ENV"
+          else
+            git clone --depth 1 "$HERMES_GIT" "$RUNNER_TEMP/hermes-agent"
+            uv venv -p 3.14 "$RUNNER_TEMP/venv"
+            VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install -e "$RUNNER_TEMP/hermes-agent" \
+              -e ../../sdks/python -e .
+            echo "PYTHON_BIN=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+          fi
+      - name: Run
+        run: '"$PYTHON_BIN" e2e/run.py --bin-dir ../../target/debug'
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, hermes-git, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Hermes Agent connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: hermes" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: hermes" --label bug \
+              --body "The weekly run against the newest Hermes Agent failed: $RUN_URL"
+          fi
