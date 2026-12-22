@@ -9,6 +9,9 @@ whose tripwire fires is declared as ``approval.decided``. Only hashes of
 prompts, responses, arguments and results leave the process.
 
 * :class:`UndeniaTracingProcessor` — the tracing processor
+* :meth:`UndeniaTracingProcessor.run_hooks` — run hooks for strict mode
+  (calls declared before they run, refused with :class:`UndeniaStrictModeError`
+  when Undenia cannot record them)
 * :func:`install` — register it with ``agents.add_trace_processor``
 * :func:`build_events` — the mapping, usable on recorded spans
 """
@@ -19,12 +22,15 @@ from typing import Any
 
 from ._mapping import DeclaredEvent, SpanInfo, build_events, guardrail_approval
 from ._processor import ConnectorStats, UndeniaTracingProcessor, processor_from_env
+from ._strict import StrictRunHooks, UndeniaStrictModeError
 from ._version import __version__
 
 __all__ = [
     "ConnectorStats",
     "DeclaredEvent",
     "SpanInfo",
+    "StrictRunHooks",
+    "UndeniaStrictModeError",
     "UndeniaTracingProcessor",
     "__version__",
     "build_events",

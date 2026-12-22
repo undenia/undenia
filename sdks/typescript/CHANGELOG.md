@@ -4,6 +4,15 @@ All notable changes to `@undenia/sdk` are documented here. The format follows [K
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
+### Added
+
+- `Client.sendNow(kind, data, { timeoutMs, signal })` for strict modes: same envelope and sanitizing as `emit()`, outside the queue, one attempt, resolves only when the sensor or the gateway accepted the event and rejects with a `TransportError` otherwise, within `timeoutMs` (default 2,000 ms, `DEFAULT_SEND_NOW_TIMEOUT_MS`). Same contract as the Python SDK's `Client.send_now()`.
+- `Transport.send()` takes an optional `{ signal }`; the Unix socket, named pipe and HTTPS transports abort the delivery when it fires.
+
+## [0.1.0]
+
 ### Added
 
 - Strict RFC 8785 parser and canonicalizer for the evidence number model.

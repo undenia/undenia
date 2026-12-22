@@ -1,0 +1,7 @@
+# Codex CLI versions the end-to-end check runs (npm @openai/codex).
+# locked: the version in codex/package-lock.json (integrity pinned by npm).
+# lowest: the oldest release on which the whole check passes. 0.160 routes
+# model and MCP calls correctly but has no OTel headers helper, so its trace
+# export is refused; 0.140 has no MCP http_headers_helper.
+lowest=0.170.0
+locked=0.179.0

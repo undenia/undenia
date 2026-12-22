@@ -236,7 +236,8 @@ impl Gateway {
             .route(CALL_PATH, post(mcp_call))
             .route(RESULT_PATH, post(mcp_result))
             .route("/v1/declared", post(declared_events))
-            .route(crate::otlp::PATH, post(crate::otlp::handle));
+            .route(crate::otlp::PATH, post(crate::otlp::handle))
+            .route(crate::otlp::LOGS_PATH, post(crate::otlp::handle_logs));
         let allowed_hosts = if cfg.mcp.allowed_hosts.is_empty() {
             vec![
                 "localhost".to_owned(),
@@ -303,6 +304,18 @@ impl Gateway {
         agent_listener: TcpListener,
         admin_listener: TcpListener,
     ) -> Result<(), StartError> {
+        self.run_with_grpc(agent_listener, admin_listener, None)
+            .await
+    }
+
+    /// Like [`Self::run`], also serving the OTLP/gRPC listener
+    /// (`otlp.grpc_listen`) when one is given.
+    pub async fn run_with_grpc(
+        self,
+        agent_listener: TcpListener,
+        admin_listener: TcpListener,
+        grpc_listener: Option<TcpListener>,
+    ) -> Result<(), StartError> {
         let rec = self.state.rec.clone();
         rec.record_started()?;
         let sink_stop = CancellationToken::new();
@@ -327,9 +340,28 @@ impl Gateway {
         let stop_b = self.stop.clone();
         let admin = axum::serve(admin_listener, self.admin_router)
             .with_graceful_shutdown(async move { stop_b.cancelled().await });
-        let (a, b) = tokio::join!(agent, admin);
+        let flusher = tokio::spawn(crate::otlp::run_flusher(
+            self.state.clone(),
+            self.stop.clone(),
+        ));
+        let stop_c = self.stop.clone();
+        let grpc_router = crate::otlp::grpc::router(self.state.clone());
+        let grpc = async move {
+            match grpc_listener {
+                Some(l) => {
+                    axum::serve(l, grpc_router)
+                        .with_graceful_shutdown(async move { stop_c.cancelled().await })
+                        .await
+                }
+                None => Ok(()),
+            }
+        };
+        let (a, b, c) = tokio::join!(agent, admin, grpc);
         a?;
         b?;
+        c?;
+        // Spans held for their log records are recorded before the stop.
+        let _ = flusher.await;
 
         let _ = ticker.await;
         // Wait (bounded) for deferred records such as stream responses, so

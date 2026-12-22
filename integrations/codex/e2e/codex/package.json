@@ -1,0 +1,9 @@
+{
+  "name": "undenia-codex-e2e",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "The Codex CLI release the end-to-end check runs (locked). Not published.",
+  "dependencies": {
+    "@openai/codex": "0.179.0"
+  }
+}

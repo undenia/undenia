@@ -9,7 +9,10 @@
  *   {@link sanitizeData};
  * - never blocks or breaks the agent: {@link Client.emit} only enqueues; a
  *   background loop sends batches with timeouts and bounded retries; when the
- *   bounded queue is full the newest event is dropped and counted.
+ *   bounded queue is full the newest event is dropped and counted;
+ * - for strict modes only, {@link Client.sendNow} sends one event at once,
+ *   outside the queue, and resolves only when the sensor or the gateway
+ *   accepted it (one attempt, bounded by a timeout).
  *
  * Transports are injected; Node.js transports (Unix socket, named pipe,
  * HTTPS) live in `@undenia/sdk/node`.
@@ -150,9 +153,32 @@ export class TransportError extends Error {
   }
 }
 
+/** Per-call options a {@link Transport} may honour. */
+export interface TransportSendOptions {
+  /** Aborts the delivery; a transport that honours it rejects promptly and releases its connection. */
+  signal?: AbortSignal;
+}
+
 /** Delivers a batch of serialized declared events (JCS bytes, no newline). */
 export interface Transport {
-  send(batch: Uint8Array[]): Promise<void>;
+  /**
+   * Resolve once the receiver accepted the batch; reject (preferably with a
+   * {@link TransportError}) otherwise. `options` is optional for backward
+   * compatibility: a transport that ignores `signal` still works, because
+   * {@link Client.sendNow} bounds the wait itself.
+   */
+  send(batch: Uint8Array[], options?: TransportSendOptions): Promise<void>;
+}
+
+/** Default timeout of {@link Client.sendNow}, in milliseconds (like `UNDENIA_LITELLM_STRICT_TIMEOUT`). */
+export const DEFAULT_SEND_NOW_TIMEOUT_MS = 2000;
+
+/** Options of {@link Client.sendNow}. */
+export interface SendNowOptions {
+  /** How long to wait for the sensor or the gateway, in milliseconds. Default {@link DEFAULT_SEND_NOW_TIMEOUT_MS}. */
+  timeoutMs?: number;
+  /** Abort the wait early (the caller gave up). */
+  signal?: AbortSignal;
 }
 
 /** Counters of a {@link Client}. */
@@ -242,6 +268,93 @@ export class Client {
    * Throws only for programming errors (unsupported value types, empty kind).
    */
   emit(kind: string, data: Record<string, unknown>): boolean {
+    const encoded = this.encode(kind, data);
+    if (this.closed || encoded.length > MAX_DECLARED_EVENT_BYTES) {
+      this.counters.rejected++;
+      return false;
+    }
+    if (this.queue.length >= this.queueSize) {
+      this.counters.droppedQueueFull++;
+      return false;
+    }
+    this.queue.push(encoded);
+    this.counters.queued++;
+    this.schedule(this.queue.length >= this.batchSize ? 0 : this.flushIntervalMs);
+    return true;
+  }
+
+  /**
+   * Sanitize and send one declared event at once, bypassing the queue. For
+   * strict modes, where an action must not proceed without its evidence;
+   * everyone else should use {@link emit}, which never waits.
+   *
+   * Makes exactly one attempt (no retry) and resolves only when the transport
+   * accepted the event: written to the sensor's socket or pipe, or answered
+   * 2xx by the gateway. Rejects with a {@link TransportError} when the event
+   * is refused (client closed, event too large), when the transport fails,
+   * or when it does not answer within `timeoutMs` (default 2,000 ms); the
+   * transport is then aborted through its `signal`. A rejection does not
+   * prove that the receiver did not record the event (it may have answered
+   * too late). Rejects with a `RangeError` for programming errors
+   * (unsupported value types, empty kind), like {@link emit} throws.
+   *
+   * Events already queued by {@link emit} are not waited for: the event may
+   * reach the receiver before them.
+   *
+   * Counters: `sent` on success, `rejected` for a refused event,
+   * `droppedAfterRetries` for a failed or late delivery (same as the Python
+   * SDK's `send_now`).
+   */
+  async sendNow(kind: string, data: Record<string, unknown>, options: SendNowOptions = {}): Promise<void> {
+    const timeoutMs = options.timeoutMs ?? DEFAULT_SEND_NOW_TIMEOUT_MS;
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive number");
+    const encoded = this.encode(kind, data);
+    if (this.closed) {
+      this.counters.rejected++;
+      throw new TransportError("sendNow: the client is closed", false);
+    }
+    if (encoded.length > MAX_DECLARED_EVENT_BYTES) {
+      this.counters.rejected++;
+      throw new TransportError("sendNow: the event is too large", false);
+    }
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onAbort: (() => void) | undefined;
+    const outer = options.signal;
+    const stopped = new Promise<never>((_, reject) => {
+      const fail = (message: string): void => {
+        controller.abort();
+        reject(new TransportError(message, true));
+      };
+      timer = setTimeout(() => {
+        fail(`sendNow: not accepted within ${timeoutMs} ms`);
+      }, timeoutMs);
+      if (outer) {
+        onAbort = () => {
+          fail("sendNow: aborted by the caller");
+        };
+        if (outer.aborted) onAbort();
+        else outer.addEventListener("abort", onAbort, { once: true });
+      }
+    });
+    try {
+      // Promise.race also bounds a transport that ignores the signal.
+      await Promise.race([this.transport.send([encoded], { signal: controller.signal }), stopped]);
+    } catch (e) {
+      const err =
+        e instanceof TransportError ? e : new TransportError(`sendNow: transport failed: ${e instanceof Error ? e.name : "Error"}`, true);
+      this.counters.droppedAfterRetries++;
+      this.recordError(err.message);
+      throw err;
+    } finally {
+      clearTimeout(timer);
+      if (outer && onAbort) outer.removeEventListener("abort", onAbort);
+    }
+    this.counters.sent++;
+  }
+
+  /** Sanitize and encode one envelope (shared by {@link emit} and {@link sendNow}). */
+  private encode(kind: string, data: Record<string, unknown>): Uint8Array {
     if (typeof kind !== "string" || !kind) throw new RangeError("kind must be a non-empty string");
     let clean: JsonObject;
     try {
@@ -260,25 +373,12 @@ export class Client {
       data: clean,
       sdk: { name: SDK_NAME, version: VERSION },
     };
-    let encoded: Uint8Array;
     try {
-      encoded = canonicalize(envelope);
+      return canonicalize(envelope);
     } catch (e) {
       if (e instanceof JcsError) throw new RangeError(`event data is not representable: ${e.message}`, { cause: e });
       throw e;
     }
-    if (this.closed || encoded.length > MAX_DECLARED_EVENT_BYTES) {
-      this.counters.rejected++;
-      return false;
-    }
-    if (this.queue.length >= this.queueSize) {
-      this.counters.droppedQueueFull++;
-      return false;
-    }
-    this.queue.push(encoded);
-    this.counters.queued++;
-    this.schedule(this.queue.length >= this.batchSize ? 0 : this.flushIntervalMs);
-    return true;
   }
 
   /** Wait until the queue is empty. Resolves false on timeout. */

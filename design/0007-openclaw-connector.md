@@ -97,6 +97,8 @@ OpenClaw may register a plugin more than once (a `discovery` pass and the runtim
 
 ### Strict mode
 
+**Strict mode note (#108).** The plugin no longer builds envelopes: strict declarations go through `Client.sendNow()` of the agent's SDK client, which shares its encoder with `emit()`, aborts the transport when `strictTimeoutMs` expires, and counts the outcome in the client's counters (`sent`, `rejected`, `droppedAfterRetries`), which `connector_dropped` already sums.
+
 **Settle — strict mode and the ordering of `before_tool_call`.** OpenClaw runs, in order: bundled trusted tool policies, installed-plugin trusted tool policies (`api.registerTrustedToolPolicy`, which needs `contracts.trustedToolPolicies` and an explicit enable), then ordinary `before_tool_call` handlers by decreasing priority. `block: true` is terminal; `requireApproval` from one handler does not stop later handlers from blocking; each handler receives an isolated copy of the original parameters.
 
 The plugin registers an **ordinary** handler with priority `-10000`, so it runs last:
@@ -105,7 +107,7 @@ The plugin registers an **ordinary** handler with priority `-10000`, so it runs 
 - a call that other gates let through is declared; in strict mode the plugin is the last gate before the call runs, and blocks it if the declaration is not accepted;
 - the trusted tier was not used: it is meant for host policy, needs extra install-time contracts, and would declare calls that a later ordinary hook still blocks.
 
-In strict mode the handler sends the `mcp.call` at once (one attempt, no queue: the SDK `Client` of TypeScript has no `sendNow` yet, so the plugin encodes the envelope exactly like `Client.emit` and calls the shared transport) and waits at most `strictTimeoutMs` (default 2,000 ms, at most 14,000 ms). If the transport does not accept it in time, the handler returns `{ block: true, blockReason }` and queues an `mcp.result` with `error: "blocked_by_undenia_strict_mode"`, which reaches Undenia if it comes back. OpenClaw's default budget for `before_tool_call` is 15 s and an error or timeout there blocks the call, so strict mode stays fail-closed even if an operator lowers the budget in `hooks.timeouts`. The plugin asks for `strictTimeoutMs + 1000`. If the plugin cannot build a transport at all (bad endpoint), strict mode registers a handler that blocks every tool call.
+In strict mode the handler sends the `mcp.call` at once with the SDK's `Client.sendNow()` (one attempt, no queue; `@undenia/sdk` 0.2.0, #108) and waits at most `strictTimeoutMs` (default 2,000 ms, at most 14,000 ms). If the transport does not accept it in time, the handler returns `{ block: true, blockReason }` and queues an `mcp.result` with `error: "blocked_by_undenia_strict_mode"`, which reaches Undenia if it comes back. OpenClaw's default budget for `before_tool_call` is 15 s and an error or timeout there blocks the call, so strict mode stays fail-closed even if an operator lowers the budget in `hooks.timeouts`. The plugin asks for `strictTimeoutMs + 1000`. If the plugin cannot build a transport at all (bad endpoint), strict mode registers a handler that blocks every tool call.
 
 A declaration accepted by the sensor or the gateway is the same promise as `undenia-gateway`'s fail-closed mode. A call can still be declared and then not run (a later approval is denied), which shows as an `mcp.call` without `mcp.result`. Strict mode covers tool calls only: `llm_input` and `llm_output` are observation hooks. OpenClaw has a gate before model submission (`before_agent_run`) but not on every runner, and blocking a whole turn because evidence is late is a larger product decision; model calls that must not happen unrecorded go through `undenia-gateway`.
 
@@ -156,5 +158,4 @@ A one-shot `openclaw agent exec` exits soon after the run: the plugin starts sen
 
 - Should non-MCP tools get a dedicated `tool.call` / `tool.result` kind? Needs a SPEC change (sensor, gateway, verifiers).
 - Should strict mode also gate model turns with `before_agent_run` where the runner supports it?
-- Should the TypeScript SDK get `Client.sendNow()` (parity with the Python SDK's `send_now`), so the plugin stops encoding envelopes itself?
 - Should human approvals requested by other plugins (`requireApproval`) be declared as `approval.*`? OpenClaw does not expose other plugins' approval outcomes to this plugin today.

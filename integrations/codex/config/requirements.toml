@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# Administrator requirements for Codex CLI: /etc/codex/requirements.toml on
+# Linux and macOS (or the platform's managed configuration). Users cannot
+# override these settings in their own config.toml, a profile or `-c`.
+# Replace http://127.0.0.1:8787 with your gateway's URL.
+
+# Every model call goes to the gateway's OpenAI-compatible upstream.
+model_provider = "undenia"
+allowed_model_providers = ["undenia"]
+
+[model_providers.undenia]
+name = "Undenia gateway"
+base_url = "http://127.0.0.1:8787/openai/v1"
+env_key = "UNDENIA_TOKEN"
+wire_api = "responses"
+
+# Telemetry: no metrics to OpenAI, no prompt in clear.
+[otel]
+metrics_exporter = "none"
+log_user_prompt = false
+
+# Only these MCP servers may start: local servers wrapped by
+# `undenia-gateway mcp-stdio`, remote servers through the gateway's MCP proxy.
+# A server missing from this list, or with another command or URL, is refused.
+[mcp_servers.records.identity]
+command = "undenia-gateway"
+
+[mcp_servers.docs.identity]
+url = "http://127.0.0.1:8787/mcp/docs"

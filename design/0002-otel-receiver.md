@@ -6,7 +6,7 @@
 
 ## Summary
 
-`undenia-gateway` gets an OTLP/HTTP trace receiver, `POST /v1/otlp/traces` on its agent listener, behind the gateway token. Spans that describe a model call or a tool call (OpenTelemetry GenAI semantic conventions, OpenInference, Vercel AI SDK `ai.*` telemetry) become Undenia **declared** events: `llm.request` + `llm.response` and `mcp.call` + `mcp.result` (SPEC §6), chained and signed by the gateway like the events of `POST /v1/declared`. Content (messages, prompts, completions, tool arguments and results) is reduced to SHA-256 when the request is decoded and never stored, logged or copied.
+`undenia-gateway` gets an OTLP trace receiver, `POST /v1/otlp/traces` on its agent listener, behind the gateway token, plus `POST /v1/otlp/logs` for the GenAI content that instrumentations send as log events and an optional OTLP/gRPC listener serving both (#112). Spans that describe a model call or a tool call (OpenTelemetry GenAI semantic conventions, OpenInference, Vercel AI SDK `ai.*` telemetry) become Undenia **declared** events: `llm.request` + `llm.response` and `mcp.call` + `mcp.result` (SPEC §6), chained and signed by the gateway like the events of `POST /v1/declared`. Content (messages, prompts, completions, tool arguments and results) is reduced to SHA-256 when the request is decoded and never stored, logged or copied.
 
 ## Motivation
 
@@ -48,7 +48,7 @@ One table per convention (`gateway/src/otlp/tables.rs`); a span follows the firs
 | GenAI `invoke_agent`, `create_agent`, `invoke_workflow`, `plan`, steps, anything else | none | `gen_ai.agent.id` / `gen_ai.agent.name` name the agent of the descendants |
 | OpenInference `LLM`, `EMBEDDING` | `llm.*` | `llm.provider` / `llm.system`, `llm.model_name` / `embedding.model_name`, `llm.token_count.*`, `llm.finish_reason`, `session.id` |
 | OpenInference `TOOL` | `mcp.*` | `tool.name`, `tool_call.id`; arguments = `input.value`, result = `output.value` |
-| OpenInference `AGENT`, `CHAIN`... | none | `agent.name` names the descendants |
+| OpenInference `AGENT`, `CHAIN`... | none | `agent.name` (on `AGENT` spans, else `graph.node.id`) names the descendants |
 | Vercel `ai.generateText.doGenerate`, `ai.streamText.doStream`, `ai.generateObject.doGenerate`, `ai.streamObject.doStream`, `ai.embed.doEmbed`, `ai.embedMany.doEmbed` | `llm.*` | `ai.model.provider`, `ai.response.model` / `ai.model.id`, `ai.usage.*Tokens`, `ai.response.finishReason` |
 | Vercel `ai.toolCall` | `mcp.*` | `ai.toolCall.name`, `ai.toolCall.id`, `ai.toolCall.args` / `result` |
 | Vercel `ai.generateText` and other wrappers | none | `ai.telemetry.functionId` names the descendants |
@@ -75,8 +75,62 @@ The span's own agent attributes (`gen_ai.agent.id`, else `gen_ai.agent.name`; `a
 
 Ships inside `undenia-gateway` (binary, container image, Helm chart): no new package and no release workflow. `integrations/otel/` holds the end-to-end check, the fixture capture script and its locked Python environment (not published). New Rust dependency: `flate2` with the pure-Rust backend (`miniz_oxide`, `adler2`, `simd-adler32`: MIT / Apache-2.0 / Zlib).
 
+### OTLP/gRPC listener (#112)
+
+- `otlp.grpc_listen` (off by default) opens a second listener serving the `opentelemetry.proto.collector.trace.v1.TraceService/Export` and `...logs.v1.LogsService/Export` unary methods, so SDKs and collectors configured for gRPC (the default of many, port 4317) need no change. `tonic` was already in the dependency tree (the gRPC sink): only its `gzip` feature is added (it activates `flate2` defaults, compiling `crc32fast`, MIT/Apache-2.0; `zlib-rs`, Zlib, appears in `Cargo.lock` as an optional dependency but is not built). No code generation: the two methods are declared by hand on `tonic::server::Grpc` with a pass-through codec, served by `axum` over HTTP/2 cleartext like the HTTP listener.
+- **Same code path as HTTP.** The message reaches `otlp::export` as bytes and is decoded, limited, mapped and recorded exactly like an HTTP body (blocking task, global concurrency limit, per-token span budget). The token comes from the `authorization` metadata, then the per-agent request rate limit applies, as in the HTTP middleware. tonic enforces `max_decompressed_bytes` on the (decompressed) message.
+- **TLS** follows the HTTP listener's rule: the gateway speaks cleartext and TLS is terminated in front of it (load balancer, Envoy, nginx `grpc_pass`), or the listener stays on a private network. Status codes follow the OTLP specification: `UNAUTHENTICATED`, `INVALID_ARGUMENT` (malformed or too large: not retried; tonic's `OUT_OF_RANGE` for an oversized message is rewritten, since exporters retry it), `UNAVAILABLE` (span budget, recorder: retried), `UNIMPLEMENTED` for other methods.
+- Tested: the same requests over gRPC and HTTP give identical event data (`gateway/tests/otlp_grpc.rs`, six captured sources); OpenTelemetry Python's official gRPC exporters against the real binary (`gateway/tests/otlp/capture/grpc_logs_e2e.py`, CI job `grpc-logs`).
+
+### Content sent as log events (#112)
+
+Settles the open question "Should the receiver also accept OTLP logs?": **yes**, hashed and attached, never stored.
+
+- `POST /v1/otlp/logs` (protobuf or JSON, gzip) and the gRPC `LogsService`. A GenAI record is one named in the GenAI table's content events (`gen_ai.system.message`, `gen_ai.user.message`, `gen_ai.assistant.message`, `gen_ai.tool.message`, `gen_ai.choice`, `gen_ai.content.*`), by `LogRecord.event_name` or the older `event.name` attribute, or one carrying a GenAI content attribute (`gen_ai.client.inference.operation.details` with `gen_ai.input.messages`...). Others are counted and ignored, as are records without a valid trace and span id.
+- **Hashed at reception.** Each record becomes, in the request's blocking task, `(span key, input|output, SHA-256, time)`: the digest is the SHA-256 of the RFC 8785 JSON `{"name", "attributes" (all but event.name), "body"}` for content events, `{"name", "attributes" (content attributes only), "body": null}` otherwise. Bodies and attributes are dropped with the request; the buffer holds only digests (its `Debug` output is tested for the absence of content).
+- **Correlation.** The span key is `(hash of the token's agent, trace id, span id)`: records of one token never meet spans of another. When a recorded span arrives, its digests are taken: input digests fold into `body_sha256` of `llm.request` / `args_sha256` of `mcp.call`, output digests into `llm.response` / `mcp.result`, as `SHA-256(JCS({"span": <the span's own content hash or null>, "logs": [digests by time, then arrival]}))`, with `<part>_log_records` = count and `<part>_missing` removed. Folding hashes, not clear text, is what lets a span wait without holding content; the Python SDK's `content_sha256` reproduces both levels (checked end to end).
+- **Ordering.** Traces and logs leave the SDK on separate batch schedules (logs 1 s, spans 5 s by default), so logs usually come first. For the other order, a model-call or tool-call span that lacks content and has no record yet is **held** `otlp.logs_wait_ms` (2 s) when its token sent GenAI logs within `otlp.logs_ttl_secs` (60 s); a span that already has records is not held (one span's records are emitted while it runs and leave in one batch). Held spans are mapped already (hashes only), marked recorded at once (an exporter retry is not recorded twice), and written by a flusher task next to the listeners, or at stop. A held span has had its `200`: a recording failure at flush time is counted and logged, not retried (documented).
+- **Bounds.** Digests: `otlp.logs_buffer` (100,000; oldest evicted first, also by TTL); held spans: `otlp.max_held_spans` (10,000; beyond it the oldest is recorded at once); agents marked active: the rate limiter's key cap. Log records count against the per-token span budget and `max_spans_per_request`. Tested under load (2,000 records, 50 held spans with caps of 100 and 5: memory stays at the caps, every span recorded).
+- `otlp.content: reject` refuses GenAI log records (`partial_success.rejected_log_records`).
+- Limit: a token's first spans are not held if its logs have never arrived yet (no activity known); exporting logs at least as often as traces, the SDK default, avoids it. Records arriving after the wait are dropped (counted in the buffer's drops).
+
+### Phase 2b: captured framework fixtures (#111)
+
+The receiver is tested against what five agent frameworks really emit, not only against the conventions.
+
+- **Harness** (`gateway/tests/otlp/capture/`, its own locked uv project, not published). `capture.py <framework>` starts a loopback OTLP/HTTP capture server and a fake OpenAI-compatible provider (Chat Completions plain and streamed, Responses plain and streamed, embeddings; the first request offering tools gets one tool call), runs the framework's app (`apps/`) in a throw-away environment (`uv run --with`, pins in `frameworks.py`, so the frameworks' dependency trees and licences stay out of the lock files), then scrubs and writes each `ExportTraceServiceRequest` to `gateway/tests/fixtures/otlp/<framework>/` with `attributes.json` (attribute keys and event names per scope and span class, list indexes folded) and `versions.json`. Every app runs one agent with one tool: two model calls and one tool call. Apps use the batch span processor with a long schedule delay, so a run is exported in one request at shutdown, as a team's short-lived job would be, and the capture does not depend on timing.
+- **Scrubbing.** Prompts, instructions, tool results and every answer of the fake provider are canaries (`CANARY-<WORD>-<digits>`). The scrubber decodes the request and replaces each canary in any string (attributes at any depth, JSON inside attribute values, events, span names, status messages, links) with `MARK`, so the fixture keeps the shape of the content and the receiver still finds and hashes it; it replaces the fake key, home and working directories and the host name with placeholders, and keeps only `service.*` and `telemetry.*` resource attributes (without `service.instance.id`). A check then re-reads every request and fails the capture if a canary, the key, a path or the host name is left (also in the raw bytes). The Rust test re-checks the committed files.
+- **Choices per framework** (settles the "verify" points of the story):
+
+| Framework | Instrumentation captured | Why |
+| --- | --- | --- |
+| LangGraph 1.3.6 | OpenInference `openinference-instrumentation-langchain` 0.1.94 | LangGraph has no OpenTelemetry output of its own; OpenInference (Apache-2.0) is the instrumentation documented by most tracing backends. OpenLLMetry and LangSmith's OTel mode are alternatives, not captured. |
+| CrewAI 1.15.54 | OpenInference crewai 1.1.34 + openai 0.1.81 | CrewAI's built-in telemetry goes to CrewAI's servers (disabled in the capture). CrewAI 1.x calls OpenAI through the `openai` SDK (native provider), so the model spans come from the OpenAI instrumentor. |
+| OpenAI Agents SDK 0.29.0 | OpenInference openai-agents 2.9.4 (a trace processor) | The SDK's "OTel bridge" is a `TracingProcessor`; the OpenAI trace exporter is removed (`set_trace_processors([])`). Default Responses API model. |
+| Strands Agents 1.70.0 | native (`StrandsTelemetry().setup_otlp_exporter()`) | Two fixtures: default conventions (`strands`) and `gen_ai_latest_experimental` (`strands-latest`). The model is Strands' OpenAI model, which always streams. |
+| Microsoft Agent Framework 1.29.0 | native (`configure_otel_providers(enable_sensitive_data=True)`) | `OpenAIChatClient` (Responses API). `configure_otel_providers` also needs `opentelemetry-exporter-otlp-proto-grpc` and, with SDK 1.46+, `opentelemetry-instrumentation-logging`. |
+
+- **Mapping changes found by the fixtures.** (1) Strands, default conventions, puts the tool input in a `gen_ai.tool.message` event and the output in a `gen_ai.choice` event of the `execute_tool` span: these events are now read as `args` and `result` of GenAI tool spans (they were hashed as nothing, giving `args_missing` / `result_missing`). (2) The CrewAI OpenInference instrumentor names its `AGENT` spans only with `graph.node.id` (the agent's role): a table can now give an agent fallback, and OpenInference reads `graph.node.id` on `AGENT` spans only (other spans may carry a graph node that is not an agent; `agent.name` still wins).
+- **Tests.** `gateway/tests/otlp_frameworks.rs` replays every fixture through the real gateway with its own token and checks: chain intact; two `llm.request` / `llm.response` pairs and one `mcp.call` / `mcp.result` pair per framework; attribution to the token's agent, the claimed agent in `declared_agent_id` / `declared_agent_name`; convention, provider, model, tokens (26 in, 9 out); request and response, arguments and result hashed (no `*_missing`); `call_id` the model's tool call id where the spans carry it, else the span id; `server` = `<service.name>:local`; no canary placeholder, key or prompt fragment in the chain; fixtures content-free.
+- **Weekly canary** (`integrations-otel.yml`, job `frameworks`): captures every framework again with its latest releases (`capture.py --all --latest --compare`), fails on a capture error or on any change in `attributes.json` (the diff is in the log and the job summary), and replays the new captures through `otlp_frameworks.rs`. A failure opens (or comments on) the `connector: otel` issue. On pull requests the job only lints the harness and re-checks the committed fixtures.
+
+#### Gaps found (feedback for the GenAI SIG, phase 4)
+
+| Gap | Seen in | Effect on the evidence |
+| --- | --- | --- |
+| Tool spans without the model's tool call id | OpenInference LangChain, CrewAI, OpenAI Agents (the id is only inside `output.value` / the model response) | `call_id` falls back to the span id: a tool call cannot be joined to the model response that asked for it. Strands and Agent Framework set `gen_ai.tool.call.id`. |
+| No agent identity on the spans | OpenInference LangChain (the graph's name is only the root span's name); Strands ignores the `agent_id` given to `Agent`; CrewAI only has `graph.node.id` | `declared_agent_id` falls back to `service.name` (LangGraph) or is a display name. Only Agent Framework sends `gen_ai.agent.id`. |
+| Provider set to the framework | Strands (`gen_ai.system` / `gen_ai.provider.name` = `strands-agents`); Agent Framework on `invoke_agent` (`microsoft.agent_framework`, harmless: not a model call) | `provider` does not say which model provider answered. |
+| No response id or response model | Strands | `response_id` absent; `model` is the requested model. |
+| Content outside any convention key | CrewAI (`crew_tasks`, `crew_agents` hold task descriptions and goals), LangGraph (`metadata`), Agent Framework (`server.address` holds a URL, not a host) | Not copied (only listed keys are read), but `otlp.content: reject` cannot detect such attributes; they are on context spans, which are never recorded. |
+| Usage repeated on agent spans and under two names | Strands (`prompt_tokens` and `input_tokens`), Agent Framework and Strands `invoke_agent` spans carry the run's total | Summing every span would double count; the receiver reads usage on model-call spans only. |
+| No schema URL, empty scope version | all five (Strands also has no scope version) | `data.semconv` is absent; the convention is detected from attributes. |
+| Content as events in one mode and attributes in another | Strands (default: `gen_ai.*.message` / `gen_ai.choice` events, also reused on tool spans; latest: attributes plus `gen_ai.client.inference.operation.details` events) | Handled by the tables; each new placement needs a table entry. |
+
 ## Security considerations
 
+- The gRPC listener is a second port with the same authentication, limits and recording path; it is off by default and cleartext (TLS in front, like the HTTP listener).
+- Log records: only digests are buffered, keyed per token; the buffer, the held spans and the active-agent map are bounded, so a token flooding logs for spans that never come only evicts digests (counted), and cannot attach content to another token's spans.
 - New attack surface on the agent listener: decompression bombs (bounded reader and size limit), deep nesting (recursion limits), huge span counts (per-request limit and per-token span budget), CPU (bodies decoded and hashed in a blocking task under the global concurrency limit). Requests without a valid token are refused before the body is read.
 - Clear text transits to the gateway when content capture is on. It lives only in memory during the request, is never written, logged or returned, and `otlp.content: reject` removes it entirely.
 - A token holder can declare spans for any trace id or agent name: like every declared event, attribution is the token, and the claimed agent is only `declared_agent_id`.
@@ -87,16 +141,18 @@ Ships inside `undenia-gateway` (binary, container image, Helm chart): no new pac
 - **`opentelemetry-proto` crate**: generated types and serde JSON support, but its trace types require the `trace` feature, which pulls the OpenTelemetry SDK into the gateway. Declaring the ten messages read with `prost` (already a dependency) is smaller and is tested against real exporter payloads.
 - **Separate service** (or a Collector processor/exporter in Go): it would need its own key and token handling and could not chain with the gateway's events. The receiver code is isolated in `gateway/src/otlp/` so a standalone mode can come later.
 - **Hashing in the application (an SDK span processor)**: keeps clear text inside the process, but needs a package per language and changes code. It can complement the receiver later; the hashed form above is documented so such a processor can produce the same hashes.
-- **Reading log events** (where some instrumentations put content): needs an OTLP logs receiver and log-to-span correlation; left for later.
+- **Storing log events as separate events** (instead of folding their hashes into the span's events): would need a new declared kind and loses the link between a call and its content in one event. Holding log bodies until their span arrives would keep clear text in memory for seconds; folding digests keeps it for the duration of one request only.
+- **`tonic-build` generated services** for gRPC: needs `protoc` or vendored protos at build time for two unary methods; hand-declared methods on `tonic::server::Grpc` are a few lines and reuse the HTTP decoding.
 
 ## Validation
 
 - Rust unit tests per mapping row (`gateway/src/otlp/tests.rs`), property tests: random and mutated OTLP never panics, every event is chainable, content placed anywhere (attributes, events, status message) never appears in clear.
 - Integration test `gateway/tests/otlp.rs`: OTLP requests captured from OpenTelemetry Python (openai-v2, two convention modes), Pydantic AI, OpenInference and the Vercel AI SDK (both integrations) replayed through the real gateway, export verified intact; JSON and gzip; refusals; retries; `content: reject`.
-- End-to-end `integrations/otel/e2e/run.py` (CI `integrations-otel.yml`, weekly canary on the latest OpenTelemetry releases).
+- Logs and gRPC: unit and property tests (`gateway/src/otlp/tests.rs`: digests, folding, bounds, no log body in buffer or events), `gateway/tests/otlp_logs.rs` (logs before and after spans, holding, stop, retries, load, `reject`, JSON) and `gateway/tests/otlp_grpc.rs` (same evidence as HTTP, logs over gRPC, refusals), end-to-end `gateway/tests/otlp/capture/grpc_logs_e2e.py` with the official Python exporters.
+- Integration test `gateway/tests/otlp_frameworks.rs`: OTLP requests captured from LangGraph, CrewAI, the OpenAI Agents SDK, Strands Agents (two convention modes) and Microsoft Agent Framework (phase 2b above).
+- End-to-end `integrations/otel/e2e/run.py` (CI `integrations-otel.yml`, weekly canary on the latest OpenTelemetry releases), and the weekly re-capture of the framework fixtures with their latest releases.
 
 ## Open questions
 
-- Should the receiver also accept OTLP logs, to read content that instrumentations emit as log events?
 - Should `data.completeness = "best_effort"` be set on these events, since sampling and omitted spans can make the capture incomplete? Left unset for now, like other declared events.
-- Phase 2b (fixtures from LangGraph, CrewAI, OpenAI Agents SDK, Strands, Microsoft Agent Framework) and phase 4 (feedback to the GenAI SIG on tool call ids and agent ids) remain open.
+- Phase 4 (feedback to the GenAI SIG, maintainer): the gaps table of phase 2b is the input. Phase 2b itself is done.

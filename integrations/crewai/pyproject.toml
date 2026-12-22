@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crewai-undenia"
+dynamic = ["version"]
+description = "Undenia connector for CrewAI: tamper-evident evidence of every model call and tool use of every agent in a crew."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+# CrewAI supports Python < 3.14.
+requires-python = ">=3.11,<3.14"
+authors = [{ name = "The Undenia Authors" }]
+keywords = ["ai-agents", "audit", "crewai", "mcp", "multi-agent", "tamper-evident"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
+]
+# 1.10.0 is the first CrewAI release whose LLM events carry a call id and
+# whose end events name their start event (see the design document).
+dependencies = ["undenia>=0.1.0", "crewai>=1.10,<2"]
+
+[project.urls]
+Homepage = "https://undenia.com"
+Documentation = "https://docs.undenia.com/en/guides/crewai/"
+Source = "https://github.com/undenia/undenia/tree/main/integrations/crewai"
+Changelog = "https://github.com/undenia/undenia/blob/main/integrations/crewai/CHANGELOG.md"
+Design = "https://github.com/undenia/undenia/blob/main/design/0005-crewai-connector.md"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6.100", "mypy>=1.10", "ruff>=0.6"]
+
+[tool.uv.sources]
+# In this repository the connector is built and tested against the SDK next to it.
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.hatch.version]
+path = "src/crewai_undenia/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/crewai_undenia", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crewai_undenia"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=crewai_undenia --cov-fail-under=90 -W ignore::DeprecationWarning"
+markers = ["integration: runs a real CrewAI crew against a fake provider"]
+
+[tool.coverage.run]
+source = ["crewai_undenia"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["crewai.*", "hypothesis.*", "litellm.*", "mcp.*", "undenia_litellm.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108", "PLC0415", "PT018"]
+# The end-to-end script starts local processes and uses fixed test secrets.
+"e2e/**" = ["S105", "S310", "S603", "S607"]

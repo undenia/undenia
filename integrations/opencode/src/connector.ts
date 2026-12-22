@@ -15,18 +15,8 @@
  * where `tool.execute.before` throws when the `mcp.call` is not accepted in time.
  * @module
  */
-import {
-  canonicalize,
-  type Client,
-  contentSha256,
-  formatTime,
-  sanitizeData,
-  SDK_NAME,
-  type Transport,
-  uuid7,
-  VERSION as SDK_VERSION,
-} from "@undenia/sdk";
-import { createClient, DEFAULT_ENDPOINT, transportFromEndpoint } from "@undenia/sdk/node";
+import { type Client, contentSha256, type Transport, TransportError } from "@undenia/sdk";
+import { createClient } from "@undenia/sdk/node";
 
 import {
   approvalDecidedData,
@@ -125,7 +115,6 @@ export class Connector {
   private readonly counters: ConnectorStats = { errors: 0, strictRefused: 0, fromEvents: 0, dropped: 0 };
   private readonly onError: ((message: string) => void) | undefined;
   private readonly transport: Transport | undefined;
-  private strictTransport: Transport | undefined;
   private readonly queueSize: number | undefined;
   private readonly flushIntervalMs: number | undefined;
   private opencodeVersion = "unknown";
@@ -134,7 +123,6 @@ export class Connector {
     this.options = resolveOptions(options, config, env);
     this.onError = options.onError;
     this.transport = options.transport;
-    this.strictTransport = options.strictTransport;
     this.queueSize = options.queueSize;
     this.flushIntervalMs = options.flushIntervalMs;
   }
@@ -235,14 +223,8 @@ export class Connector {
       if (!this.options.strict) return;
     }
     // Strict mode: the call proceeds only if Undenia accepted its mcp.call.
-    let accepted = false;
-    if (data) {
-      try {
-        accepted = await this.sendNow(agentId, "mcp.call", { ...data, declared_before_call: true });
-      } catch (e) {
-        this.record(`strict send: ${errorName(e)}`);
-      }
-    }
+    // sendNow never rejects.
+    const accepted = data ? await this.sendNow(agentId, "mcp.call", { ...data, declared_before_call: true }) : false;
     if (!accepted) {
       this.counters.strictRefused++;
       this.pending.delete(input.callID);
@@ -461,42 +443,19 @@ export class Connector {
   }
 
   /**
-   * Send one declared event at once, bypassing the queue (one attempt, bounded
-   * by `strictTimeoutMs`). True only when the transport accepted it.
+   * Send one declared event at once with the SDK's `Client.sendNow()`
+   * (outside the queue, one attempt, bounded by `strictTimeoutMs`). True only
+   * when the sensor or the gateway accepted it.
    */
   async sendNow(agentId: string, kind: string, data: Record<string, unknown>): Promise<boolean> {
-    const envelope = {
-      v: 1,
-      type: "declared",
-      id: uuid7(),
-      time: formatTime(),
-      kind,
-      agent: { ...this.client(agentId).agent },
-      data: sanitizeData(this.withDropped(data)),
-      sdk: { name: SDK_NAME, version: SDK_VERSION },
-    };
-    const encoded = canonicalize(envelope);
-    this.strictTransport ??=
-      this.transport ??
-      transportFromEndpoint(this.options.endpoint ?? process.env.UNDENIA_ENDPOINT ?? DEFAULT_ENDPOINT, {
-        token: this.options.token,
-        timeoutMs: this.options.strictTimeoutMs,
-      });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => {
-        reject(new Error("timeout"));
-      }, this.options.strictTimeoutMs);
-    });
     try {
-      await Promise.race([this.strictTransport.send([encoded]), timeout]);
+      await this.client(agentId).sendNow(kind, this.withDropped(data), { timeoutMs: this.options.strictTimeoutMs });
       return true;
     } catch (e) {
-      this.counters.dropped++;
-      this.record(`strict send failed: ${e instanceof Error ? e.message : "error"}`);
+      // A TransportError is counted by the SDK client (rejected or droppedAfterRetries).
+      if (!(e instanceof TransportError)) this.counters.dropped++;
+      this.record(`strict send failed: ${e instanceof TransportError ? e.message : errorName(e)}`);
       return false;
-    } finally {
-      clearTimeout(timer);
     }
   }
 

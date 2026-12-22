@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "undenia-goose-hooks"
+dynamic = ["version"]
+description = "Undenia connector for Goose's built-in tools: a Goose plugin whose hooks declare every tool call (hashes only) to the Undenia sensor or gateway."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "The Undenia Authors" }]
+keywords = ["ai-agents", "audit", "goose", "hooks", "mcp", "tamper-evident"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Operating System :: POSIX",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
+]
+# Goose itself is a Rust binary, not a dependency: the plugin works with Goose 1.34 or newer.
+dependencies = ["undenia>=0.1.0", "pyyaml>=6"]
+
+[project.scripts]
+undenia-goose-hooks = "undenia_goose_hooks._cli:main"
+
+[project.urls]
+Homepage = "https://undenia.com"
+Source = "https://github.com/undenia/undenia/tree/main/integrations/goose-hooks"
+Changelog = "https://github.com/undenia/undenia/blob/main/integrations/goose-hooks/CHANGELOG.md"
+Design = "https://github.com/undenia/undenia/blob/main/design/0010-goose-connector.md"
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "ruff>=0.6",
+  "types-PyYAML>=6",
+]
+
+[tool.uv.sources]
+# In this repository the connector is built and tested against the SDK next to it.
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.hatch.version]
+path = "src/undenia_goose_hooks/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/undenia_goose_hooks", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/undenia_goose_hooks"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=undenia_goose_hooks --cov-fail-under=90"
+
+[tool.coverage.run]
+source = ["undenia_goose_hooks"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests", "e2e"]
+mypy_path = ["src"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["hypothesis.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "e2e"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S106", "S108", "PLC0415", "PT018", "S603"]
+# The end-to-end script starts local processes and uses fixed test secrets.
+"e2e/**" = ["S105", "S310", "S603", "S607"]

@@ -62,6 +62,15 @@ fn key(agent: &AgentKey, trace: &[u8], span: &[u8], family: u8) -> Option<SpanKe
 const FAMILY_RECORDED: u8 = 0;
 const FAMILY_LLM: u8 = 1;
 const FAMILY_TOOL: u8 = 2;
+const FAMILY_LOG: u8 = 3;
+
+/// Key joining log records to the span they were emitted in, for one agent.
+pub fn log_key(agent: &AgentKey, trace: &[u8], span: &[u8]) -> Option<SpanKey> {
+    if !valid_id(trace, 16) || !valid_id(span, 8) {
+        return None;
+    }
+    key(agent, trace, span, FAMILY_LOG)
+}
 
 /// A set that forgets its oldest entries beyond a capacity.
 #[derive(Debug)]
@@ -138,6 +147,8 @@ impl Memory {
 pub struct SpanEvents {
     /// Key used to skip a retried span.
     pub key: SpanKey,
+    /// Key of the log records emitted in this span ([`log_key`]).
+    pub log_key: SpanKey,
     /// Events, in order.
     pub events: Vec<Declared>,
 }
@@ -326,7 +337,9 @@ pub fn map_request(
                 let class = table.and_then(|t| (t.classify)(&attrs));
                 let agent = table.and_then(|t| {
                     let id = attrs.label(t.agent_id);
-                    let name = attrs.label(t.agent_name);
+                    let name = attrs
+                        .label(t.agent_name)
+                        .or_else(|| id.is_none().then(|| (t.agent_fallback)(&attrs)).flatten());
                     (id.is_some() || name.is_some()).then_some((id, name))
                 });
                 items.push(Item {
@@ -365,9 +378,10 @@ pub fn map_request(
                 continue;
             }
         };
-        let (Some(rec_key), Some(nest_key)) = (
+        let (Some(rec_key), Some(nest_key), Some(lkey)) = (
             key(agent, &it.span.trace_id, &it.span.span_id, FAMILY_RECORDED),
             key(agent, &it.span.trace_id, &it.span.span_id, family),
+            key(agent, &it.span.trace_id, &it.span.span_id, FAMILY_LOG),
         ) else {
             out.rejected_invalid += 1;
             continue;
@@ -413,6 +427,7 @@ pub fn map_request(
         }
         out.spans.push(SpanEvents {
             key: rec_key,
+            log_key: lkey,
             events,
         });
     }

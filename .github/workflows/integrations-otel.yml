@@ -5,7 +5,18 @@
 # verified with both verifiers. Runs on the lowest supported, the locked and
 # the latest OpenTelemetry releases, and weekly to catch a new release that
 # changes what instrumentations send. The receiver's Rust tests (unit,
-# property and gateway/tests/otlp.rs) run in the Rust workflow.
+# property, gateway/tests/otlp.rs and otlp_frameworks.rs) run in the Rust
+# workflow.
+#
+# OTLP/gRPC and logs (#112): the OpenTelemetry Python SDK exports the same
+# traces and log events over gRPC and over HTTP; both must give the same
+# evidence, with log event content hashed and attached.
+#
+# Framework fixtures (#111): on every run the capture harness
+# (gateway/tests/otlp/capture) is linted and the committed fixtures are
+# re-checked for content; weekly (and on demand) every framework is captured
+# again with its latest releases, the attribute sets are diffed with the
+# committed ones and the new captures are replayed through the gateway.
 name: OpenTelemetry receiver
 
 on:
@@ -108,9 +119,129 @@ jobs:
       - name: Run
         run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
+  frameworks:
+    name: framework fixtures${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && ', latest releases' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: gateway/tests/otlp/capture
+    env:
+      CANARY: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: Committed fixtures are content-free
+        run: |
+          uv run --no-sync python scrub.py check \
+            ../../fixtures/otlp/{langgraph,crewai,openai-agents,strands,strands-latest,agent-framework} \
+            ../../fixtures/otlp/python-openai-v2-logs ../../fixtures/otlp-logs/python-openai-v2-logs
+      - name: Capture again with the latest releases
+        if: env.CANARY == 'true'
+        id: capture
+        env:
+          OUT: ${{ runner.temp }}/latest
+        run: |
+          set -o pipefail
+          status=0
+          uv run --no-sync python capture.py --all --latest --out-root "$OUT" --compare \
+            | tee "$RUNNER_TEMP/compare.txt" || status=$?
+          {
+            echo "## Framework fixtures, latest releases"
+            echo '```diff'
+            grep -E '^(## |[-+@])' "$RUNNER_TEMP/compare.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+      - name: Install toolchain (rust-toolchain.toml)
+        if: env.CANARY == 'true'
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        if: env.CANARY == 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Replay the new captures through the gateway
+        if: env.CANARY == 'true'
+        working-directory: .
+        env:
+          OUT: ${{ runner.temp }}/latest
+        run: |
+          for d in "$OUT"/*/; do
+            name=$(basename "$d")
+            rm -rf "gateway/tests/fixtures/otlp/$name"
+            cp -r "$d" "gateway/tests/fixtures/otlp/$name"
+          done
+          cargo test --locked -p undenia-gateway --test otlp_frameworks
+      - name: Fail when the attribute sets changed
+        if: env.CANARY == 'true' && steps.capture.outputs.status != '0'
+        run: |
+          echo "::error::A framework release changed the attributes it sends; see the job summary."
+          exit 1
+
+  grpc-logs:
+    name: OTLP/gRPC and OTLP logs, end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: gateway/tests/otlp/capture
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run (official OpenTelemetry Python gRPC and HTTP exporters)
+        run: uv run --no-sync python grpc_logs_e2e.py --bin-dir ../../../../target/debug
+
   report:
     name: open an issue when the weekly run fails
-    needs: [e2e]
+    needs: [e2e, frameworks, grpc-logs]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -135,5 +266,5 @@ jobs:
             gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
           else
             gh issue create -R "$REPO" --title "$title" --label "connector: otel" --label bug \
-              --body "The weekly run against the latest OpenTelemetry releases failed: $RUN_URL"
+              --body "The weekly run against the latest OpenTelemetry and agent framework releases failed: $RUN_URL"
           fi

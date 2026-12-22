@@ -207,6 +207,7 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
             let agent_addr = cfg.listen;
             let admin_addr = cfg.admin_listen;
+            let grpc_addr = cfg.otlp.grpc_listen;
             let gw = Gateway::build(cfg).map_err(|e| e.to_string())?;
             let agent = tokio::net::TcpListener::bind(agent_addr)
                 .await
@@ -214,6 +215,14 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             let admin = tokio::net::TcpListener::bind(admin_addr)
                 .await
                 .map_err(|e| format!("cannot listen on {admin_addr}: {e}"))?;
+            let grpc = match grpc_addr {
+                Some(a) => Some(
+                    tokio::net::TcpListener::bind(a)
+                        .await
+                        .map_err(|e| format!("cannot listen on {a}: {e}"))?,
+                ),
+                None => None,
+            };
             tracing::info!(
                 %agent_addr, %admin_addr,
                 sensor = %gw.state.rec.sensor(),
@@ -225,7 +234,12 @@ async fn run(cmd: Cmd) -> Result<(), String> {
                 tracing::info!("shutting down");
                 stop.cancel();
             });
-            gw.run(agent, admin).await.map_err(|e| e.to_string())
+            if let Some(a) = grpc_addr {
+                tracing::info!(otlp_grpc_addr = %a, "OTLP/gRPC listener");
+            }
+            gw.run_with_grpc(agent, admin, grpc)
+                .await
+                .map_err(|e| e.to_string())
         }
         Cmd::CheckConfig { config } => {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;

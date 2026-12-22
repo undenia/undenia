@@ -1,0 +1,2005 @@
+[
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-test",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-test",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "records__lookup",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_0"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-test",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "records__lookup",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_0"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "docs__search",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_1"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-test",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "records__lookup",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_0"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_1",
+       "type": "function",
+       "function": {
+        "name": "docs__search",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_1"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_2",
+       "type": "function",
+       "function": {
+        "name": "records__drop_table",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_2"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "always-fails",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "docs__search",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "q": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "q"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__drop_table",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "table": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "table"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "records__lookup",
+      "description": "<content>",
+      "parameters": {
+       "properties": {
+        "query": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "query"
+       ],
+       "type": "object"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-recipe",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__append_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "content": {
+         "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line.",
+         "type": "string"
+        },
+        "path": {
+         "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__copy_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "destination": {
+         "description": "Where to create the copy; nothing may exist there yet",
+         "type": "string"
+        },
+        "source": {
+         "description": "The file to copy",
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "destination"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__create_directory",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__directory_tree",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "depth": {
+         "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+         "exclusiveMinimum": 0,
+         "maximum": 9007199254740991,
+         "type": "integer"
+        },
+        "excludePatterns": {
+         "default": [],
+         "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__edit_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "dryRun": {
+         "default": false,
+         "description": "Preview changes using git-style diff format",
+         "type": "boolean"
+        },
+        "edits": {
+         "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written.",
+         "items": {
+          "properties": {
+           "newText": {
+            "description": "Text to replace with",
+            "type": "string"
+           },
+           "oldText": {
+            "description": "Text to search for. It matches the file's text exactly, except that line endings (LF or CRLF) never matter; when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored, and newText then takes the file's indentation. Whitespace inside a line must match.",
+            "type": "string"
+           }
+          },
+          "required": [
+           "oldText",
+           "newText"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "edits"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__get_file_info",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_allowed_directories",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {},
+       "type": "object",
+       "required": []
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_directory",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_directory_with_sizes",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "sortBy": {
+         "default": "name",
+         "description": "Sort entries by name or size",
+         "enum": [
+          "name",
+          "size"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__move_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "destination": {
+         "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "source": {
+         "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "destination"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "head": {
+         "description": "If provided, returns only the first N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "path": {
+         "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "tail": {
+         "description": "If provided, returns only the last N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_media_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_multiple_files",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "paths": {
+         "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories.",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 1,
+         "type": "array"
+        }
+       },
+       "required": [
+        "paths"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_text_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "head": {
+         "description": "If provided, returns only the first N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "path": {
+         "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "tail": {
+         "description": "If provided, returns only the last N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__search_files",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "excludePatterns": {
+         "default": [],
+         "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "pattern": {
+         "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "pattern"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__write_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "content": {
+         "description": "The complete text the file will contain, replacing any it had",
+         "type": "string"
+        },
+        "path": {
+         "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/chat/completions",
+  "body": {
+   "model": "gpt-recipe",
+   "tool_choice": "auto",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "messages": [
+    {
+     "role": "system",
+     "content": "<content>"
+    },
+    {
+     "role": "user",
+     "content": "<content>"
+    },
+    {
+     "role": "assistant",
+     "content": null,
+     "tool_calls": [
+      {
+       "id": "call_0",
+       "type": "function",
+       "function": {
+        "name": "filesystem__list_directory",
+        "arguments": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "tool",
+     "content": "<content>",
+     "tool_call_id": "call_0"
+    }
+   ],
+   "tools": [
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__append_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "content": {
+         "description": "Text to append, exactly as given. No newline is added: end it with \\n if the next append should start on a new line.",
+         "type": "string"
+        },
+        "path": {
+         "description": "The file to append to; it is created if it does not exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__copy_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "destination": {
+         "description": "Where to create the copy; nothing may exist there yet",
+         "type": "string"
+        },
+        "source": {
+         "description": "The file to copy",
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "destination"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__create_directory",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to create, with any missing parents; an existing directory is left as is. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__directory_tree",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "depth": {
+         "description": "How many levels to descend: 1 lists only the entries directly in path. Directories at the last level have no children array. Omit for the whole tree.",
+         "exclusiveMinimum": 0,
+         "maximum": 9007199254740991,
+         "type": "integer"
+        },
+        "excludePatterns": {
+         "default": [],
+         "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The directory at the root of the tree. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__edit_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "dryRun": {
+         "default": false,
+         "description": "Preview changes using git-style diff format",
+         "type": "boolean"
+        },
+        "edits": {
+         "description": "The replacements to make, applied in order, each to the result of the ones before it. If any one has no match, none is written.",
+         "items": {
+          "properties": {
+           "newText": {
+            "description": "Text to replace with",
+            "type": "string"
+           },
+           "oldText": {
+            "description": "Text to search for. It matches the file's text exactly, except that line endings (LF or CRLF) never matter; when there is no exact match, a run of whole lines matches if each line is equal once leading and trailing whitespace is ignored, and newText then takes the file's indentation. Whitespace inside a line must match.",
+            "type": "string"
+           }
+          },
+          "required": [
+           "oldText",
+           "newText"
+          ],
+          "type": "object"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The text file to edit. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "edits"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__get_file_info",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The file or directory to describe. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_allowed_directories",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {},
+       "type": "object",
+       "required": []
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_directory",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__list_directory_with_sizes",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The directory to list. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "sortBy": {
+         "default": "name",
+         "description": "Sort entries by name or size",
+         "enum": [
+          "name",
+          "size"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__move_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "destination": {
+         "description": "Its new path, including the name; nothing may exist there yet. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "source": {
+         "description": "The file or directory to move or rename. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "source",
+        "destination"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "head": {
+         "description": "If provided, returns only the first N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "path": {
+         "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "tail": {
+         "description": "If provided, returns only the last N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_media_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "path": {
+         "description": "The image, audio or other file to read as base64. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_multiple_files",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "paths": {
+         "description": "Array of file paths to read. Each path must be a string pointing to a valid file within allowed directories.",
+         "items": {
+          "type": "string"
+         },
+         "minItems": 1,
+         "type": "array"
+        }
+       },
+       "required": [
+        "paths"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__read_text_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "head": {
+         "description": "If provided, returns only the first N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "path": {
+         "description": "The file to read as text. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "tail": {
+         "description": "If provided, returns only the last N lines of the file",
+         "maximum": 9007199254740991,
+         "minimum": 0,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__search_files",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "excludePatterns": {
+         "default": [],
+         "description": "Patterns for entries to leave out, with their contents, matched against each entry's path relative to path. A pattern with no '*' matches that name at any depth ('node_modules' leaves out every node_modules directory); a pattern with '*' is a glob matched as written, and one ending in '/**' also leaves out the directory it names.",
+         "items": {
+          "type": "string"
+         },
+         "type": "array"
+        },
+        "path": {
+         "description": "The directory to search under. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        },
+        "pattern": {
+         "description": "Glob matched against each entry's path relative to path, never its content: '*.ts' matches directly under path, '**/*.ts' at any depth.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "pattern"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "filesystem__write_file",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "properties": {
+        "content": {
+         "description": "The complete text the file will contain, replacing any it had",
+         "type": "string"
+        },
+        "path": {
+         "description": "The file to create, or to overwrite if it exists; its parent directory must exist. Absolute, or relative to an allowed directory; it must resolve inside the allowed directories.",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path",
+        "content"
+       ],
+       "type": "object"
+      }
+     }
+    },
+    {
+     "type": "function",
+     "function": {
+      "name": "load_skill",
+      "description": "<content>",
+      "parameters": {
+       "$schema": "https://json-schema.org/draft/2020-12/schema",
+       "title": "LoadSkillParams",
+       "type": "object",
+       "properties": {
+        "name": {
+         "description": "Name of the skill to load. Use \"skill-name/path\" to load a supporting file.",
+         "type": "string"
+        },
+        "args": {
+         "description": "Optional arguments to provide when loading the skill.",
+         "type": "string",
+         "default": null
+        }
+       },
+       "required": [
+        "name"
+       ]
+      }
+     }
+    }
+   ]
+  }
+ }
+]

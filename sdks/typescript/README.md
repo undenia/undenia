@@ -82,6 +82,24 @@ Set the endpoint with `createClient({ endpoint })` or `UNDENIA_ENDPOINT`. For th
 
 `emit()` never blocks: events go to a bounded queue (`queueSize`, default 1000; when full, the newest event is dropped and counted) and are sent in batches with timeouts and a bounded number of retries with jittered exponential backoff. Other runtimes can pass their own `Transport` to `new Client({ transport })`.
 
+### Strict modes: `sendNow()`
+
+Some connectors offer a strict mode, where an action (a tool call, a model call) must not run unless its evidence was accepted first. They use `sendNow()` instead of `emit()`:
+
+```ts
+import { createClient, TransportError } from "@undenia/sdk/node";
+
+const client = createClient({ agentId: "billing-bot" });
+try {
+  await client.sendNow("mcp.call", { server: "billing:local", tool: "refund", call_id: id, args }, { timeoutMs: 2000 });
+} catch (e) {
+  // Not accepted (refused, unreachable, or too slow): do not run the tool.
+  throw new Error("blocked: the evidence could not be recorded", { cause: e });
+}
+```
+
+`sendNow(kind, data, { timeoutMs, signal })` builds and sanitizes the same envelope as `emit()`, bypasses the queue and makes exactly one attempt, with no retry. It resolves only when the transport accepted the event (written to the sensor's socket or pipe, or answered 2xx by the gateway). It rejects with a `TransportError` when the event is refused (client closed, event too large), when the transport fails, or when there is no answer within `timeoutMs` (default 2,000 ms, `DEFAULT_SEND_NOW_TIMEOUT_MS`); the request is then aborted. A rejection does not prove that the event was not recorded (the answer may have come too late). Events queued earlier by `emit()` are not waited for. `client.stats` counts the outcome as `sent`, `rejected` or `droppedAfterRetries`, like the Python SDK's `send_now()`. Custom transports receive an optional `{ signal }` as second argument of `send()` and should stop when it aborts.
+
 ### What leaves the process
 
 `sanitizeData()` is applied to every declared event (SPEC.md §6):

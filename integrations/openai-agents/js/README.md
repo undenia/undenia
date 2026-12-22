@@ -51,6 +51,8 @@ Every processor method catches its own errors and always resolves: the Agents SD
 
 Those of the Python package, plus: with `traceIncludeSensitiveData: false`, Responses API events carry no token counts (the JavaScript SDK records usage only in the response it then withholds).
 
+No strict mode, like the Python package: the call data reaches a trace processor in `onSpanEnd`, after the call, and `onSpanStart` is neither awaited by the run nor able to refuse it (`Span.start()` in `@openai/agents-core` 0.25 fires it and only logs its errors), so a processor cannot block a model or tool call. `@undenia/sdk` now has `Client.sendNow()` for strict modes, and this package will use it if the Agents SDK gains a hook that can refuse a call; until then, put `undenia-gateway` on the model path to make sure no model call goes unrecorded.
+
 ## Development
 
 ```bash

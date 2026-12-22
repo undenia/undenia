@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+# Example ~/.config/goose/config.yaml for a Goose installation whose model
+# calls and MCP tool calls all go through undenia-gateway, as written by:
+#
+#   uv run setup_goose.py install --gateway http://127.0.0.1:8787 \
+#     --model gpt-4o-mini --http github --set-default --strict
+#
+# No secret here: Goose reads the gateway token from UNDENIA_TOKEN (provider
+# key and HTTP header) and the stdio wrapper from UNDENIA_GATEWAY_TOKEN.
+# The provider itself is custom_providers/undenia.json.
+GOOSE_PROVIDER: undenia
+GOOSE_MODEL: gpt-4o-mini
+GOOSE_MODE: smart_approve
+GOOSE_TELEMETRY_ENABLED: false
+extensions:
+  # A local (stdio) MCP server: the wrapper starts it and asks the gateway to
+  # check (policy, approvals) and record each tool call.
+  filesystem:
+    type: stdio
+    name: filesystem
+    description: Files of the project, through undenia-gateway
+    enabled: true
+    cmd: undenia-gateway
+    args:
+      - mcp-stdio
+      - --server
+      - filesystem
+      - --gateway
+      - http://127.0.0.1:8787
+      - --
+      - npx
+      - -y
+      - "@modelcontextprotocol/server-filesystem@2.4.3"
+      - /srv/project
+    envs: {}
+    env_keys:
+      - UNDENIA_GATEWAY_TOKEN
+    timeout: 300
+  # A remote MCP server declared in the gateway configuration
+  # (mcp.servers: [{name: github, url: https://...}]) and proxied at /mcp/github.
+  github:
+    type: streamable_http
+    name: github
+    description: GitHub, through undenia-gateway
+    enabled: true
+    uri: http://127.0.0.1:8787/mcp/github
+    headers:
+      Authorization: Bearer ${UNDENIA_TOKEN}
+    envs: {}
+    env_keys:
+      - UNDENIA_TOKEN
+    timeout: 300
+  # Extensions that run inside Goose never leave it as MCP traffic, so the
+  # gateway cannot record them: --strict turns them off.
+  analyze: {type: platform, name: analyze, description: "", enabled: false, bundled: true}
+  apps: {type: platform, name: apps, description: "", enabled: false, bundled: true}
+  developer: {type: platform, name: developer, description: "", enabled: false, bundled: true}
+  extensionmanager: {type: platform, name: extensionmanager, description: "", enabled: false, bundled: true}
+  scheduler: {type: platform, name: scheduler, description: "", enabled: false, bundled: true}
+  summon: {type: platform, name: summon, description: "", enabled: false, bundled: true}
+  todo: {type: platform, name: todo, description: "", enabled: false, bundled: true}
+  tom: {type: platform, name: tom, description: "", enabled: false, bundled: true}
+  chatrecall: {type: platform, name: chatrecall, description: "", enabled: false, bundled: true}
+  code_execution: {type: platform, name: code_execution, description: "", enabled: false, bundled: true}
+  summarize: {type: platform, name: summarize, description: "", enabled: false, bundled: true}

@@ -60,7 +60,18 @@ With `trace_include_sensitive_data=False` (`traceIncludeSensitiveData: false` in
 
 ## Failures of Undenia
 
-A failure of Undenia never blocks or slows your agents. Events go into a bounded queue and are sent in the background. Events that could not be sent are counted, and the count is chained in the next events (`connector_dropped`). There is no strict mode: the Agents SDK gives no way for a processor to refuse a call.
+By default, a failure of Undenia never blocks or slows your agents. Events go into a bounded queue and are sent in the background. Events that could not be sent are counted, and the count is chained in the next events (`connector_dropped`).
+
+## Strict mode
+
+In Python, strict mode refuses a model call or a tool call when Undenia cannot record it, instead of letting it run without evidence. Turn it on with `UNDENIA_OPENAI_AGENTS_STRICT=true` (or `install(strict=True)`) and pass the connector's run hooks to each run:
+
+```python
+processor = openai_agents_undenia.install()  # strict when UNDENIA_OPENAI_AGENTS_STRICT=true
+result = await Runner.run(agent, "...", hooks=processor.run_hooks())
+```
+
+Before each model call and each tool call, the hooks declare the request to Undenia and wait for it to be accepted, for at most `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` seconds (default 2). If Undenia does not accept it, the run stops with `UndeniaStrictModeError` and the call never runs. Each call is still recorded once: the request before the call, the response when its span ends. If you have your own run hooks, pass them as `processor.run_hooks(my_hooks)`. Without strict mode the hooks only pass calls on, so you can always pass them. Agents used as tools are covered when you pass the hooks to `as_tool(..., hooks=...)`. Strict mode for the JavaScript connector is coming.
 
 ## Strongest setup
 

@@ -1,6 +1,6 @@
 {
   "name": "@undenia/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Undenia SDK: emit declared agent events and verify Undenia evidence logs independently.",
   "license": "Apache-2.0",
   "author": "The Undenia Authors",

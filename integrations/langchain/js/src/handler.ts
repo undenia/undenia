@@ -8,7 +8,7 @@ import type { Serialized } from "@langchain/core/load/serializable";
 import type { BaseMessage } from "@langchain/core/messages";
 import type { LLMResult } from "@langchain/core/outputs";
 import type { ChainValues } from "@langchain/core/utils/types";
-import type { Client, ClientStats } from "@undenia/sdk";
+import { type Client, type ClientStats, DEFAULT_SEND_NOW_TIMEOUT_MS } from "@undenia/sdk";
 import { createClient } from "@undenia/sdk/node";
 
 import {
@@ -42,6 +42,14 @@ const NODE_TAG = "graph:step:";
 const GRAPH_CLASSES = new Set(["CompiledStateGraph", "CompiledGraph", "Pregel"]);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Strict mode: Undenia did not accept the declaration, so the call was not made. */
+export class UndeniaUnavailableError extends Error {
+  override name = "UndeniaUnavailableError";
+  constructor() {
+    super("Undenia could not record this call (strict mode): the call was not made.");
+  }
+}
+
 /** Builds the SDK client of one agent. */
 export type ClientFactory = (agentId: string, agentName: string) => Client;
 
@@ -63,6 +71,14 @@ export interface UndeniaCallbackHandlerOptions {
   onError?: (message: string) => void;
   /** Builds the client of an agent (tests, custom transports). */
   clientFactory?: ClientFactory;
+  /**
+   * Declare each model and tool call before it starts with the SDK's
+   * `Client.sendNow()`, and throw {@link UndeniaUnavailableError} (so the call
+   * is not made) when Undenia does not accept it in time. Default false.
+   */
+  strict?: boolean;
+  /** Strict mode: how long to wait for Undenia, in milliseconds. Default 2000. */
+  strictTimeoutMs?: number;
   /** Passed to `createClient`: `queueSize`, `batchSize`, `flushIntervalMs`, `timeoutMs`… */
   clientOptions?: { queueSize?: number; batchSize?: number; flushIntervalMs?: number; maxRetries?: number; timeoutMs?: number };
 }
@@ -73,6 +89,10 @@ export interface ConnectorStats {
   toolCalls: number;
   unmatchedEnds: number;
   pendingEvicted: number;
+  /** Strict mode: start events accepted before the call. */
+  strictDeclared: number;
+  /** Strict mode: calls refused because Undenia did not accept their start event. */
+  strictRefused: number;
   errors: number;
   clients: number;
   queued: number;
@@ -149,7 +169,18 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
   private readonly pending = new Map<string, Pending>();
   private readonly chains = new Map<string, Chain>();
   private readonly retired: ClientStats = zeroStats();
-  private readonly counters = { llmCalls: 0, toolCalls: 0, unmatchedEnds: 0, pendingEvicted: 0, errors: 0, lastError: null as string | null };
+  private readonly strict: boolean;
+  private readonly strictTimeoutMs: number;
+  private readonly counters = {
+    llmCalls: 0,
+    toolCalls: 0,
+    unmatchedEnds: 0,
+    pendingEvicted: 0,
+    strictDeclared: 0,
+    strictRefused: 0,
+    errors: 0,
+    lastError: null as string | null,
+  };
 
   constructor(options: UndeniaCallbackHandlerOptions = {}) {
     super();
@@ -160,6 +191,14 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     if (!defaultAgentId) throw new RangeError("defaultAgentId must not be empty");
     const maxClients = options.maxClients ?? 256;
     if (maxClients < 1 || maxClients > 100_000) throw new RangeError("maxClients out of range");
+    const strictTimeoutMs = options.strictTimeoutMs ?? DEFAULT_SEND_NOW_TIMEOUT_MS;
+    if (!Number.isFinite(strictTimeoutMs) || strictTimeoutMs <= 0) throw new RangeError("strictTimeoutMs must be positive");
+    this.strict = options.strict ?? false;
+    this.strictTimeoutMs = strictTimeoutMs;
+    // LangChain re-throws a handler's error only when `raiseError` is set:
+    // strict mode needs it to stop the call. Every other error is caught
+    // inside the handler.
+    this.raiseError = this.strict;
     this.fixed = options.client;
     this.agentFrom = [...agentFrom];
     this.defaultAgentId = defaultAgentId;
@@ -234,8 +273,8 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     _tags?: string[],
     metadata?: Record<string, unknown>,
     runName?: string,
-  ): void {
-    this.llmStart(llm, () => requestBody(messages), "chat", runId, parentRunId, extraParams, metadata, runName);
+  ): Promise<void> | undefined {
+    return this.llmStart(llm, () => requestBody(messages), "chat", runId, parentRunId, extraParams, metadata, runName);
   }
 
   override handleLLMStart(
@@ -247,8 +286,8 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     _tags?: string[],
     metadata?: Record<string, unknown>,
     runName?: string,
-  ): void {
-    this.llmStart(llm, () => requestBody(undefined, prompts), "llm", runId, parentRunId, extraParams, metadata, runName);
+  ): Promise<void> | undefined {
+    return this.llmStart(llm, () => requestBody(undefined, prompts), "llm", runId, parentRunId, extraParams, metadata, runName);
   }
 
   override handleLLMNewToken(_token: string, _idx: unknown, runId: string): void {
@@ -307,7 +346,7 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     metadata?: Record<string, unknown>,
     runName?: string,
     toolCallId?: string,
-  ): void {
+  ): Promise<void> | undefined {
     try {
       const meta = asObj(metadata);
       const context = this.context(parentRunId);
@@ -320,11 +359,13 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
       if (typeof toolCallId === "string" && toolCallId) base.tool_call_id = cut(toolCallId);
       const argsSha256 = hashValue(toolArgs(input));
       const client = this.clientFor(meta, context, runName);
-      this.emit(client, { kind: "mcp.call", data: { ...base, args_sha256: argsSha256 } });
-      this.remember(runId, { kind: "tool", client, base, started: performance.now(), argsSha256, streamed: false });
-      this.counters.toolCalls++;
+      return this.start(client, { kind: "mcp.call", data: { ...base, args_sha256: argsSha256 } }, () => {
+        this.remember(runId, { kind: "tool", client, base, started: performance.now(), argsSha256, streamed: false });
+        this.counters.toolCalls++;
+      });
     } catch (e) {
       this.error(e);
+      return this.strict ? this.refuse() : undefined;
     }
   }
 
@@ -416,7 +457,7 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     extraParams: Record<string, unknown> | undefined,
     metadata: Record<string, unknown> | undefined,
     runName: string | undefined,
-  ): void {
+  ): Promise<void> | undefined {
     try {
       const meta = asObj(metadata);
       const params = asObj(asObj(extraParams).invocation_params);
@@ -429,12 +470,46 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
         call_type: callType,
       };
       const client = this.clientFor(meta, context, runName);
-      this.emit(client, { kind: "llm.request", data: { ...base, body_sha256: hashValue(body()), tokens_in: 0, tokens_out: 0 } });
-      this.remember(runId, { kind: "llm", client, base, started: performance.now(), argsSha256: "", streamed: false });
-      this.counters.llmCalls++;
+      return this.start(client, { kind: "llm.request", data: { ...base, body_sha256: hashValue(body()), tokens_in: 0, tokens_out: 0 } }, () => {
+        this.remember(runId, { kind: "llm", client, base, started: performance.now(), argsSha256: "", streamed: false });
+        this.counters.llmCalls++;
+      });
     } catch (e) {
       this.error(e);
+      return this.strict ? this.refuse() : undefined;
     }
+  }
+
+  /**
+   * Declare a start event. Default mode: queued, synchronous. Strict mode:
+   * sent with `Client.sendNow()`; the returned promise rejects with
+   * {@link UndeniaUnavailableError} when Undenia does not accept it, which
+   * LangChain re-throws (`raiseError`), so the call is not made.
+   */
+  private start(client: Client, event: DeclaredEvent, accepted: () => void): Promise<void> | undefined {
+    if (!this.strict) {
+      this.emit(client, event);
+      accepted();
+      return undefined;
+    }
+    event.data.declared_before_call = true;
+    const dropped = this.droppedSoFar();
+    if (dropped) event.data.connector_dropped = dropped;
+    return client.sendNow(event.kind, event.data, { timeoutMs: this.strictTimeoutMs }).then(
+      () => {
+        this.counters.strictDeclared++;
+        accepted();
+      },
+      (e: unknown) => {
+        this.error(e);
+        return this.refuse();
+      },
+    );
+  }
+
+  private refuse(): Promise<never> {
+    this.counters.strictRefused++;
+    return Promise.reject(new UndeniaUnavailableError());
   }
 
   private context(parentRunId: string | undefined): RunContext {
@@ -505,9 +580,13 @@ export class UndeniaCallbackHandler extends BaseCallbackHandler {
     return pending;
   }
 
-  private emit(client: Client, event: DeclaredEvent): void {
+  private droppedSoFar(): number {
     const s = this.stats;
-    const dropped = s.droppedQueueFull + s.droppedAfterRetries + s.rejected;
+    return s.droppedQueueFull + s.droppedAfterRetries + s.rejected;
+  }
+
+  private emit(client: Client, event: DeclaredEvent): void {
+    const dropped = this.droppedSoFar();
     // Chained with the event: a reader sees that earlier events never reached Undenia.
     if (dropped) event.data.connector_dropped = dropped;
     client.emit(event.kind, event.data);

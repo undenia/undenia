@@ -60,7 +60,18 @@ Avec `trace_include_sensitive_data=False` (`traceIncludeSensitiveData: false` en
 
 ## Pannes d'Undenia
 
-Une panne d'Undenia ne bloque ni ne ralentit jamais vos agents. Les événements passent par une file d'attente bornée et sont envoyés en arrière-plan. Ceux qui n'ont pas pu partir sont comptés, et ce nombre est chaîné dans les événements suivants (`connector_dropped`). Il n'y a pas de mode strict : l'Agents SDK ne permet pas à un processeur de refuser un appel.
+Par défaut, une panne d'Undenia ne bloque ni ne ralentit jamais vos agents. Les événements passent par une file d'attente bornée et sont envoyés en arrière-plan. Ceux qui n'ont pas pu partir sont comptés, et ce nombre est chaîné dans les événements suivants (`connector_dropped`).
+
+## Mode strict
+
+En Python, le mode strict refuse un appel de modèle ou d'outil quand Undenia ne peut pas l'enregistrer, au lieu de le laisser s'exécuter sans preuve. Activez-le avec `UNDENIA_OPENAI_AGENTS_STRICT=true` (ou `install(strict=True)`) et passez les hooks du connecteur à chaque exécution :
+
+```python
+processor = openai_agents_undenia.install()  # strict si UNDENIA_OPENAI_AGENTS_STRICT=true
+result = await Runner.run(agent, "...", hooks=processor.run_hooks())
+```
+
+Avant chaque appel de modèle et chaque appel d'outil, les hooks déclarent la requête à Undenia et attendent qu'elle soit acceptée, au plus `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` secondes (2 par défaut). Si Undenia ne l'accepte pas, l'exécution s'arrête avec `UndeniaStrictModeError` et l'appel n'a jamais lieu. Chaque appel reste enregistré une seule fois : la requête avant l'appel, la réponse quand son span se termine. Si vous avez vos propres hooks, passez-les ainsi : `processor.run_hooks(mes_hooks)`. Sans mode strict, les hooks laissent simplement passer les appels : vous pouvez donc toujours les passer. Les agents utilisés comme outils sont couverts si vous passez les hooks à `as_tool(..., hooks=...)`. Le mode strict du connecteur JavaScript arrive bientôt.
 
 ## Configuration la plus solide
 
