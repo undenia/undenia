@@ -475,7 +475,7 @@ class UndeniaPlugin(BasePlugin):
         return None
 
     async def close(self) -> None:
-        """Called by ``Runner.close()`` (ADK 1.16+): flush and close the clients."""
+        """Called by ``Runner.close()`` in recent ADK releases: flush and close the clients."""
         try:
             await asyncio.to_thread(self.shutdown)
         except Exception as exc:
