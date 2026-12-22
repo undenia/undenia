@@ -40,12 +40,13 @@ const handler = new UndeniaCallbackHandler({ clientOptions: { flushIntervalMs: 1
 const inputs = { messages: [new HumanMessage(env.PROMPT_TEXT)] };
 const out = await graph(model("gpt-js"), "js-agent").invoke(inputs, { callbacks: [handler], configurable: { thread_id: env.THREAD_ID } });
 if (out.messages.at(-1).content !== env.ANSWER_TEXT) throw new Error("unexpected answer");
-for await (const _ of await graph(model("gpt-js-stream", true), "js-agent-stream").stream(inputs, {
+const stream = await graph(model("gpt-js-stream", true), "js-agent-stream").stream(inputs, {
   ...undeniaConfig("js-streaming-agent", { handler }),
   streamMode: "messages",
-})) {
-  // consume
-}
+});
+let chunks = 0;
+for await (const chunk of stream) if (chunk) chunks++;
+if (!chunks) throw new Error("nothing streamed");
 let failed = false;
 try {
   await model("always-fails").invoke(env.PROMPT_TEXT, { callbacks: [handler] });

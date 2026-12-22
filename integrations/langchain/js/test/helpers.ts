@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
+import { BaseCallbackHandler } from "@langchain/core/callbacks/base";
 import type { CallbackManagerForLLMRun } from "@langchain/core/callbacks/manager";
 import { awaitAllCallbacks } from "@langchain/core/callbacks/promises";
 import { BaseChatModel } from "@langchain/core/language_models/chat_models";
 import { type AIMessage, AIMessageChunk, type BaseMessage } from "@langchain/core/messages";
 import { ChatGenerationChunk, type ChatResult } from "@langchain/core/outputs";
+import { tool } from "@langchain/core/tools";
+import { FakeListChatModel } from "@langchain/core/utils/testing";
 import { Client, type Transport } from "@undenia/sdk";
+import { z } from "zod";
 
 import { UndeniaCallbackHandler, type UndeniaCallbackHandlerOptions } from "../src/index.js";
 
@@ -92,4 +96,25 @@ export class ScriptedChatModel extends BaseChatModel {
     await runManager?.handleLLMNewToken(text, undefined, undefined, undefined, undefined, { chunk });
     yield chunk;
   }
+}
+
+/** What this @langchain/core passes to handlers: recent releases pass more than 1.0.0. */
+export async function probeLangChain(): Promise<{ versions: boolean; toolCallId: boolean }> {
+  const seen = { versions: false, toolCallId: false };
+  class Probe extends BaseCallbackHandler {
+    name = "probe";
+    override awaitHandlers = true;
+    override handleChatModelStart(...args: unknown[]): void {
+      const metadata = args[6] as Record<string, unknown> | undefined;
+      seen.versions = typeof metadata?.versions === "object";
+    }
+    override handleToolStart(...args: unknown[]): void {
+      seen.toolCallId = args[7] === "call_probe";
+    }
+  }
+  const probe = new Probe();
+  await new FakeListChatModel({ responses: ["x"] }).invoke("x", { callbacks: [probe] });
+  const t = tool(async () => "x", { name: "probe", description: "Probe.", schema: z.object({ x: z.number() }) });
+  await t.invoke({ name: "probe", args: { x: 1 }, id: "call_probe", type: "tool_call" }, { callbacks: [probe] });
+  return seen;
 }

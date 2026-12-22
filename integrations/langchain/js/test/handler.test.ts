@@ -13,7 +13,10 @@ import { z } from "zod";
 
 import { defaultHandler, handlerFromEnv, UndeniaCallbackHandler, undeniaConfig, withMcpServer, type WithMetadata } from "../src/index.js";
 import * as mapping from "../src/mapping.js";
-import { eventsOf, memoryHandler, MemoryTransport, ScriptedChatModel } from "./helpers.js";
+import { eventsOf, memoryHandler, MemoryTransport, probeLangChain, ScriptedChatModel } from "./helpers.js";
+
+// Recent @langchain/core releases report their version and the tool call id; 1.0.0 does not.
+const reports = await probeLangChain();
 
 const PROMPT = "summarise the payroll file for alice";
 const ANSWER = "alice earns ZQXSALARY monthly";
@@ -71,7 +74,8 @@ describe("chat models", () => {
     expect(req!.data.provider).toBe("FakeListChatModel");
     expect(req!.data.call_type).toBe("chat");
     expect(req!.data.via.name).toBe("langchain");
-    expect(req!.data.via.version).toMatch(/^1\./);
+    if (reports.versions) expect(req!.data.via.version).toMatch(/^1\./);
+    else expect(req!.data.via).toEqual({ name: "langchain" });
     expect(req!.data.source).toBeUndefined();
     expect(resp!.data.stream).toBeUndefined();
     expect(handler.stats.llmCalls).toBe(1);
@@ -161,7 +165,7 @@ describe("tools", () => {
     handler.handleToolStart({ lc: 1, type: "not_implemented", id: ["t"] }, "x", "r9", undefined, [], {}, "t");
     handler.handleToolEnd({ status: "error", content: "bad" }, "r9");
     const events = await eventsOf(handler, transport);
-    expect(events[0]!.data.tool_call_id).toBe("call_7");
+    expect(events[0]!.data.tool_call_id).toBe(reports.toolCallId ? "call_7" : undefined);
     expect(events[1]!.data.result_sha256).toBe(contentSha256({ type: "tool", content: "alice: ZQXSALARY", name: "lookup_salary", tool_call_id: "call_7" }));
     expect(events[3]!.data.tool_status).toBe("error");
   });
@@ -194,7 +198,7 @@ describe("LangGraph.js", () => {
     expect(new Set(events.map((e) => e.agent.id))).toEqual(new Set(["hr-agent"]));
     expect(new Set(events.map((e) => e.data.langgraph_graph))).toEqual(new Set(["hr-agent"]));
     expect(events.map((e) => e.data.langgraph_node)).toEqual(["agent", "agent", "tools", "tools", "agent", "agent"]);
-    expect(events[2]!.data.tool_call_id).toBe("call_1");
+    expect(events[2]!.data.tool_call_id).toBe(reports.toolCallId ? "call_1" : undefined);
     expect(new Set(events.map((e) => e.data.thread_sha256))).toEqual(new Set([contentSha256("user-alice")]));
     expect(events[0]!.data.body_sha256).not.toBe(events[4]!.data.body_sha256);
     assertNoContent(transport);
