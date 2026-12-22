@@ -1,5 +1,7 @@
 # Undenia connector for the OpenAI Agents SDK
 
+[![Tested with OpenAI Agents SDK 0.17.0 to latest](https://img.shields.io/badge/tested%20with%20OpenAI%20Agents%20SDK-0.17.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#openai-agents-sdk) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-openai-agents.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-openai-agents.yml?query=event%3Aschedule)
+
 `openai-agents-undenia` is a tracing processor for the [OpenAI Agents SDK](https://github.com/openai/openai-agents-python). It records every model call, tool call, MCP call, handoff and guardrail of your agents as [Undenia](https://undenia.com) evidence. You add a few lines at startup; your agents don't change.
 
 The JavaScript/TypeScript version, `@undenia/openai-agents`, is in [`js/`](js/).

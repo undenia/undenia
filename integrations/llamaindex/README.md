@@ -1,5 +1,7 @@
 # Undenia connector for LlamaIndex
 
+[![Tested with LlamaIndex 0.13.0 to latest](https://img.shields.io/badge/tested%20with%20LlamaIndex-0.13.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#llamaindex) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-llamaindex.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-llamaindex.yml?query=event%3Aschedule)
+
 `llama-index-instrumentation-undenia` records what [LlamaIndex](https://github.com/run-llama/llama_index) agents and applications do as [Undenia](https://undenia.com) evidence: every LLM call and every tool call, with only hashes of what was said. It plugs into LlamaIndex's own instrumentation module (an event handler and a span handler on the root dispatcher). You don't change your agents, workflows or query engines.
 
 | LlamaIndex activity | Undenia events |

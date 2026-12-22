@@ -1,5 +1,7 @@
 # Undenia connector for Hermes Agent
 
+[![Tested with Hermes Agent 0.16.0 to 0.19.0, main](https://img.shields.io/badge/tested%20with%20Hermes%20Agent-0.16.0%20to%200.19.0%2C%20main-informational)](https://docs.undenia.com/latest/en/reference/connectors/#hermes-agent) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-hermes.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-hermes.yml?query=event%3Aschedule)
+
 `hermes-undenia` is a [Hermes Agent](https://github.com/NousResearch/hermes-agent) plugin that records every model call and every tool call of the agent as [Undenia](https://undenia.com) evidence. You don't change how you use Hermes: you install the plugin and enable it.
 
 Each call becomes two declared events (SPEC §6):

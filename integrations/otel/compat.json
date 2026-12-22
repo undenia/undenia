@@ -1,0 +1,103 @@
+{
+  "key": "otel",
+  "title": "OpenTelemetry GenAI",
+  "kind": "receiver",
+  "guide": "otel",
+  "workflow": "integrations-otel.yml",
+  "readme": "integrations/otel/README.md",
+  "packages": [],
+  "note": {
+    "en": "The receiver is part of undenia-gateway; these are the instrumentation libraries the end-to-end test exports from.",
+    "fr": "Le récepteur fait partie d'undenia-gateway ; voici les bibliothèques d'instrumentation depuis lesquelles le test de bout en bout exporte.",
+    "es": "El receptor forma parte de undenia-gateway; estas son las bibliotecas de instrumentación desde las que exporta la prueba de extremo a extremo."
+  },
+  "tools": [
+    {
+      "name": "OpenTelemetry OpenAI instrumentation",
+      "package": "opentelemetry-instrumentation-openai-v2",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/otel/pyproject.toml"
+      },
+      "lowest": "2.2b0",
+      "locked": {
+        "uv_lock": "integrations/otel/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "e2e",
+            "pattern": "\"opentelemetry-instrumentation-openai-v2==([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "otel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenTelemetry GenAI utilities",
+      "package": "opentelemetry-util-genai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/otel/pyproject.toml"
+      },
+      "lowest": "0.2b0",
+      "locked": {
+        "uv_lock": "integrations/otel/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "e2e",
+            "pattern": "\"opentelemetry-util-genai==([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "otel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenAI Python library",
+      "package": "openai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/otel/pyproject.toml"
+      },
+      "lowest": "1.60.0",
+      "locked": {
+        "uv_lock": "integrations/otel/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "job": "e2e",
+            "pattern": "\"openai==([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "otel"
+          }
+        }
+      ]
+    }
+  ]
+}
