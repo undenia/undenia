@@ -1,5 +1,7 @@
 # Codex CLI through undenia-gateway
 
+[![Tested with Codex CLI 0.170.0 to latest](https://img.shields.io/badge/tested%20with%20Codex%20CLI-0.170.0%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#codex-cli) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-codex.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-codex.yml?query=event%3Aschedule)
+
 Record every model call and every MCP tool call of
 [Codex CLI](https://github.com/openai/codex) as signed Undenia evidence,
 without changing how your team uses Codex.
