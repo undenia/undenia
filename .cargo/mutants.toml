@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: Apache-2.0
+# cargo-mutants configuration (https://mutants.rs/), read from this path by
+# `cargo mutants` run at the repository root. Used by
+# .github/workflows/mutation.yml: weekly full run, and the diff of every pull
+# request that touches the evidence format or the verifiers.
+#
+# Scope: the code that builds and verifies the evidence (format, hash chain,
+# checkpoints and signatures, Merkle anchoring, verification) and the two
+# verifier front ends. The score threshold lives in the workflow
+# (MUTATION_MIN_SCORE), next to COVERAGE_MIN_LINES in rust.yml.
+
+examine_globs = [
+  "spec/rust/src/**/*.rs",
+  "verifier/cli/src/**/*.rs",
+  "verifier/wasm/src/**/*.rs",
+]
+
+# Surviving mutants that cannot be killed by a test, each with its reason.
+# Keep this list short: a mutant that a test could catch gets a test instead.
+# Patterns match the mutant name printed by `cargo mutants --list`.
+# Surviving mutants that no test can kill, each with its reason. A mutant
+# that a test could catch gets a test instead (see spec/rust/tests/
+# boundaries.rs). Patterns name the function and the operator, not the line,
+# so they keep matching when code moves. The full list of survivors and
+# their analysis is in spec/MUTATION_TESTING.md.
+exclude_re = [
+  # Equivalent: `|` and `^` give the same result on disjoint bits (version
+  # and variant nibbles, hex nibbles, DER length bytes shifted by 8).
+  "replace \\| with \\^ in Uuid7::(from_parts|parse)$",
+  "replace \\| with \\^ in der_element$",
+  # Unreachable: u64 nanoseconds end in year 2554, so `y > 9999` never holds.
+  "replace > with (==|>=) in Timestamp::from_unix_nanos$",
+  # Equivalent: a three-byte DER length is at least 65 536, more than
+  # MAX_CSR_BYTES, so `n == 3` is refused by the bounds check anyway.
+  "replace > with (==|>=) in der_element$",
+  # Equivalent: with SAFE = 2^53 the integer branch prints 9007199254740992,
+  # exactly what the ECMAScript number formatting prints.
+  "jcs\\.rs:\\d+:\\d+: replace - with /$",
+  # serde_json calls visit_i64 for negative numbers only, never calls
+  # visit_string, `expecting` only feeds "invalid type" errors that a seed
+  # accepting every JSON type never raises, and Value::default() is Null.
+  "replace < with <= in <impl Visitor<'de> for StrictSeed<'_>>::visit_i64$",
+  "<impl Visitor<'de> for StrictSeed<'_>>::(visit_string|visit_unit|expecting) ->",
+  # Defence in depth: every caller of take_u64 rechecks the range
+  # (check_seq, check_version, or from_seq <= to_seq <= seq), with the same
+  # verdict and another message.
+  "replace match guard u <= MAX_SAFE_INTEGER with true in take_u64$",
+  # Defence in depth: parse_strict already refuses integers beyond 2^53-1,
+  # so a keys file can never carry a larger from_seq or until_seq.
+  "replace match guard n <= crate::json::MAX_SAFE_INTEGER with true in take_seq$",
+  # Equivalent: mark_signed prunes the key history before the checkpoint it
+  # accepted. Later checks are at that position or after it (a checkpoint
+  # rollback is refused), and the fallback of finish() only matters for keys
+  # missing from the keys file, which can never have been accepted.
+  "replace <= with > in SensorState::mark_signed$",
+  # Too costly to kill: only observable after MAX_UNSIGNED_WINDOW (2^20)
+  # unsigned events of one sensor, minutes per mutant in a debug build. The
+  # window bound protects memory; it never makes an export look valid.
+  "in SensorState::push_unsigned$",
+  "replace SensorState::push_unsigned -> bool with false$",
+  "replace <= with > in SensorState::release_window$",
+  "delete ! in SensorState::release_window$",
+  "replace SensorState::release_window with \\(\\)$",
+]
+
+# Every mutant runs the tests of the three crates in scope: the library's own
+# tests, plus the verifier front ends' tests, which drive the library end to
+# end on the shared fixtures (spec/fixtures). Other workspace crates (gateway,
+# sensors) are out of scope and would only slow each run down.
+test_package = ["undenia-format", "undenia-verify", "undenia-verify-wasm"]
+
+# Property tests (proptest) dominate the test time; a mutant that sends one
+# into a much slower path is caught as a timeout, which counts as caught.
+timeout_multiplier = 3.0
+minimum_test_timeout = 120.0
+
+# Spread slow and fast files over the CI shards.
+sharding = "round-robin"

@@ -104,7 +104,7 @@ mod tests {
         // Version 1 keys files have no validity periods.
         let r = parse(&verify_json(b"", Some(r#"{"sensors":{}}"#)));
         assert_eq!(r["key_source"], "pinned_legacy");
-        assert!(!version().is_empty());
+        assert_eq!(version(), env!("CARGO_PKG_VERSION"));
     }
 
     #[test]
@@ -113,5 +113,35 @@ mod tests {
         assert_eq!(r["status"], "tampered");
         assert_eq!(r["findings"][0]["code"], "malformed_line");
         assert_eq!(r["findings"][0]["line"], 1);
+    }
+
+    /// A version 1 keys file of exactly `len` bytes (inner padding: the
+    /// keys text is trimmed before the size check).
+    fn keys_of_len(len: usize) -> String {
+        let (head, tail) = ("{\"sensors\":", "{}}");
+        format!("{head}{}{tail}", " ".repeat(len - head.len() - tail.len()))
+    }
+
+    #[test]
+    fn keys_size_limit_is_exact() {
+        let r = parse(&verify_json(b"", Some(&keys_of_len(MAX_LINE_BYTES))));
+        assert_eq!(r["key_source"], "pinned_legacy");
+        let r = parse(&verify_json(b"", Some(&keys_of_len(MAX_LINE_BYTES + 1))));
+        assert_eq!(r["status"], "error");
+        assert_eq!(r["error"], "the keys file is too large");
+    }
+
+    #[test]
+    fn export_size_limit_is_exact() {
+        // Zeroed allocations are not touched until read.
+        let over = vec![0u8; MAX_EXPORT_BYTES + 1];
+        let r = parse(&verify_json(&over, None));
+        assert_eq!(r["status"], "error");
+        drop(over);
+        // At the limit the export is read: one oversized line.
+        let at = vec![0u8; MAX_EXPORT_BYTES];
+        let r = parse(&verify_json(&at, None));
+        assert_eq!(r["status"], "tampered");
+        assert_eq!(r["findings"][0]["code"], "line_too_long");
     }
 }

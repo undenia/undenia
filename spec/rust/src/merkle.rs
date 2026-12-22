@@ -283,5 +283,12 @@ mod tests {
             verify_inclusion(b"a", 0, u64::MAX, &long, &r),
             Err(MerkleError::BadProofLength)
         );
+        // A proof of exactly MAX_PROOF_LEN hashes is processed, not refused
+        // for its length: 64 levels fit a tree of u64::MAX leaves.
+        let max = vec![Hash256::ZERO; MAX_PROOF_LEN];
+        assert_eq!(
+            verify_inclusion(b"a", 0, u64::MAX, &max, &r),
+            Err(MerkleError::RootMismatch)
+        );
     }
 }
