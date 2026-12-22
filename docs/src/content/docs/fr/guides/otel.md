@@ -83,7 +83,7 @@ Quand un span d'appel de modèle en contient un autre (une fonction du SDK autou
 
 ## Quel agent est enregistré
 
-Chaque événement est attribué à l'agent du jeton de passerelle, comme tout ce que la passerelle enregistre. L'agent nommé par les spans est conservé dans `declared_agent_id` et `declared_agent_name` : le `gen_ai.agent.id` ou le `gen_ai.agent.name` du span lui-même (`agent.name` pour OpenInference, `ai.telemetry.functionId` pour Vercel), sinon celui de son ancêtre le plus proche dans le même export, sinon le `service.name` de la ressource.
+Chaque événement est attribué à l'agent du jeton de passerelle, comme tout ce que la passerelle enregistre. L'agent nommé par les spans est conservé dans `declared_agent_id` et `declared_agent_name` : le `gen_ai.agent.id` ou le `gen_ai.agent.name` du span lui-même (`agent.name` pour OpenInference, ou `graph.node.id` sur un span `AGENT` ; `ai.telemetry.functionId` pour Vercel), sinon celui de son ancêtre le plus proche dans le même export, sinon le `service.name` de la ressource.
 
 ## Compatibilité
 
@@ -99,7 +99,19 @@ Testé avec des requêtes OTLP capturées depuis chaque instrumentation (`gatewa
 | Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | appels de modèles et d'outils avec empreintes |
 | OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | prompts et réponses aplatis | appels de modèles avec empreintes (tests unitaires uniquement) |
 
-LangGraph, CrewAI, Strands, Microsoft Agent Framework, l'OpenAI Agents SDK (via OpenInference), Codex CLI et Gemini CLI émettent aussi ces conventions, mais aucune capture n'a encore été faite pour eux.
+### Frameworks d'agents
+
+Chaque framework ci-dessous a fait tourner un agent à un outil face à un faux fournisseur de modèles ; son export OTLP a été capturé, débarrassé de tout contenu puis rejoué à travers la passerelle (`gateway/tests/otlp_frameworks.rs`). Une tâche hebdomadaire refait la capture avec les dernières versions et signale tout changement dans les attributs envoyés.
+
+| Framework (version testée) | Comment exporter | Spans | Ce qu'Undenia enregistre | Lacunes connues |
+| --- | --- | --- | --- | --- |
+| LangGraph 1.3 | `openinference-instrumentation-langchain` 0.1.94 (`LangChainInstrumentor().instrument()`) | OpenInference `LLM`, `TOOL`, `CHAIN`, `AGENT` | appels de modèles et d'outils avec empreintes | aucun nom d'agent sur les spans (l'agent est `service.name`) ; pas d'identifiant d'appel d'outil (`call_id` est l'identifiant du span) |
+| CrewAI 1.15 | `openinference-instrumentation-crewai` 1.1.34, plus `openinference-instrumentation-openai` pour les appels de modèles | OpenInference `LLM`, `TOOL`, `AGENT`, `CHAIN` | appels de modèles et d'outils avec empreintes ; agent tiré de `graph.node.id` (le rôle de l'agent) | pas d'identifiant d'appel d'outil ; la télémétrie propre à CrewAI part chez CrewAI, pas vers OpenTelemetry |
+| OpenAI Agents SDK 0.29 | `openinference-instrumentation-openai-agents` 2.9.4 (le processeur de traces du SDK relayé vers OpenTelemetry) | OpenInference `LLM` (API Responses), `TOOL`, `AGENT`, `CHAIN` | appels de modèles et d'outils avec empreintes ; agent tiré de `agent.name` | pas d'identifiant d'appel d'outil |
+| Strands Agents 1.70 | natif : `StrandsTelemetry().setup_otlp_exporter()` | GenAI `invoke_agent`, `execute_event_loop_cycle`, `chat`, `execute_tool` ; contenu dans les événements des spans (par défaut) ou sur les spans (`OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`) | appels de modèles et d'outils avec empreintes, identifiants d'appels d'outils, agent tiré de `gen_ai.agent.name` | `provider` vaut `strands-agents` et non le fournisseur du modèle ; ni identifiant ni modèle de réponse ; l'`agent_id` donné à `Agent` n'est pas exporté |
+| Microsoft Agent Framework 1.29 | natif : `configure_otel_providers(enable_sensitive_data=True)` | GenAI `invoke_agent`, `chat`, `execute_tool` (semconv 1.37+) | appels de modèles et d'outils avec empreintes, identifiants d'appels d'outils et de réponses, agent tiré de `gen_ai.agent.id` et `gen_ai.agent.name` | aucune constatée |
+
+Codex CLI et Gemini CLI émettent aussi ces conventions, mais aucune capture n'a encore été faite pour eux.
 
 `opentelemetry-instrumentation-openai-v2` 2.4b0 exige `opentelemetry-util-genai` en version inférieure à 1.0 : les versions suivantes ont supprimé un module qu'il importe.
 

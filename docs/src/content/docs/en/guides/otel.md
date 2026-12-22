@@ -83,7 +83,7 @@ When a model-call span contains another model-call span (an SDK function around 
 
 ## Which agent is recorded
 
-Each event is attributed to the agent of the gateway token, like everything the gateway records. The agent named by the spans is kept as `declared_agent_id` and `declared_agent_name`: the span's own `gen_ai.agent.id` or `gen_ai.agent.name` (OpenInference `agent.name`, Vercel `ai.telemetry.functionId`), else that of its nearest ancestor in the same export, else the resource's `service.name`.
+Each event is attributed to the agent of the gateway token, like everything the gateway records. The agent named by the spans is kept as `declared_agent_id` and `declared_agent_name`: the span's own `gen_ai.agent.id` or `gen_ai.agent.name` (OpenInference `agent.name`, or `graph.node.id` on an `AGENT` span; Vercel `ai.telemetry.functionId`), else that of its nearest ancestor in the same export, else the resource's `service.name`.
 
 ## Compatibility
 
@@ -99,7 +99,19 @@ Tested with OTLP requests captured from each instrumentation (`gateway/tests/fix
 | Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | model and tool calls with hashes |
 | OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | flattened prompts and completions | model calls with hashes (unit tests only) |
 
-LangGraph, CrewAI, Strands, Microsoft Agent Framework, the OpenAI Agents SDK (through OpenInference), Codex CLI and Gemini CLI emit these conventions too but have no captured fixture yet.
+### Agent frameworks
+
+Each framework below ran a one-tool agent against a fake model provider; its OTLP export was captured, stripped of content and replayed through the gateway (`gateway/tests/otlp_frameworks.rs`). A weekly job captures again with the latest releases and reports any change in the attributes they send.
+
+| Framework (version tested) | How to export | Spans | What Undenia records | Known gaps |
+| --- | --- | --- | --- | --- |
+| LangGraph 1.3 | `openinference-instrumentation-langchain` 0.1.94 (`LangChainInstrumentor().instrument()`) | OpenInference `LLM`, `TOOL`, `CHAIN`, `AGENT` | model and tool calls with hashes | no agent name on the spans (the agent is `service.name`); no tool call id (`call_id` is the span id) |
+| CrewAI 1.15 | `openinference-instrumentation-crewai` 1.1.34 plus `openinference-instrumentation-openai` for the model calls | OpenInference `LLM`, `TOOL`, `AGENT`, `CHAIN` | model and tool calls with hashes; agent from `graph.node.id` (the agent's role) | no tool call id; CrewAI's own telemetry goes to CrewAI, not to OpenTelemetry |
+| OpenAI Agents SDK 0.29 | `openinference-instrumentation-openai-agents` 2.9.4 (the SDK's trace processor bridged to OpenTelemetry) | OpenInference `LLM` (Responses API), `TOOL`, `AGENT`, `CHAIN` | model and tool calls with hashes; agent from `agent.name` | no tool call id |
+| Strands Agents 1.70 | native: `StrandsTelemetry().setup_otlp_exporter()` | GenAI `invoke_agent`, `execute_event_loop_cycle`, `chat`, `execute_tool`; content in span events (default) or on spans (`OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`) | model and tool calls with hashes, tool call ids, agent from `gen_ai.agent.name` | `provider` is `strands-agents`, not the model provider; no response id or response model; the `agent_id` given to `Agent` is not exported |
+| Microsoft Agent Framework 1.29 | native: `configure_otel_providers(enable_sensitive_data=True)` | GenAI `invoke_agent`, `chat`, `execute_tool` (semconv 1.37+) | model and tool calls with hashes, tool call ids, response ids, agent from `gen_ai.agent.id` and `gen_ai.agent.name` | none found |
+
+Codex CLI and Gemini CLI emit these conventions too but have no captured fixture yet.
 
 `opentelemetry-instrumentation-openai-v2` 2.4b0 needs `opentelemetry-util-genai` below 1.0: newer releases removed a module it imports.
 
