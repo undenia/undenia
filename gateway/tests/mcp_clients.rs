@@ -173,7 +173,7 @@ fn write_config(dir: &std::path::Path, extra: &str) -> std::path::PathBuf {
     let key = |name: &str| {
         let p = dir.join(name);
         let mut b = [0u8; 32];
-        getrandom::getrandom(&mut b).unwrap();
+        getrandom::fill(&mut b).unwrap();
         std::fs::write(
             &p,
             base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(b),

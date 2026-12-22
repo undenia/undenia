@@ -223,3 +223,163 @@ fn tempfile_dir() -> PathBuf {
     std::fs::create_dir_all(&d).unwrap();
     d
 }
+
+// Size limits, exact boundaries and report lines pinned down by mutation
+// testing (.cargo/mutants.toml).
+
+const MAX_LINE_BYTES: usize = 1 << 20;
+const MAX_RECEIPTS_BYTES: usize = 64 << 20;
+
+fn stderr(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stderr).into_owned()
+}
+
+fn stdout(out: &Output) -> String {
+    String::from_utf8_lossy(&out.stdout).into_owned()
+}
+
+/// A scratch directory removed when dropped, even when the test fails
+/// (mutation testing runs the tests against hundreds of broken builds).
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let d = tempfile_dir().join(name);
+        std::fs::create_dir_all(&d).unwrap();
+        Self(d)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// `content` followed by spaces up to exactly `len` bytes.
+fn padded(content: &[u8], len: usize) -> Vec<u8> {
+    let mut v = content.to_vec();
+    v.resize(len, b' ');
+    v
+}
+
+#[test]
+fn keys_file_size_limit_is_exact() {
+    let scratch = Scratch::new("keys-limit");
+    let dir = &scratch.0;
+    let keys = std::fs::read(vectors().join("keys.json")).unwrap();
+    let at = dir.join("at.json");
+    std::fs::write(&at, padded(&keys, MAX_LINE_BYTES)).unwrap();
+    let over = dir.join("over.json");
+    std::fs::write(&over, padded(&keys, MAX_LINE_BYTES + 1)).unwrap();
+    let chain = path("valid-chain.jsonl");
+
+    let out = run(&[&chain, "--keys", at.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+    let out = run(&[&chain, "--keys", over.to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(3));
+    assert!(
+        stderr(&out).contains("is larger than 1048576 bytes"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn receipts_file_size_limit_is_exact() {
+    let scratch = Scratch::new("receipts-limit");
+    let dir = &scratch.0;
+    let key = std::fs::read_to_string(vectors().join("platform-key.txt")).unwrap();
+    let mut receipts = std::fs::read(vectors().join("receipts.jsonl")).unwrap();
+    receipts.push(b'\n');
+    let chain = path("valid-chain.jsonl");
+    let file = dir.join("receipts.jsonl");
+
+    std::fs::write(&file, padded(&receipts, MAX_RECEIPTS_BYTES)).unwrap();
+    let out = run(&[
+        &chain,
+        "--receipts",
+        file.to_str().unwrap(),
+        "--platform-key",
+        key.trim(),
+    ]);
+    assert_eq!(out.status.code(), Some(0), "{}", stderr(&out));
+
+    std::fs::write(&file, padded(&receipts, MAX_RECEIPTS_BYTES + 1)).unwrap();
+    let out = run(&[
+        &chain,
+        "--receipts",
+        file.to_str().unwrap(),
+        "--platform-key",
+        key.trim(),
+    ]);
+    assert_eq!(out.status.code(), Some(3));
+    assert!(
+        stderr(&out).contains("is larger than 67108864 bytes"),
+        "{}",
+        stderr(&out)
+    );
+}
+
+#[test]
+fn human_output_details() {
+    // An export that starts at seq 0 says nothing about an anchored start.
+    let text = stdout(&run(&[&path("valid-chain.jsonl")]));
+    assert!(!text.contains("starts at"), "{text}");
+    // An anchored export keeps saying so when it also has a hole.
+    let scratch = Scratch::new("human");
+    let dir = &scratch.0;
+    let seg = std::fs::read_to_string(vectors().join("valid-segment.jsonl")).unwrap();
+    let holed: String = seg
+        .lines()
+        .enumerate()
+        .filter(|(i, _)| *i != 3)
+        .map(|(_, l)| format!("{l}\n"))
+        .collect();
+    let f = dir.join("holed.jsonl");
+    std::fs::write(&f, holed).unwrap();
+    let text = stdout(&run(&[f.to_str().unwrap()]));
+    assert!(text.contains("starts at:   seq 5"), "{text}");
+
+    // Omitted findings are announced, and only then.
+    let text = stdout(&run(&[
+        &path("tampered-deleted.jsonl"),
+        "--max-findings",
+        "1",
+    ]));
+    assert!(text.contains("… and 1 more"), "{text}");
+    let text = stdout(&run(&[&path("tampered-deleted.jsonl")]));
+    assert!(!text.contains("… and"), "{text}");
+
+    // The best-effort note appears for best-effort captures only.
+    let text = stdout(&run(&[&path("valid-best-effort-capture.jsonl")]));
+    assert!(
+        text.contains("Note: some events come from a best-effort capture"),
+        "{text}"
+    );
+    let text = stdout(&run(&[&path("valid-chain.jsonl")]));
+    assert!(!text.contains("best-effort"), "{text}");
+
+    // Version 1 keys files get a warning, version 2 files do not.
+    let keys: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(vectors().join("keys.json")).unwrap()).unwrap();
+    let mut v1 = serde_json::Map::new();
+    for (sensor, entries) in keys["sensors"].as_object().unwrap() {
+        let list: Vec<serde_json::Value> = entries
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["key"].clone())
+            .collect();
+        v1.insert(sensor.clone(), list.into());
+    }
+    let scratch = Scratch::new("legacy");
+    let dir = &scratch.0;
+    let f = dir.join("keys-v1.json");
+    std::fs::write(&f, serde_json::json!({ "sensors": v1 }).to_string()).unwrap();
+    let chain = path("valid-chain.jsonl");
+    let text = stdout(&run(&[&chain, "--keys", f.to_str().unwrap()]));
+    assert!(text.contains("keys file (version 1)"), "{text}");
+    let text = stdout(&run(&[&chain, "--keys", &path("keys.json")]));
+    assert!(!text.contains("version 1"), "{text}");
+}

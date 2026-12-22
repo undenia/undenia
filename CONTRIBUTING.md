@@ -84,6 +84,13 @@ Every pull request runs these checks; run the relevant ones locally first.
 CodeQL, OpenSSF Scorecard and dependency review also run while the repository
 is public.
 
+Pull requests that touch the evidence format (`spec/rust`), the verifiers
+(`verifier/`) or the hashing and envelope code of `sdks/typescript` also run
+mutation testing on their diff (`mutation.yml`, 80 % minimum score). A
+surviving mutant means a test is missing: add one, or justify the mutant in
+[`.cargo/mutants.toml`](.cargo/mutants.toml). See
+[`spec/MUTATION_TESTING.md`](spec/MUTATION_TESTING.md).
+
 ### Dependencies
 
 Add a dependency only when it is necessary, maintained and widely used. Its
