@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "undenia-gateway-token",
+      "description": "Undenia gateway token",
+      "password": true
+    }
+  ],
+  "servers": {
+    "github": {
+      "type": "http",
+      "url": "http://127.0.0.1:8787/mcp/github",
+      "headers": {
+        "Authorization": "Bearer ${input:undenia-gateway-token}"
+      }
+    }
+  }
+}

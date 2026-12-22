@@ -1,0 +1,136 @@
+{
+ "events": [
+  {
+   "id": "97b9eb3e-d91b-46cf-b520-699e0ffc95c8",
+   "kind": "MessageEvent",
+   "llm_response_id": null,
+   "source": "user",
+   "timestamp": "2026-12-22T20:43:04.518020+00:00"
+  },
+  {
+   "id": "9fd9d79b-cf9c-420a-8aec-48a3cd016ea5",
+   "kind": "SystemPromptEvent",
+   "source": "agent",
+   "timestamp": "2026-12-22T20:43:04.549813+00:00"
+  },
+  {
+   "content": null,
+   "id": "8f2357df-dfd0-42fd-ad6e-acf564580677",
+   "is_error": false,
+   "kind": "ACPToolCallEvent",
+   "raw_input": {
+    "command": "cat notes.txt # <content>"
+   },
+   "raw_output": null,
+   "source": "agent",
+   "status": "pending",
+   "timestamp": "2026-12-22T20:43:04.554729+00:00",
+   "title": "Run `cat notes.txt` <content>",
+   "tool_call_id": "acp-call-1",
+   "tool_kind": "execute"
+  },
+  {
+   "content": [
+    {
+     "content": {
+      "annotations": null,
+      "field_meta": null,
+      "text": "<content>",
+      "type": "text"
+     },
+     "field_meta": null,
+     "type": "content"
+    }
+   ],
+   "id": "e9f5cc84-1599-47b6-8547-5631d31aa6fe",
+   "is_error": false,
+   "kind": "ACPToolCallEvent",
+   "raw_input": {
+    "command": "cat notes.txt # <content>"
+   },
+   "raw_output": {
+    "stdout": "<content>"
+   },
+   "source": "agent",
+   "status": "completed",
+   "timestamp": "2026-12-22T20:43:04.555474+00:00",
+   "title": "Run `cat notes.txt` <content>",
+   "tool_call_id": "acp-call-1",
+   "tool_kind": "execute"
+  },
+  {
+   "content": null,
+   "id": "44733871-17e3-4ab5-9012-d50c1e1d9831",
+   "is_error": false,
+   "kind": "ACPToolCallEvent",
+   "raw_input": {
+    "path": "missing.txt"
+   },
+   "raw_output": null,
+   "source": "agent",
+   "status": "in_progress",
+   "timestamp": "2026-12-22T20:43:04.555771+00:00",
+   "title": "Read missing.txt",
+   "tool_call_id": "acp-call-2",
+   "tool_kind": "read"
+  },
+  {
+   "content": null,
+   "id": "a1e75064-d2e1-4e37-83e9-99c66ea7ea08",
+   "is_error": true,
+   "kind": "ACPToolCallEvent",
+   "raw_input": {
+    "path": "missing.txt"
+   },
+   "raw_output": "no such file",
+   "source": "agent",
+   "status": "failed",
+   "timestamp": "2026-12-22T20:43:04.556007+00:00",
+   "title": "Read missing.txt",
+   "tool_call_id": "acp-call-2",
+   "tool_kind": "read"
+  },
+  {
+   "action": {
+    "kind": "FinishAction",
+    "message": "<content> done"
+   },
+   "id": "52c7de47-2c84-4b10-aef2-5471547b6625",
+   "kind": "ActionEvent",
+   "llm_response_id": "61cffcf3-e5ed-432c-beec-a22f5753f2cb",
+   "security_risk": "UNKNOWN",
+   "source": "agent",
+   "timestamp": "2026-12-22T20:43:06.561770+00:00",
+   "tool_call": {
+    "arguments": "{\"message\": \"<content> done\"}",
+    "id": "31a4d598-a216-4ff4-a22e-1408b5d42e09",
+    "name": "finish",
+    "origin": "completion",
+    "responses_item_id": null
+   },
+   "tool_call_id": "31a4d598-a216-4ff4-a22e-1408b5d42e09",
+   "tool_name": "finish"
+  },
+  {
+   "action_id": "52c7de47-2c84-4b10-aef2-5471547b6625",
+   "id": "bdb560a2-2053-48af-a5eb-6c3740932ade",
+   "kind": "ObservationEvent",
+   "observation": {
+    "content": [
+     {
+      "cache_prompt": false,
+      "text": "<content> done",
+      "type": "text"
+     }
+    ],
+    "is_error": false,
+    "kind": "FinishObservation"
+   },
+   "source": "environment",
+   "timestamp": "2026-12-22T20:43:06.562171+00:00",
+   "tool_call_id": "31a4d598-a216-4ff4-a22e-1408b5d42e09",
+   "tool_name": "finish"
+  }
+ ],
+ "openhands_sdk": "1.73.1"
+}

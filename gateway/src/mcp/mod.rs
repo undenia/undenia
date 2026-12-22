@@ -11,8 +11,8 @@ use std::time::Duration;
 
 use rmcp::ServiceExt;
 
-use crate::secret::Secret;
 use crate::token::AgentIdentity;
+use crate::token_file::TokenSource;
 use proxy::{Guard, McpProxy, Upstream, UpstreamSpec};
 use remote::RemoteGuard;
 
@@ -33,7 +33,7 @@ pub enum StdioError {
 pub async fn run_stdio(
     server: String,
     gateway_url: String,
-    token: Secret,
+    token: TokenSource,
     approval_wait: Duration,
     program: String,
     args: Vec<String>,
@@ -43,7 +43,7 @@ pub async fn run_stdio(
     }
     crate::config::validate_url(&gateway_url, "--gateway")
         .map_err(|e| StdioError::Invalid(e.to_string()))?;
-    let remote = RemoteGuard::new(&gateway_url, token, approval_wait)
+    let remote = RemoteGuard::with_token_source(&gateway_url, token, approval_wait)
         .map_err(|e| StdioError::Invalid(e.to_string()))?;
     let upstream = Upstream::new(UpstreamSpec::Command { program, args });
     // The daemon attributes calls to the token's agent; this value is local.

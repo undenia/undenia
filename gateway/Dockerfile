@@ -26,6 +26,8 @@ COPY --from=build /out/undenia-gateway /usr/local/bin/undenia-gateway
 # writable (Docker copies the ownership of the image's directory).
 COPY --from=build --chown=65532:65532 /out/data /var/lib/undenia-gateway
 USER 65532:65532
+# Ownership proof for the MCP registry entry (gateway/server.json).
+LABEL io.modelcontextprotocol.server.name="io.github.undenia/undenia-gateway"
 # 8787: agents (LLM and MCP proxy). 8788: administration (approvals).
 EXPOSE 8787 8788
 # Mount the configuration at /etc/undenia/gateway.yaml and a writable volume at

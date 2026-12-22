@@ -1,0 +1,16 @@
+{
+  "name": "undenia",
+  "engine": "openai",
+  "display_name": "Undenia gateway",
+  "description": "Model calls recorded and signed by undenia-gateway",
+  "api_key_env": "UNDENIA_TOKEN",
+  "base_url": "http://127.0.0.1:8787/openai/v1/chat/completions",
+  "models": [
+    {
+      "name": "gpt-4o-mini",
+      "context_limit": 128000
+    }
+  ],
+  "supports_streaming": true,
+  "requires_auth": true
+}

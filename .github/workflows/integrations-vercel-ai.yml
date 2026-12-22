@@ -1,0 +1,188 @@
+# SPDX-License-Identifier: Apache-2.0
+# Vercel AI SDK connector (integrations/vercel-ai): typecheck, lint, unit,
+# fixture and integration tests (the real AI SDK with a fake provider) on the
+# lowest supported, the 6.x, the locked and the latest AI SDK, the quickstart
+# example, and the end-to-end chain AI SDK → undenia-gateway → verified export
+# (connector and OpenTelemetry path). Runs weekly too, to catch an AI SDK
+# release that changes what a middleware or a tool sees (#67).
+name: Vercel AI SDK connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/vercel-ai/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-vercel-ai.yml"
+  pull_request:
+    paths:
+      - "integrations/vercel-ai/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-vercel-ai.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/vercel-ai
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}, ai ${{ matrix.ai }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported AI SDK, with the OpenAI provider of the same day.
+          - node: "22"
+            ai: "5.0.0"
+            openai: "2.0.0"
+          # Newest release of the 6.x line (npm dist-tag ai-v6).
+          - node: "22"
+            ai: "ai-v6"
+            openai: "ai-v6"
+          # Versions in pnpm-lock.yaml, on the oldest and newest supported Node.js.
+          - node: "22"
+            ai: locked
+          - node: "24"
+            ai: locked
+          # Newest release on npm (weekly canary).
+          - node: "24"
+            ai: latest
+            openai: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/vercel-ai/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (file dependency in the monorepo)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install
+        env:
+          AI: ${{ matrix.ai }}
+          OPENAI: ${{ matrix.openai }}
+        run: |
+          pnpm install --frozen-lockfile
+          case "$AI" in
+            locked) ;;
+            latest) pnpm add -D ai@latest @ai-sdk/openai@latest @ai-sdk/otel@latest ;;
+            *) pnpm add -D "ai@${AI}" "@ai-sdk/openai@${OPENAI}" ;;
+          esac
+          pnpm list ai @ai-sdk/openai
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        if: matrix.ai == 'locked'
+        run: pnpm lint
+      # Built first: the quickstart example imports the package by its name.
+      - name: Build
+        run: pnpm build
+      - name: Tests with coverage (fixtures, real AI SDK, quickstart example)
+        env:
+          CI: "true"
+        run: pnpm coverage
+
+  e2e:
+    name: end to end (AI SDK → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv (undenia-verify-py)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/vercel-ai/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the connector
+        working-directory: .
+        run: |
+          (cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build)
+          (cd integrations/vercel-ai && pnpm install --frozen-lockfile && pnpm build)
+      - name: Run (connector, OpenTelemetry path, Undenia down)
+        run: node e2e/run.mjs --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Vercel AI SDK connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: vercel-ai" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: vercel-ai" --label bug \
+              --body "The weekly run against the latest Vercel AI SDK release failed: $RUN_URL"
+          fi

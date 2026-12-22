@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenClaw + Undenia plugin + undenia-gateway, on one machine.
+# See README.md in this folder: run ./setup.sh first, then
+#   docker compose up -d && docker compose run --rm openclaw agent exec "..."
+name: undenia-openclaw-example
+
+services:
+  gateway:
+    build:
+      context: ../../../..
+      dockerfile: gateway/Dockerfile
+    image: undenia-gateway:example
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ${GATEWAY_CONFIG:-./gateway.yaml}:/etc/undenia/gateway.yaml:ro
+      - gateway-data:/var/lib/undenia-gateway
+    read_only: true
+
+  tls:
+    image: docker.io/library/caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./tls:/tls:ro
+    networks:
+      default:
+        aliases: [undenia-gateway]
+    depends_on: [gateway]
+
+  # One-shot: `docker compose run --rm openclaw agent exec --cwd /workspace "your task"`.
+  openclaw:
+    profiles: [run]
+    build:
+      context: ../../../..
+      dockerfile: integrations/openclaw/examples/compose/Dockerfile.openclaw
+    image: undenia-openclaw:example
+    environment:
+      OPENCLAW_CONFIG_PATH: /etc/openclaw/openclaw.json
+      UNDENIA_TOKEN: ${UNDENIA_TOKEN:-}
+      UNDENIA_ENDPOINT: https://undenia-gateway
+      UNDENIA_CA_FILE: /tls/ca.crt
+      UNDENIA_OPENCLAW_STRICT: ${UNDENIA_OPENCLAW_STRICT:-false}
+    volumes:
+      - ./openclaw.json:/etc/openclaw/openclaw.json:ro
+      - ./tls/ca.crt:/tls/ca.crt:ro
+      - ./workspace:/workspace
+    depends_on: [tls]
+
+  # CI only (`--profile ci`): an OpenAI-compatible provider that answers locally,
+  # in the gateway's network namespace (the gateway allows plain HTTP to loopback only).
+  fake-provider:
+    profiles: [ci]
+    network_mode: "service:gateway"
+    depends_on: [gateway]
+    image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    volumes:
+      - ./ci/fake_provider.py:/fake_provider.py:ro
+    command: ["python", "/fake_provider.py"]
+
+volumes:
+  gateway-data:

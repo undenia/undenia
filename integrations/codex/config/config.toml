@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+# ~/.codex/config.toml after `setup_codex.py install --http github
+#   --token-file ~/.config/undenia/gateway-token --otel`
+# on a configuration with one local (stdio) and one remote MCP server.
+# No token is written here: Codex reads UNDENIA_TOKEN from its environment
+# for model calls, and the token file (kept fresh by a rotation job) for the
+# MCP servers and the trace export.
+model = "gpt-5-codex"
+model_provider = "undenia"
+
+[model_providers.undenia]
+name = "Undenia gateway"
+base_url = "http://127.0.0.1:8787/openai/v1"
+env_key = "UNDENIA_TOKEN"
+wire_api = "responses"
+
+# Commands run by Codex do not see the gateway token.
+[shell_environment_policy]
+exclude = ["UNDENIA_*"]
+
+[mcp_servers.filesystem]
+command = "undenia-gateway"
+args = [
+  "mcp-stdio",
+  "--server",
+  "filesystem",
+  "--gateway",
+  "http://127.0.0.1:8787",
+  "--token-file",
+  "/home/alice/.config/undenia/gateway-token",
+  "--",
+  "npx",
+  "-y",
+  "@modelcontextprotocol/server-filesystem@2.5.0",
+  "/srv/project",
+]
+
+[mcp_servers.github]
+url = "http://127.0.0.1:8787/mcp/github"
+http_headers_helper = "undenia-gateway mcp-headers --token-file /home/alice/.config/undenia/gateway-token"
+
+[otel]
+metrics_exporter = "none"
+trace_exporter = { otlp-http = { endpoint = "http://127.0.0.1:8787/v1/otlp/traces", protocol = "binary" } }
+headers_helper = "undenia-gateway mcp-headers --token-file /home/alice/.config/undenia/gateway-token"

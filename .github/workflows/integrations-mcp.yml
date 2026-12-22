@@ -1,0 +1,258 @@
+# SPDX-License-Identifier: Apache-2.0
+# MCP client setups through undenia-gateway (#52): every snippet printed by
+# `undenia-gateway mcp-config` is run end to end through the gateway (MCP
+# Python SDK as the client, stdio wrapper and Streamable HTTP proxy), real
+# clients run headless against a scripted local model (no account, no API
+# key), the snippets are validated against the schemas the clients publish,
+# and the exports are verified with both verifiers. Runs weekly too, to catch
+# a client release that changes its configuration format.
+name: MCP client setups
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gateway/**"
+      - "sdks/python/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-mcp.yml"
+  pull_request:
+    paths:
+      - "gateway/**"
+      - "sdks/python/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-mcp.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: gateway/examples/mcp-clients/ci
+
+jobs:
+  lint:
+    name: lint the test kit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+
+  schemas:
+    name: snippets against the clients' published schemas
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Validate (downloads the current schemas)
+        run: uv run --no-sync python check_configs.py
+
+  e2e:
+    name: every client configuration, end to end
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Snapshot and parse tests of the snippets
+        working-directory: .
+        run: cargo test --locked -p undenia-gateway --test mcp_config_snapshots --test mcp_clients
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run
+        run: uv run --no-sync python e2e.py --bin-dir ../../../../target/debug
+
+  real-clients:
+    name: real clients headless (${{ matrix.versions }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Versions checked when the snippets were written (design 0003).
+          - versions: pinned
+            claude_code: "2.1.355"
+            codex: "0.179.0"
+            gemini: "0.74.1"
+            opencode: "1.19.6"
+            goose: "stable"
+          # Newest releases (weekly canary).
+          - versions: latest
+            claude_code: latest
+            codex: latest
+            gemini: latest
+            opencode: latest
+            goose: "stable"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: false
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install the clients
+        # Installed here, not locked in the repository: some are proprietary
+        # (Claude Code) and none is shipped by Undenia.
+        working-directory: ${{ runner.temp }}
+        env:
+          CLAUDE_CODE: ${{ matrix.claude_code }}
+          CODEX: ${{ matrix.codex }}
+          GEMINI: ${{ matrix.gemini }}
+          OPENCODE: ${{ matrix.opencode }}
+          GOOSE: ${{ matrix.goose }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install --no-audit --no-fund --prefix clients \
+            "@anthropic-ai/claude-code@${CLAUDE_CODE}" "@openai/codex@${CODEX}" \
+            "@google/gemini-cli@${GEMINI}" "opencode-ai@${OPENCODE}"
+          echo "$PWD/clients/node_modules/.bin" >> "$GITHUB_PATH"
+          gh release download "$GOOSE" --repo block/goose \
+            --pattern 'goose-x86_64-unknown-linux-gnu.tar.bz2' --dir goose-dl
+          mkdir -p goose-bin
+          tar -xjf goose-dl/goose-x86_64-unknown-linux-gnu.tar.bz2 -C goose-bin
+          goose_path=$(find "$PWD/goose-bin" -name goose -type f | head -n 1)
+          chmod 0755 "$goose_path"
+          dirname "$goose_path" >> "$GITHUB_PATH"
+      - name: Client versions
+        run: |
+          claude --version
+          codex --version
+          gemini --version
+          opencode --version
+          goose --version
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run Claude Code, Codex CLI, Gemini CLI, OpenCode
+        run: >-
+          uv run --no-sync python real_clients.py --bin-dir ../../../../target/debug
+          --clients claude-code,codex,gemini,opencode
+      - name: Run Goose
+        run: uv run --no-sync python real_clients.py --bin-dir ../../../../target/debug --clients goose
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [lint, schemas, e2e, real-clients]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="MCP client setups: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: mcp" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: mcp" --label bug \
+              --body "The weekly run against the latest MCP client releases failed (a client may have changed its configuration format): $RUN_URL"
+          fi

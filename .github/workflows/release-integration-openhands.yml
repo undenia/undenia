@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes openhands-undenia to PyPI with trusted publishing: no token.
+# Before the first release, a maintainer declares this workflow as a trusted
+# publisher of the `openhands-undenia` project on PyPI (environment `pypi`).
+name: Release OpenHands connector
+on:
+  push:
+    tags: ["integration-openhands-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: integrations/openhands
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tag matches the package version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/openhands_undenia/_version.py)
+          test "integration-openhands-v${version}" = "${GITHUB_REF_NAME}"
+      - name: Install tmux (terminal tool of the tests)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q tmux
+      # OpenHands is installed for the tests only, at the tested version; the
+      # package does not depend on it (see integrations-openhands.yml).
+      - run: uv sync --locked
+      - run: uv pip install "openhands-sdk==1.73.1" "openhands-tools==1.73.1"
+      - run: uv run --no-sync pytest
+        env:
+          OPENHANDS_SUPPRESS_BANNER: "1"
+      # The SDK is a local path in the workspace; the published package
+      # depends on `undenia` from PyPI instead.
+      - run: uv build --no-sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: integrations/openhands/dist
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # OIDC for PyPI trusted publishing and attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true

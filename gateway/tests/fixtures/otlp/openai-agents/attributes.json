@@ -1,0 +1,60 @@
+{
+  "openinference.instrumentation.openai_agents openinference:AGENT": {
+    "attributes": [
+      "agent.name",
+      "graph.node.id",
+      "openinference.span.kind"
+    ],
+    "events": []
+  },
+  "openinference.instrumentation.openai_agents openinference:CHAIN": {
+    "attributes": [
+      "openinference.span.kind"
+    ],
+    "events": []
+  },
+  "openinference.instrumentation.openai_agents openinference:LLM": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "llm.finish_reason",
+      "llm.input_messages.N.message.content",
+      "llm.input_messages.N.message.role",
+      "llm.input_messages.N.message.tool_call_id",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.function.arguments",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.function.name",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.id",
+      "llm.invocation_parameters",
+      "llm.model_name",
+      "llm.output_messages.N.message.content",
+      "llm.output_messages.N.message.contents.N.message_content.text",
+      "llm.output_messages.N.message.contents.N.message_content.type",
+      "llm.output_messages.N.message.role",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.arguments",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.name",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.id",
+      "llm.system",
+      "llm.token_count.completion",
+      "llm.token_count.completion_details.reasoning",
+      "llm.token_count.prompt",
+      "llm.token_count.prompt_details.cache_read",
+      "llm.token_count.total",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value"
+    ],
+    "events": []
+  },
+  "openinference.instrumentation.openai_agents openinference:TOOL": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "openinference.span.kind",
+      "output.value",
+      "tool.description",
+      "tool.name",
+      "tool.parameters"
+    ],
+    "events": []
+  }
+}

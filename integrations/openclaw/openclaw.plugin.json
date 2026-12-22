@@ -1,0 +1,68 @@
+{
+  "id": "undenia",
+  "name": "Undenia",
+  "description": "Records every model call and tool call of your agents as tamper-evident Undenia evidence. Only SHA-256 hashes of prompts, answers, tool arguments and results leave the process.",
+  "version": "0.1.0",
+  "activation": { "onStartup": true },
+  "contracts": { "conversationAccess": ["read"] },
+  "uiHints": {
+    "endpoint": {
+      "label": "Undenia endpoint",
+      "placeholder": "unix:///run/undenia/sdk.sock or https://gateway.example.com"
+    },
+    "token": { "label": "Gateway token", "sensitive": true },
+    "strict": { "label": "Block tool calls that cannot be recorded" },
+    "strictTimeoutMs": { "label": "Strict mode timeout (ms)" },
+    "agentId": { "label": "Agent id to declare (default: the OpenClaw agent id)" }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "endpoint": {
+        "type": "string",
+        "description": "unix://PATH, pipe://NAME or https://HOST[:PORT]. Default: UNDENIA_ENDPOINT, else the local sensor."
+      },
+      "token": {
+        "type": "string",
+        "description": "Gateway bearer token. Default: UNDENIA_TOKEN. Prefer the environment variable."
+      },
+      "strict": {
+        "type": "boolean",
+        "description": "Block a tool call when its mcp.call event is not accepted by the sensor or the gateway in time. Default: false."
+      },
+      "strictTimeoutMs": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 14000,
+        "description": "How long strict mode waits for Undenia, in milliseconds. Default: 2000."
+      },
+      "agentId": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 256,
+        "description": "Agent id declared for every event. Default: the OpenClaw agent id, else the session id."
+      },
+      "recordModelCalls": {
+        "type": "boolean",
+        "description": "Declare llm.request / llm.response. Needs conversation access. Default: true."
+      },
+      "recordToolCalls": {
+        "type": "boolean",
+        "description": "Declare mcp.call / mcp.result. Default: true."
+      },
+      "queueSize": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000000,
+        "description": "Events kept in memory per agent before the newest ones are dropped. Default: 1000."
+      },
+      "timeoutMs": {
+        "type": "integer",
+        "minimum": 100,
+        "maximum": 60000,
+        "description": "Transport timeout for one batch, in milliseconds. Default: 5000 (gateway), 2000 (sensor)."
+      }
+    }
+  }
+}

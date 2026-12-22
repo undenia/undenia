@@ -10,7 +10,7 @@ import { test } from 'node:test';
 const locales = ['en', 'fr', 'es'];
 const content = new URL('../src/content/docs/', import.meta.url).pathname;
 const GENERATED = /^reference\/(cli\/|python\.md$|typescript\/)/;
-const PENDING = new Set(['guides/sdks.md']);
+const PENDING = new Set([]);
 
 async function pages(locale) {
   const base = join(content, locale);

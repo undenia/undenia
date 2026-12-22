@@ -1,0 +1,69 @@
+{
+  "key": "vercel-ai",
+  "title": "Vercel AI SDK",
+  "kind": "connector",
+  "guide": "vercel-ai",
+  "workflow": "integrations-vercel-ai.yml",
+  "packages": [
+    {
+      "name": "@undenia/ai-sdk",
+      "registry": "npm",
+      "release_tag": "integration-vercel-ai-v",
+      "readme": "integrations/vercel-ai/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "test",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Vercel AI SDK",
+      "package": "ai",
+      "registry": "npm",
+      "supported": {
+        "package_json": {
+          "file": "integrations/vercel-ai/package.json",
+          "field": "peerDependencies"
+        }
+      },
+      "lowest": "5.0.0",
+      "locked": {
+        "pnpm_lock": "integrations/vercel-ai/pnpm-lock.yaml"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The newest 6.x release (npm dist-tag ai-v6) is tested too.",
+        "fr": "La dernière version 6.x (dist-tag npm ai-v6) est aussi testée.",
+        "es": "También se prueba la última versión 6.x (dist-tag de npm ai-v6)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "ai"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "ai"
+          }
+        }
+      ]
+    }
+  ]
+}

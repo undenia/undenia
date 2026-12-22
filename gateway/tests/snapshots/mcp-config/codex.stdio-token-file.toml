@@ -1,0 +1,16 @@
+[mcp_servers.filesystem]
+command = "undenia-gateway"
+args = [
+  "mcp-stdio",
+  "--server",
+  "filesystem",
+  "--gateway",
+  "http://127.0.0.1:8787",
+  "--token-file",
+  "/home/dev/.config/undenia/gateway-token",
+  "--",
+  "npx",
+  "-y",
+  "@modelcontextprotocol/server-filesystem",
+  "/srv/work",
+]
