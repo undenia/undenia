@@ -332,4 +332,17 @@ mod tests {
             Err(FormatError::TooDeep { max: MAX_DEPTH })
         );
     }
+
+    #[test]
+    fn syntax_errors_say_where() {
+        // The serde_json diagnostic (with its position) is kept, bounded.
+        for (input, needle) in [(&b"{\"a\":"[..], "EOF"), (b"[1] x", "trailing")] {
+            let msg = match parse_strict(input) {
+                Err(FormatError::Json(msg)) => msg,
+                other => format!("unexpected: {other:?}"),
+            };
+            assert!(msg.contains(needle), "{msg}");
+            assert!(msg.contains("column"), "{msg}");
+        }
+    }
 }

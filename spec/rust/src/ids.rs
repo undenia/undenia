@@ -357,6 +357,17 @@ mod tests {
             None
         );
         assert!(Timestamp::from_unix_nanos(u64::MAX).is_some());
+        // The last day of a 400-year era of the civil calendar algorithm.
+        for s in [
+            "2000-02-28T23:59:59.999999999Z",
+            "2000-02-29T00:00:00.000000000Z",
+            "2000-02-29T23:59:59.999999999Z",
+            "2000-03-01T00:00:00.000000000Z",
+        ] {
+            let t = Timestamp::parse(s, "t").unwrap();
+            let back = Timestamp::from_unix_nanos(t.unix_nanos().unwrap()).unwrap();
+            assert_eq!(back.to_string(), s);
+        }
     }
 
     #[test]

@@ -200,4 +200,85 @@ mod tests {
         )
         .is_err());
     }
+
+    /// DER element with a minimal length encoding.
+    fn der(tag: u8, content: &[u8]) -> Vec<u8> {
+        let mut out = vec![tag];
+        let n = content.len();
+        if n < 0x80 {
+            out.push(n as u8);
+        } else if n < 0x100 {
+            out.extend([0x81, n as u8]);
+        } else {
+            out.extend([0x82, (n >> 8) as u8, n as u8]);
+        }
+        out.extend_from_slice(content);
+        out
+    }
+
+    /// CertificationRequestInfo with a subject of `subject` content bytes.
+    fn cri(subject: usize) -> (Vec<u8>, Vec<u8>) {
+        let spki = der(0x30, &[0x5a; 42]);
+        let mut content = der(0x02, &[0]);
+        content.extend(der(0x30, &vec![0x31; subject]));
+        content.extend(&spki);
+        (der(0x30, &content), spki)
+    }
+
+    /// A certificate request of exactly `total` bytes (long-form lengths),
+    /// and its SubjectPublicKeyInfo element.
+    fn csr_of_len(total: usize) -> (Vec<u8>, Vec<u8>) {
+        // outer header 4 + info header 4 + version 3 + subject header 4 + spki 44.
+        let (info, spki) = cri(total - 4 - 4 - 3 - 4 - 44);
+        let csr = der(0x30, &info);
+        assert_eq!(csr.len(), total);
+        (csr, spki)
+    }
+
+    fn sha(b: &[u8]) -> [u8; 32] {
+        Sha256::digest(b).into()
+    }
+
+    #[test]
+    fn der_lengths() {
+        // Short form, one-byte long form (128 is the smallest), two bytes.
+        for subject in [10, 0x80, 0x1234] {
+            let (info, spki) = cri(subject);
+            let csr = der(0x30, &info);
+            assert_eq!(csr_spki_sha256(&csr).unwrap(), sha(&spki), "{subject}");
+        }
+        // Indefinite length (0x80) is not DER, even when 128 bytes follow.
+        let (info, _) = cri(77);
+        assert_eq!(info.len(), 0x80);
+        let mut csr = vec![0x30, 0x80];
+        csr.extend(&info);
+        assert!(csr_spki_sha256(&csr).is_err());
+        assert!(csr_spki_sha256(&[0x30, 0x80]).is_err());
+        // Trailing bytes after the request.
+        let (info, _) = cri(10);
+        let mut csr = der(0x30, &info);
+        csr.push(0);
+        assert!(csr_spki_sha256(&csr).is_err());
+    }
+
+    #[test]
+    fn csr_size_limit() {
+        let (csr, spki) = csr_of_len(MAX_CSR_BYTES);
+        assert_eq!(csr_spki_sha256(&csr).unwrap(), sha(&spki));
+        let (csr, _) = csr_of_len(MAX_CSR_BYTES + 1);
+        assert!(csr_spki_sha256(&csr).is_err());
+
+        let (csr, _) = cri(10);
+        let csr = der(0x30, &csr);
+        let body = STANDARD.encode(&csr);
+        let pem = |pad: usize| {
+            format!(
+                "-----BEGIN CERTIFICATE REQUEST-----\n{body}{}\n-----END CERTIFICATE REQUEST-----",
+                " ".repeat(pad)
+            )
+        };
+        let base = pem(0).len();
+        assert_eq!(csr_pem_to_der(&pem(MAX_CSR_BYTES - base)).unwrap(), csr);
+        assert!(csr_pem_to_der(&pem(MAX_CSR_BYTES - base + 1)).is_err());
+    }
 }

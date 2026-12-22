@@ -205,4 +205,43 @@ mod tests {
         assert!(Line::parse(br#"{"type":"x"}"#).is_err());
         assert!(Line::parse(br#"{"v":1}"#).is_err());
     }
+
+    /// Fails once with `Interrupted`, then reads from `inner`.
+    struct InterruptedOnce<'a> {
+        interrupted: bool,
+        inner: &'a [u8],
+    }
+    impl io::Read for InterruptedOnce<'_> {
+        fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+            if !self.interrupted {
+                self.interrupted = true;
+                return Err(io::ErrorKind::Interrupted.into());
+            }
+            self.inner.read(buf)
+        }
+    }
+
+    #[test]
+    fn interrupted_reads_are_retried() {
+        let r = BufReader::new(InterruptedOnce {
+            interrupted: false,
+            inner: b"a\nb",
+        });
+        let got: Vec<_> = LineReader::new(r).map(|x| x.unwrap()).collect();
+        assert_eq!(
+            got,
+            vec![
+                (1, RawLine::Line(b"a".to_vec())),
+                (2, RawLine::Line(b"b".to_vec()))
+            ]
+        );
+    }
+
+    #[test]
+    fn line_to_jcs_is_the_canonical_form() {
+        let text = br#"{"agent":{"id":"a","name":"n"},"data":{},"id":"0190f5b8-3a3c-7b1e-8000-000000000000","kind":"process.exit","prev":"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA","sensor":"0190f5b8-3a3c-7b1e-8000-000000000001","seq":0,"time":"2026-01-01T00:00:00.000000000Z","v":1}"#;
+        let line = Line::parse(text).unwrap();
+        assert!(matches!(line, Line::Event(_)));
+        assert_eq!(line.to_jcs(), text.to_vec());
+    }
 }
