@@ -106,12 +106,9 @@ export default defineConfig({
         {
           label: 'Guides',
           translations: { fr: 'Guides', es: 'Guías' },
-          items: [
-            { slug: 'guides/verify-a-log' },
-            { slug: 'guides/sdks' },
-            { slug: 'guides/kubernetes' },
-            { slug: 'guides/litellm' },
-          ],
+          // Generated from the folder, so each connector's page appears as soon
+          // as it is merged; `sidebar.order` keeps the general guides first.
+          items: [{ autogenerate: { directory: 'guides' } }],
         },
         {
           label: 'Reference',

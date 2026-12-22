@@ -1,6 +1,8 @@
 ---
 title: Verify a log
 description: Check an evidence bundle yourself, offline, without trusting anyone.
+sidebar:
+  order: 1
 ---
 
 Anyone can verify an evidence bundle, without an account and without trusting Undenia:

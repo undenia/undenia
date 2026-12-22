@@ -1,6 +1,8 @@
 ---
 title: Kubernetes
 description: Capturer tous les conteneurs d'un cluster avec un capteur par nœud.
+sidebar:
+  order: 3
 ---
 
 Le capteur Linux utilise eBPF, qui s'exécute dans le noyau du nœud. Un capteur par nœud voit tous les conteneurs de ce nœud : le capteur est donc déployé sous forme de DaemonSet.
