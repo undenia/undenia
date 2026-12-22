@@ -94,3 +94,5 @@ ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY
 "tests/**" = ["S101", "S108", "PLC0415", "PT018"]
 # The end-to-end script starts local processes and uses fixed test secrets.
 "e2e/**" = ["S105", "S310", "S603", "S607", "PLC0415"]
+# The Docker Compose example's CI scripts: plain scripts run against local services.
+"examples/**" = ["S101", "S310", "SIM115"]

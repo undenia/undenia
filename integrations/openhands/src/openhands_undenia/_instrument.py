@@ -7,10 +7,10 @@ import functools
 import inspect
 import os
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import Any
 
-from ._recorder import Recorder
+from ._recorder import STRICT_EXEMPT, Recorder
 
 __all__ = ["instrument", "instrument_from_env", "instrumented", "uninstrument"]
 
@@ -62,7 +62,7 @@ def _wrap_init(original: Callable[..., None]) -> Callable[..., None]:
         original(self, *new_args, **new_kwargs)
         if callback is not None and recorder is not None:
             try:
-                callback.bind(getattr(self, "id", None), getattr(self, "agent", None))
+                callback.attach(self)
             except Exception as exc:
                 recorder.error(f"openhands-undenia: attach: {type(exc).__name__}")
 
@@ -77,6 +77,9 @@ def instrument(
     agent_id: str | None = None,
     record_llm: bool = True,
     auto_attach: bool = True,
+    strict: bool = False,
+    strict_timeout: float = 2.0,
+    strict_exempt: Iterable[str] = STRICT_EXEMPT,
     on_error: Callable[[str], None] | None = None,
     max_clients: int = 256,
     **client_options: Any,
@@ -88,7 +91,11 @@ def instrument(
     * ``auto_attach``: add the recorder's callback to every
       ``LocalConversation`` created afterwards (actions → ``mcp.call``,
       observations → ``mcp.result``). Without it, pass
-      ``recorder.for_conversation(...)`` in ``callbacks`` yourself.
+      ``recorder.for_conversation(...)`` in ``callbacks`` yourself;
+    * ``strict``: declare each action before it runs and block it (as an
+      OpenHands ``PreToolUse`` hook does) when Undenia does not accept the
+      declaration within ``strict_timeout`` seconds. Tools in
+      ``strict_exempt`` (``finish``, ``think``) are not gated.
 
     ``endpoint`` and ``token`` default to ``UNDENIA_ENDPOINT`` and
     ``UNDENIA_TOKEN``. ``agent_id`` replaces the conversation id as the claimed
@@ -103,6 +110,9 @@ def instrument(
             token=token,
             agent_id=agent_id,
             max_clients=max_clients,
+            strict=strict,
+            strict_timeout=strict_timeout,
+            strict_exempt=strict_exempt,
             on_error=on_error,
             **client_options,
         )
@@ -176,13 +186,18 @@ def instrument_from_env(environ: Mapping[str, str] | None = None) -> Recorder:
     ``UNDENIA_ENDPOINT`` and ``UNDENIA_TOKEN`` (read by the SDK client);
     ``UNDENIA_OPENHANDS_AGENT_ID`` (fixed claimed agent, default: the
     conversation id); ``UNDENIA_OPENHANDS_LLM=false`` to leave model calls
-    out; ``UNDENIA_OPENHANDS_AUTO_ATTACH=false`` to attach callbacks yourself.
+    out; ``UNDENIA_OPENHANDS_AUTO_ATTACH=false`` to attach callbacks yourself;
+    ``UNDENIA_OPENHANDS_STRICT=true`` to block actions that cannot be recorded,
+    with ``UNDENIA_OPENHANDS_STRICT_TIMEOUT`` seconds (default 2).
     """
     env = os.environ if environ is None else environ
+    timeout = env.get("UNDENIA_OPENHANDS_STRICT_TIMEOUT", "").strip()
     return instrument(
         env.get("UNDENIA_ENDPOINT") or None,
         token=env.get("UNDENIA_TOKEN") or None,
         agent_id=env.get("UNDENIA_OPENHANDS_AGENT_ID") or None,
         record_llm=_flag(env, "UNDENIA_OPENHANDS_LLM", True),
         auto_attach=_flag(env, "UNDENIA_OPENHANDS_AUTO_ATTACH", True),
+        strict=_flag(env, "UNDENIA_OPENHANDS_STRICT", False),
+        strict_timeout=float(timeout) if timeout else 2.0,
     )
