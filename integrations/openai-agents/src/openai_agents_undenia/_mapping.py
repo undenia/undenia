@@ -25,7 +25,10 @@ __all__ = [
     "SpanInfo",
     "build_events",
     "guardrail_approval",
+    "llm_request_before",
+    "response_only",
     "to_jsonable",
+    "tool_call_before",
 ]
 
 DEFAULT_AGENT_ID = "openai-agents"
@@ -450,3 +453,120 @@ def guardrail_approval(
             "automated": True,
         },
     )
+
+
+# -- strict mode: the request half, declared before the call runs -------------------------
+
+
+def _before_common(
+    trace_id: str | None,
+    parent_id: str | None,
+    workflow: str | None,
+    sdk_version: str | None,
+    started_at: _dt.datetime | None,
+) -> dict[str, Any]:
+    extra: dict[str, Any] = {}
+    if trace_id:
+        extra["trace_id"] = cut(trace_id, MAX_LABEL_BYTES)
+    if parent_id:
+        extra["parent_span_id"] = cut(parent_id, MAX_LABEL_BYTES)
+    name = _str(workflow)
+    if name:
+        extra["workflow"] = cut(name, MAX_LABEL_BYTES)
+    when = started_at or _dt.datetime.now(_dt.UTC)
+    extra["started_at"] = format_time(when.astimezone(_dt.UTC))
+    via: dict[str, Any] = {"name": "openai-agents"}
+    if sdk_version:
+        via["version"] = cut(sdk_version, 64)
+    extra["via"] = via
+    extra["declared_before_call"] = True
+    return extra
+
+
+def llm_request_before(
+    *,
+    request_id: str,
+    model: object,
+    instructions: object,
+    input_items: object,
+    trace_id: str | None = None,
+    parent_id: str | None = None,
+    workflow: str | None = None,
+    sdk_version: str | None = None,
+    started_at: _dt.datetime | None = None,
+) -> DeclaredEvent:
+    """The ``llm.request`` that strict mode declares before a model call runs.
+
+    ``model`` is the agent's model: a name, or an SDK ``Model`` object (its
+    name, API and provider host are read from it). The body hash covers the
+    system prompt and the input items the run hands to the model.
+    """
+    name = _str(model) or _str(getattr(model, "model", None))
+    client = getattr(model, "_client", None)
+    host = api_host(getattr(client, "base_url", None)) if client is not None else None
+    data: dict[str, Any] = _before_common(trace_id, parent_id, workflow, sdk_version, started_at)
+    kind = type(model).__name__
+    if kind == "OpenAIResponsesModel":
+        data["api"] = "responses"
+    elif kind == "OpenAIChatCompletionsModel":
+        data["api"] = "chat_completions"
+    if host:
+        data["api_host"] = cut(host, MAX_LABEL_BYTES)
+    default = "openai" if data.get("api") == "responses" else "unknown"
+    data.update(
+        {
+            "provider": cut(provider_for(host, name, default), MAX_LABEL_BYTES),
+            "model": cut(name or "unknown", MAX_LABEL_BYTES),
+            "request_id": cut(request_id, MAX_LABEL_BYTES),
+            "body_sha256": content_hash({"instructions": instructions, "input": input_items}),
+            "tokens_in": 0,
+            "tokens_out": 0,
+        }
+    )
+    return DeclaredEvent("llm.request", data)
+
+
+def tool_call_before(
+    *,
+    call_id: str,
+    tool: str,
+    server: str | None,
+    arguments: object,
+    trace_id: str | None = None,
+    parent_id: str | None = None,
+    workflow: str | None = None,
+    sdk_version: str | None = None,
+    started_at: _dt.datetime | None = None,
+) -> DeclaredEvent:
+    """The ``mcp.call`` that strict mode declares before a tool runs.
+
+    ``call_id`` is the id of the tool's function span when known, so that the
+    result the processor declares at span end carries the same id.
+    """
+    data = _before_common(trace_id, parent_id, workflow, sdk_version, started_at)
+    data.update(
+        {
+            "server": cut(_str(server) or LOCAL_SERVER, MAX_LABEL_BYTES),
+            "tool": cut(_str(tool) or "unknown", MAX_LABEL_BYTES),
+            "call_id": cut(call_id, MAX_LABEL_BYTES),
+            "args_sha256": content_hash(arguments),
+        }
+    )
+    return DeclaredEvent("mcp.call", data)
+
+
+def response_only(events: list[DeclaredEvent], token: str) -> list[DeclaredEvent]:
+    """The response half of a call whose request half strict mode already declared.
+
+    The response takes the declared request's id (``request_id`` or
+    ``call_id``). For model calls, ``request_body_sha256`` is the hash of
+    what the model actually received, as the span recorded it.
+    """
+    request, response = events
+    data = response.data
+    key = "request_id" if request.kind == "llm.request" else "call_id"
+    data[key] = cut(token, MAX_LABEL_BYTES)
+    if key == "request_id" and not request.data.get("content_withheld"):
+        data["request_body_sha256"] = request.data["body_sha256"]
+    data["declared_before_call"] = True
+    return [response]

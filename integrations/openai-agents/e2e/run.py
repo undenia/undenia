@@ -212,7 +212,34 @@ async def run_agents(gateway_url: str, token: str) -> dict[str, Any]:
     outcome["flushed"] = processor.flush(10.0)
     outcome["stats"] = vars(processor.stats)
     processor.close()
+
+    # Strict mode, Undenia reachable: each call declared before it runs, once.
+    strict = openai_agents_undenia.install(exclusive=True, strict=True)
+    analyst = Agent(name="Strict analyst", model=responses, tools=[payroll_lookup])
+    result = await Runner.run(analyst, PROMPT_TEXT, hooks=strict.run_hooks())
+    outcome["strict"] = result.final_output
+    outcome["strict_flushed"] = strict.flush(10.0)
+    outcome["strict_stats"] = vars(strict.stats)
+    strict.close()
+
+    # Strict mode, Undenia unreachable: the run stops before any model call.
+    down = openai_agents_undenia.install(
+        exclusive=True,
+        strict=True,
+        endpoint=f"https://localhost:{free_ports(1)[0]}",
+        token=os.environ["UNDENIA_TOKEN"],
+    )
+    refused = Agent(name="Strict down", model=OpenAIResponsesModel(STRICT_DOWN_MODEL, client))
+    try:
+        await Runner.run(refused, PROMPT_TEXT, hooks=down.run_hooks())
+        outcome["strict_down"] = "ran"
+    except openai_agents_undenia.UndeniaStrictModeError:
+        outcome["strict_down"] = "refused"
+    down.close(timeout=1.0)
     return outcome
+
+
+STRICT_DOWN_MODEL = "gpt-e2e-strict-down"
 
 
 def main() -> int:
@@ -336,6 +363,18 @@ sink:
         stats = outcome["stats"]
         check(stats["errors"] == 0 and stats["rejected"] == 0, "no connector error, no rejection")
         check(FAIL_MODEL in FakeOpenAIHandler.seen_models, "the provider saw the failing call")
+        check(outcome["strict"] == ANSWER_TEXT, "strict mode, Undenia up: the run answers")
+        check(outcome["strict_flushed"] is True, "strict mode: connector flushed every event")
+        strict_stats = outcome["strict_stats"]
+        check(
+            strict_stats["strict_declared"] == 3 and strict_stats["strict_refused"] == 0,
+            "strict mode: two model calls and one tool call declared before they ran",
+        )
+        check(outcome["strict_down"] == "refused", "strict mode, Undenia down: the run is refused")
+        check(
+            STRICT_DOWN_MODEL not in FakeOpenAIHandler.seen_models,
+            "strict mode, Undenia down: no model call reached the provider",
+        )
         if args.js:
             js = subprocess.run(
                 ["node", str(HERE.parent / "js" / "e2e" / "agent.mjs")],
@@ -436,6 +475,22 @@ sink:
             if e["data"].get("declared_agent_id") == agent and (kind is None or e["kind"] == kind)
         ]
 
+    strict = of("Strict analyst")
+    check(
+        sorted(e["kind"] for e in strict)
+        == sorted(["llm.request", "llm.response"] * 2 + ["mcp.call", "mcp.result"]),
+        "strict mode: each model call and tool call recorded exactly once",
+    )
+    check(
+        all(e["data"].get("declared_before_call") is True for e in strict),
+        "strict mode: calls declared before they ran",
+    )
+    ids = [e["data"].get("request_id") or e["data"].get("call_id") for e in strict]
+    check(all(ids.count(i) == 2 for i in ids), "strict mode: each response names its request")
+    check(
+        not [e for e in of("Strict down") if e["kind"] == "llm.request"],
+        "strict mode, Undenia down: no model call declared",
+    )
     check(len(of("Triage", "llm.request")) == 1, "Triage: one declared model call")
     analyst_calls = of("Payroll analyst", "llm.request")
     check(len(analyst_calls) == 2, "Payroll analyst: two declared model calls")
