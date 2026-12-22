@@ -2,7 +2,7 @@
 
 - Status: Draft
 - Authors: The Undenia Authors
-- Discussion: #53 (user story), pull request to be linked
+- Discussion: #99 (parent user story #53)
 
 ## Summary
 
