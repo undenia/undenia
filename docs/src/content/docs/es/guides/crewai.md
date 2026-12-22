@@ -48,12 +48,16 @@ Un fallo de Undenia nunca bloquea ni ralentiza un equipo. Los eventos pasan por 
 
 CrewAI envía algunas llamadas a modelos a través de LiteLLM. Si el logger de `undenia-litellm` está activo en el mismo proceso, esas llamadas se registrarían dos veces. Por defecto (`UNDENIA_CREWAI_LLM_EVENTS=auto`), el conector se las deja a `undenia-litellm` y sigue registrando los usos de herramientas. Usa `always` para registrar cada llamada a un modelo con el agente del equipo, o `never` para registrar solo las herramientas. CrewAI reemplaza `litellm.callbacks` antes de cada llamada: registra el logger de LiteLLM en `litellm.success_callback` y `litellm.failure_callback` si quieres que se mantenga.
 
+## Modo estricto
+
+Por defecto, un fallo de Undenia nunca bloquea ni ralentiza tus equipos. Con `UNDENIA_CREWAI_STRICT=true`, una llamada a un modelo o un uso de herramienta que Undenia no puede registrar se rechaza en lugar de ejecutarse sin pruebas. Antes de cada llamada, el conector declara la petición a Undenia y espera a que la acepte, como máximo `UNDENIA_CREWAI_STRICT_TIMEOUT` segundos (2 por defecto). Si Undenia no la acepta, una llamada a un modelo falla con el error `LLMCallBlockedError` de CrewAI y nunca llega al proveedor, y una herramienta no se ejecuta (se avisa al agente de que se ha bloqueado). Cada llamada se sigue registrando una sola vez: la petición antes de la llamada y la respuesta al terminar. El modo estricto no se aplica a las llamadas a modelos que se dejan a `undenia-litellm`.
+
 ## La configuración más sólida
 
 El conector convierte a CrewAI en un testigo. Alguien que controle la máquina de CrewAI podría omitir llamadas. Para registrar también lo que realmente salió hacia el proveedor, firmado por construcción, apunta los modelos de los equipos a `undenia-gateway` (`LLM(base_url="https://gateway.example.com/openai/v1", api_key=<token de la pasarela>)`). La pasarela registra el tráfico hacia los modelos y el conector añade qué agente del equipo lo pidió, además de los usos de herramientas, que la pasarela nunca ve.
 
 ## Límites
 
-- Todavía no hay modo estricto: las llamadas se registran a posteriori y nunca se rechazan cuando Undenia no está disponible.
+- El modo estricto no controla las llamadas a modelos que se dejan a `undenia-litellm`; crea el listener antes de que arranque el equipo.
 - Los dos eventos de una llamada se envían al terminar la llamada; una llamada todavía en curso cuando se mata el proceso no se registra.
 - El conector solo conoce lo que informan los eventos de CrewAI. Una herramienta ejecutada fuera del mecanismo de herramientas de CrewAI no se registra.
