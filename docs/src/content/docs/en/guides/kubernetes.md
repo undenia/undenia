@@ -1,6 +1,8 @@
 ---
 title: Kubernetes
 description: Capture every container of a cluster with one sensor per node.
+sidebar:
+  order: 3
 ---
 
 The Linux sensor uses eBPF, which runs in the node's kernel. One sensor per node sees every container on it, so the sensor is deployed as a DaemonSet.

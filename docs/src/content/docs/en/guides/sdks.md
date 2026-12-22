@@ -1,6 +1,8 @@
 ---
 title: SDKs
 description: Declare what your agent does and verify evidence logs from Python or TypeScript.
+sidebar:
+  order: 2
 ---
 
 The Python and TypeScript SDKs serve two purposes.
