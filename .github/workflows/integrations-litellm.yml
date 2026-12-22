@@ -129,7 +129,13 @@ jobs:
           python-version: "3.13"
           enable-cache: false
       - name: Install
-        run: uv sync --locked --group e2e
+        # The proxy extra is installed here, at the locked LiteLLM version, and
+        # kept out of uv.lock: it pulls copyleft and proprietary packages
+        # (litellm-enterprise, psycopg) that the connector never ships.
+        run: |
+          uv sync --locked
+          version=$(uv pip show litellm | sed -n 's/^Version: //p')
+          uv pip install "litellm[proxy]==${version}"
       - name: Run
         run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 

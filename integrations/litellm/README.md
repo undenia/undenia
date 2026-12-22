@@ -101,8 +101,9 @@ End to end, with a real LiteLLM proxy routing through `undenia-gateway` and the 
 
 ```bash
 cargo build -p undenia-gateway -p undenia-verify   # from the repository root
-uv sync --group e2e
-uv run python e2e/run.py --bin-dir ../../target/debug
+uv sync
+uv pip install "litellm[proxy]==$(uv pip show litellm | sed -n 's/^Version: //p')"
+uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 ```
 
 ## License

@@ -15,7 +15,9 @@ that the declared events are there and that no prompt, answer or key leaked.
 
 Usage (from integrations/litellm, after ``cargo build -p undenia-gateway -p undenia-verify``)::
 
-    uv run --group e2e python e2e/run.py --bin-dir ../../target/debug
+    uv sync
+    uv pip install "litellm[proxy]==<the locked LiteLLM version>"
+    uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
 Exit code 0 when every check passes.
 """
