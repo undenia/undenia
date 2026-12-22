@@ -1,0 +1,490 @@
+{
+  "llama_index_core": "0.14.26",
+  "llama_index_llms_openai": "0.9.1",
+  "records": [
+    {
+      "id": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848",
+      "kind": "run",
+      "name": "contract_agent",
+      "op": "enter",
+      "parent": null,
+      "workflow": "FunctionAgent"
+    },
+    {
+      "event": "AgentWorkflowStartEvent",
+      "id": "BaseWorkflowAgent.init_run-5ce16dca-ce0a-4671-9873-edc3290c35c2",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentInput",
+      "id": "BaseWorkflowAgent.setup_agent-38e52111-3bcd-41a7-8d4a-ffc1f8a7ddab",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentSetup",
+      "id": "BaseWorkflowAgent.run_agent_step-20abec2d-9ea9-4e25-8980-c45460cde0d2",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "class": "OpenAI",
+      "id": "OpenAI._prepare_chat_with_tools-b4d9aa09-54f7-4389-ac01-4f8da8577431",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": "BaseWorkflowAgent.run_agent_step-20abec2d-9ea9-4e25-8980-c45460cde0d2"
+    },
+    {
+      "id": "OpenAI._prepare_chat_with_tools-b4d9aa09-54f7-4389-ac01-4f8da8577431",
+      "op": "exit"
+    },
+    {
+      "class": "OpenAI",
+      "id": "OpenAI.achat-97eaf298-66bf-4eaf-9994-a4d0455ea98b",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": "BaseWorkflowAgent.run_agent_step-20abec2d-9ea9-4e25-8980-c45460cde0d2"
+    },
+    {
+      "additional_kwargs": {
+        "parallel_tool_calls": true,
+        "tool_choice": "auto"
+      },
+      "class_name": "LLMChatStartEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "model_dict": {
+        "class_name": "openai_llm",
+        "is_chat_model": true,
+        "model_name": "gpt-4o-mini"
+      },
+      "op": "event",
+      "span_id": "OpenAI.achat-97eaf298-66bf-4eaf-9994-a4d0455ea98b",
+      "tags": {
+        "llamaindex.run_id": "FByJtMl2sI"
+      }
+    },
+    {
+      "class_name": "LLMChatEndEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": null,
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {
+            "tool_calls": [
+              {
+                "function": {
+                  "arguments": "{\"clause\": \"ARG-MARK clause-7\"}",
+                  "name": "lookup_clause"
+                },
+                "id": "call_e2e_6",
+                "type": "function"
+              }
+            ]
+          },
+          "blocks": [
+            {
+              "block_type": "tool_call",
+              "tool_call_id": "call_e2e_6",
+              "tool_kwargs": "{\"clause\": \"ARG-MARK clause-7\"}",
+              "tool_name": "lookup_clause"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "finish_reason": "tool_calls",
+              "index": 0,
+              "logprobs": null,
+              "message": {
+                "annotations": null,
+                "audio": null,
+                "content": null,
+                "function_call": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": [
+                  {
+                    "function": {
+                      "arguments": "{\"clause\": \"ARG-MARK clause-7\"}",
+                      "name": "lookup_clause"
+                    },
+                    "id": "call_e2e_6",
+                    "type": "function"
+                  }
+                ]
+              }
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-6",
+          "metadata": null,
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "object": "chat.completion",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        }
+      },
+      "span_id": "OpenAI.achat-97eaf298-66bf-4eaf-9994-a4d0455ea98b",
+      "tags": {
+        "llamaindex.run_id": "FByJtMl2sI"
+      }
+    },
+    {
+      "id": "OpenAI.achat-97eaf298-66bf-4eaf-9994-a4d0455ea98b",
+      "op": "exit"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentOutput",
+      "id": "BaseWorkflowAgent.parse_agent_output-e33b3350-9f2c-4c3c-9e82-7577ad5cf7b2",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "event": "ToolCall",
+      "id": "BaseWorkflowAgent.call_tool-f501a551-5b33-4d09-9283-fda7f7261a96",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848",
+      "tool_id": "call_e2e_6",
+      "tool_name": "lookup_clause"
+    },
+    {
+      "arguments": {
+        "kwargs": {
+          "clause": "ARG-MARK clause-7"
+        }
+      },
+      "id": "FunctionTool.acall-f87bb590-edad-41cc-8064-57269aa8aca8",
+      "kind": "tool",
+      "op": "enter",
+      "parent": "BaseWorkflowAgent.call_tool-f501a551-5b33-4d09-9283-fda7f7261a96",
+      "tool": "lookup_clause"
+    },
+    {
+      "id": "FunctionTool.acall-f87bb590-edad-41cc-8064-57269aa8aca8",
+      "op": "exit",
+      "result": {
+        "content": "RESULT-MARK clause 7 text",
+        "is_error": false
+      }
+    },
+    {
+      "event": "ToolCallResult",
+      "id": "BaseWorkflowAgent.aggregate_tool_results-aa1ec1e5-c651-48ef-9062-c3017edda392",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848",
+      "tool_id": "call_e2e_6",
+      "tool_name": "lookup_clause"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentInput",
+      "id": "BaseWorkflowAgent.setup_agent-30467528-54fe-495b-8be2-12a44330e6ea",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentSetup",
+      "id": "BaseWorkflowAgent.run_agent_step-32425a4a-6a12-4c7f-9f5a-b3825e5adb91",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    },
+    {
+      "class": "OpenAI",
+      "id": "OpenAI._prepare_chat_with_tools-4f5d89d8-1663-4333-a7f6-5a8230ffbb41",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": "BaseWorkflowAgent.run_agent_step-32425a4a-6a12-4c7f-9f5a-b3825e5adb91"
+    },
+    {
+      "id": "OpenAI._prepare_chat_with_tools-4f5d89d8-1663-4333-a7f6-5a8230ffbb41",
+      "op": "exit"
+    },
+    {
+      "class": "OpenAI",
+      "id": "OpenAI.achat-9e56fdb0-bf3b-463b-bf15-8b03c146fa6f",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": "BaseWorkflowAgent.run_agent_step-32425a4a-6a12-4c7f-9f5a-b3825e5adb91"
+    },
+    {
+      "additional_kwargs": {
+        "parallel_tool_calls": true,
+        "tool_choice": "auto"
+      },
+      "class_name": "LLMChatStartEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "additional_kwargs": {
+            "tool_calls": [
+              {
+                "function": {
+                  "arguments": "{\"clause\": \"ARG-MARK clause-7\"}",
+                  "name": "lookup_clause"
+                },
+                "id": "call_e2e_6",
+                "type": "function"
+              }
+            ]
+          },
+          "blocks": [
+            {
+              "block_type": "tool_call",
+              "tool_call_id": "call_e2e_6",
+              "tool_kwargs": "{\"clause\": \"ARG-MARK clause-7\"}",
+              "tool_name": "lookup_clause"
+            }
+          ],
+          "role": "assistant"
+        },
+        {
+          "additional_kwargs": {
+            "tool_call_id": "call_e2e_6"
+          },
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "RESULT-MARK clause 7 text"
+            }
+          ],
+          "role": "tool"
+        }
+      ],
+      "model_dict": {
+        "class_name": "openai_llm",
+        "is_chat_model": true,
+        "model_name": "gpt-4o-mini"
+      },
+      "op": "event",
+      "span_id": "OpenAI.achat-9e56fdb0-bf3b-463b-bf15-8b03c146fa6f",
+      "tags": {
+        "llamaindex.run_id": "FByJtMl2sI"
+      }
+    },
+    {
+      "class_name": "LLMChatEndEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        },
+        {
+          "additional_kwargs": {
+            "tool_calls": [
+              {
+                "function": {
+                  "arguments": "{\"clause\": \"ARG-MARK clause-7\"}",
+                  "name": "lookup_clause"
+                },
+                "id": "call_e2e_6",
+                "type": "function"
+              }
+            ]
+          },
+          "blocks": [
+            {
+              "block_type": "tool_call",
+              "tool_call_id": "call_e2e_6",
+              "tool_kwargs": "{\"clause\": \"ARG-MARK clause-7\"}",
+              "tool_name": "lookup_clause"
+            }
+          ],
+          "role": "assistant"
+        },
+        {
+          "additional_kwargs": {
+            "tool_call_id": "call_e2e_6"
+          },
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "RESULT-MARK clause 7 text"
+            }
+          ],
+          "role": "tool"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": null,
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "finish_reason": "stop",
+              "index": 0,
+              "logprobs": null,
+              "message": {
+                "annotations": null,
+                "audio": null,
+                "content": "ANSWER-MARK clause 7 holds",
+                "function_call": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": null
+              }
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-7",
+          "metadata": null,
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "object": "chat.completion",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        }
+      },
+      "span_id": "OpenAI.achat-9e56fdb0-bf3b-463b-bf15-8b03c146fa6f",
+      "tags": {
+        "llamaindex.run_id": "FByJtMl2sI"
+      }
+    },
+    {
+      "id": "OpenAI.achat-9e56fdb0-bf3b-463b-bf15-8b03c146fa6f",
+      "op": "exit"
+    },
+    {
+      "current_agent_name": "contract_agent",
+      "event": "AgentOutput",
+      "id": "BaseWorkflowAgent.parse_agent_output-163ccdfb-dd2b-4264-809b-c865718aeaf3",
+      "kind": "step",
+      "op": "enter",
+      "parent": "FunctionAgent.run-5732a045-6aac-4119-a798-05642c604848"
+    }
+  ],
+  "scenario": "agent_tool_call"
+}
