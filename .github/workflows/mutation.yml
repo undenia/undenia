@@ -48,6 +48,7 @@ env:
   # kept at the same value.
   MUTATION_MIN_SCORE: "80"
   CARGO_MUTANTS_VERSION: "27.1.0"
+  STRYKER_VERSION: "10.2.0"
   # Number of parallel jobs for the full Rust run; keep in sync with the
   # matrix below.
   RUST_SHARDS: "8"
@@ -302,7 +303,14 @@ jobs:
           cache-dependency-path: sdks/typescript/pnpm-lock.yaml
       - name: Install
         if: steps.select.outputs.run == 'true'
-        run: pnpm install --frozen-lockfile
+        # Stryker is installed here only, at a pinned version, not in the
+        # SDK's lock file: it pulls Babel and caniuse-lite (CC-BY-4.0), which
+        # the dependency policy keeps out of the repository's lock files.
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm add --save-dev --save-exact \
+            "@stryker-mutator/core@${STRYKER_VERSION}" \
+            "@stryker-mutator/vitest-runner@${STRYKER_VERSION}"
       - name: Run Stryker
         if: steps.select.outputs.run == 'true'
         env:

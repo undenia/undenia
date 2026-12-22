@@ -43,7 +43,10 @@ cargo mutants -j 2 --re '^spec/rust/src/merkle\.rs'   # one file
 git diff origin/main > my.diff && cargo mutants --in-diff my.diff
 
 cd sdks/typescript
+# Not in the lock file (see mutation.yml); do not commit the change.
+pnpm add -D --save-exact @stryker-mutator/core@10.2.0 @stryker-mutator/vitest-runner@10.2.0
 pnpm exec stryker run --mutate src/encoding.ts        # one file
+git checkout package.json pnpm-lock.yaml
 ```
 
 A full Rust run is about 1 000 mutants of a few dozen seconds each: let CI do
