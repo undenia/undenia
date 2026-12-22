@@ -20,7 +20,7 @@ The events go to the local Undenia sensor or to the Undenia gateway. The sensor 
 pip install undenia-litellm
 ```
 
-Python 3.10 or newer, LiteLLM 1.100 or newer. Version 1.107.0 is excluded: it was the compromised release of 21 October 2026. CI tests LiteLLM 1.100.0 on Python 3.11 (that release does not import on Python 3.10), the locked version on Python 3.10 and 3.13, and the newest release every week.
+Python 3.11 or newer, LiteLLM 1.100 or newer. Version 1.107.0 is excluded: it was the compromised release of 21 October 2026. CI tests LiteLLM 1.100.0, the locked version on Python 3.11 and 3.13, and the newest release every week.
 
 ## LiteLLM proxy
 

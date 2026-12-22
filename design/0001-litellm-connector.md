@@ -87,7 +87,7 @@ Default mode is the SDK's: `emit` only enqueues; the queue is bounded; a full qu
 
 ### Packaging
 
-- Distribution `undenia-litellm`, module `undenia_litellm`, in `integrations/litellm/`, Apache-2.0, Python ≥ 3.10. It keeps the core SDK at one runtime dependency.
+- Distribution `undenia-litellm`, module `undenia_litellm`, in `integrations/litellm/`, Apache-2.0, Python ≥ 3.11 (Python 3.10 reached its end of life in October 2026, and several dependencies of LiteLLM no longer ship fixes for it). It keeps the core SDK at one runtime dependency.
 - Dependencies: `undenia` and `litellm>=1.100,!=1.107.0,<2`. Version 1.107.0 is excluded because it was the compromised release of 21 October 2026. CI tests the lowest and the latest allowed versions, and a weekly job catches new LiteLLM releases (#47).
 - Proxy configuration: `litellm_settings: callbacks: undenia_litellm.proxy_handler_instance`. The instance is configured from environment variables (`UNDENIA_ENDPOINT`, `UNDENIA_TOKEN`, `UNDENIA_LITELLM_AGENT_FROM`, `UNDENIA_LITELLM_DEFAULT_AGENT`).
 

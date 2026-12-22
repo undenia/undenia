@@ -123,11 +123,11 @@ def _hash(value: object) -> str:
 
 def _time(value: object) -> str | None:
     if isinstance(value, _dt.datetime):
-        when = value if value.tzinfo else value.replace(tzinfo=_dt.timezone.utc)
+        when = value if value.tzinfo else value.replace(tzinfo=_dt.UTC)
         return format_time(when)
     if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0:
         try:
-            return format_time(_dt.datetime.fromtimestamp(float(value), _dt.timezone.utc))
+            return format_time(_dt.datetime.fromtimestamp(float(value), _dt.UTC))
         except (OverflowError, OSError, ValueError):
             return None
     return None
