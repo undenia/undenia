@@ -1,0 +1,190 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenHands connector (integrations/openhands): lint, tests on the lowest, the
+# tested and the latest OpenHands software agent SDK, and the end-to-end chain
+# OpenHands agent → undenia-gateway → verified export. Runs weekly too, to
+# catch a new OpenHands release that changes its events (#60).
+#
+# openhands-sdk and openhands-tools are installed here and kept out of
+# uv.lock: they pull packages under licenses this repository does not allow in
+# its lock files (a proprietary package through lmnr, LGPL func-timeout,
+# Unlicense, MIT-CMU). The connector never ships them. openhands-agent-server
+# is installed too, for the test of `--import-modules openhands_undenia.auto`.
+name: OpenHands connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/openhands/**"
+      - "integrations/litellm/src/**"
+      - "integrations/litellm/pyproject.toml"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openhands.yml"
+  pull_request:
+    paths:
+      - "integrations/openhands/**"
+      - "integrations/litellm/src/**"
+      - "integrations/litellm/pyproject.toml"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openhands.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  OPENHANDS_SUPPRESS_BANNER: "1"
+  # The OpenHands release the connector is developed against (fixtures).
+  OPENHANDS_TESTED: "1.73.1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/openhands
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, openhands-sdk ${{ matrix.openhands }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported OpenHands software agent SDK.
+          - python: "3.12"
+            openhands: "1.60.0"
+          # Tested version, on the oldest and newest supported Python.
+          - python: "3.12"
+            openhands: tested
+          - python: "3.13"
+            openhands: tested
+          # Newest release on PyPI (weekly canary).
+          - python: "3.13"
+            openhands: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install tmux (terminal tool)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q tmux
+      - name: Install
+        env:
+          OPENHANDS: ${{ matrix.openhands }}
+        run: |
+          uv sync --locked
+          # The three packages are released together, with the same version.
+          case "$OPENHANDS" in
+            latest) uv pip install --upgrade openhands-sdk openhands-tools openhands-agent-server ;;
+            *)
+              version="$OPENHANDS"
+              [ "$version" = tested ] && version="$OPENHANDS_TESTED"
+              uv pip install "openhands-sdk==${version}" "openhands-tools==${version}" \
+                "openhands-agent-server==${version}"
+              ;;
+          esac
+          uv pip show openhands-sdk litellm | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  e2e:
+    name: end to end (OpenHands agent → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install tmux (terminal tool)
+        working-directory: .
+        run: sudo apt-get update -q && sudo apt-get install -y -q tmux
+      - name: Install
+        run: |
+          uv sync --locked
+          uv pip install "openhands-sdk==${OPENHANDS_TESTED}" "openhands-tools==${OPENHANDS_TESTED}"
+      - name: Run
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OpenHands connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: openhands" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: openhands" --label bug \
+              --body "The weekly run against the latest OpenHands release failed: $RUN_URL"
+          fi
