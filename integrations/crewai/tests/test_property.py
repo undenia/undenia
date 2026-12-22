@@ -62,3 +62,47 @@ def test_tool_events_leak_nothing(
     for secret in (args, result, error):
         assert secret not in out
     assert events[0].data["args_sha256"] == events[1].data["args_sha256"]
+
+
+class _Recorder:
+    def __init__(self) -> None:
+        self.sent: list[dict[str, Any]] = []
+
+    def send_now(self, kind: str, data: Any) -> bool:
+        self.sent.append(dict(data))
+        return True
+
+
+@settings(max_examples=100, deadline=None, suppress_health_check=[HealthCheck.too_slow])  # type: ignore[untyped-decorator]
+@given(prompt=content, args=content)  # type: ignore[untyped-decorator]
+def test_strict_hooks_leak_nothing(prompt: str, args: str) -> None:
+    """What the strict-mode hooks declare before a call holds no content either."""
+    from types import SimpleNamespace
+
+    from crewai.events import crewai_event_bus
+
+    from crewai_undenia import UndeniaListener
+
+    recorder = _Recorder()
+    with crewai_event_bus.scoped_handlers():
+        listener = UndeniaListener(strict=True, client_factory=lambda a, n: recorder)  # type: ignore[arg-type,return-value]
+        try:
+            agent = SimpleNamespace(id="a", role="Role", tools=[])
+            llm_ctx = SimpleNamespace(
+                llm=SimpleNamespace(model="m"),
+                messages=[{"role": "user", "content": prompt}],
+                agent=agent,
+                task=None,
+                crew=None,
+            )
+            tool_ctx = SimpleNamespace(
+                tool_name="search", tool_input={"q": args}, agent=agent, task=None, crew=None
+            )
+            assert listener._strict_llm_hook(llm_ctx) is None
+            assert listener._strict_tool_hook(tool_ctx) is None
+        finally:
+            listener.disable()
+    out = json.dumps(recorder.sent, ensure_ascii=False)
+    assert len(recorder.sent) == 2
+    for secret in (prompt, args):
+        assert secret not in out

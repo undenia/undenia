@@ -48,12 +48,16 @@ A failure of Undenia never blocks or slows a crew. Events go into a bounded queu
 
 CrewAI sends some model calls through LiteLLM. If the `undenia-litellm` logger is active in the same process, those calls would be recorded twice. By default (`UNDENIA_CREWAI_LLM_EVENTS=auto`) the connector leaves them to `undenia-litellm` and still records the tool uses. Set `always` to record every model call with the crew agent, or `never` to record tool uses only. CrewAI replaces `litellm.callbacks` before each call: register the LiteLLM logger in `litellm.success_callback` and `litellm.failure_callback` if you want it to stay.
 
+## Strict mode
+
+By default, a failure of Undenia never blocks or slows your crews. With `UNDENIA_CREWAI_STRICT=true`, a model call or a tool use that Undenia cannot record is refused instead of running without evidence. Before each call, the connector declares the request to Undenia and waits for it to be accepted, for at most `UNDENIA_CREWAI_STRICT_TIMEOUT` seconds (default 2). If Undenia does not accept it, a model call fails with CrewAI's `LLMCallBlockedError` and never reaches the provider, and a tool is not run (the agent is told that it was blocked). Each call is still recorded once: the request before the call, the response when it ends. Strict mode does not apply to model calls left to `undenia-litellm`.
+
 ## Strongest setup
 
 The connector makes CrewAI a witness. Someone who controls the CrewAI host could leave calls out. To also record what really left for the provider, signed by construction, point the crews' models at `undenia-gateway` (`LLM(base_url="https://gateway.example.com/openai/v1", api_key=<gateway token>)`). The gateway records the model traffic and the connector adds which crew agent asked, plus the tool uses that the gateway never sees.
 
 ## Limits
 
-- No strict mode yet: calls are recorded after the fact and are never refused when Undenia is down.
+- Strict mode does not gate model calls left to `undenia-litellm`; create the listener before the crew runs.
 - Both events of a call are sent when the call ends; a call still running when the process is killed is not recorded.
 - The connector only knows what CrewAI's events report. A tool run outside CrewAI's tool machinery is not recorded.

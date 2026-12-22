@@ -117,9 +117,25 @@ Local tools (functions, CrewAI tools) are declared as `mcp.call` / `mcp.result` 
 
 Default mode is the SDK's: `emit` only enqueues; the queue is bounded; a full queue drops the newest event and counts it. Every handler catches everything: errors go to `on_error` and to `stats`, never to CrewAI (CrewAI would only print them, but they are not even raised). The number of events the process could not send is chained in each following event as `connector_dropped`. The handlers run in CrewAI's handler thread pool, not on the agent's thread; they cost about 0.3 ms per model call (p50, two handlers, memory transport) and never wait for the network.
 
-No strict mode in this version: CrewAI's event handlers run after the fact in a thread pool and cannot refuse a call. CrewAI's *LLM call hooks* (`crewai.hooks`, `before_llm_call`, present in every supported version) could; a strict mode built on them is left for a later version (see *Open questions*).
+CrewAI's event handlers run after the fact in a thread pool and cannot refuse a call: strict mode (below) uses CrewAI's call hooks for that.
 
 `listener.flush()` waits for CrewAI's pending handlers (`crewai_event_bus.flush`) and the SDK queues; `listener.close()` also declares the halves still waiting and is registered with `atexit`. `disable()` / `enable()` stop and restart recording (CrewAI 1.10 has no way to unregister a handler).
+
+### Strict mode
+
+Added by #109.
+
+**Extension point.** CrewAI's global `before_llm_call` and `before_tool_call` hooks (`crewai.hooks.register_before_llm_call_hook`, `register_before_tool_call_hook`), present in 1.10.0 and 1.15.54. Verified in both: a hook that returns `False` blocks the call; a hook that *raises* is caught by CrewAI and the call goes ahead (fail-open), so the connector's hooks never raise and return `False` on any refusal or internal error. Agent executors copy the global hook list when they are created (one per task execution), so the listener must exist before the crew runs. `UndeniaListener(strict=True)` registers the two hooks; `disable()` unregisters them and `enable()` registers them again.
+
+**What is blocked.** Model calls made by agents (the executor runs the hooks before `LLM.call`) and direct `LLM.call(...)` (CrewAI runs the hooks inside the call, before the provider request). Tool uses in both of CrewAI's paths: native function calling (the hook runs after `ToolUsageStartedEvent`, before the tool) and the ReAct text format (the hook runs before the tool usage starts). MCP tools are tools like any other. Model calls this connector does not record are not gated: those left to `undenia-litellm` (`llm_events="auto"` with its logger active) and all of them with `llm_events="never"`; LiteLLM's proxy strict mode covers that case.
+
+**Error raised.** CrewAI's own, unchanged: a blocked model call raises `LLMCallBlockedError` (a `ValueError`, "LLM call blocked by before_llm_call hook"; a plain `ValueError` with the same message in 1.10), which ends the crew (verified: no request reaches the provider). A blocked tool is not run and the agent gets CrewAI's message "Tool execution blocked by hook. Tool: <name>" as the tool result; its next model call is then gated too. The connector counts `strict_declared` and `strict_refused` and logs "Undenia could not record this call (strict mode): the call was not sent." on the `crewai_undenia` logger. Raising CrewAI's `HookAborted` would give a clearer message in recent versions, but it is not in 1.10 and older seams swallow it: returning `False` is the one mechanism that fails closed in every supported version.
+
+**Timeout.** `strict_timeout` seconds (default 2, at most 60). `send_now` runs in a daemon thread and the hook waits for it at most that long, so a hung transport only costs that thread. Configuration: `UndeniaListener(strict=True, strict_timeout=...)` or `UNDENIA_CREWAI_STRICT=true` and `UNDENIA_CREWAI_STRICT_TIMEOUT`, read by `import crewai_undenia.listener`, the same scheme as `UNDENIA_LITELLM_STRICT`.
+
+**No double recording.** The hook declares the request half (`llm.request` / `mcp.call`, `declared_before_call: true`) with `send_now` under a fresh token used as `request_id` / `call_id`, and sets that token in a context variable. CrewAI dispatches each event to its handlers with a copy of the emitting context (`contextvars.copy_context()`, verified in both versions), so the handlers see the token of the hook that ran just before in the same context. When the pair is declared, the listener takes the token seen with the *end* event (always emitted after the hook; the start event precedes the hook in the native tool path and in direct `LLM.call`), and declares only the response half, with the token as id, CrewAI's own call id as `crewai_call_id`, and for model calls `request_body_sha256`, the hash of the messages CrewAI actually sent (hooks registered later may change them). Each token is taken once. For direct `LLM.call` the hook also sees CrewAI's call id (set while the call runs) and binds it to the token; it also uses it to declare once when a version runs the hooks twice for one call (executor, then `LLM.call`).
+
+**Limits.** A declaration that reaches Undenia after the timeout leaves a request whose call was refused. A call that a hook registered after this one blocks leaves a declared request without a response. In the native tool path, the start and end events of a tool that strict mode blocked are still recorded after the fact, as a pair whose result is CrewAI's "blocked" message.
 
 ### Packaging
 
@@ -146,12 +162,11 @@ No strict mode in this version: CrewAI's event handlers run after the fact in a 
 
 ## Validation
 
-`integrations/crewai/e2e/run.py` runs a real CrewAI application (`e2e/crew_app.py`: one import line enables the connector) on loopback: a fake OpenAI provider, `undenia-gateway` in front of it, three crews (a local tool, an MCP stdio server, a failing model) whose model calls go through the gateway and whose events the connector declares to the same gateway. The export verifies as intact with `undenia-verify` and `undenia-verify-py`; it holds the gateway's observed `llm.*` events and the connector's declared pairs in order, attributed to the application's gateway token with `<crew>/<role>` as `declared_agent_id`; no prompt, answer, tool argument or result, provider key or token appears in it.
+`integrations/crewai/e2e/run.py` runs a real CrewAI application (`e2e/crew_app.py`: one import line enables the connector) on loopback: a fake OpenAI provider, `undenia-gateway` in front of it, three crews (a local tool, an MCP stdio server, a failing model) whose model calls go through the gateway and whose events the connector declares to the same gateway. The export verifies as intact with `undenia-verify` and `undenia-verify-py`; it holds the gateway's observed `llm.*` events and the connector's declared pairs in order, attributed to the application's gateway token with `<crew>/<role>` as `declared_agent_id`; no prompt, answer, tool argument or result, provider key or token appears in it. Two more runs check strict mode: with Undenia unreachable the crew is refused and no request reaches the provider; with Undenia reachable each call is declared before it runs and recorded once, request before response.
 
 ## Open questions
 
 - Approval of this document by a maintainer: the implementation was written in the same pull request, so the design can still change before release.
 - Should local tools get a `tool.call` / `tool.result` kind (SPEC change) instead of `mcp.*` with `server = "crewai:local"`?
-- Strict mode on CrewAI's `before_llm_call` hooks: refuse a model call that cannot be declared first?
 - Record crew, task and agent lifecycle events (kickoff, task completed, delegation)? They would need a declared kind the sensor and the gateway accept.
 - Listing in CrewAI's documentation (observability section): to be asked in CrewAI's GitHub Discussions by a maintainer (phase 4).
