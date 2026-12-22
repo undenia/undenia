@@ -149,7 +149,8 @@ def test_agent_per_profile(transport: MemoryTransport, factory: Any) -> None:
     for _ in range(3):
         plugin.on_pre_api_request(model="m")
     plugin.flush(2.0)
-    assert [e["agent"]["id"] for e in transport.events] == ["alpha", "beta", "hermes"]
+    # One client (and one sending thread) per agent: compare without order.
+    assert sorted(e["agent"]["id"] for e in transport.events) == ["alpha", "beta", "hermes"]
     assert plugin.stats.clients == 3
     plugin.close()
 
