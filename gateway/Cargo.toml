@@ -66,6 +66,7 @@ zeroize = { version = "1.8", features = ["std"] }
 [dev-dependencies]
 proptest.workspace = true
 tempfile = "3"
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
 tokio = { version = "1.40", features = ["test-util"] }
 
 [lints]
