@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# Capture harness of the OTLP receiver's framework fixtures (#111). Not
+# published. This environment only decodes, scrubs and summarizes OTLP; the
+# frameworks are installed per capture with `uv run --with` (frameworks.py).
+[project]
+name = "undenia-otlp-capture"
+version = "0.0.0"
+description = "Captures real OTLP requests of agent frameworks as content-free fixtures"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = [
+  "opentelemetry-proto>=1.30,<2",
+  "protobuf>=5,<8",
+]
+
+[dependency-groups]
+dev = ["mypy>=1.10", "types-protobuf>=5"]
+
+[tool.uv]
+package = false
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["capture.py", "scrub.py", "attributes.py", "frameworks.py", "fake_provider.py"]
+
+[[tool.mypy.overrides]]
+module = ["opentelemetry.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+# Local tooling: starts local processes and uses fixed test values.
+"*.py" = ["S105", "S106", "S310", "S603", "S607", "E402"]
+"apps/*.py" = ["S105", "S106", "INP001"]
