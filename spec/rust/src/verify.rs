@@ -682,6 +682,15 @@ impl SensorState {
                 seg.signed_upto = Some(seg.signed_upto.map_or(seq, |s| s.max(seq)));
             }
         }
+        self.release_window(seq);
+        // Keep only the key entry in force at `seq` and later ones.
+        if let Some(pos) = self.key_history.iter().rposition(|(from, _)| *from <= seq) {
+            self.key_history.drain(..pos);
+        }
+    }
+
+    /// Frees the hashes of the unsigned events up to `seq`.
+    fn release_window(&mut self, seq: u64) {
         while self.window_start <= seq && !self.window.is_empty() {
             self.window.pop_front();
             self.window_start += 1;
@@ -689,10 +698,21 @@ impl SensorState {
         if self.window.is_empty() {
             self.window_start = self.window_start.max(seq.saturating_add(1));
         }
-        // Keep only the key entry in force at `seq` and later ones.
-        if let Some(pos) = self.key_history.iter().rposition(|(from, _)| *from <= seq) {
-            self.key_history.drain(..pos);
+    }
+
+    /// Keeps the hash of an unsigned event, dropping the oldest one beyond
+    /// [`MAX_UNSIGNED_WINDOW`]. True the first time that happens.
+    fn push_unsigned(&mut self, h: Hash256) -> bool {
+        self.window.push_back(h);
+        if self.window.len() > MAX_UNSIGNED_WINDOW {
+            self.window.pop_front();
+            self.window_start += 1;
+            if !self.window_overflow {
+                self.window_overflow = true;
+                return true;
+            }
         }
+        false
     }
 }
 
@@ -1097,19 +1117,13 @@ impl Verifier {
             st.best_effort += 1;
             st.first_best_effort.get_or_insert((m, line));
         }
-        st.window.push_back(h);
-        if st.window.len() > MAX_UNSIGNED_WINDOW {
-            st.window.pop_front();
-            st.window_start += 1;
-            if !st.window_overflow {
-                st.window_overflow = true;
-                out.push((
-                    FindingCode::LimitReached,
-                    Some(m),
-                    None,
-                    format!("more than {MAX_UNSIGNED_WINDOW} events without a checkpoint at line {line}; older ones can no longer be checked"),
-                ));
-            }
+        if st.push_unsigned(h) {
+            out.push((
+                FindingCode::LimitReached,
+                Some(m),
+                None,
+                format!("more than {MAX_UNSIGNED_WINDOW} events without a checkpoint at line {line}; older ones can no longer be checked"),
+            ));
         }
 
         // Control events.
