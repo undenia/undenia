@@ -19,6 +19,16 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
+    # Pushes to main republish /next/ only when the documentation or the code it
+    # documents changed. GitHub does not apply path filters to tag pushes: every
+    # release tag publishes its version.
+    paths:
+      - "docs/**"
+      - "sdks/**"
+      - "gateway/**"
+      - "community-server/**"
+      - "verifier/cli/**"
+      - ".github/workflows/docs.yml"
   pull_request:
     paths:
       - "docs/**"

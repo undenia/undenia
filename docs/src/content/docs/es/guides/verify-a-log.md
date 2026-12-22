@@ -1,6 +1,8 @@
 ---
 title: Verificar un registro
 description: Compruebe usted mismo un paquete de pruebas, sin conexión y sin confiar en nadie.
+sidebar:
+  order: 1
 ---
 
 Cualquiera puede verificar un paquete de pruebas, sin cuenta y sin confiar en Undenia:

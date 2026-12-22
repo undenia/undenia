@@ -1,6 +1,8 @@
 ---
 title: Vérifier un journal
 description: Contrôler vous-même un paquet de preuve, hors ligne, sans faire confiance à personne.
+sidebar:
+  order: 1
 ---
 
 N'importe qui peut vérifier un paquet de preuve, sans compte et sans faire confiance à Undenia :
