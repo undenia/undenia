@@ -75,10 +75,16 @@ RESULT_TEXT = "RESULT-MARK-6157 erin earns plenty"
 PROVIDER_KEY = "provider-key-TEST-0002"
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
+def free_ports(count: int) -> list[int]:
+    """Distinct free loopback ports (all held open together, so none repeats)."""
+    socks = [socket.socket() for _ in range(count)]
+    try:
+        for s in socks:
+            s.bind(("127.0.0.1", 0))
+        return [int(s.getsockname()[1]) for s in socks]
+    finally:
+        for s in socks:
+            s.close()
 
 
 class TlsTerminator:
@@ -118,7 +124,7 @@ class TlsTerminator:
         self.thread.start()
 
 
-def wait_http(url: str, timeout: float = 60.0) -> None:
+def wait_http(url: str, timeout: float = 60.0, log: Path | None = None) -> None:
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
@@ -129,6 +135,8 @@ def wait_http(url: str, timeout: float = 60.0) -> None:
             time.sleep(0.5)
         else:
             return
+    if log is not None and log.exists():
+        print(log.read_text(errors="replace")[-4000:])
     raise SystemExit(f"timeout waiting for {url}")
 
 
@@ -222,7 +230,7 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="undenia-openai-agents-e2e-"))
     print(f"work directory: {work}")
 
-    provider_port, gw_port, admin_port, tls_port = (free_port() for _ in range(4))
+    provider_port, gw_port, admin_port, tls_port = free_ports(4)
     cert, key = work / "cert.pem", work / "key.pem"
     subprocess.run(
         [
@@ -316,7 +324,7 @@ sink:
         serve(provider_port, expected_key=PROVIDER_KEY),
         process([str(gateway_bin), "serve", "--config", str(gw_cfg)], env, work / "gateway.log"),
     ):
-        wait_http(f"http://127.0.0.1:{gw_port}/")
+        wait_http(f"http://127.0.0.1:{gw_port}/", log=work / "gateway.log")
         outcome = asyncio.run(run_agents(f"http://127.0.0.1:{gw_port}/openai/v1", token))
         print(json.dumps({k: v for k, v in outcome.items() if k != "stats"}))
         check(outcome["responses"] == ANSWER_TEXT, "handoff + tool run answers through the gateway")
