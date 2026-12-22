@@ -53,6 +53,9 @@ KINDS = ("connector", "setup", "receiver")
 REGISTRIES = ("pypi", "npm", "github")
 CANARIES = ("latest", "main", "stable")
 VERSION = re.compile(r"^[0-9][0-9A-Za-z.+-]*$")
+# A matrix value such as "1.x" (newest release of a line) moves like a canary:
+# it is not a concrete version that a manifest must declare.
+MOVING = re.compile(r"^[0-9]+(\.[0-9]+)*\.x$")
 SOURCES = ("matrix", "env", "regex", "uv_lock", "pnpm_lock", "json", "pyproject", "package_json")
 VERSION_FIELDS = ("lowest", "locked")
 # `locked` may name the file it is read from instead of repeating a version that
@@ -401,10 +404,11 @@ def _src(check: dict[str, Any]) -> str:
 
 
 def check_closure(ctx: Context, claims: dict, p: Problems) -> None:
-    """Every concrete version in a checked matrix key is declared by a manifest."""
+    """Every concrete version in a checked matrix key is declared by a manifest
+    (a release line such as "1.x" is not concrete)."""
     for (workflow, job, key), declared in sorted(claims.items()):
         for value in matrix_values(ctx.job(workflow, job), key):
-            if VERSION.match(value) and value not in declared:
+            if VERSION.match(value) and not MOVING.match(value) and value not in declared:
                 p.add(
                     workflow,
                     f"job {job} tests {key} {value}, which no compat.json declares "

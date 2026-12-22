@@ -1,0 +1,66 @@
+{
+  "key": "crewai",
+  "title": "CrewAI",
+  "kind": "connector",
+  "guide": "crewai",
+  "workflow": "integrations-crewai.yml",
+  "packages": [
+    {
+      "name": "crewai-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-crewai-v",
+      "readme": "integrations/crewai/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "CrewAI",
+      "package": "crewai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/crewai/pyproject.toml"
+      },
+      "lowest": "1.10.0",
+      "locked": {
+        "uv_lock": "integrations/crewai/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The locked version is also tested with undenia-litellm installed (no double recording), with the LiteLLM version of the LiteLLM connector's lock file.",
+        "fr": "La version verrouillée est aussi testée avec undenia-litellm installé (pas de double enregistrement), avec la version de LiteLLM du fichier de verrouillage du connecteur LiteLLM.",
+        "es": "La versión bloqueada también se prueba con undenia-litellm instalado (sin doble registro), con la versión de LiteLLM del archivo de bloqueo del conector LiteLLM."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "crewai"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "crewai"
+          }
+        }
+      ]
+    }
+  ]
+}

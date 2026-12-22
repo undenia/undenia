@@ -1,5 +1,7 @@
 # OpenTelemetry Collector setup
 
+[![Tested with OpenTelemetry Collector Contrib 0.146.1 to latest](https://img.shields.io/badge/tested%20with%20OpenTelemetry%20Collector%20Contrib-0.146.1%20to%20latest-informational)](https://docs.undenia.com/latest/en/reference/connectors/#opentelemetry-collector) [![Weekly canary](https://github.com/undenia/undenia/actions/workflows/integrations-otel-collector.yml/badge.svg?event=schedule)](https://github.com/undenia/undenia/actions/workflows/integrations-otel-collector.yml?query=event%3Aschedule)
+
 Send the GenAI spans of all your services to Undenia from the OpenTelemetry
 Collector you already run, without touching application code. One more
 configuration file adds a `traces/undenia` pipeline: it keeps only the spans
