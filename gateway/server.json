@@ -1,0 +1,87 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.undenia/undenia-gateway",
+  "title": "Undenia gateway",
+  "description": "MCP proxy that records every tool call as signed evidence and enforces per-tool policies",
+  "version": "0.1.0",
+  "websiteUrl": "https://docs.undenia.com/latest/en/guides/mcp-clients/",
+  "repository": {
+    "url": "https://github.com/undenia/undenia",
+    "source": "github",
+    "subfolder": "gateway"
+  },
+  "packages": [
+    {
+      "registryType": "oci",
+      "identifier": "ghcr.io/undenia/undenia-gateway:0.1.0",
+      "runtimeHint": "docker",
+      "runtimeArguments": [
+        {
+          "type": "named",
+          "name": "-p",
+          "value": "127.0.0.1:8787:8787",
+          "description": "Agent-facing listener (set listen: 0.0.0.0:8787 in the configuration)"
+        },
+        {
+          "type": "named",
+          "name": "-v",
+          "value": "{config_file}:/etc/undenia/gateway.yaml:ro",
+          "description": "Gateway configuration, with the upstream MCP servers under mcp.servers",
+          "variables": {
+            "config_file": {
+              "description": "Absolute path of gateway.yaml on the host",
+              "format": "filepath",
+              "isRequired": true
+            }
+          }
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "UNDENIA_GATEWAY_SIGNING_KEY",
+          "description": "Ed25519 seed of the gateway (undenia-gateway keygen)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "UNDENIA_GATEWAY_TOKEN_KEY",
+          "description": "Key of the agent tokens (undenia-gateway keygen)",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "UNDENIA_GATEWAY_ADMIN_TOKEN",
+          "description": "Token of the administration (approvals) API, at least 32 characters",
+          "isRequired": true,
+          "isSecret": true
+        },
+        {
+          "name": "UNDENIA_GATEWAY_BODY_KEY",
+          "description": "Encryption key of stored bodies (undenia-gateway keygen)",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ],
+      "transport": {
+        "type": "streamable-http",
+        "url": "http://localhost:8787/mcp/{mcp_server}",
+        "headers": [
+          {
+            "name": "Authorization",
+            "value": "Bearer {gateway_token}",
+            "description": "Agent token issued by undenia-gateway token",
+            "isRequired": true,
+            "isSecret": true,
+            "variables": {
+              "gateway_token": {
+                "description": "Agent token (ugw1....) issued by undenia-gateway token",
+                "isRequired": true,
+                "isSecret": true
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

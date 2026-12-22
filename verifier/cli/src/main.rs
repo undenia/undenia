@@ -236,6 +236,13 @@ fn human(r: &Report, pinned: bool) -> String {
         for u in &sr.unsigned {
             let _ = writeln!(s, "  unsigned:    seq {}", range(u.from, u.to));
         }
+        if sr.best_effort_events > 0 {
+            let _ = writeln!(
+                s,
+                "  capture:     PARTIAL: {} event(s) from a best-effort capture that can miss events",
+                sr.best_effort_events
+            );
+        }
     }
     if !r.findings.is_empty() {
         let _ = writeln!(s, "\nFindings:");
@@ -243,6 +250,7 @@ fn human(r: &Report, pinned: bool) -> String {
             let sev = match f.severity {
                 Severity::Tampered => "tampered",
                 Severity::Incomplete => "incomplete",
+                Severity::Info => "info",
             };
             let line = f.line.map_or(String::new(), |l| format!("line {l}: "));
             let code = serde_json::to_value(f.code)
@@ -254,6 +262,15 @@ fn human(r: &Report, pinned: bool) -> String {
         if r.findings_omitted > 0 {
             let _ = writeln!(s, "  … and {} more", r.findings_omitted);
         }
+    }
+    if r.sensors.iter().any(|x| x.best_effort_events > 0) {
+        let _ = writeln!(
+            s,
+            "\nNote: some events come from a best-effort capture (for example the macOS \
+             sensor without Endpoint Security). They are authentic, but the sensor may have \
+             missed other activity without recording a gap: do not read this export as a \
+             complete record of that activity."
+        );
     }
     if r.key_source == "pinned_legacy" {
         let _ = writeln!(

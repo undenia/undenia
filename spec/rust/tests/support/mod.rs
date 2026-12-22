@@ -297,6 +297,20 @@ pub fn receipts_file() -> String {
     format!("{}\n", String::from_utf8(r.to_jcs()).unwrap())
 }
 
+/// A certificate request for an Ed25519 TLS key derived from the seed
+/// (`key/tls`), subject "undenia test vector". Ed25519 is deterministic, so
+/// this is the exact output of any conforming PKCS #10 encoder.
+pub const ENROLL_CSR_PEM: &str = "-----BEGIN CERTIFICATE REQUEST-----
+MIGdMFECAQAwHjEcMBoGA1UEAwwTdW5kZW5pYSB0ZXN0IHZlY3RvcjAqMAUGAytl
+cAMhAF5Rt7/UnE/sd6ZhXnTqdJI7MS6kXa+m9Pq1QeNNDdx+oAAwBQYDK2VwA0EA
+Md8xLupSM9bYojHMU0nbbrJOMOIbyEmCzzPU5XeNqSeYX3KP5T6vFGuLEjhpZs5k
+6unVJUu8PsQ+LAHOFXVjAA==
+-----END CERTIFICATE REQUEST-----
+";
+
+/// Token of the enrolment proof vector (not a real token).
+pub const ENROLL_TOKEN: &str = "und_enr_NOT-A-REAL-TOKEN-test-vector";
+
 /// Sensor s3: the standard events with a rotation from s3 to s3-next at seq 5.
 pub fn s3_rotated() -> Vec<Event> {
     let mut specs = standard_events();
@@ -637,7 +651,64 @@ pub fn vectors() -> Vec<Vector> {
         content: export(&rf),
     });
 
+    // Best-effort capture (SPEC §6 `completeness`): a sensor in user-space
+    // capture mode marks the events it observed by sampling.
+    let be = build_chain("s1", best_effort_events());
+    v.push(Vector {
+        name: "valid-best-effort-capture.jsonl",
+        description: "Six events of s1 recorded in user-space capture mode: four carry data.completeness = best_effort (informative finding best_effort_capture), one says exhaustive and one has no completeness member. Status intact.",
+        content: export(&[
+            L::E(be[0].clone()),
+            L::E(be[1].clone()),
+            L::E(be[2].clone()),
+            L::E(be[3].clone()),
+            L::E(be[4].clone()),
+            L::E(be[5].clone()),
+            L::C(checkpoint_at(&be, 5, "s1")),
+        ]),
+    });
+
     v
+}
+
+/// Events of a sensor in best-effort capture mode: (kind, data).
+pub fn best_effort_events() -> Vec<(Kind, Map<String, Value>)> {
+    vec![
+        (
+            Kind::SensorStarted,
+            obj(
+                json!({"version": "0.1.0", "host": "mac-01", "os": "macos", "capture_mode": "userspace", "completeness": "best_effort"}),
+            ),
+        ),
+        (
+            Kind::ProcessExec,
+            obj(
+                json!({"pid": 501, "ppid": 1, "path": "/usr/local/bin/claude", "argv": ["claude"], "uid": 501, "cwd": "/Users/dev/repo", "completeness": "best_effort"}),
+            ),
+        ),
+        (
+            Kind::FileWrite,
+            obj(
+                json!({"pid": 501, "path": "/Users/dev/repo/main.rs", "completeness": "best_effort"}),
+            ),
+        ),
+        (
+            Kind::LlmRequest,
+            obj(
+                json!({"provider": "example", "model": "model-1", "request_id": "req-2", "body_sha256": sha_b64("request body"), "tokens_in": 10, "tokens_out": 0}),
+            ),
+        ),
+        (
+            Kind::NetConnect,
+            obj(
+                json!({"pid": 501, "proto": "tcp", "dst_ip": "203.0.113.7", "dst_port": 443, "completeness": "exhaustive"}),
+            ),
+        ),
+        (
+            Kind::ProcessExit,
+            obj(json!({"pid": 501, "code": 0, "completeness": "best_effort"})),
+        ),
+    ]
 }
 
 /// Lines that every parser MUST reject: (name, line).

@@ -16,21 +16,26 @@
 #include "undenia_filter.h"
 
 #ifdef ALLOC_PRAGMA
+#pragma alloc_text(PAGE, UndeniaInitCaseTable)
 #pragma alloc_text(PAGE, UndeniaPathListFromMultiSz)
 #pragma alloc_text(PAGE, UndeniaLoadParameters)
 #pragma alloc_text(PAGE, UndeniaReplaceProtected)
 #endif
 
+/* Whether the WCHAR at index I lies within the first BYTES bytes (stated in
+ * bytes so that the bound is the one the buffers are annotated with). */
+#define UNDENIA_WCHAR_IN(I, BYTES) ((((SIZE_T)(I)) + 1) * sizeof(WCHAR) <= (SIZE_T)(BYTES))
+
 _Use_decl_annotations_
 NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_PATH_LIST *List)
 {
     PUNDENIA_PATH_LIST list;
-    ULONG chars = Bytes / sizeof(WCHAR);
+    PWCH buffer;
     ULONG i = 0;
 
     PAGED_CODE();
     *List = NULL;
-    if (Bytes % sizeof(WCHAR) != 0 || chars < 1 ||
+    if (Bytes % sizeof(WCHAR) != 0 || Bytes < sizeof(WCHAR) ||
         Bytes > UNDENIA_MAX_PROTECTED_PATHS * (UNDENIA_MAX_NAME_CHARS + 1) * sizeof(WCHAR) + sizeof(WCHAR)) {
         return STATUS_INVALID_PARAMETER;
     }
@@ -38,28 +43,29 @@ NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_
     if (list == NULL) {
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    list->Buffer = (PWCH)ExAllocatePool2(POOL_FLAG_PAGED, Bytes, UNDENIA_TAG);
-    if (list->Buffer == NULL) {
+    buffer = (PWCH)ExAllocatePool2(POOL_FLAG_PAGED, Bytes, UNDENIA_TAG);
+    if (buffer == NULL) {
         ExFreePoolWithTag(list, UNDENIA_TAG);
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    RtlCopyMemory(list->Buffer, MultiSz, Bytes);
+    RtlCopyMemory(buffer, MultiSz, Bytes);
+    list->Buffer = buffer;
 
     /* Split the copy (never the caller's buffer, which may change). */
-    while (i < chars && list->Buffer[i] != L'\0') {
+    while (UNDENIA_WCHAR_IN(i, Bytes) && buffer[i] != L'\0') {
         ULONG start = i;
         ULONG len;
-        while (i < chars && list->Buffer[i] != L'\0') {
+        while (UNDENIA_WCHAR_IN(i, Bytes) && buffer[i] != L'\0') {
             i++;
         }
-        if (i >= chars) {
+        if (!UNDENIA_WCHAR_IN(i, Bytes)) {
             goto invalid; /* not terminated */
         }
         len = i - start;
         if (len > UNDENIA_MAX_NAME_CHARS || list->Count >= UNDENIA_MAX_PROTECTED_PATHS) {
             goto invalid;
         }
-        list->Paths[list->Count].Buffer = &list->Buffer[start];
+        list->Paths[list->Count].Buffer = &buffer[start];
         list->Paths[list->Count].Length = (USHORT)(len * sizeof(WCHAR));
         list->Paths[list->Count].MaximumLength = (USHORT)(len * sizeof(WCHAR));
         list->Count++;
@@ -69,7 +75,8 @@ NTSTATUS UndeniaPathListFromMultiSz(const WCHAR *MultiSz, ULONG Bytes, PUNDENIA_
     return STATUS_SUCCESS;
 
 invalid:
-    UndeniaPathListFree(list);
+    ExFreePoolWithTag(buffer, UNDENIA_TAG);
+    ExFreePoolWithTag(list, UNDENIA_TAG);
     return STATUS_INVALID_PARAMETER;
 }
 
@@ -86,6 +93,41 @@ VOID UndeniaPathListFree(PUNDENIA_PATH_LIST List)
 }
 
 /*
+ * Upper-case mapping of every UTF-16 code unit, filled at DriverEntry from
+ * RtlUpcaseUnicodeChar. The file callbacks may run at APC_LEVEL, where the
+ * Rtl comparison and case conversion routines (PASSIVE_LEVEL only) cannot
+ * be called; the table gives the same case-insensitive comparison as
+ * RtlEqualUnicodeString(..., TRUE) at any IRQL <= APC_LEVEL.
+ */
+static WCHAR UndeniaUpcaseTable[0x10000];
+
+_Use_decl_annotations_
+VOID UndeniaInitCaseTable(VOID)
+{
+    ULONG c;
+    PAGED_CODE();
+    for (c = 0; c < RTL_NUMBER_OF(UndeniaUpcaseTable); c++) {
+        UndeniaUpcaseTable[c] = RtlUpcaseUnicodeChar((WCHAR)c);
+    }
+}
+
+/* Case-insensitive equality of the first Bytes bytes of A and B. */
+_IRQL_requires_max_(APC_LEVEL)
+static BOOLEAN UndeniaEqualNoCase(
+    _In_reads_bytes_(Bytes) const WCHAR *A,
+    _In_reads_bytes_(Bytes) const WCHAR *B,
+    _In_ USHORT Bytes)
+{
+    ULONG i;
+    for (i = 0; UNDENIA_WCHAR_IN(i, Bytes); i++) {
+        if (A[i] != B[i] && UndeniaUpcaseTable[A[i]] != UndeniaUpcaseTable[B[i]]) {
+            return FALSE;
+        }
+    }
+    return TRUE;
+}
+
+/*
  * A name is protected when it equals a prefix (with or without the trailing
  * backslash: the directory itself) or starts with a prefix that ends with a
  * backslash. Comparison is case-insensitive, as NTFS names are by default.
@@ -96,24 +138,21 @@ BOOLEAN UndeniaPathIsProtected(const UNDENIA_PATH_LIST *List, PCUNICODE_STRING N
     ULONG i;
     for (i = 0; i < List->Count; i++) {
         const UNICODE_STRING *p = &List->Paths[i];
-        UNICODE_STRING dir;
         if (p->Length == 0) {
             continue;
         }
-        if (RtlPrefixUnicodeString(p, Name, TRUE)) {
-            if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
-                Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\') {
-                return TRUE;
-            }
+        /* Name starts with the prefix, and the prefix ends with a backslash
+         * or is followed by one (or is the whole name). */
+        if (Name->Length >= p->Length && UndeniaEqualNoCase(p->Buffer, Name->Buffer, p->Length) &&
+            (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' || Name->Length == p->Length ||
+             Name->Buffer[p->Length / sizeof(WCHAR)] == L'\\')) {
+            return TRUE;
         }
         /* The directory named by "X\" is "X". */
-        if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' && p->Length > sizeof(WCHAR)) {
-            dir.Buffer = p->Buffer;
-            dir.Length = p->Length - sizeof(WCHAR);
-            dir.MaximumLength = dir.Length;
-            if (RtlEqualUnicodeString(&dir, Name, TRUE)) {
-                return TRUE;
-            }
+        if (p->Buffer[p->Length / sizeof(WCHAR) - 1] == L'\\' && p->Length > sizeof(WCHAR) &&
+            (SIZE_T)Name->Length + sizeof(WCHAR) == (SIZE_T)p->Length &&
+            UndeniaEqualNoCase(p->Buffer, Name->Buffer, Name->Length)) {
+            return TRUE;
         }
     }
     return FALSE;
@@ -155,10 +194,12 @@ static NTSTATUS UndeniaQueryValue(
     _Outptr_result_bytebuffer_(*Bytes) PVOID *Data,
     _Out_ PULONG Bytes)
 {
+    const ULONG header = (ULONG)FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data);
     UNICODE_STRING name;
     PKEY_VALUE_PARTIAL_INFORMATION info;
-    ULONG size = FIELD_OFFSET(KEY_VALUE_PARTIAL_INFORMATION, Data) + MaxBytes;
+    ULONG size = header + MaxBytes;
     ULONG got = 0;
+    ULONG bytes;
     NTSTATUS status;
     PVOID out;
 
@@ -170,20 +211,27 @@ static NTSTATUS UndeniaQueryValue(
         return STATUS_INSUFFICIENT_RESOURCES;
     }
     status = ZwQueryValueKey(Key, &name, KeyValuePartialInformation, info, size, &got);
-    if (NT_SUCCESS(status) && (info->Type != Type || info->DataLength == 0 || info->DataLength > MaxBytes)) {
+    /* Only the first got bytes were written: the data length is taken from
+     * got and must agree with the header. */
+    if (NT_SUCCESS(status) && (got < header || got > size)) {
         status = STATUS_OBJECT_TYPE_MISMATCH;
     }
     if (!NT_SUCCESS(status)) {
         ExFreePoolWithTag(info, UNDENIA_TAG);
         return status;
     }
-    out = ExAllocatePool2(POOL_FLAG_PAGED, info->DataLength, UNDENIA_TAG);
+    bytes = got - header;
+    if (info->Type != Type || bytes == 0 || bytes > MaxBytes || info->DataLength != bytes) {
+        ExFreePoolWithTag(info, UNDENIA_TAG);
+        return STATUS_OBJECT_TYPE_MISMATCH;
+    }
+    out = ExAllocatePool2(POOL_FLAG_PAGED, bytes, UNDENIA_TAG);
     if (out == NULL) {
         ExFreePoolWithTag(info, UNDENIA_TAG);
         return STATUS_INSUFFICIENT_RESOURCES;
     }
-    RtlCopyMemory(out, info->Data, info->DataLength);
-    *Bytes = info->DataLength;
+    RtlCopyMemory(out, info->Data, bytes);
+    *Bytes = bytes;
     *Data = out;
     ExFreePoolWithTag(info, UNDENIA_TAG);
     return STATUS_SUCCESS;

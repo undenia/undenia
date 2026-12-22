@@ -1,0 +1,82 @@
+{
+  "llama_index_core": "0.14.26",
+  "llama_index_llms_openai": "0.9.1",
+  "records": [
+    {
+      "class": "OpenAI",
+      "id": "OpenAI.complete-b205967e-bf0d-4582-bbda-747ca67c7313",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": null
+    },
+    {
+      "additional_kwargs": {},
+      "class_name": "LLMCompletionStartEvent",
+      "model_dict": {
+        "class_name": "openai_llm",
+        "is_chat_model": true,
+        "model_name": "gpt-4o-mini"
+      },
+      "op": "event",
+      "prompt": "PROMPT-MARK is clause 7 enforceable",
+      "span_id": "OpenAI.complete-b205967e-bf0d-4582-bbda-747ca67c7313",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMCompletionEndEvent",
+      "op": "event",
+      "prompt": "PROMPT-MARK is clause 7 enforceable",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": null,
+        "logprobs": null,
+        "raw": {
+          "choices": [
+            {
+              "finish_reason": "stop",
+              "index": 0,
+              "logprobs": null,
+              "message": {
+                "annotations": null,
+                "audio": null,
+                "content": "ANSWER-MARK clause 7 holds",
+                "function_call": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": null
+              }
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-5",
+          "metadata": null,
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "object": "chat.completion",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        },
+        "text": "ANSWER-MARK clause 7 holds"
+      },
+      "span_id": "OpenAI.complete-b205967e-bf0d-4582-bbda-747ca67c7313",
+      "tags": {}
+    },
+    {
+      "id": "OpenAI.complete-b205967e-bf0d-4582-bbda-747ca67c7313",
+      "op": "exit"
+    }
+  ],
+  "scenario": "completion"
+}

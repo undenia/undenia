@@ -207,6 +207,7 @@
   "app.verify.code": "Code",
   "app.verify.findings": "Findings",
   "app.verify.incomplete": "Incomplete",
+  "app.verify.info": "Information",
   "app.verify.intro": "Recompute every hash and check every signature of the stored events against the keys registered at enrolment, exactly as the offline verifier does.",
   "app.verify.message": "Details",
   "app.verify.noFindings": "No finding.",

@@ -1,0 +1,217 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenClaw connector (integrations/openclaw): lint, unit tests and the plugin
+# inside a real OpenClaw (fake provider, no network) on the lowest supported,
+# the locked and the latest OpenClaw releases; the end-to-end chain
+# OpenClaw → undenia-gateway → verified export; the Docker Compose example.
+# Runs weekly too, to catch a new OpenClaw release that changes its hooks.
+name: OpenClaw connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/openclaw/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - ".dockerignore"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openclaw.yml"
+  pull_request:
+    paths:
+      - "integrations/openclaw/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - ".dockerignore"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openclaw.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/openclaw
+
+jobs:
+  test:
+    name: openclaw ${{ matrix.openclaw }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest: first release of the oldest month OpenClaw still supports
+        # (extended-stable); locked: package.json openclaw.build.openclawVersion;
+        # latest: newest release on npm (weekly canary).
+        openclaw: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openclaw/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK of this repository
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Unit tests (coverage ≥ 90 %)
+        run: pnpm coverage
+      - name: Build
+        run: pnpm build
+      # OpenClaw is a host, not a dependency: installed apart from the plugin's
+      # lock file, with lifecycle scripts disabled.
+      - name: Install OpenClaw
+        env:
+          WHICH: ${{ matrix.openclaw }}
+        run: |
+          case "$WHICH" in
+            lowest) version="2026.11.1" ;;
+            locked) version=$(node -p 'require("./package.json").openclaw.build.openclawVersion') ;;
+            latest) version=$(npm view openclaw@latest version) ;;
+          esac
+          dir="${RUNNER_TEMP}/openclaw"
+          mkdir -p "$dir" && cd "$dir" && npm init -y > /dev/null
+          npm install --ignore-scripts "openclaw@${version}"
+          echo "OPENCLAW_BIN=${dir}/node_modules/.bin/openclaw" >> "$GITHUB_ENV"
+          "${dir}/node_modules/.bin/openclaw" --version
+      - name: Plugin in a real OpenClaw
+        run: pnpm test:integration
+      - name: ClawHub package validation
+        if: matrix.openclaw == 'locked'
+        run: npx --yes clawhub@0.28.0 package validate . --out "${RUNNER_TEMP}/clawhub-validation"
+      - name: Audit runtime dependencies
+        if: matrix.openclaw == 'locked'
+        run: pnpm audit --prod
+
+  e2e:
+    name: end to end (OpenClaw → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv (runs undenia-verify-py)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openclaw/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the SDK and the plugin
+        run: |
+          (cd ../../sdks/typescript && pnpm install --frozen-lockfile && pnpm build)
+          pnpm install --frozen-lockfile && pnpm build
+      - name: Install OpenClaw (locked version)
+        run: |
+          version=$(node -p 'require("./package.json").openclaw.build.openclawVersion')
+          dir="${RUNNER_TEMP}/openclaw"
+          mkdir -p "$dir" && cd "$dir" && npm init -y > /dev/null
+          npm install --ignore-scripts "openclaw@${version}"
+          echo "OPENCLAW_BIN=${dir}/node_modules/.bin/openclaw" >> "$GITHUB_ENV"
+      - name: Run
+        run: python3 e2e/run.py --bin-dir ../../target/debug --openclaw-bin "$OPENCLAW_BIN"
+
+  compose:
+    name: Docker Compose example
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv (runs the check with the Python SDK's verifier)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Run the example with a fake provider
+        run: examples/compose/ci/run.sh
+      - name: Logs
+        if: failure()
+        run: cat examples/compose/ci-logs.txt || true
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e, compose]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OpenClaw connector: weekly run failed"
+          gh label create "connector: openclaw" -R "$REPO" --color 5319e7 \
+            --description "OpenClaw connector (integrations/openclaw)" 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "connector: openclaw" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: openclaw" --label bug \
+              --body "The weekly run against the latest OpenClaw release failed: $RUN_URL"
+          fi

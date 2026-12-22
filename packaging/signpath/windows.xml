@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!--
+  Reference copy of the SignPath artifact configuration "windows" used by the
+  sign-windows job of .github/workflows/release.yml (see CODE_SIGNING.md).
+  The authoritative copy is stored in the SignPath project; keep both equal.
+
+  Input: the "windows-unsigned" workflow artifact (a ZIP made by
+  actions/upload-artifact) with
+    undenia-sensor-<version>-x64.exe   the Windows service
+    undenia-sensor-<version>-x64.msi   its installer (user mode only)
+  Kernel driver files (.sys, .cat) are not listed: they are never signed
+  through SignPath, and the release workflow fails if one is present.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="undenia-sensor-*-x64.exe">
+      <authenticode-sign />
+    </pe-file>
+    <msi-file path="undenia-sensor-*-x64.msi">
+      <!-- Deep signing: the service inside the MSI, then the MSI itself. -->
+      <pe-file path="**/undenia-sensor.exe">
+        <authenticode-sign />
+      </pe-file>
+      <authenticode-sign />
+    </msi-file>
+  </zip-file>
+</artifact-configuration>

@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: Apache-2.0
+# CrewAI connector (integrations/crewai): lint, tests on the lowest, the locked
+# and the latest supported CrewAI (real crews against a fake provider), the
+# no-double-recording check with undenia-litellm, and the end-to-end chain
+# CrewAI application → undenia-gateway → verified export. Runs weekly too, to
+# catch a new CrewAI release that changes its events (#54).
+name: CrewAI connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/crewai/**"
+      - "integrations/litellm/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-crewai.yml"
+  pull_request:
+    paths:
+      - "integrations/crewai/**"
+      - "integrations/litellm/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-crewai.yml"
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  CREWAI_TESTING: "true"
+  CREWAI_DISABLE_TELEMETRY: "true"
+  CREWAI_TRACING_ENABLED: "false"
+  OTEL_SDK_DISABLED: "true"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/crewai
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, crewai ${{ matrix.crewai }}${{ matrix.litellm && ', with undenia-litellm' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported CrewAI (first release with call ids on LLM events).
+          - python: "3.11"
+            crewai: "1.10.0"
+          # Version in uv.lock, on the oldest and newest supported Python; the
+          # newest also runs the tests that need LiteLLM and undenia-litellm.
+          - python: "3.11"
+            crewai: locked
+          - python: "3.13"
+            crewai: locked
+            litellm: true
+          # Newest release on PyPI (weekly canary).
+          - python: "3.13"
+            crewai: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          CREWAI: ${{ matrix.crewai }}
+          WITH_LITELLM: ${{ matrix.litellm && 'true' || 'false' }}
+        run: |
+          uv sync --locked
+          case "$CREWAI" in
+            locked) ;;
+            latest) uv pip install --upgrade "crewai<2" ;;
+            *) uv pip install "crewai==${CREWAI}" ;;
+          esac
+          uv pip show crewai | grep -i '^version'
+          if [ "$WITH_LITELLM" = true ]; then
+            # Kept out of uv.lock: only the double-recording tests need them.
+            # Same LiteLLM version as the LiteLLM connector's lock file.
+            version=$(grep -A1 '^name = "litellm"$' ../litellm/uv.lock | sed -n 's/^version = "\(.*\)"$/\1/p')
+            uv pip install "litellm==${version}" ../litellm
+          fi
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  e2e:
+    name: end to end (CrewAI → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="CrewAI connector: weekly run failed"
+          label="connector: crewai"
+          gh label create "$label" -R "$REPO" --color 1d76db \
+            --description "CrewAI connector (integrations/crewai)" 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "$label" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "$label" --label bug \
+              --body "The weekly run against the latest CrewAI release failed: $RUN_URL"
+          fi

@@ -1,0 +1,16 @@
+{
+  "id": "undenia-capture",
+  "name": "Undenia capture (fixtures)",
+  "activation": {
+    "onStartup": true
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "out": {
+        "type": "string"
+      }
+    }
+  }
+}

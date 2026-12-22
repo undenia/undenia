@@ -1,0 +1,34 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "filesystem": {
+      "type": "local",
+      "command": [
+        "undenia-gateway",
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "http://127.0.0.1:8787",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem",
+        "/srv/work"
+      ],
+      "environment": {
+        "UNDENIA_GATEWAY_TOKEN": "{env:UNDENIA_GATEWAY_TOKEN}"
+      },
+      "enabled": true
+    },
+    "github": {
+      "type": "remote",
+      "url": "http://127.0.0.1:8787/mcp/github",
+      "headers": {
+        "Authorization": "Bearer {env:UNDENIA_GATEWAY_TOKEN}"
+      },
+      "oauth": false,
+      "enabled": true
+    }
+  }
+}

@@ -46,11 +46,13 @@ The reference chain is sensor `s1`: ten events (seq 0–9) with checkpoints afte
 | `valid-retired-key-rotation.jsonl` | Sensor `s3` rotates from `s3` to `s3-next` at seq 5, as `keys.json` says. | intact | intact |
 | `tampered-retired-key.jsonl` | Only a segment from seq 7 of sensor `s3`, anchored at seq 6 and signed at seq 9 by `s3`, which `keys.json` retired after seq 4; the export does not show the rotation. | **intact** | tampered |
 | `tampered-retired-key-after-rotation.jsonl` | `s3` up to seq 6 (rotation at 5), then a segment from seq 8 anchored at seq 7 and signed by the retired `s3`. | tampered | tampered |
+| `valid-best-effort-capture.jsonl` | Sensor `s1` in user-space capture mode: six events, four with `data.completeness = "best_effort"`, one `"exhaustive"`, one without the member; checkpoint at seq 5. The informative finding `best_effort_capture` (severity `info`, line 1, seq 0) and `best_effort_events = 4` are reported; the status stays intact. | intact | intact |
 
 `tampered-untrusted-key.jsonl` and `tampered-retired-key.jsonl` show why auditors should pass the registered keys, with their validity periods: without them a verifier can only prove that the export is consistent, not who signed it.
 
 ## Other files
 
+- `enroll-proof.json` — the enrolment proof of possession (SPEC §9) for sensor `s1` signed with key `s1`: token, sensor id bytes, a certificate request for an Ed25519 TLS key (seed label `key/tls`), the SHA-256 of its SubjectPublicKeyInfo, the 104-byte message and the signature.
 - `receipts.jsonl` and `platform-key.txt` — a platform receipt (SPEC §7) for `valid-chain.jsonl` (sensor `s1` stored up to seq 9, checkpoint at seq 9), signed by the key `platform`, and that key. The same export cut after the checkpoint at seq 4 verifies as intact on its own and as tampered (`shorter_than_receipt`) with the receipt.
 - `hashes.json` — for each line of `valid-chain.jsonl` and `valid-jcs-edge-cases.jsonl`: the JCS form and entry hash of events, the signed JCS, signature and anchor leaf of checkpoints.
 - `merkle.json` — the anchoring tree over the checkpoints of those two files (leaves, root and every inclusion proof) and the RFC 6962 reference roots.

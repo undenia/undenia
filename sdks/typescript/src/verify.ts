@@ -49,6 +49,21 @@ export const INCOMPLETE_CODES: ReadonlySet<string> = new Set([
   "limit_reached",
   "no_events",
 ]);
+/** Informative finding codes: they never change the status (SPEC §6 `completeness`). */
+export const INFO_CODES: ReadonlySet<string> = new Set(["best_effort_capture"]);
+
+/** `data.completeness` of a source that observes every occurrence or records its losses as `sensor.gap`. */
+export const COMPLETENESS_EXHAUSTIVE = "exhaustive";
+
+/**
+ * Whether an event's `data` says it comes from a best-effort capture: `completeness` is present
+ * and is anything but `"exhaustive"` (unknown and non-string values are read as best effort).
+ */
+export function isBestEffort(data: unknown): boolean {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
+  if (!Object.prototype.hasOwnProperty.call(data, "completeness")) return false;
+  return (data as Record<string, unknown>)["completeness"] !== COMPLETENESS_EXHAUSTIVE;
+}
 
 /** Verdict; the value is the CLI exit code. */
 export enum Status {
@@ -96,7 +111,7 @@ const validityContains = (v: KeyValidity, seq: number): boolean => seq >= v.from
 
 /** One finding. `code` is stable; `message` is for humans (sanitized). */
 export interface Finding {
-  severity: "tampered" | "incomplete";
+  severity: "tampered" | "incomplete" | "info";
   code: string;
   line: number | null;
   sensor: string | null;
@@ -118,6 +133,8 @@ export interface SensorReport {
   gaps: { from: number; to: number; kind: "anchored" | "declared" | "undeclared"; line: number }[];
   declared_gaps: { from: number; to: number; reason: string; seq: number; line: number; signed: boolean }[];
   unsigned: { from: number; to: number }[];
+  /** Events from a best-effort capture (`data.completeness`, SPEC §6). */
+  best_effort_events: number;
 }
 
 /** Result of a verification (`undenia-verify-report/1`). */
@@ -250,6 +267,9 @@ class SensorState {
   retired = new Set<string>();
   holes: Hole[] = [];
   declared: Declared[] = [];
+  /** Events marked best effort, and [seq, line] of the first one. */
+  bestEffort = 0;
+  firstBestEffort: [number, number] | null = null;
 
   constructor(readonly id: string) {}
 
@@ -378,9 +398,9 @@ export class Verifier {
   }
 
   private report(code: string, line: number | null, sensor: string | null, seq: number | null, toSeq: number | null, message: string): void {
-    const severity = TAMPERED_CODES.has(code) ? "tampered" : "incomplete";
+    const severity = TAMPERED_CODES.has(code) ? "tampered" : INFO_CODES.has(code) ? "info" : "incomplete";
     if (severity === "tampered") this.tampered++;
-    else this.incomplete++;
+    else if (severity === "incomplete") this.incomplete++;
     if (this.findings.length >= this.maxFindings) {
       this.omitted++;
       return;
@@ -612,6 +632,10 @@ export class Verifier {
     st.events++;
     const seg = st.segments[st.segments.length - 1];
     if (seg) seg.end = m;
+    if (isBestEffort(event["data"])) {
+      st.bestEffort++;
+      st.firstBestEffort ??= [m, line];
+    }
     st.window.push(h);
     if (st.windowLength() > MAX_UNSIGNED_WINDOW) {
       st.windowPop();
@@ -774,6 +798,17 @@ export class Verifier {
         `the checkpoint at line ${p.line} signs events up to seq ${p.seq} but the export stops before seq ${start}`,
       ]);
     }
+    if (st.firstBestEffort !== null) {
+      const [beSeq, beLine] = st.firstBestEffort;
+      deferred.push([
+        "best_effort_capture",
+        beLine,
+        id,
+        beSeq,
+        null,
+        `${st.bestEffort} event(s) of this sensor, the first at seq ${beSeq}, come from a best-effort capture that can miss events without recording a sensor.gap: the evidence is authentic but may be partial`,
+      ]);
+    }
     const signed = st.segments.map((s) => s.signedUpto).filter((s): s is number => s !== null);
     return {
       sensor: id,
@@ -787,6 +822,7 @@ export class Verifier {
       gaps,
       declared_gaps: st.declared.map((d) => ({ from: d.start, to: d.end, reason: d.reason, seq: d.seq, line: d.line, signed: d.signed })),
       unsigned,
+      best_effort_events: st.bestEffort,
     };
   }
 }
@@ -953,11 +989,17 @@ export function describe(report: Report): string {
       out.push(`  sensor.gap:  seq ${rng(d.from, d.to)} lost (${d.reason})${d.signed ? "" : ", declaration not signed"}`);
     }
     for (const u of s.unsigned) out.push(`  unsigned:    seq ${rng(u.from, u.to)}`);
+    if (s.best_effort_events) out.push(`  capture:     PARTIAL: ${s.best_effort_events} event(s) from a best-effort capture that can miss events`);
   }
   if (report.findings.length) {
     out.push("\nFindings:");
     for (const f of report.findings) out.push(`  [${f.severity}] ${f.line === null ? "" : `line ${f.line}: `}${f.code}: ${f.message}`);
     if (report.findingsOmitted) out.push(`  … and ${report.findingsOmitted} more`);
+  }
+  if (report.sensors.some((s) => s.best_effort_events > 0)) {
+    out.push(
+      "\nNote: some events come from a best-effort capture (for example the macOS sensor without Endpoint Security). They are authentic, but the sensor may have missed other activity without recording a gap: do not read this export as a complete record of that activity.",
+    );
   }
   if (report.keySource === "pinned_legacy") {
     out.push(

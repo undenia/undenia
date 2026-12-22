@@ -455,6 +455,25 @@
         "exit_code": 2,
         "status": "tampered"
       }
+    },
+    {
+      "description": "Six events of s1 recorded in user-space capture mode: four carry data.completeness = best_effort (informative finding best_effort_capture), one says exhaustive and one has no completeness member. Status intact.",
+      "file": "valid-best-effort-capture.jsonl",
+      "first_tampered_line": null,
+      "with_keys": {
+        "codes": [
+          "best_effort_capture"
+        ],
+        "exit_code": 0,
+        "status": "intact"
+      },
+      "without_keys": {
+        "codes": [
+          "best_effort_capture"
+        ],
+        "exit_code": 0,
+        "status": "intact"
+      }
     }
   ]
 }

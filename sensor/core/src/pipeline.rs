@@ -13,6 +13,23 @@
 //!    events, and at shutdown;
 //! 4. writes `sensor.health` heartbeats;
 //! 5. flushes the journal so that the uploader can send.
+//!
+//! Platform layers whose capture can run in several modes (Windows: ETW
+//! alone, or ETW with the minifilter driver) report the mode at start
+//! ([`PipelineConfig::capture_mode`]) and when it changes
+//! ([`CaptureSender::capture_mode_changed`]). The mode is written in
+//! `sensor.started`, `sensor.stopped` and every `sensor.health` event, and a
+//! change is recorded at once as a signed `sensor.health` event that also
+//! carries `previous_capture_mode` and `capture_mode_reason`.
+//!
+//! Some modes cannot see every occurrence and cannot count what they miss
+//! (macOS without Endpoint Security samples the process table). Their names
+//! are listed in [`PipelineConfig::best_effort_modes`]; while such a mode is
+//! in force, every event built from a capture-layer observation (process,
+//! file, network, tamper) and the `sensor.started`, `sensor.stopped` and
+//! `sensor.health` events carry `"completeness": "best_effort"` (SPEC §6),
+//! so that verifiers and consoles never present a partial capture as a
+//! complete one. Events reported by SDKs are not marked.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -32,7 +49,13 @@ use crate::journal::{Journal, Record, Recovery};
 use crate::keys::CheckpointSigner;
 use crate::model::{Capture, FileAction, Observed};
 use crate::redact::redact_argv;
-use crate::stats::{Stats, NONE};
+use crate::stats::{valid_capture_mode, Stats, NONE};
+
+/// `data` member that qualifies the capture of an event (SPEC §6).
+pub const COMPLETENESS: &str = "completeness";
+/// Value of [`COMPLETENESS`] for a capture that can miss events without
+/// recording a `sensor.gap`.
+pub const BEST_EFFORT: &str = "best_effort";
 use crate::tracker::{ExecDecision, ProcessTracker};
 
 /// Kind used for tampering attempts against the sensor (SPEC §6).
@@ -59,6 +82,14 @@ pub enum Msg {
         rule_id: String,
         /// Display name.
         name: String,
+    },
+    /// The capture mode changed (for example, the Windows minifilter went
+    /// away and capture continues with ETW alone).
+    CaptureMode {
+        /// New mode (see [`valid_capture_mode`]).
+        mode: String,
+        /// Why it changed (short code, at most 64 bytes are kept).
+        reason: String,
     },
     /// Stop: write `sensor.stopped`, a final checkpoint, and exit.
     Shutdown(String),
@@ -109,6 +140,21 @@ impl CaptureSender {
         self.lost.fetch_add(n, Ordering::Relaxed);
     }
 
+    /// Reports a change of capture mode. Unlike observations, this message
+    /// is never dropped: it blocks until queued (mode changes are rare).
+    /// Returns `false` if the pipeline has stopped or the mode is invalid.
+    pub fn capture_mode_changed(&self, mode: &str, reason: &str) -> bool {
+        if !valid_capture_mode(mode) {
+            return false;
+        }
+        self.tx
+            .send(Msg::CaptureMode {
+                mode: mode.to_owned(),
+                reason: reason.to_owned(),
+            })
+            .is_ok()
+    }
+
     /// Asks the pipeline to stop (blocks until queued).
     pub fn shutdown(&self, reason: impl Into<String>) -> bool {
         self.tx.send(Msg::Shutdown(reason.into())).is_ok()
@@ -146,6 +192,15 @@ pub struct PipelineConfig {
     /// [`health::sample`] (procfs on Linux); other platform layers provide
     /// theirs (e.g. `GetProcessTimes` on Windows, `proc_pid_rusage` on macOS).
     pub usage: fn() -> health::Usage,
+    /// Capture mode at start, written as `capture_mode` in `sensor.started`,
+    /// `sensor.stopped` and `sensor.health` (Windows: `"etw"` or
+    /// `"etw+minifilter"`). `None`: the member is omitted. An invalid value
+    /// (see [`valid_capture_mode`]) is ignored.
+    pub capture_mode: Option<String>,
+    /// Capture modes that can miss events without recording a `sensor.gap`
+    /// (macOS: `"userspace"`). While one of them is in force, events from
+    /// capture layers carry `"completeness": "best_effort"`.
+    pub best_effort_modes: Vec<String>,
 }
 
 impl Default for PipelineConfig {
@@ -164,6 +219,8 @@ impl Default for PipelineConfig {
             protected_paths: Vec::new(),
             sensor_pid: std::process::id(),
             usage: health::sample,
+            capture_mode: None,
+            best_effort_modes: Vec::new(),
         }
     }
 }
@@ -186,6 +243,7 @@ pub struct Pipeline {
     pending_lost: u64,
     lag_marks: VecDeque<(u64, u64)>,
     tamper_kind: Kind,
+    capture_mode: Option<String>,
 }
 
 impl std::fmt::Debug for Pipeline {
@@ -227,6 +285,16 @@ impl Pipeline {
         let mut tracker = tracker;
         tracker.ignore_pid(cfg.sensor_pid);
         let last_usage = (cfg.usage)();
+        let capture_mode = cfg.capture_mode.clone().filter(|m| valid_capture_mode(m));
+        stats.set_capture_mode(capture_mode.as_deref());
+        Stats::set(
+            &stats.capture_best_effort,
+            u64::from(
+                capture_mode
+                    .as_ref()
+                    .is_some_and(|m| cfg.best_effort_modes.contains(m)),
+            ),
+        );
         let mut p = Self {
             cfg,
             chain,
@@ -244,6 +312,7 @@ impl Pipeline {
             pending_lost: 0,
             lag_marks: VecDeque::new(),
             tamper_kind: Kind::parse(KIND_TAMPER)?,
+            capture_mode,
         };
         if let Some((seq, _)) = recovery.head {
             Stats::set(&p.stats.head_seq, seq);
@@ -270,11 +339,41 @@ impl Pipeline {
     }
 
     fn sensor_data(&self) -> Map<String, Value> {
-        obj(json!({
+        let mut m = obj(json!({
             "version": self.cfg.version,
             "host": self.cfg.host,
             "os": self.cfg.os,
-        }))
+        }));
+        self.insert_capture_mode(&mut m);
+        m
+    }
+
+    fn insert_capture_mode(&self, m: &mut Map<String, Value>) {
+        if let Some(mode) = &self.capture_mode {
+            m.insert("capture_mode".into(), Value::String(mode.clone()));
+        }
+        self.mark_completeness(m);
+    }
+
+    /// Whether the capture mode in force can miss events without recording
+    /// a `sensor.gap`.
+    pub fn best_effort(&self) -> bool {
+        self.capture_mode
+            .as_ref()
+            .is_some_and(|m| self.cfg.best_effort_modes.contains(m))
+    }
+
+    /// Adds `"completeness": "best_effort"` while a best-effort mode is in
+    /// force.
+    fn mark_completeness(&self, m: &mut Map<String, Value>) {
+        if self.best_effort() {
+            m.insert(COMPLETENESS.into(), Value::String(BEST_EFFORT.into()));
+        }
+    }
+
+    /// Current capture mode.
+    pub fn capture_mode(&self) -> Option<&str> {
+        self.capture_mode.as_deref()
     }
 
     fn lock(&self) -> Result<MutexGuard<'_, Journal>> {
@@ -515,6 +614,7 @@ impl Pipeline {
                 if let Some(c) = &info.cgroup {
                     data.insert("cgroup".into(), Value::String(c.clone()));
                 }
+                self.mark_completeness(&mut data);
                 self.record(Kind::ProcessExec, session.agent.clone(), data, now, mono_ms)?;
             }
             Capture::ThreadExit { tid } => {
@@ -526,6 +626,7 @@ impl Pipeline {
                     if code.is_none() {
                         data.insert("code_unknown".into(), Value::Bool(true));
                     }
+                    self.mark_completeness(&mut data);
                     self.record(Kind::ProcessExit, s.agent.clone(), data, now, mono_ms)?;
                 }
                 None => Stats::add(&self.stats.filtered, 1),
@@ -551,6 +652,7 @@ impl Pipeline {
                     if let Some(np) = new_path {
                         data.insert("new_path".into(), Value::String(np.into()));
                     }
+                    self.mark_completeness(&mut data);
                     Stats::add(&self.stats.tamper, 1);
                     let kind = self.tamper_kind.clone();
                     self.record_important(kind, s.agent.clone(), data, now, mono_ms)?;
@@ -583,6 +685,7 @@ impl Pipeline {
                 if let Some(np) = new_path {
                     data.insert("new_path".into(), Value::String(np.into()));
                 }
+                self.mark_completeness(&mut data);
                 self.record(kind, s.agent.clone(), data, now, mono_ms)?;
             }
             Capture::Net(n) => {
@@ -599,6 +702,7 @@ impl Pipeline {
                 if let Some(h) = n.dst_host {
                     data.insert("dst_host".into(), Value::String(h));
                 }
+                self.mark_completeness(&mut data);
                 self.record(Kind::NetConnect, s.agent.clone(), data, now, mono_ms)?;
             }
             Capture::Signal(sig) => {
@@ -613,12 +717,13 @@ impl Pipeline {
                     None => self.sensor_agent.clone(),
                 };
                 Stats::add(&self.stats.tamper, 1);
-                let data = obj(json!({
+                let mut data = obj(json!({
                     "action": "signal",
                     "signal": sig.signal,
                     "sender_pid": sig.sender_pid,
                     "target_pid": sig.target_pid,
                 }));
+                self.mark_completeness(&mut data);
                 let kind = self.tamper_kind.clone();
                 self.record_important(kind, agent, data, now, mono_ms)?;
                 // Make it durable at once: the next signal may be SIGKILL.
@@ -658,8 +763,51 @@ impl Pipeline {
                 self.tracker.declare(pid, &rule_id, &name);
                 Ok(())
             }
+            Msg::CaptureMode { mode, reason } => {
+                self.set_capture_mode(&mode, &reason, ids::now(), mono_ms)
+            }
             Msg::Shutdown(_) => Ok(()),
         }
+    }
+
+    /// Records a change of capture mode: updates the health metrics and
+    /// writes a `sensor.health` event at once, with `capture_mode`,
+    /// `previous_capture_mode` and `capture_mode_reason`. An invalid mode
+    /// is refused; reporting the current mode again writes nothing.
+    pub fn set_capture_mode(
+        &mut self,
+        mode: &str,
+        reason: &str,
+        now: Timestamp,
+        mono_ms: u64,
+    ) -> Result<()> {
+        if !valid_capture_mode(mode) {
+            return Err(SensorError::Config(format!(
+                "invalid capture mode {:?}",
+                mode.chars().take(64).collect::<String>()
+            )));
+        }
+        if self.capture_mode.as_deref() == Some(mode) {
+            return Ok(());
+        }
+        let previous = self.capture_mode.replace(mode.to_owned());
+        self.stats.set_capture_mode(Some(mode));
+        Stats::set(
+            &self.stats.capture_best_effort,
+            u64::from(self.best_effort()),
+        );
+        let mut extra = Map::new();
+        extra.insert(
+            "previous_capture_mode".into(),
+            previous.map_or(Value::Null, Value::String),
+        );
+        let reason: String = reason
+            .chars()
+            .filter(|c| !c.is_control())
+            .take(64)
+            .collect();
+        extra.insert("capture_mode_reason".into(), Value::String(reason));
+        self.health_with(now, mono_ms, extra)
     }
 
     /// Periodic housekeeping.
@@ -691,6 +839,15 @@ impl Pipeline {
     }
 
     fn health(&mut self, now: Timestamp, mono_ms: u64) -> Result<()> {
+        self.health_with(now, mono_ms, Map::new())
+    }
+
+    fn health_with(
+        &mut self,
+        now: Timestamp,
+        mono_ms: u64,
+        extra: Map<String, Value>,
+    ) -> Result<()> {
         let wall_us = mono_ms
             .saturating_sub(self.last_health_ms)
             .saturating_mul(1000);
@@ -710,7 +867,7 @@ impl Pipeline {
             .map_or(0, |&(_, t)| ids::unix_ms().saturating_sub(t));
         Stats::set(&self.stats.send_lag_ms, lag);
         let buffer = self.lock()?.bytes();
-        let data = obj(json!({
+        let mut data = obj(json!({
             "cpu_pct_x100": cpu,
             "rss_bytes": usage.rss_bytes,
             "buffer_bytes": buffer,
@@ -719,6 +876,8 @@ impl Pipeline {
             "agent_sessions": self.tracker.active_sessions(),
             "lost_total": Stats::get(&self.stats.lost),
         }));
+        self.insert_capture_mode(&mut data);
+        data.extend(extra);
         self.append(
             Kind::SensorHealth,
             self.sensor_agent.clone(),

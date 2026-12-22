@@ -274,6 +274,10 @@ pub async fn start_fake_mcp() -> (SocketAddr, FakeMcp) {
 
 pub struct TestGateway {
     pub addr: SocketAddr,
+    /// OTLP/gRPC listener, when `GatewayOptions::grpc` is set.
+    pub grpc_addr: Option<SocketAddr>,
+    /// OTLP receiver state (counters, pending logs).
+    pub otlp: Arc<undenia_gateway::otlp::Receiver>,
     pub admin_addr: SocketAddr,
     pub admin_token: String,
     pub token_key: [u8; 32],
@@ -348,6 +352,8 @@ pub struct GatewayOptions<'a> {
     pub response_timeout_secs: u64,
     pub openai_key: String,
     pub anthropic_key: String,
+    /// Serve the OTLP/gRPC listener too.
+    pub grpc: bool,
 }
 
 impl Default for GatewayOptions<'_> {
@@ -363,6 +369,7 @@ impl Default for GatewayOptions<'_> {
             requests_per_minute: 6000,
             burst: 1000,
             response_timeout_secs: 10,
+            grpc: false,
         }
     }
 }
@@ -449,14 +456,24 @@ upstreams:
     let cfg = Config::from_yaml(&yaml).unwrap();
     let gw = Gateway::build(cfg).unwrap();
     let rec = gw.state.rec.clone();
+    let otlp = gw.state.otlp.clone();
     let stop = gw.stop.clone();
     let agent_l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let admin_l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let addr = agent_l.local_addr().unwrap();
     let admin_addr = admin_l.local_addr().unwrap();
-    let handle = tokio::spawn(async move { gw.run(agent_l, admin_l).await.unwrap() });
+    let grpc_l = if opts.grpc {
+        Some(tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap())
+    } else {
+        None
+    };
+    let grpc_addr = grpc_l.as_ref().map(|l| l.local_addr().unwrap());
+    let handle =
+        tokio::spawn(async move { gw.run_with_grpc(agent_l, admin_l, grpc_l).await.unwrap() });
     TestGateway {
         addr,
+        grpc_addr,
+        otlp,
         admin_addr,
         admin_token,
         token_key,

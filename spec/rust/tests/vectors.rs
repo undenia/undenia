@@ -19,7 +19,9 @@ use serde_json::{json, Value};
 use support::*;
 use undenia_format::merkle::{self, InclusionProof};
 use undenia_format::{
-    jcs, json::parse_strict, verify_export, Line, Report, Status, TrustedKeys, VerifyOptions,
+    csr_pem_to_der, csr_spki_sha256, enroll_proof_message, jcs, json::parse_strict,
+    sign_enroll_proof, verify_enroll_proof, verify_export, Line, PublicKey, Report, SignatureBytes,
+    Status, TrustedKeys, Uuid7, VerifyOptions,
 };
 
 fn dir() -> PathBuf {
@@ -168,6 +170,12 @@ fn expectations() -> Vec<Expect> {
             ),
             Some(11),
         ),
+        e(
+            "valid-best-effort-capture.jsonl",
+            (OK, &["best_effort_capture"]),
+            (OK, &["best_effort_capture"]),
+            None,
+        ),
     ]
 }
 
@@ -200,6 +208,10 @@ fn exit(s: Status) -> i32 {
         Status::Incomplete => 1,
         Status::Tampered => 2,
     }
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
 fn pretty(v: &Value) -> String {
@@ -237,6 +249,26 @@ fn generated() -> Vec<(String, String)> {
     ));
     let keys: Value = serde_json::from_str(&keys_file().to_json()).unwrap();
     files.push(("keys.json".into(), pretty(&keys)));
+    // Enrolment proof of possession (SPEC §9).
+    let spki = csr_spki_sha256(&csr_pem_to_der(ENROLL_CSR_PEM).unwrap()).unwrap();
+    let msg = enroll_proof_message(ENROLL_TOKEN, &sensor("s1"), &spki);
+    let proof = sign_enroll_proof(&key("s1"), ENROLL_TOKEN, &sensor("s1"), &spki).unwrap();
+    files.push((
+        "enroll-proof.json".into(),
+        pretty(&json!({
+            "about": "Enrolment proof (SPEC §9): Ed25519 signature by the sensor signing key of \"undenia/v1/enroll-proof\" || 0x00 || SHA-256(token UTF-8) || sensor id (16 bytes, RFC 9562 order) || SHA-256(SubjectPublicKeyInfo DER of the CSR). The signing key is s1 (see README); the TLS key of the CSR derives from the seed with label key/tls.",
+            "token": ENROLL_TOKEN,
+            "token_sha256_hex": hex(&msg[24..56]),
+            "sensor_id": sensor("s1").to_string(),
+            "sensor_id_bytes_hex": hex(sensor("s1").as_bytes()),
+            "signing_key": pk("s1").to_b64(),
+            "csr_pem": ENROLL_CSR_PEM,
+            "csr_spki_sha256_hex": hex(&spki),
+            "message_hex": hex(&msg),
+            "proof": proof.to_b64(),
+        })),
+    ));
+
     // Platform receipts for valid-chain.jsonl (sensor s1 stored up to seq 9).
     files.push(("receipts.jsonl".into(), receipts_file()));
     files.push((
@@ -489,6 +521,29 @@ fn rfc8785_appendix_b_numbers() {
 }
 
 #[test]
+fn best_effort_events_are_counted_and_informative() {
+    let bytes = fs::read(dir().join("valid-best-effort-capture.jsonl")).unwrap();
+    let r = verify_export(&bytes, VerifyOptions::default()).unwrap();
+    assert_eq!(r.status, Status::Intact);
+    assert_eq!(r.exit_code(), 0);
+    assert_eq!(r.tampered_findings, 0);
+    assert_eq!(r.incomplete_findings, 0);
+    assert_eq!(r.sensors.len(), 1);
+    assert_eq!(r.sensors[0].best_effort_events, 4);
+    let f = &r.findings[0];
+    assert_eq!(f.severity, undenia_format::Severity::Info);
+    assert_eq!(f.seq, Some(0));
+    assert_eq!(f.line, Some(1));
+    let v = serde_json::to_value(&r).unwrap();
+    assert_eq!(v["findings"][0]["severity"], "info");
+    assert_eq!(v["sensors"][0]["best_effort_events"], 4);
+    // The reference chain has none.
+    let plain = fs::read(dir().join("valid-chain.jsonl")).unwrap();
+    let r = verify_export(&plain, VerifyOptions::default()).unwrap();
+    assert_eq!(r.sensors[0].best_effort_events, 0);
+}
+
+#[test]
 fn receipts_detect_a_cut_export() {
     let platform = undenia_format::Receipts::from_jsonl(
         &fs::read(dir().join("receipts.jsonl")).unwrap(),
@@ -513,4 +568,22 @@ fn receipts_detect_a_cut_export() {
     let r = verify_export(cut.as_bytes(), opts()).unwrap();
     assert_eq!(r.status, Status::Tampered);
     assert_eq!(codes(&r), vec!["shorter_than_receipt"]);
+}
+
+#[test]
+fn enroll_proof_vector() {
+    let v: Value =
+        serde_json::from_slice(&fs::read(dir().join("enroll-proof.json")).unwrap()).unwrap();
+    let s = |k: &str| v[k].as_str().unwrap().to_owned();
+    let spki = csr_spki_sha256(&csr_pem_to_der(&s("csr_pem")).unwrap()).unwrap();
+    assert_eq!(hex(&spki), s("csr_spki_sha256_hex"));
+    let sensor_id = Uuid7::parse(&s("sensor_id"), "sensor_id").unwrap();
+    assert_eq!(hex(sensor_id.as_bytes()), s("sensor_id_bytes_hex"));
+    let msg = enroll_proof_message(&s("token"), &sensor_id, &spki);
+    assert_eq!(msg.len(), 104);
+    assert_eq!(hex(&msg), s("message_hex"));
+    let key = PublicKey::from_b64(&s("signing_key")).unwrap();
+    let proof = SignatureBytes::from_b64(&s("proof")).unwrap();
+    verify_enroll_proof(&key, &s("token"), &sensor_id, &spki, &proof).unwrap();
+    assert!(verify_enroll_proof(&key, "und_enr_other", &sensor_id, &spki, &proof).is_err());
 }

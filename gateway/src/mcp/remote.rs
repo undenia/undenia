@@ -17,6 +17,7 @@ use serde_json::Value;
 
 use super::guard::{CallStatus, CallTicket};
 use crate::secret::Secret;
+use crate::token_file::TokenSource;
 
 /// Path of the call endpoint.
 pub const CALL_PATH: &str = "/_undenia/v1/mcp/call";
@@ -67,7 +68,7 @@ pub enum RemoteError {
 /// HTTP client of the daemon.
 pub struct RemoteGuard {
     base: String,
-    token: Secret,
+    token: TokenSource,
     client: reqwest::Client,
 }
 
@@ -83,6 +84,16 @@ impl RemoteGuard {
     /// `base` is the daemon URL, for example `http://127.0.0.1:8787`.
     /// `approval_wait` bounds how long a call check may take.
     pub fn new(base: &str, token: Secret, approval_wait: Duration) -> Result<Self, RemoteError> {
+        Self::with_token_source(base, TokenSource::Value(token), approval_wait)
+    }
+
+    /// Like [`RemoteGuard::new`], with a token read from `token` before each
+    /// request (a token file is read again, so rotation needs no restart).
+    pub fn with_token_source(
+        base: &str,
+        token: TokenSource,
+        approval_wait: Duration,
+    ) -> Result<Self, RemoteError> {
         let client = reqwest::Client::builder()
             .connect_timeout(Duration::from_secs(5))
             .timeout(approval_wait + Duration::from_secs(30))
@@ -94,6 +105,12 @@ impl RemoteGuard {
             token,
             client,
         })
+    }
+
+    fn token(&self) -> Result<Secret, RemoteError> {
+        self.token
+            .load()
+            .map_err(|e| RemoteError::Transport(e.to_string()))
     }
 
     /// Asks the daemon whether a call may proceed.
@@ -111,7 +128,7 @@ impl RemoteGuard {
         let r = self
             .client
             .post(format!("{}{CALL_PATH}", self.base))
-            .bearer_auth(self.token.expose())
+            .bearer_auth(self.token()?.expose())
             .json(&body)
             .send()
             .await
@@ -148,7 +165,7 @@ impl RemoteGuard {
         let r = self
             .client
             .post(format!("{}{RESULT_PATH}", self.base))
-            .bearer_auth(self.token.expose())
+            .bearer_auth(self.token()?.expose())
             .json(&body)
             .send()
             .await

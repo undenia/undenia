@@ -540,3 +540,32 @@ def test_trace_tool_survives_client_failure() -> None:
         return len(args)
 
     assert weird(1, {2: 3}, [object()]) == 3
+
+
+def test_send_now() -> None:
+    class Flaky:
+        def __init__(self) -> None:
+            self.batches: list[list[bytes]] = []
+            self.fail = False
+
+        def send(self, batch: list[bytes]) -> None:
+            if self.fail:
+                raise TransportError("down", retryable=True)
+            self.batches.append(batch)
+
+    transport = Flaky()
+    errors: list[str] = []
+    client = Client(agent_id="a", transport=transport, on_error=errors.append)
+    assert client.send_now("llm.request", {"messages": ["secret"], "model": "m"})
+    assert len(transport.batches) == 1 and len(transport.batches[0]) == 1
+    sent = json.loads(transport.batches[0][0])
+    assert sent["kind"] == "llm.request" and "messages_sha256" in sent["data"]
+    assert client.stats.sent == 1 and client.stats.queued == 0
+    transport.fail = True
+    assert not client.send_now("llm.request", {"model": "m"})
+    assert client.stats.dropped_after_retries == 1 and errors == ["down"]
+    client.close()
+    assert not client.send_now("llm.request", {"model": "m"})
+    assert client.stats.rejected == 1
+    with pytest.raises(ValueError, match="kind"):
+        client.send_now("", {})

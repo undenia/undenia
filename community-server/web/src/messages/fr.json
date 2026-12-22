@@ -207,6 +207,7 @@
   "app.verify.code": "Code",
   "app.verify.findings": "Constats",
   "app.verify.incomplete": "Incomplet",
+  "app.verify.info": "Information",
   "app.verify.intro": "Recalcule chaque empreinte et vérifie chaque signature des événements stockés avec les clés enregistrées à l’enrôlement, exactement comme le vérificateur hors ligne.",
   "app.verify.message": "Détails",
   "app.verify.noFindings": "Aucun constat.",

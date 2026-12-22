@@ -27,6 +27,7 @@ from undenia.verify import (
     Status,
     Verifier,
     describe,
+    is_best_effort,
     is_empty,
     load_trusted_keys,
     read_lines,
@@ -591,3 +592,12 @@ def test_tail_truncation_is_incomplete(n: int, data: st.DataObject) -> None:
     report = run([r for r in export.records if is_cp(r) or r["seq"] <= keep])
     assert report.status is Status.INCOMPLETE
     assert "missing_signed_events" in report.codes
+
+
+def test_best_effort_helper() -> None:
+    assert not is_best_effort({"pid": 1})
+    assert not is_best_effort({"completeness": "exhaustive"})
+    assert is_best_effort({"completeness": "best_effort"})
+    assert is_best_effort({"completeness": "sampled"})
+    assert is_best_effort({"completeness": None})
+    assert not is_best_effort(None)

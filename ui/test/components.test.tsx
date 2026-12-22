@@ -9,6 +9,9 @@ import {
   Button,
   Card,
   ChainStatus,
+  countBestEffort,
+  isBestEffortEvent,
+  PartialCaptureBadge,
   CodeBlock,
   Dialog,
   EmptyState,
@@ -355,6 +358,40 @@ describe('ChainStatus', () => {
   it('has a compact badge form, translated', () => {
     renderWithIntl(<ChainStatus status="tampered" compact />, 'fr');
     expect(screen.getByText('Falsifié')).toBeInTheDocument();
+  });
+});
+
+describe('PartialCaptureBadge', () => {
+  it.each([
+    ['en', 'Partial capture', '4 events'],
+    ['fr', 'Capture partielle', '4 événements'],
+    ['es', 'Captura parcial', '4 eventos'],
+  ] as const)('is spelled out and explained (%s)', async (locale, label, count) => {
+    const { container } = renderWithIntl(<PartialCaptureBadge events={4} detailed />, locale);
+    expect(screen.getByText(label)).toBeInTheDocument();
+    expect(screen.getByText(count)).toBeInTheDocument();
+    expect(container.querySelector('.ud-capture__description')?.textContent).toMatch(/Endpoint Security/);
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('marks best-effort events in the timeline and in the chain status', async () => {
+    const first = sampleEvents[0] as UndeniaEvent;
+    const partial = { ...first, kind: 'file.write', data: { pid: 1, path: '/a', completeness: 'best_effort' } };
+    const complete = { ...first, seq: 1, kind: 'file.write', data: { pid: 1, path: '/b', completeness: 'exhaustive' } };
+    const plain = { ...first, seq: 2, kind: 'file.write', data: { pid: 1, path: '/c' } };
+    expect([partial, complete, plain].map((e) => isBestEffortEvent(e))).toEqual([true, false, false]);
+    expect(isBestEffortEvent({ data: { completeness: 'sampled' } })).toBe(true);
+    expect(isBestEffortEvent({ data: null as unknown as Record<string, unknown> })).toBe(false);
+    expect(countBestEffort([partial, complete, plain])).toBe(1);
+    const { container } = renderWithIntl(<EventTimeline events={[partial, complete, plain]} />);
+    expect(screen.getAllByText('Partial capture')).toHaveLength(1);
+    expect(await axeViolations(container)).toEqual([]);
+
+    renderWithIntl(<ChainStatus status="verified" summary={{ events: 3, bestEffortEvents: 1 }} />);
+    expect(screen.getByRole('heading', { name: 'Verified' })).toBeInTheDocument();
+    expect(screen.getAllByText('Partial capture')).toHaveLength(2);
+    renderWithIntl(<ChainStatus status="verified" compact summary={{ bestEffortEvents: 2 }} />, 'fr');
+    expect(screen.getByText('Capture partielle')).toBeInTheDocument();
   });
 });
 

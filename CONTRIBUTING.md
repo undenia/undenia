@@ -10,7 +10,7 @@ Thank you for helping make AI agents accountable. This guide explains how to pro
 
 ## Developer Certificate of Origin (DCO)
 
-Every commit must be signed off. By signing off you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to submit it under the Apache 2.0 license.
+Every commit must be signed off. By signing off you certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): you wrote the change or have the right to submit it under the Apache 2.0 license. Changes to `sensor/linux/ebpf/` are submitted under both Apache-2.0 and GPL-2.0-only, matching that directory's `Apache-2.0 OR GPL-2.0-only` license.
 
 ```bash
 git commit -s -m "sensor: add file rename events on Linux"
@@ -33,7 +33,7 @@ We do not require a Contributor License Agreement.
 2. Make your change, with tests. Keep pull requests focused: one logical change per PR.
 3. Run the checks for the components you touched (each component README lists its commands).
 4. Open a pull request using the template. Link the issue it closes.
-5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Changes to `sensor/`, `spec/` and `verifier/` need a maintainer's approval, and two approvals once the project has two maintainers.
+5. A maintainer listed in [CODEOWNERS](.github/CODEOWNERS) for that path reviews it. Nothing reaches `main` without a pull request: a maintainer approves and merges every pull request, including those prepared by the maintainers' own tooling. Changes to `sensor/`, `spec/` and `verifier/` need a maintainer's approval, and two approvals once the project has two maintainers.
 
 ### Commit messages
 
@@ -54,6 +54,7 @@ issues with `Closes #123`. Every commit ends with its `Signed-off-by` trailer.
 
 - Every source file starts with an SPDX header:
   `// SPDX-License-Identifier: Apache-2.0` (or `#` for scripts and YAML).
+  Files in `sensor/linux/ebpf/` use `// SPDX-License-Identifier: Apache-2.0 OR GPL-2.0-only`.
 - Rust: edition 2021, `#![forbid(unsafe_code)]` wherever possible; any `unsafe`
   block carries a `// SAFETY:` comment. Errors use `thiserror`; no `unwrap()` or
   `expect()` outside tests.
@@ -107,10 +108,11 @@ checkout, a `timeout-minutes` on every job, untrusted values passed through
 | Rust crates (`sensor`, `gateway`, `verifier`, `community-server`) | Rust stable, pinned by [`rust-toolchain.toml`](rust-toolchain.toml) (rustup installs it automatically) |
 | Linux eBPF programs | Aya, kernel 5.8 or newer for tests |
 | Windows driver | Windows Driver Kit, Visual Studio |
-| macOS extension | Xcode, Swift |
+| macOS user-space sensor | Rust stable (`sensor/macos/core-ffi`); live tests and packaging on macOS 13+ |
+| macOS Endpoint Security extension (not shipped) | Xcode, Swift |
 | Python SDK | Python 3.11+, `uv`, `ruff`, `pytest` |
 | TypeScript SDK and `ui/` | Node 22+, `pnpm`, `eslint`, `vitest` |
-| Docs | Markdown sources in `docs/`, published with Starlight (see [`docs/README.md`](docs/README.md)) |
+| Docs | Starlight site in `docs/` (en, fr, es), versioned and published to docs.undenia.com on every push to `main` and every release (see [`docs/README.md`](docs/README.md)) |
 
 ## Design proposals
 
@@ -119,3 +121,7 @@ Significant changes start as a proposal in [`design/`](design/): copy `design/00
 ## Releases
 
 Releases follow [Semantic Versioning](https://semver.org/) and are recorded in [CHANGELOG.md](CHANGELOG.md). Release artifacts are built reproducibly and signed; see [SECURITY.md](SECURITY.md).
+
+## Roadmap and user stories
+
+Planned evolutions are GitHub issues labelled `roadmap`, written as user stories with acceptance criteria (template: *User story*). A maintainer validates a story before work starts. Stories labelled `needs: maintainer` depend on an action only the maintainers can take (accounts, certificates, legal); the code work is still open to contributors once that action is done. Comment on the issue before you start.

@@ -1,12 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 #
-# Windows sensor: Rust service, minifilter driver (WDK, Code Analysis,
-# CodeQL driver queries) and MSI.
+# Windows sensor: Rust service, MSI (user mode only), and the optional
+# minifilter driver.
 #
-# No secret is used here. Artifacts are unsigned (the driver is built with
-# signing off): Authenticode and Microsoft attestation signing happen in the
-# protected release-signing pipeline, with secrets held in a GitHub
-# environment that requires approval.
+# The minifilter is not shipped (no EV certificate yet): the released MSI
+# installs the service only, which runs with ETW alone. The driver is still
+# built, analyzed (Code Analysis, InfVerif, CodeQL driver queries) and
+# test-signed here with a throwaway certificate, so that it stays buildable
+# and in step with the service's protocol (driver_proto.rs).
+#
+# No secret is used here. The service and MSI artifacts are unsigned:
+# Authenticode signing happens in the release workflow (SignPath, see
+# CODE_SIGNING.md).
 name: sensor-windows
 
 on:
@@ -78,10 +83,19 @@ jobs:
           retention-days: 7
 
   driver:
-    name: driver (WDK, Code Analysis)
+    name: driver ${{ matrix.platform }} (WDK, Code Analysis, test signing; not shipped)
     # windows-2022 ships Visual Studio 2022 with the WDK.
     runs-on: windows-2022
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Platform names of the vcxproj; artifact names use lower case.
+        include:
+          - platform: x64
+            arch: x64
+          - platform: ARM64
+            arch: arm64
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -89,15 +103,70 @@ jobs:
           persist-credentials: false
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
-      - name: Build (Release x64, warnings as errors, Code Analysis)
-        run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /m /nologo
-      - name: Upload driver package (unsigned)
+        with:
+          # The WDK's InfVerif task loads <arch>\InfVerif.dll for the
+          # architecture of MSBuild; the WDK no longer ships x86\InfVerif.dll.
+          msbuild-architecture: x64
+      - name: Build (Release ${{ matrix.platform }}, warnings as errors, Code Analysis)
+        run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=${{ matrix.platform }} /p:SignMode=Off /m /nologo
+      - name: Verify the packaged INF (InfVerif, Windows driver rules)
+        shell: pwsh
+        run: |
+          # Recent WDKs ship InfVerif under Tools\<version>\x64, older ones under bin.
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $tool = Get-ChildItem -Path (Join-Path $kits 'Tools\10.*\x64\infverif.exe'),
+                                      (Join-Path $kits 'bin\10.*\x64\infverif.exe') -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $tool) {
+            Get-ChildItem -Path $kits -Recurse -Filter infverif.exe -ErrorAction SilentlyContinue | ForEach-Object { Write-Host $_.FullName }
+            throw "infverif.exe (x64) not found under $kits"
+          }
+          Write-Host "Using $($tool.FullName)"
+          & $tool.FullName /v /w sensor\windows-driver\${{ matrix.platform }}\Release\undenia-filter\undenia-filter.inf
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Test-sign the driver package (throwaway certificate) and verify it
+        shell: pwsh
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $kits = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10'
+          $signtool = Get-ChildItem -Path (Join-Path $kits 'bin\10.*\x64\signtool.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { throw "signtool.exe (x64) not found under $kits" }
+          $pkg = "sensor\windows-driver\$env:PLATFORM\Release\undenia-filter"
+          # Test certificate created for this job only: never exported with its
+          # key, never trusted outside this runner, expires tomorrow.
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert `
+            -Subject 'CN=Undenia CI test signing (untrusted)' `
+            -CertStoreLocation Cert:\CurrentUser\My -KeyExportPolicy NonExportable `
+            -NotAfter (Get-Date).AddDays(1)
+          & $signtool.FullName sign /fd sha256 /sha1 $cert.Thumbprint /s My "$pkg\undenia-filter.sys" "$pkg\undenia-filter.cat"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Trust it on this runner only, as `bcdedit /set testsigning on` plus
+          # the test root would on a test machine, then verify.
+          $cer = Join-Path $env:RUNNER_TEMP 'undenia-ci-test.cer'
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          try {
+            & $signtool.FullName verify /pa /v "$pkg\undenia-filter.sys"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            & $signtool.FullName verify /pa /v /c "$pkg\undenia-filter.cat" "$pkg\undenia-filter.sys"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } finally {
+            foreach ($store in 'Root', 'TrustedPublisher') {
+              Remove-Item -Path "Cert:\LocalMachine\$store\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+            }
+            Remove-Item -Path "Cert:\CurrentUser\My\$($cert.Thumbprint)" -ErrorAction SilentlyContinue
+          }
+      - name: Upload driver package (test-signed, development only)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: undenia-filter-x64-unsigned
+          name: undenia-filter-${{ matrix.arch }}-testsigned
           path: |
-            sensor/windows-driver/x64/Release/undenia-filter/*
-            sensor/windows-driver/x64/Release/*.pdb
+            sensor/windows-driver/${{ matrix.platform }}/Release/undenia-filter/*
+            sensor/windows-driver/${{ matrix.platform }}/Release/*.pdb
           if-no-files-found: error
           retention-days: 7
 
@@ -115,8 +184,25 @@ jobs:
           persist-credentials: false
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3.0.0
+        with:
+          # The WDK's InfVerif task loads <arch>\InfVerif.dll for the
+          # architecture of MSBuild; the WDK no longer ships x86\InfVerif.dll.
+          msbuild-architecture: x64
+      # recommended.qls imports mustfix.qls, which selects queries from
+      # microsoft/cpp-queries@0.0.5 by version: that pack must be in the
+      # package cache before init resolves the suite (it is not a dependency
+      # that init downloads, and listing it under packs would run all of
+      # its queries, example filters included).
+      - name: Download the CodeQL packs used by the driver suites
+        shell: pwsh
+        run: |
+          $cli = Get-ChildItem -Path (Join-Path $env:RUNNER_TOOL_CACHE 'CodeQL\*\x64\codeql\codeql.exe') |
+            Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $cli) { throw "CodeQL CLI not found in the tool cache" }
+          & $cli.FullName pack download microsoft/cpp-queries@0.0.5
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           languages: c-cpp
           build-mode: manual
@@ -127,13 +213,13 @@ jobs:
       - name: Build
         run: msbuild sensor\windows-driver\undenia-filter.vcxproj /p:Configuration=Release /p:Platform=x64 /p:SignMode=Off /p:RunCodeAnalysis=false /t:Rebuild /nologo
       - name: Analyze
-        uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           category: windows-driver
 
   msi:
-    name: MSI (WiX)
-    needs: [service, driver]
+    name: MSI (WiX, user mode only)
+    needs: [service]
     runs-on: windows-2022
     timeout-minutes: 20
     steps:
@@ -146,19 +232,17 @@ jobs:
         with:
           name: undenia-sensor-windows-x64
           path: build/service
-      - name: Download driver
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: undenia-filter-x64-unsigned
-          path: build/driver
       - name: Install WiX
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
           wix extension add --global WixToolset.Util.wixext/5.0.2
-      - name: Build MSI
+      - name: Build MSI (fails if driver content is packaged)
         shell: pwsh
-        run: ./packaging/msi/build.ps1 -ServiceDir build/service -DriverDir build/driver -OutDir build/msi -Version 0.1.0
+        run: ./packaging/msi/build.ps1 -ServiceDir build/service -OutDir build/msi -Version 0.1.0
+      - name: Check that the MSI installs no driver
+        shell: pwsh
+        run: ./packaging/msi/check-no-driver.ps1 -Path build/msi
       - name: Upload MSI (unsigned)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

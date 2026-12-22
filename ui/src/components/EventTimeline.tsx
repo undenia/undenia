@@ -2,10 +2,11 @@
 import type { ReactNode } from 'react';
 import { useIntl } from 'react-intl';
 import { describeEvent } from '../events/describe';
-import { parseEventTime, type UndeniaEvent } from '../events/types';
+import { isBestEffortEvent, parseEventTime, type UndeniaEvent } from '../events/types';
 import { useT } from '../i18n/useT';
 import { cx } from '../utils/cx';
 import { Badge } from './Badge';
+import { PartialCaptureBadge } from './CaptureBadge';
 
 export interface EventTimelineProps {
   events: readonly UndeniaEvent[];
@@ -80,6 +81,7 @@ export function EventTimeline({
                 <code className="ud-timeline__kind">{String(event.kind).slice(0, 64)}</code>
                 {showAgent && <span className="ud-timeline__agent">{event.agent?.name || event.agent?.id}</span>}
                 {description.truncated && <Badge tone="warning">{t('ui.timeline.truncated')}</Badge>}
+                {isBestEffortEvent(event) && <PartialCaptureBadge />}
               </p>
               {summary && (
                 <p className={cx('ud-timeline__summary', 'raw' in summary && 'ud-timeline__summary--raw')}>

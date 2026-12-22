@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0
+     EXAMPLE: replace ABCDE12345 with the Team ID that signs the Undenia app.
+     Must be delivered by MDM (user-approved enrollment or supervision).
+     Approves the Endpoint Security system extension without user
+     interaction and keeps users from removing it (macOS 12+). -->
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Undenia Sensor: system extension</string>
+	<key>PayloadIdentifier</key>
+	<string>com.undenia.sensor.profile.sysext</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>269935D3-2B13-43CB-8A90-AF6C7A34EE72</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>System Extensions</string>
+			<key>PayloadIdentifier</key>
+			<string>com.undenia.sensor.profile.sysext.policy</string>
+			<key>PayloadType</key>
+			<string>com.apple.system-extension-policy</string>
+			<key>PayloadUUID</key>
+			<string>9E80A340-6897-4E9D-93EF-84FE966A9D48</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>AllowUserOverrides</key>
+			<false/>
+			<key>AllowedSystemExtensions</key>
+			<dict>
+				<key>ABCDE12345</key>
+				<array>
+					<string>com.undenia.sensor.extension</string>
+				</array>
+			</dict>
+			<key>AllowedSystemExtensionTypes</key>
+			<dict>
+				<key>ABCDE12345</key>
+				<array>
+					<string>EndpointSecurityExtension</string>
+				</array>
+			</dict>
+			<key>NonRemovableSystemExtensions</key>
+			<dict>
+				<key>ABCDE12345</key>
+				<array>
+					<string>com.undenia.sensor.extension</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

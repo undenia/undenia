@@ -46,7 +46,7 @@ echo 'a long passphrase' | undenia-server --config config.toml user add --admin 
 
 Then enrol a sensor: **Settings → Enrol a sensor or gateway** creates a
 single-use token for the sensor's installer. The step-by-step walkthrough is
-in [docs/getting-started/first-run.md](../docs/getting-started/first-run.md).
+in the [first run guide](https://docs.undenia.com/latest/en/getting-started/first-run/).
 
 ### Container
 
@@ -108,7 +108,7 @@ are on a loopback address, behind a TLS reverse proxy on the same machine.
 
 ## Retention
 
-`retention.days` (default 7, `0` keeps everything) deletes old events every
+`retention.days` (default 30, `0` keeps everything) deletes old events every
 hour, per sensor, only up to the last checkpoint before the cutoff, so that
 the remaining events still start right after a signed checkpoint and verify as
 intact. Each purge is written to the append-only `purges` table and to the

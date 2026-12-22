@@ -89,5 +89,10 @@
   <ItemGroup>
     <Inf Include="undenia-filter.inf" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Driver package (x64\Release\undenia-filter\): the .sys next to the
+         stamped INF, as Inf2Cat expects. -->
+    <FilesToPackage Include="$(TargetPath)" />
+  </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

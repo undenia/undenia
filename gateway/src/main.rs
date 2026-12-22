@@ -16,6 +16,7 @@ use undenia_gateway::config::Config;
 use undenia_gateway::secret::{random_bytes, Secret};
 use undenia_gateway::server::{init_crypto, Gateway};
 use undenia_gateway::token::TokenAuthority;
+use undenia_gateway::token_file::{format_token, TokenFormat, TokenSource};
 
 #[derive(Parser)]
 #[command(
@@ -68,6 +69,18 @@ enum Cmd {
         /// Lifetime in seconds.
         #[arg(long, default_value_t = 3600)]
         ttl: u64,
+        /// Output: the token alone, `NAME=<token>` (`--env-name`), or the
+        /// `{"Authorization": "Bearer <token>"}` JSON of a headers helper.
+        #[arg(long, value_enum, default_value_t = TokenOut::Raw)]
+        format: TokenOut,
+        /// Variable name used by `--format env`.
+        #[arg(long, default_value = "UNDENIA_GATEWAY_TOKEN")]
+        env_name: String,
+        /// Write the token to this file (atomically, owner-only) instead of
+        /// stdout: the token file read by `mcp-stdio --token-file` and
+        /// `mcp-headers` (rotation for long-running clients).
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// Print the gateway sensor identifier (empty before the first start) and
     /// public key, for registration and for `undenia-verify --keys`.
@@ -94,6 +107,10 @@ enum Cmd {
         /// Environment variable holding the agent's gateway token.
         #[arg(long, default_value = "UNDENIA_GATEWAY_TOKEN")]
         token_env: String,
+        /// File holding the agent's gateway token, read again before each
+        /// call (rotated tokens need no restart). Overrides `--token-env`.
+        #[arg(long)]
+        token_file: Option<PathBuf>,
         /// Longest wait for a human approval, in seconds.
         #[arg(long, default_value_t = 300)]
         approval_wait: u64,
@@ -101,6 +118,52 @@ enum Cmd {
         #[arg(last = true, required = true)]
         command: Vec<String>,
     },
+    /// Print the configuration snippet that routes an MCP client through the
+    /// gateway: a stdio server wrapped by `mcp-stdio` (command after `--`) or
+    /// a Streamable HTTP server of `mcp.servers` with the token header.
+    McpConfig {
+        /// Client: claude-code, claude-desktop, codex, gemini, cursor, vscode,
+        /// copilot, cline, continue, goose, opencode, zed, windsurf.
+        #[arg(long)]
+        client: String,
+        /// Server name used in events and policies.
+        #[arg(long)]
+        server: String,
+        /// Gateway configuration (address, declared servers).
+        #[arg(long, short)]
+        config: Option<PathBuf>,
+        /// Gateway URL seen by the client (default: from --config, else
+        /// http://127.0.0.1:8787).
+        #[arg(long)]
+        gateway: Option<String>,
+        /// Environment variable holding the gateway token on the client.
+        #[arg(long, default_value = "UNDENIA_GATEWAY_TOKEN")]
+        token_env: String,
+        /// Token file on the client, kept fresh by a rotation job.
+        #[arg(long)]
+        token_file: Option<String>,
+        /// Command that runs undenia-gateway on the client machine.
+        #[arg(long, default_value = "undenia-gateway")]
+        bin: String,
+        /// Real stdio server command and arguments, after `--`.
+        #[arg(last = true)]
+        command: Vec<String>,
+    },
+    /// Print `{"Authorization": "Bearer <token>"}` from a token file: the
+    /// headers helper of Claude Code (`headersHelper`) and Codex
+    /// (`http_headers_helper`). Fails if the token has expired.
+    McpHeaders {
+        /// Token file written by `token --out`.
+        #[arg(long)]
+        token_file: PathBuf,
+    },
+}
+
+#[derive(Clone, Copy, ValueEnum)]
+enum TokenOut {
+    Raw,
+    Env,
+    HeaderJson,
 }
 
 fn init_logs(format: LogFormat) {
@@ -144,6 +207,7 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
             let agent_addr = cfg.listen;
             let admin_addr = cfg.admin_listen;
+            let grpc_addr = cfg.otlp.grpc_listen;
             let gw = Gateway::build(cfg).map_err(|e| e.to_string())?;
             let agent = tokio::net::TcpListener::bind(agent_addr)
                 .await
@@ -151,6 +215,14 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             let admin = tokio::net::TcpListener::bind(admin_addr)
                 .await
                 .map_err(|e| format!("cannot listen on {admin_addr}: {e}"))?;
+            let grpc = match grpc_addr {
+                Some(a) => Some(
+                    tokio::net::TcpListener::bind(a)
+                        .await
+                        .map_err(|e| format!("cannot listen on {a}: {e}"))?,
+                ),
+                None => None,
+            };
             tracing::info!(
                 %agent_addr, %admin_addr,
                 sensor = %gw.state.rec.sensor(),
@@ -162,7 +234,12 @@ async fn run(cmd: Cmd) -> Result<(), String> {
                 tracing::info!("shutting down");
                 stop.cancel();
             });
-            gw.run(agent, admin).await.map_err(|e| e.to_string())
+            if let Some(a) = grpc_addr {
+                tracing::info!(otlp_grpc_addr = %a, "OTLP/gRPC listener");
+            }
+            gw.run_with_grpc(agent, admin, grpc)
+                .await
+                .map_err(|e| e.to_string())
         }
         Cmd::CheckConfig { config } => {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
@@ -190,6 +267,9 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             agent,
             name,
             ttl,
+            format,
+            env_name,
+            out,
         } => {
             let cfg = Config::load(&config).map_err(|e| e.to_string())?;
             let key = cfg.auth.token_key.load_key32().map_err(|e| e.to_string())?;
@@ -197,7 +277,16 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             let t = auth
                 .issue(&agent, &name, ttl, undenia_gateway::util::now_secs())
                 .map_err(|e| e.to_string())?;
-            println!("{t}");
+            if let Some(path) = out {
+                return undenia_gateway::token_file::write_token_file(&path, &t)
+                    .map_err(|e| e.to_string());
+            }
+            let format = match format {
+                TokenOut::Raw => TokenFormat::Raw,
+                TokenOut::Env => TokenFormat::Env,
+                TokenOut::HeaderJson => TokenFormat::HeaderJson,
+            };
+            println!("{}", format_token(&t, format, &env_name));
             Ok(())
         }
         Cmd::Identity { config } => {
@@ -232,12 +321,16 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             server,
             gateway,
             token_env,
+            token_file,
             approval_wait,
             command,
         } => {
-            let token = std::env::var(&token_env)
-                .map(Secret::new)
-                .map_err(|_| format!("environment variable {token_env} is not set"))?;
+            let token = match token_file {
+                Some(p) => TokenSource::File(p),
+                None => std::env::var(&token_env)
+                    .map(|v| TokenSource::Value(Secret::new(v)))
+                    .map_err(|_| format!("environment variable {token_env} is not set"))?,
+            };
             let mut it = command.into_iter();
             let program = it.next().ok_or("missing server command after --")?;
             undenia_gateway::mcp::run_stdio(
@@ -250,6 +343,46 @@ async fn run(cmd: Cmd) -> Result<(), String> {
             )
             .await
             .map_err(|e| e.to_string())
+        }
+        Cmd::McpConfig {
+            client,
+            server,
+            config,
+            gateway,
+            token_env,
+            token_file,
+            bin,
+            command,
+        } => {
+            let snippet =
+                undenia_gateway::mcp_config::run_cli(&undenia_gateway::mcp_config::CliArgs {
+                    client,
+                    server,
+                    config,
+                    gateway,
+                    token_env,
+                    token_file,
+                    bin,
+                    command,
+                })?;
+            eprintln!("# {}: {}", snippet.format.extension(), snippet.location);
+            for n in &snippet.notes {
+                eprintln!("# {n}");
+            }
+            print!("{}", snippet.body);
+            Ok(())
+        }
+        Cmd::McpHeaders { token_file } => {
+            let t = undenia_gateway::token_file::read_fresh_token_file(
+                &token_file,
+                undenia_gateway::util::now_secs(),
+            )
+            .map_err(|e| e.to_string())?;
+            println!(
+                "{}",
+                undenia_gateway::token_file::authorization_header_json(&t)
+            );
+            Ok(())
         }
     }
 }

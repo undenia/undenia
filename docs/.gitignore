@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+# Generated from the code at build time (scripts/gen-reference.mjs, starlight-typedoc).
+src/content/docs/en/reference/cli/
+src/content/docs/en/reference/python.md
+src/content/docs/en/reference/typescript/

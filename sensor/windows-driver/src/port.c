@@ -205,6 +205,24 @@ static VOID FLTAPI UndeniaDisconnect(PVOID ConnectionCookie)
     FltCloseClientPort(Globals.Filter, &Globals.ClientPort);
 }
 
+/*
+ * Exception filter for the probe and copy of a user-mode buffer: handles the
+ * exceptions that an invalid, unaligned, guard or paged-out user address
+ * raises, and lets any other exception (a bug in this driver) propagate.
+ */
+static LONG UndeniaUserBufferFilter(_In_ NTSTATUS Code)
+{
+    switch (Code) {
+    case STATUS_ACCESS_VIOLATION:
+    case STATUS_DATATYPE_MISALIGNMENT:
+    case STATUS_GUARD_PAGE_VIOLATION:
+    case STATUS_IN_PAGE_ERROR:
+        return EXCEPTION_EXECUTE_HANDLER;
+    default:
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+}
+
 _Use_decl_annotations_
 static NTSTATUS FLTAPI UndeniaMessage(
     PVOID PortCookie,
@@ -238,7 +256,7 @@ static NTSTATUS FLTAPI UndeniaMessage(
             ProbeForRead(InputBuffer, InputBufferLength, 1);
         }
         RtlCopyMemory(cmd, InputBuffer, InputBufferLength);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    } __except (UndeniaUserBufferFilter(GetExceptionCode())) {
         status = GetExceptionCode();
     }
     if (!NT_SUCCESS(status)) {

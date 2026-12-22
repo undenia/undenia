@@ -1,0 +1,459 @@
+{
+  "llama_index_core": "0.14.26",
+  "llama_index_llms_openai": "0.9.1",
+  "records": [
+    {
+      "class": "OpenAI",
+      "id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": null
+    },
+    {
+      "additional_kwargs": {},
+      "class_name": "LLMChatStartEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "model_dict": {
+        "class_name": "openai_llm",
+        "is_chat_model": true,
+        "model_name": "gpt-4o-mini"
+      },
+      "op": "event",
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "op": "exit"
+    },
+    {
+      "class_name": "LLMChatInProgressEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {},
+        "delta": "",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": ""
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "delta": {
+                "audio": null,
+                "content": "",
+                "function_call": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": null
+              },
+              "finish_reason": null,
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": null
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatInProgressEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {},
+        "delta": "ANSWER-MARK c",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK c"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "delta": {
+                "audio": null,
+                "content": "ANSWER-MARK c",
+                "function_call": null,
+                "refusal": null,
+                "role": null,
+                "tool_calls": null
+              },
+              "finish_reason": null,
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": null
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatInProgressEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {},
+        "delta": "lause 7 holds",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "delta": {
+                "audio": null,
+                "content": "lause 7 holds",
+                "function_call": null,
+                "refusal": null,
+                "role": null,
+                "tool_calls": null
+              },
+              "finish_reason": null,
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": null
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatInProgressEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {},
+        "delta": "",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "delta": {
+                "audio": null,
+                "content": null,
+                "function_call": null,
+                "refusal": null,
+                "role": null,
+                "tool_calls": null
+              },
+              "finish_reason": "stop",
+              "index": 0,
+              "logprobs": null
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": null
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatInProgressEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": "",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatEndEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": "",
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-2",
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "obfuscation": null,
+          "object": "chat.completion.chunk",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        }
+      },
+      "span_id": "OpenAI.stream_chat-3408d1af-8edd-42c8-8799-def4576a914f",
+      "tags": {}
+    }
+  ],
+  "scenario": "chat_stream"
+}

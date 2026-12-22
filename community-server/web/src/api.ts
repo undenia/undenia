@@ -146,10 +146,12 @@ export interface SensorReport {
   gaps: unknown[];
   declared_gaps: unknown[];
   unsigned: { from: number; to: number }[];
+  /** Events from a best-effort capture (SPEC §6 completeness); absent in older reports. */
+  best_effort_events?: number;
 }
 
 export interface Finding {
-  severity: 'incomplete' | 'tampered';
+  severity: 'incomplete' | 'tampered' | 'info';
   code: string;
   line: number | null;
   sensor: string | null;

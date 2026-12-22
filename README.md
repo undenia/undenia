@@ -39,14 +39,15 @@ flowchart LR
 | Path | What it is |
 | --- | --- |
 | [`spec/`](spec/) | Event and log format: schemas, canonical encoding, test vectors |
-| [`sensor/`](sensor/) | The sensor: Rust core plus Linux (eBPF), Windows (ETW + driver) and macOS capture layers |
+| [`sensor/`](sensor/) | The sensor: Rust core plus Linux (eBPF), Windows (ETW; the optional minifilter driver is not shipped) and macOS (user space, best effort; the Endpoint Security extension is not shipped) capture layers |
 | [`gateway/`](gateway/) | LLM and MCP proxy that records model and tool calls |
 | [`verifier/`](verifier/) | Offline verifier (CLI) and WebAssembly library |
 | [`sdks/`](sdks/) | Python and TypeScript SDKs, agent framework hooks |
+| [`integrations/`](integrations/) | Connectors to third-party tools: LiteLLM, LangChain / LangGraph, CrewAI, OpenAI Agents SDK, OpenClaw, Hermes Agent, OpenCode, OpenHands, Goose. The gateway also takes OpenTelemetry GenAI traces and generates MCP client configurations. Roadmap of the others: [#92](https://github.com/undenia/undenia/issues/92) |
 | [`ui/`](ui/) | Design system and Community screens, published as `@undenia/ui` |
 | [`community-server/`](community-server/) | Self-hosted ingestion and dashboard |
 | [`packaging/`](packaging/) | Installers: MSI, PKG, DEB, RPM, container images |
-| [`docs/`](docs/) | User documentation in English, French and Spanish, published to undenia.com/docs (Starlight) |
+| [`docs/`](docs/) | User documentation in English, French and Spanish, versioned and published to [docs.undenia.com](https://docs.undenia.com) (Starlight) |
 | [`design/`](design/) | Design proposals for significant changes |
 
 Related repositories: [`rules`](https://github.com/undenia/rules) (detection rules) and [`helm-charts`](https://github.com/undenia/helm-charts) (Kubernetes).
@@ -71,3 +72,5 @@ Releases are built reproducibly and ship with a CycloneDX SBOM, Sigstore signatu
 ## License
 
 Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+One exception: the eBPF programs in [`sensor/linux/ebpf`](sensor/linux/ebpf/), which run inside the Linux kernel, are offered under **Apache-2.0 OR GPL-2.0-only**. The kernel requires a GPL-compatible license for the helpers they use. Everything else, including the rest of the sensor, is Apache-2.0 only.

@@ -222,8 +222,8 @@ static FLT_PREOP_CALLBACK_STATUS FLTAPI UndeniaPreSetInformation(
          * layout; the buffer was captured by the I/O manager. */
         PFILE_RENAME_INFORMATION ri = (PFILE_RENAME_INFORMATION)Data->Iopb->Parameters.SetFileInformation.InfoBuffer;
         ULONG len = Data->Iopb->Parameters.SetFileInformation.Length;
-        if (ri != NULL && len >= FIELD_OFFSET(FILE_RENAME_INFORMATION, FileName) &&
-            ri->FileNameLength <= len - FIELD_OFFSET(FILE_RENAME_INFORMATION, FileName) &&
+        const ULONG header = (ULONG)FIELD_OFFSET(FILE_RENAME_INFORMATION, FileName);
+        if (ri != NULL && len >= header && ri->FileNameLength <= len - header &&
             NT_SUCCESS(FltGetDestinationFileNameInformation(
                 FltObjects->Instance, FltObjects->FileObject, ri->RootDirectory, ri->FileName,
                 ri->FileNameLength, FLT_FILE_NAME_NORMALIZED | FLT_FILE_NAME_QUERY_DEFAULT, &dest))) {

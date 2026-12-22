@@ -1,0 +1,133 @@
+{
+  "llama_index_core": "0.14.26",
+  "llama_index_llms_openai": "0.9.1",
+  "records": [
+    {
+      "class": "OpenAI",
+      "id": "OpenAI.chat-8a039aee-b40c-469c-9489-37f9ee46b094",
+      "kind": "llm",
+      "module": "llama_index.llms.openai.base",
+      "op": "enter",
+      "parent": null
+    },
+    {
+      "additional_kwargs": {},
+      "class_name": "LLMChatStartEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "model_dict": {
+        "class_name": "openai_llm",
+        "is_chat_model": true,
+        "model_name": "gpt-4o-mini"
+      },
+      "op": "event",
+      "span_id": "OpenAI.chat-8a039aee-b40c-469c-9489-37f9ee46b094",
+      "tags": {}
+    },
+    {
+      "class_name": "LLMChatEndEvent",
+      "messages": [
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "SYSTEM-MARK you review contracts"
+            }
+          ],
+          "role": "system"
+        },
+        {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "PROMPT-MARK is clause 7 enforceable"
+            }
+          ],
+          "role": "user"
+        }
+      ],
+      "op": "event",
+      "response": {
+        "additional_kwargs": {
+          "completion_tokens": 3,
+          "prompt_tokens": 11,
+          "total_tokens": 14
+        },
+        "delta": null,
+        "logprobs": null,
+        "message": {
+          "additional_kwargs": {},
+          "blocks": [
+            {
+              "block_type": "text",
+              "text": "ANSWER-MARK clause 7 holds"
+            }
+          ],
+          "role": "assistant"
+        },
+        "raw": {
+          "choices": [
+            {
+              "finish_reason": "stop",
+              "index": 0,
+              "logprobs": null,
+              "message": {
+                "annotations": null,
+                "audio": null,
+                "content": "ANSWER-MARK clause 7 holds",
+                "function_call": null,
+                "refusal": null,
+                "role": "assistant",
+                "tool_calls": null
+              }
+            }
+          ],
+          "created": 1798000000,
+          "id": "chatcmpl-e2e-1",
+          "metadata": null,
+          "model": "gpt-4o-mini",
+          "moderation": null,
+          "object": "chat.completion",
+          "service_tier": null,
+          "system_fingerprint": null,
+          "usage": {
+            "completion_tokens": 3,
+            "completion_tokens_details": null,
+            "prompt_tokens": 11,
+            "prompt_tokens_details": null,
+            "total_tokens": 14
+          }
+        }
+      },
+      "span_id": "OpenAI.chat-8a039aee-b40c-469c-9489-37f9ee46b094",
+      "tags": {}
+    },
+    {
+      "id": "OpenAI.chat-8a039aee-b40c-469c-9489-37f9ee46b094",
+      "op": "exit"
+    }
+  ],
+  "scenario": "chat"
+}

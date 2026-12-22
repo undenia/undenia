@@ -1,0 +1,928 @@
+{
+ "hermes_version": "1.0.6",
+ "scenarios": {
+  "model_call": [
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-8b36c3c8765dff13",
+     "turn_id": "local-8b36c3c8765dff13:local-8b36c3c8765dff13:3d4bbc4b",
+     "api_request_id": "local-8b36c3c8765dff13:local-8b36c3c8765dff13:3d4bbc4b:api:1",
+     "session_id": "local-8b36c3c8765dff13",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 2,
+     "tool_count": 4,
+     "approx_input_tokens": 1830,
+     "request_char_count": 7320,
+     "max_tokens": null,
+     "started_at": 1797947323.316142,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_api_request",
+    "kwargs": {
+     "task_id": "local-8b36c3c8765dff13",
+     "turn_id": "local-8b36c3c8765dff13:local-8b36c3c8765dff13:3d4bbc4b",
+     "api_request_id": "local-8b36c3c8765dff13:local-8b36c3c8765dff13:3d4bbc4b:api:1",
+     "session_id": "local-8b36c3c8765dff13",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "api_duration": 0.08602666854858398,
+     "started_at": 1797947323.316142,
+     "ended_at": 1797947323.4021688,
+     "first_chunk_at": 1797947323.3771625,
+     "finish_reason": "stop",
+     "message_count": 2,
+     "response_model": "fake-model",
+     "response": {
+      "model": "fake-model",
+      "upstream_provider": null,
+      "finish_reason": "stop",
+      "assistant_message": {
+       "role": "assistant",
+       "content": "<content replaced>",
+       "tool_calls": []
+      },
+      "usage": {
+       "input_tokens": 11,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "request_count": 1,
+       "cache_write_by_ttl": [],
+       "prompt_tokens": 11,
+       "total_tokens": 18
+      }
+     },
+     "usage": {
+      "input_tokens": 11,
+      "output_tokens": 7,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "request_count": 1,
+      "cache_write_by_ttl": [],
+      "prompt_tokens": 11,
+      "total_tokens": 18
+     },
+     "context_length": 256000,
+     "assistant_message": {
+      "__object__": "NormalizedResponse",
+      "content": "<content replaced>",
+      "tool_calls": 0
+     },
+     "assistant_content_chars": 36,
+     "assistant_tool_call_count": 0,
+     "moa_references": null,
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   }
+  ],
+  "tool_call": [
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-b60aec3f65b8b8c1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:1",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 2,
+     "tool_count": 4,
+     "approx_input_tokens": 1841,
+     "request_char_count": 7364,
+     "max_tokens": null,
+     "started_at": 1797947344.771271,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_api_request",
+    "kwargs": {
+     "task_id": "local-b60aec3f65b8b8c1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:1",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "api_duration": 0.02077651023864746,
+     "started_at": 1797947344.771271,
+     "ended_at": 1797947344.7920475,
+     "first_chunk_at": 1797947344.788425,
+     "finish_reason": "tool_calls",
+     "message_count": 2,
+     "response_model": "fake-model",
+     "response": {
+      "model": "fake-model",
+      "upstream_provider": null,
+      "finish_reason": "tool_calls",
+      "assistant_message": {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_fake_1",
+         "name": "read_file",
+         "arguments": "{\"path\": \"/workspace/input.txt\"}",
+         "provider_data": null
+        }
+       ]
+      },
+      "usage": {
+       "input_tokens": 11,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "request_count": 1,
+       "cache_write_by_ttl": [],
+       "prompt_tokens": 11,
+       "total_tokens": 18
+      }
+     },
+     "usage": {
+      "input_tokens": 11,
+      "output_tokens": 7,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "request_count": 1,
+      "cache_write_by_ttl": [],
+      "prompt_tokens": 11,
+      "total_tokens": 18
+     },
+     "context_length": 256000,
+     "assistant_message": {
+      "__object__": "NormalizedResponse",
+      "content": null,
+      "tool_calls": 1
+     },
+     "assistant_content_chars": 0,
+     "assistant_tool_call_count": 1,
+     "moa_references": null,
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "pre_tool_call",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "task_id": "local-b60aec3f65b8b8c1",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:1",
+     "middleware_trace": [],
+     "conversation_id": "local-b60aec3f65b8b8c1",
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "on_tool_start",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "task_id": "local-b60aec3f65b8b8c1",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:1",
+     "conversation_id": "local-b60aec3f65b8b8c1",
+     "middleware_trace": [],
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_tool_call",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "result": "{\"content\": \"<content replaced>\", \"total_lines\": 1, \"file_size\": 21, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"not_found\": false}",
+     "task_id": "local-b60aec3f65b8b8c1",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:1",
+     "conversation_id": "local-b60aec3f65b8b8c1",
+     "duration_ms": 56,
+     "status": "ok",
+     "error_type": null,
+     "error_message": null,
+     "middleware_trace": [],
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-b60aec3f65b8b8c1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:2",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 2,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 4,
+     "tool_count": 4,
+     "approx_input_tokens": 1967,
+     "request_char_count": 7868,
+     "max_tokens": null,
+     "started_at": 1797947344.8753884,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_api_request",
+    "kwargs": {
+     "task_id": "local-b60aec3f65b8b8c1",
+     "turn_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a",
+     "api_request_id": "local-b60aec3f65b8b8c1:local-b60aec3f65b8b8c1:8371d86a:api:2",
+     "session_id": "local-b60aec3f65b8b8c1",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 2,
+     "api_duration": 0.012804269790649414,
+     "started_at": 1797947344.8753884,
+     "ended_at": 1797947344.8881927,
+     "first_chunk_at": 1797947344.8860269,
+     "finish_reason": "stop",
+     "message_count": 4,
+     "response_model": "fake-model",
+     "response": {
+      "model": "fake-model",
+      "upstream_provider": null,
+      "finish_reason": "stop",
+      "assistant_message": {
+       "role": "assistant",
+       "content": "<content replaced>",
+       "tool_calls": []
+      },
+      "usage": {
+       "input_tokens": 11,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "request_count": 1,
+       "cache_write_by_ttl": [],
+       "prompt_tokens": 11,
+       "total_tokens": 18
+      }
+     },
+     "usage": {
+      "input_tokens": 11,
+      "output_tokens": 7,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "request_count": 1,
+      "cache_write_by_ttl": [],
+      "prompt_tokens": 11,
+      "total_tokens": 18
+     },
+     "context_length": 256000,
+     "assistant_message": {
+      "__object__": "NormalizedResponse",
+      "content": "<content replaced>",
+      "tool_calls": 0
+     },
+     "assistant_content_chars": 36,
+     "assistant_tool_call_count": 0,
+     "moa_references": null,
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   }
+  ],
+  "tool_call_failed": [
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-6cbc9407ff99b292",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:1",
+     "session_id": "local-6cbc9407ff99b292",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 2,
+     "tool_count": 4,
+     "approx_input_tokens": 1841,
+     "request_char_count": 7364,
+     "max_tokens": null,
+     "started_at": 1797947358.8763921,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_api_request",
+    "kwargs": {
+     "task_id": "local-6cbc9407ff99b292",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:1",
+     "session_id": "local-6cbc9407ff99b292",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "api_duration": 0.0637662410736084,
+     "started_at": 1797947358.8763921,
+     "ended_at": 1797947358.9401584,
+     "first_chunk_at": 1797947358.9267101,
+     "finish_reason": "tool_calls",
+     "message_count": 2,
+     "response_model": "fake-model",
+     "response": {
+      "model": "fake-model",
+      "upstream_provider": null,
+      "finish_reason": "tool_calls",
+      "assistant_message": {
+       "role": "assistant",
+       "content": null,
+       "tool_calls": [
+        {
+         "id": "call_fake_1",
+         "name": "read_file",
+         "arguments": "{\"path\": \"/workspace/missing.txt\"}",
+         "provider_data": null
+        }
+       ]
+      },
+      "usage": {
+       "input_tokens": 11,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "request_count": 1,
+       "cache_write_by_ttl": [],
+       "prompt_tokens": 11,
+       "total_tokens": 18
+      }
+     },
+     "usage": {
+      "input_tokens": 11,
+      "output_tokens": 7,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "request_count": 1,
+      "cache_write_by_ttl": [],
+      "prompt_tokens": 11,
+      "total_tokens": 18
+     },
+     "context_length": 256000,
+     "assistant_message": {
+      "__object__": "NormalizedResponse",
+      "content": null,
+      "tool_calls": 1
+     },
+     "assistant_content_chars": 0,
+     "assistant_tool_call_count": 1,
+     "moa_references": null,
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "pre_tool_call",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "task_id": "local-6cbc9407ff99b292",
+     "session_id": "local-6cbc9407ff99b292",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:1",
+     "middleware_trace": [],
+     "conversation_id": "local-6cbc9407ff99b292",
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "on_tool_start",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "task_id": "local-6cbc9407ff99b292",
+     "session_id": "local-6cbc9407ff99b292",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:1",
+     "conversation_id": "local-6cbc9407ff99b292",
+     "middleware_trace": [],
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_tool_call",
+    "kwargs": {
+     "tool_name": "read_file",
+     "args": {
+      "path": "/workspace/example.txt"
+     },
+     "result": "{\"content\": \"<content replaced>\", \"total_lines\": 0, \"file_size\": 0, \"truncated\": false, \"is_binary\": false, \"is_image\": false, \"error\": \"<content replaced>\", \"not_found\": true, \"similar_files\": [\"/workspace/input.txt\"]}",
+     "task_id": "local-6cbc9407ff99b292",
+     "session_id": "local-6cbc9407ff99b292",
+     "tool_call_id": "call_fake_1",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:1",
+     "conversation_id": "local-6cbc9407ff99b292",
+     "duration_ms": 342,
+     "status": "error",
+     "error_type": "tool_error",
+     "error_message": "<content replaced>",
+     "middleware_trace": [],
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-6cbc9407ff99b292",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:2",
+     "session_id": "local-6cbc9407ff99b292",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 2,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 4,
+     "tool_count": 4,
+     "approx_input_tokens": 1995,
+     "request_char_count": 7980,
+     "max_tokens": null,
+     "started_at": 1797947359.333181,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "post_api_request",
+    "kwargs": {
+     "task_id": "local-6cbc9407ff99b292",
+     "turn_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1",
+     "api_request_id": "local-6cbc9407ff99b292:local-6cbc9407ff99b292:877793d1:api:2",
+     "session_id": "local-6cbc9407ff99b292",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 2,
+     "api_duration": 0.037119150161743164,
+     "started_at": 1797947359.333181,
+     "ended_at": 1797947359.3703,
+     "first_chunk_at": 1797947359.3593252,
+     "finish_reason": "stop",
+     "message_count": 4,
+     "response_model": "fake-model",
+     "response": {
+      "model": "fake-model",
+      "upstream_provider": null,
+      "finish_reason": "stop",
+      "assistant_message": {
+       "role": "assistant",
+       "content": "<content replaced>",
+       "tool_calls": []
+      },
+      "usage": {
+       "input_tokens": 11,
+       "output_tokens": 7,
+       "cache_read_tokens": 0,
+       "cache_write_tokens": 0,
+       "reasoning_tokens": 0,
+       "request_count": 1,
+       "cache_write_by_ttl": [],
+       "prompt_tokens": 11,
+       "total_tokens": 18
+      }
+     },
+     "usage": {
+      "input_tokens": 11,
+      "output_tokens": 7,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 0,
+      "request_count": 1,
+      "cache_write_by_ttl": [],
+      "prompt_tokens": 11,
+      "total_tokens": 18
+     },
+     "context_length": 256000,
+     "assistant_message": {
+      "__object__": "NormalizedResponse",
+      "content": "<content replaced>",
+      "tool_calls": 0
+     },
+     "assistant_content_chars": 36,
+     "assistant_tool_call_count": 0,
+     "moa_references": null,
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   }
+  ],
+  "model_call_failed": [
+   {
+    "hook": "pre_api_request",
+    "kwargs": {
+     "task_id": "local-001cf61fc368540c",
+     "turn_id": "local-001cf61fc368540c:local-001cf61fc368540c:e87d9a3e",
+     "api_request_id": "local-001cf61fc368540c:local-001cf61fc368540c:e87d9a3e:api:1",
+     "session_id": "local-001cf61fc368540c",
+     "user_message": "<content replaced>",
+     "conversation_history": [],
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "retry_count": 0,
+     "request_messages": [],
+     "system_prompt": "<content replaced>",
+     "message_count": 2,
+     "tool_count": 4,
+     "approx_input_tokens": 1832,
+     "request_char_count": 7328,
+     "max_tokens": null,
+     "started_at": 1797947378.5690758,
+     "middleware_trace": [],
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   },
+   {
+    "hook": "api_request_error",
+    "kwargs": {
+     "task_id": "local-001cf61fc368540c",
+     "turn_id": "local-001cf61fc368540c:local-001cf61fc368540c:e87d9a3e",
+     "api_request_id": "local-001cf61fc368540c:local-001cf61fc368540c:e87d9a3e:api:1",
+     "session_id": "local-001cf61fc368540c",
+     "platform": "cli",
+     "model": "fake-model",
+     "provider": "custom",
+     "base_url": "http://127.0.0.1:34401/v1",
+     "api_mode": "chat_completions",
+     "api_call_count": 1,
+     "api_duration": 0.11410069465637207,
+     "started_at": 1797947378.5690758,
+     "ended_at": 1797947378.6831765,
+     "status_code": 400,
+     "retry_count": 0,
+     "max_retries": 3,
+     "retryable": false,
+     "reason": "format_error",
+     "error": {
+      "type": "BadRequestError",
+      "message": "<content replaced>"
+     },
+     "request": {
+      "method": "POST",
+      "body": {
+       "model": "fake-model",
+       "messages": [
+        {
+         "role": "user",
+         "content": "<content replaced>"
+        }
+       ],
+       "tools": [
+        {
+         "type": "function",
+         "function": {
+          "name": "patch"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "read_file"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "search_files"
+         }
+        },
+        {
+         "type": "function",
+         "function": {
+          "name": "write_file"
+         }
+        }
+       ],
+       "reasoning_effort": "medium"
+      }
+     },
+     "telemetry_schema_version": "hermes.observer.v1"
+    }
+   }
+  ]
+ }
+}

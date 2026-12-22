@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0
+     EXAMPLE: replace ABCDE12345 with the signing Team ID.
+     Privacy Preferences Policy Control: grants Full Disk Access
+     (SystemPolicyAllFiles), which Endpoint Security clients require
+     (es_new_client fails with ES_NEW_CLIENT_RESULT_ERR_NOT_PERMITTED
+     otherwise). The code requirement pins the grant to the extension
+     signed with a Developer ID of this team. -->
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Undenia Sensor: Full Disk Access</string>
+	<key>PayloadIdentifier</key>
+	<string>com.undenia.sensor.profile.pppc</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadUUID</key>
+	<string>0147DEBE-E196-44B2-8ECE-C9BD83F67E57</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadScope</key>
+	<string>System</string>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Privacy Preferences Policy Control</string>
+			<key>PayloadIdentifier</key>
+			<string>com.undenia.sensor.profile.pppc.tcc</string>
+			<key>PayloadType</key>
+			<string>com.apple.TCC.configuration-profile-policy</string>
+			<key>PayloadUUID</key>
+			<string>6695E3DE-DF43-42BA-B476-93E574ED38CB</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>Services</key>
+			<dict>
+				<key>SystemPolicyAllFiles</key>
+				<array>
+					<dict>
+						<key>Identifier</key>
+						<string>com.undenia.sensor.extension</string>
+						<key>IdentifierType</key>
+						<string>bundleID</string>
+						<key>CodeRequirement</key>
+						<string>identifier "com.undenia.sensor.extension" and anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] /* exists */ and certificate leaf[field.1.2.840.113635.100.6.1.13] /* exists */ and certificate leaf[subject.OU] = ABCDE12345</string>
+						<key>StaticCode</key>
+						<false/>
+						<key>Authorization</key>
+						<string>Allow</string>
+						<key>Comment</key>
+						<string>Endpoint Security client of the Undenia sensor</string>
+					</dict>
+				</array>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>

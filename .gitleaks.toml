@@ -53,3 +53,19 @@ paths = [
 description = "Commit SHAs pinning GitHub Actions"
 paths = ['''^\.github/workflows/.+\.ya?ml$''']
 regexes = ['''@[0-9a-f]{40}''']
+
+[[allowlists]]
+description = "Ed25519 PUBLIC keys in test vectors and SDK fixtures (verifiers need them; no private key is ever stored)"
+targetRules = ["generic-api-key"]
+paths = ['''^spec/vectors/''', '''^sdks/fixtures/''']
+
+[[allowlists]]
+description = "Public keys and type annotations in docs and code, and a dummy key in the eBPF integration test"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = [
+  '''\{"key": "[A-Za-z0-9_-]{43}", "from_seq"''',
+  '''key: Ed25519PrivateKey''',
+  '''y-coordinates \(mod p\)''',
+  '''OPENAI_API_KEY=sk-test-0123456789abcdef''',
+]

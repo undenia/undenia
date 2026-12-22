@@ -35,6 +35,7 @@ export * from './components/EmptyState';
 export * from './components/CodeBlock';
 export * from './components/EventTimeline';
 export * from './components/ChainStatus';
+export * from './components/CaptureBadge';
 export * from './components/AgentCard';
 export * from './components/LanguageSwitcher';
 export * from './components/ThemeSwitcher';

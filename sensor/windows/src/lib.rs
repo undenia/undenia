@@ -15,7 +15,9 @@
 //! - [`config`]: Windows defaults and the `[windows]` section;
 //! - [`keystore`]: protected key file format and the protector abstraction;
 //! - [`security`]: security descriptors of files, pipe and service;
-//! - [`driver_proto`]: messages of the minifilter driver.
+//! - [`driver_proto`]: messages of the minifilter driver;
+//! - [`capture_mode`]: ETW-only or ETW + minifilter, detection of the
+//!   optional driver at start and supervision when it goes away.
 //!
 //! The [`windows`] module (Windows only) holds the system bindings: ETW
 //! session, DPAPI/TPM protectors, ACLs, SDK named pipe, minifilter port and
@@ -25,6 +27,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used, clippy::panic))]
 
+pub mod capture_mode;
 pub mod cmdline;
 pub mod config;
 pub mod decode;

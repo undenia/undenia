@@ -38,22 +38,22 @@ export function App({ events }) {
 
 ## Contents
 
-| Export | What it is |
-| --- | --- |
-| `tokens`, `colorDark`, `colorLight`, `@undenia/ui/tokens.css` | Colours, typography, spacing, radii, sizes and motion, as TypeScript and as `--ud-*` CSS variables |
-| `applyTheme`, `ThemeSwitcher` | Dark (reference) and light themes. Without `data-theme`, the system preference decides |
-| `UndeniaIntlProvider`, `negotiateLocale`, `uiMessages`, `useT` | ICU message formatting (FormatJS), locale negotiation and the package catalogs |
-| `Button`, `Input`, `Select` | Form controls with visible labels, hints and announced errors |
-| `Table` | Sortable columns (`aria-sort`), pagination, numeric-aware collation |
-| `Badge`, `Status`, `Card`, `EmptyState` | Layout and state display; state is always written, never colour only |
-| `Dialog` | Modal dialog: focus trap, Escape, focus restored to the opener |
-| `ToastProvider`, `useToast` | Notifications in live regions; errors stay until dismissed, timers pause on hover and focus |
-| `Tabs` | WAI-ARIA tabs with arrow keys, Home and End |
-| `CodeBlock` | Code with a copy button whose result is announced |
-| `EventTimeline`, `describeEvent` | Display of events in the [Evidence Format v1](../spec/SPEC.md) (§6), unknown kinds included |
-| `ChainStatus` | Verification outcome: verified, incomplete or tampered (§7) |
-| `AgentCard` | An agent, its host, model, status and chain integrity |
-| `LanguageSwitcher` | English, Français, Español, as a select or as links for static sites |
+| Export                                                         | What it is                                                                                         |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `tokens`, `colorDark`, `colorLight`, `@undenia/ui/tokens.css`  | Colours, typography, spacing, radii, sizes and motion, as TypeScript and as `--ud-*` CSS variables |
+| `applyTheme`, `ThemeSwitcher`                                  | Dark (reference) and light themes. Without `data-theme`, the system preference decides             |
+| `UndeniaIntlProvider`, `negotiateLocale`, `uiMessages`, `useT` | ICU message formatting (FormatJS), locale negotiation and the package catalogs                     |
+| `Button`, `Input`, `Select`                                    | Form controls with visible labels, hints and announced errors                                      |
+| `Table`                                                        | Sortable columns (`aria-sort`), pagination, numeric-aware collation                                |
+| `Badge`, `Status`, `Card`, `EmptyState`                        | Layout and state display; state is always written, never colour only                               |
+| `Dialog`                                                       | Modal dialog: focus trap, Escape, focus restored to the opener                                     |
+| `ToastProvider`, `useToast`                                    | Notifications in live regions; errors stay until dismissed, timers pause on hover and focus        |
+| `Tabs`                                                         | WAI-ARIA tabs with arrow keys, Home and End                                                        |
+| `CodeBlock`                                                    | Code with a copy button whose result is announced                                                  |
+| `EventTimeline`, `describeEvent`                               | Display of events in the [Evidence Format v1](../spec/SPEC.md) (§6), unknown kinds included        |
+| `ChainStatus`                                                  | Verification outcome: verified, incomplete or tampered (§7)                                        |
+| `AgentCard`                                                    | An agent, its host, model, status and chain integrity                                              |
+| `LanguageSwitcher`                                             | English, Français, Español, as a select or as links for static sites                               |
 
 ## Accessibility
 

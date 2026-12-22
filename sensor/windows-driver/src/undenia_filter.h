@@ -83,6 +83,11 @@ typedef struct _UNDENIA_GLOBALS {
 extern UNDENIA_GLOBALS Globals;
 
 /* config.c */
+/* Fills the case table used by UndeniaPathIsProtected; first thing in
+ * DriverEntry. */
+_IRQL_requires_max_(PASSIVE_LEVEL)
+VOID UndeniaInitCaseTable(VOID);
+
 _IRQL_requires_max_(PASSIVE_LEVEL)
 NTSTATUS UndeniaPathListFromMultiSz(
     _In_reads_bytes_(Bytes) const WCHAR *MultiSz,

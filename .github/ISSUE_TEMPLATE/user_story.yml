@@ -1,0 +1,37 @@
+name: User story
+description: Propose an evolution as a user story with acceptance criteria.
+labels: [user-story, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Roadmap items are user stories labelled `roadmap`. A maintainer
+        validates each story before work starts; comment on the issue before
+        opening a pull request so we can coordinate.
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: As a ..., I want ..., so that ...
+      placeholder: |
+        **As** a ...
+        **I want** ...
+        **so that** ...
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Why now, what exists today, links to the SPEC or ADRs.
+  - type: textarea
+    id: criteria
+    attributes:
+      label: Acceptance criteria
+      description: A checklist that tells when the story is done, including tests and documentation.
+      placeholder: |
+        - [ ] ...
+        - [ ] Tests ...
+        - [ ] Documentation ...
+    validations:
+      required: true

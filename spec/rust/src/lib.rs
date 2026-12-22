@@ -54,6 +54,7 @@ pub mod bytes;
 pub mod chain;
 pub mod checkpoint;
 pub mod control;
+pub mod enroll;
 pub mod error;
 pub mod event;
 pub mod ids;
@@ -70,6 +71,10 @@ pub use checkpoint::{
     Checkpoint, CheckpointSigner, UnsignedCheckpoint, ANCHOR_LEAF_DOMAIN, CHECKPOINT_DOMAIN,
 };
 pub use control::{DeclaredGap, KeyRotation, KEY_ROTATION_DOMAIN};
+pub use enroll::{
+    csr_pem_to_der, csr_spki_sha256, enroll_proof_message, sign_enroll_proof, verify_enroll_proof,
+    ENROLL_PROOF_DOMAIN,
+};
 pub use error::{FormatError, Result};
 pub use event::{Agent, Event, EventDraft, Kind, ENTRY_DOMAIN, FORMAT_VERSION, MAX_EVENT_BYTES};
 pub use ids::{Timestamp, Uuid7};
@@ -78,8 +83,9 @@ pub use line::{Line, LineReader, RawLine};
 pub use merkle::InclusionProof;
 pub use receipt::{Receipt, Receipts, RECEIPT_DOMAIN};
 pub use verify::{
-    verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report, SensorReport,
-    Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,
+    is_best_effort, verify_export, verify_reader, Finding, FindingCode, KeyValidity, Report,
+    SensorReport, Severity, Status, TrustedKeys, Verifier, VerifyError, VerifyOptions,
+    COMPLETENESS_BEST_EFFORT, COMPLETENESS_EXHAUSTIVE, COMPLETENESS_MEMBER,
 };
 
 /// Re-exported so that users sign with the same version of the library.

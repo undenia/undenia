@@ -1,0 +1,5 @@
+module CUndeniaSensor [system] {
+    header "include/undenia_sensor.h"
+    link "undenia_sensor_macos"
+    export *
+}

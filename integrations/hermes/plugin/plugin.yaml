@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Hermes Agent directory plugin for the Undenia connector.
+#   hermes plugins install undenia/undenia/integrations/hermes/plugin --enable
+# Hermes installs the Python dependencies declared in pyproject.toml (hermes-undenia).
+name: undenia
+version: "0.1.0"
+description: Records every model call and tool call as tamper-evident Undenia evidence (hashes only).
+author: The Undenia Authors
+provides_hooks:
+  - pre_api_request
+  - post_api_request
+  - api_request_error
+  - pre_auxiliary_call
+  - post_auxiliary_call
+  - pre_tool_call
+  - post_tool_call

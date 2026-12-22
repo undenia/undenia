@@ -1,6 +1,6 @@
 {
   "name": "@undenia/sdk",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Undenia SDK: emit declared agent events and verify Undenia evidence logs independently.",
   "license": "Apache-2.0",
   "author": "The Undenia Authors",
@@ -50,7 +50,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/node": "^22.10.0",
+    "@types/node": "^26.6.11",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
     "fast-check": "^4.11.0",

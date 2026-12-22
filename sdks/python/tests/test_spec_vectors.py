@@ -104,3 +104,21 @@ def test_rfc8785_numbers() -> None:
         # The evidence profile never accepts a float, even an integral one.
         with pytest.raises(JcsError):
             canonicalize_str(value)
+
+
+def test_best_effort_capture_is_informative() -> None:
+    report = verify_file(VECTORS / "valid-best-effort-capture.jsonl")
+    assert report.status is Status.INTACT
+    assert report.exit_code == 0
+    assert report.incomplete_findings == 0 and report.tampered_findings == 0
+    assert report.sensors[0].best_effort_events == 4
+    finding = report.findings[0]
+    assert (finding.severity, finding.code, finding.seq, finding.line) == (
+        "info",
+        "best_effort_capture",
+        0,
+        1,
+    )
+    assert report.to_dict()["sensors"][0]["best_effort_events"] == 4
+    plain = verify_file(VECTORS / "valid-chain.jsonl")
+    assert plain.sensors[0].best_effort_events == 0

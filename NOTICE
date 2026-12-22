@@ -2,3 +2,20 @@ Undenia
 Copyright 2026 The Undenia Authors
 
 This product includes software developed by the Undenia project (https://undenia.com).
+
+Licensing
+---------
+
+Everything in this repository is licensed under the Apache License 2.0
+(see LICENSE), with one exception:
+
+  sensor/linux/ebpf/  The eBPF programs that the Linux sensor loads into the
+                      kernel. They are offered under "Apache-2.0 OR
+                      GPL-2.0-only" (see LICENSE and LICENSES/GPL-2.0-only.txt).
+                      The Linux kernel only lets programs that declare a
+                      GPL-compatible license use the helpers the sensor needs,
+                      so the compiled eBPF object declares "GPL" to the kernel
+                      and is distributed under GPL-2.0-only.
+
+The compiled eBPF object is a separate program that runs inside the kernel.
+It is shipped next to the user-space sensor, which remains Apache-2.0 only.

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "openai": {
+      "options": {
+        "baseURL": "https://gateway.example.com/openai/v1",
+        "apiKey": "{env:UNDENIA_TOKEN}"
+      }
+    }
+  },
+  "plugin": [["opencode-undenia", { "agentId": "opencode", "strict": false }]]
+}

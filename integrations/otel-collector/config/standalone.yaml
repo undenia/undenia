@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# A minimal Collector for teams that do not run one yet: OTLP in (gRPC and
+# HTTP), health check, nothing else. Use it with undenia.yaml, which adds the
+# Undenia pipeline:
+#
+#   otelcol-contrib --config standalone.yaml --config undenia.yaml
+#
+# Your applications then export to this Collector with the standard
+# variables (OTEL_EXPORTER_OTLP_ENDPOINT=http://<collector>:4318, or :4317
+# for gRPC), and the Collector forwards GenAI spans to undenia-gateway over
+# OTLP/HTTP. Add your tracing backend as another pipeline when you have one.
+#
+# OTLP_HOST is the address the receivers listen on: 127.0.0.1 by default,
+# 0.0.0.0 in a container (examples/compose/compose.yaml sets it).
+
+extensions:
+  health_check:
+    endpoint: ${env:OTLP_HOST:-127.0.0.1}:13133
+
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: ${env:OTLP_HOST:-127.0.0.1}:4317
+      http:
+        endpoint: ${env:OTLP_HOST:-127.0.0.1}:4318
+
+service:
+  extensions: [health_check]

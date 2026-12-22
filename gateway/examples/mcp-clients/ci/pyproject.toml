@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+# Test kit for the MCP client setups of undenia-gateway (#52): end-to-end runs
+# of every generated client configuration through the gateway, and schema
+# checks of the snippets against the schemas the clients publish. Not a
+# published package.
+[project]
+name = "undenia-gateway-mcp-clients-ci"
+version = "0"
+requires-python = ">=3.11"
+dependencies = [
+  "undenia",
+  "mcp>=2.4,<3",
+  "jsonschema>=4.23",
+  "pyyaml>=6",
+]
+
+[dependency-groups]
+dev = ["ruff>=0.6", "mypy>=1.10", "types-pyyaml", "types-jsonschema"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../../../sdks/python", editable = true }
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["."]
+
+[[tool.mypy.overrides]]
+module = ["mcp.*"]
+follow_imports = "silent"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PL", "TRY"]
+ignore = ["RUF005", "PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "S101", "S105", "S310", "S603", "S607", "S108"]

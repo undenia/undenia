@@ -16,6 +16,11 @@
 //!   unsigned events, gaps declared by the sensor, checkpoints whose events
 //!   are not in the export;
 //! - **intact**: neither.
+//!
+//! Informative findings (severity `info`) never change the status: for
+//! example `best_effort_capture`, when events say they come from a capture
+//! source that can miss events without recording a `sensor.gap` (§6,
+//! `completeness`).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::io::BufRead;
@@ -308,6 +313,9 @@ pub enum Status {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Severity {
+    /// Informative: nothing is missing or inconsistent, but the reader must
+    /// know it to interpret the evidence (never changes the status).
+    Info,
     /// Evidence is missing or unsigned.
     Incomplete,
     /// Evidence is inconsistent or forged.
@@ -374,6 +382,11 @@ pub enum FindingCode {
     LimitReached,
     /// The export contains no events.
     NoEvents,
+    // --- info ---
+    /// Events of the sensor come from a capture that can miss events
+    /// without declaring it (`data.completeness` other than `exhaustive`,
+    /// §6): what the export shows is authentic but may be partial.
+    BestEffortCapture,
 }
 
 impl FindingCode {
@@ -387,6 +400,7 @@ impl FindingCode {
             | ShorterThanReceipt | ReceiptMismatch | BadReceipt => Severity::Tampered,
             UnsignedEvents | DeclaredGap | MissingSignedEvents | MalformedGapEvent
             | LimitReached | NoEvents => Severity::Incomplete,
+            BestEffortCapture => Severity::Info,
         }
     }
 }
@@ -487,6 +501,10 @@ pub struct SensorReport {
     pub declared_gaps: Vec<DeclaredGapReport>,
     /// Events present but not covered by a valid checkpoint.
     pub unsigned: Vec<SeqRange>,
+    /// Events whose `data.completeness` says they come from a capture that
+    /// can miss events without declaring it (best effort, §6).
+    #[serde(default)]
+    pub best_effort_events: u64,
 }
 
 /// Result of verifying an export.
@@ -599,6 +617,9 @@ struct SensorState {
     retired: BTreeSet<PublicKey>,
     holes: Vec<Hole>,
     declared: Vec<DeclaredGapReport>,
+    /// Events marked as best-effort capture, and the (seq, line) of the first.
+    best_effort: u64,
+    first_best_effort: Option<(u64, u64)>,
 }
 
 impl SensorState {
@@ -622,6 +643,8 @@ impl SensorState {
             retired: BTreeSet::new(),
             holes: Vec::new(),
             declared: Vec::new(),
+            best_effort: 0,
+            first_best_effort: None,
         }
     }
 
@@ -716,6 +739,7 @@ impl Verifier {
         match severity {
             Severity::Tampered => self.tampered += 1,
             Severity::Incomplete => self.incomplete += 1,
+            Severity::Info => {}
         }
         if self.findings.len() >= self.opts.max_findings {
             self.omitted += 1;
@@ -1069,6 +1093,10 @@ impl Verifier {
         if let Some(seg) = st.current_segment() {
             seg.to = m;
         }
+        if is_best_effort(&e.data) {
+            st.best_effort += 1;
+            st.first_best_effort.get_or_insert((m, line));
+        }
         st.window.push_back(h);
         if st.window.len() > MAX_UNSIGNED_WINDOW {
             st.window.pop_front();
@@ -1395,6 +1423,19 @@ impl Verifier {
                     ),
                 ));
             }
+            if let Some((seq, line)) = st.first_best_effort {
+                deferred.push((
+                    FindingCode::BestEffortCapture,
+                    Some(line),
+                    id,
+                    Some(seq),
+                    None,
+                    format!(
+                        "{} event(s) of this sensor, the first at seq {seq}, come from a best-effort capture that can miss events without recording a sensor.gap: the evidence is authentic but may be partial",
+                        st.best_effort
+                    ),
+                ));
+            }
             reports.push(SensorReport {
                 sensor: id.to_string(),
                 first_seq: st.first_seq,
@@ -1414,6 +1455,7 @@ impl Verifier {
                 gaps,
                 declared_gaps: st.declared.clone(),
                 unsigned,
+                best_effort_events: st.best_effort,
             });
         }
         if let Some(receipts) = self.opts.receipts.clone() {
@@ -1459,6 +1501,29 @@ impl Verifier {
             findings: self.findings,
             findings_omitted: self.omitted,
         }
+    }
+}
+
+/// Name of the optional `data` member that qualifies the capture (§6).
+pub const COMPLETENESS_MEMBER: &str = "completeness";
+
+/// Value of `data.completeness` for a source that observes every
+/// occurrence or records its losses as `sensor.gap`.
+pub const COMPLETENESS_EXHAUSTIVE: &str = "exhaustive";
+
+/// Value of `data.completeness` for a source that can miss events without
+/// recording a `sensor.gap` (for example periodic sampling).
+pub const COMPLETENESS_BEST_EFFORT: &str = "best_effort";
+
+/// Whether an event's `data` says it comes from a best-effort capture: the
+/// `completeness` member is present and is anything but `"exhaustive"`
+/// (unknown values and non-string values are treated as best effort, the
+/// cautious reading).
+pub fn is_best_effort(data: &serde_json::Map<String, Value>) -> bool {
+    match data.get(COMPLETENESS_MEMBER) {
+        None => false,
+        Some(Value::String(s)) => s != COMPLETENESS_EXHAUSTIVE,
+        Some(_) => true,
     }
 }
 
@@ -1523,5 +1588,25 @@ mod tests {
     fn severities() {
         assert_eq!(FindingCode::Fork.severity(), Severity::Tampered);
         assert_eq!(FindingCode::UnsignedEvents.severity(), Severity::Incomplete);
+        assert_eq!(FindingCode::BestEffortCapture.severity(), Severity::Info);
+    }
+
+    #[test]
+    fn best_effort_member() {
+        let m = |v: Value| v.as_object().cloned().unwrap_or_default();
+        assert!(!is_best_effort(&m(serde_json::json!({"pid": 1}))));
+        assert!(!is_best_effort(&m(
+            serde_json::json!({"completeness": "exhaustive"})
+        )));
+        assert!(is_best_effort(&m(
+            serde_json::json!({"completeness": "best_effort"})
+        )));
+        assert!(is_best_effort(&m(
+            serde_json::json!({"completeness": "sampled"})
+        )));
+        assert!(is_best_effort(&m(serde_json::json!({"completeness": 1}))));
+        assert!(is_best_effort(&m(
+            serde_json::json!({"completeness": null})
+        )));
     }
 }

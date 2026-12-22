@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<plist version="1.0">
+<dict>
+	<!-- Granted by Apple on request (Endpoint Security entitlement form);
+	     requires a provisioning profile that includes it. -->
+	<key>com.apple.developer.endpoint-security.client</key>
+	<true/>
+</dict>
+</plist>

@@ -31,6 +31,9 @@ agent ──(gateway token)──▶ undenia-gateway ──(provider key)──�
   that hash. Deleting a body (GDPR erasure) leaves the chain intact.
 - **Fail closed**: if an event cannot be recorded, the call is refused; if no
   human decides in time, the tool call is denied.
+- **OpenTelemetry receiver**: applications that already export OpenTelemetry
+  GenAI spans send them to `POST /v1/otlp/traces`; model and tool calls become
+  declared events, with content hashed at reception.
 
 ## Quick start
 
@@ -161,46 +164,87 @@ the Undenia sensor on the machine.
 
 ### MCP clients
 
-**Remote (Streamable HTTP) servers** are declared in the gateway configuration
-(`mcp.servers`) and exposed at `http://127.0.0.1:8787/mcp/<name>`. The client
-sends its gateway token as a bearer token.
+`undenia-gateway mcp-config` prints the configuration for your MCP client, in
+the client's own format (Claude Code, Claude Desktop, Codex CLI, Gemini CLI,
+Cursor, VS Code, GitHub Copilot, Cline, Continue, Goose, OpenCode, Zed,
+Windsurf). Copy-paste files for each client, tested in CI, are in
+[`examples/mcp-clients/`](examples/mcp-clients/); the full guide is
+[docs.undenia.com → MCP clients](https://docs.undenia.com/latest/en/guides/mcp-clients/).
 
-- Claude Code:
-  `claude mcp add --transport http github http://127.0.0.1:8787/mcp/github --header "Authorization: Bearer $UNDENIA_TOKEN"`
-- Codex (`~/.codex/config.toml`):
-  ```toml
-  [mcp_servers.github]
-  url = "http://127.0.0.1:8787/mcp/github"
-  bearer_token_env_var = "UNDENIA_TOKEN"
-  ```
-- Cursor (`.cursor/mcp.json`) and other clients with `url` and `headers`:
-  ```json
-  { "mcpServers": { "github": { "url": "http://127.0.0.1:8787/mcp/github",
-      "headers": { "Authorization": "Bearer <gateway token>" } } } }
-  ```
+**Local (stdio) servers** keep running on the agent's machine: the client
+starts `undenia-gateway mcp-stdio`, which starts the real server as a child
+process and asks the gateway to check and record every tool call. Give the
+server's command after `--`:
 
-**Local (stdio) servers** keep running on the agent's machine: replace the
-server command with `undenia-gateway mcp-stdio`, which starts the real server
-as a child process and asks the gateway to check and record every tool call.
-The token is read from `UNDENIA_GATEWAY_TOKEN`.
+```sh
+undenia-gateway mcp-config --client claude-code --server filesystem \
+  -- npx -y @modelcontextprotocol/server-filesystem /srv/work
+```
 
 ```json
 {
   "mcpServers": {
     "filesystem": {
+      "type": "stdio",
       "command": "undenia-gateway",
       "args": ["mcp-stdio", "--server", "filesystem", "--gateway", "http://127.0.0.1:8787",
                "--", "npx", "-y", "@modelcontextprotocol/server-filesystem", "/srv/work"],
-      "env": { "UNDENIA_GATEWAY_TOKEN": "<gateway token>" }
+      "env": { "UNDENIA_GATEWAY_TOKEN": "${UNDENIA_GATEWAY_TOKEN}" }
     }
   }
 }
 ```
 
-With Claude Code: `claude mcp add filesystem -e UNDENIA_GATEWAY_TOKEN=$UNDENIA_TOKEN -- undenia-gateway mcp-stdio --server filesystem -- npx -y @modelcontextprotocol/server-filesystem /srv/work`.
-With Codex: `command = "undenia-gateway"`, `args = [...]` and `env = { UNDENIA_GATEWAY_TOKEN = "..." }`
-under `[mcp_servers.filesystem]`. If the gateway cannot be reached, the
-wrapper refuses every tool call.
+**Remote (Streamable HTTP) servers** are declared in the gateway
+configuration (`mcp.servers`) and exposed at `http://127.0.0.1:8787/mcp/<name>`;
+the client sends its gateway token as `Authorization: Bearer`. With
+`--config`, the command takes the address from `listen` and checks that the
+server is declared and that the host is in `mcp.allowed_hosts`:
+
+```sh
+undenia-gateway mcp-config --client codex --server github --config /etc/undenia/gateway.yaml
+```
+
+```toml
+[mcp_servers.github]
+url = "http://127.0.0.1:8787/mcp/github"
+bearer_token_env_var = "UNDENIA_GATEWAY_TOKEN"
+```
+
+Snippets never contain the token: they reference `UNDENIA_GATEWAY_TOKEN`
+(`--token-env` to change it) with the client's own syntax. Claude Desktop,
+Cline and Zed do not expand variables: their snippets hold `<gateway token>`
+to replace, or use a token file. Claude Desktop reads only stdio servers from
+its configuration file; its remote servers are custom connectors that
+Anthropic's cloud reaches over public HTTPS. Gemini CLI hides variables whose
+name contains `TOKEN` from MCP servers: its snippet lists the variable in
+`security.environmentVariableRedaction.allowed`. If the gateway cannot be
+reached, the wrapper refuses every tool call.
+
+**Token rotation for long-running clients.** One token per client
+installation (its agent identity); tokens expire (`auth.max_token_ttl_secs`).
+A rotation job on a host that holds the token key writes a fresh token to the
+client's token file, atomically and readable by its owner only:
+
+```sh
+# every 30 minutes (cron, systemd timer, Kubernetes CronJob)
+undenia-gateway token --config /etc/undenia/gateway.yaml --agent laptop-alice --ttl 3600 \
+  --out /home/alice/.config/undenia/gateway-token
+```
+
+- stdio servers: `mcp-config ... --token-file <path>` makes the wrapper read
+  the file before each call (`mcp-stdio --token-file`), so the new token is
+  used without restarting the client; a missing or expired token refuses the
+  call;
+- Streamable HTTP with Claude Code and Codex: `--token-file` produces a
+  headers helper (`headersHelper`, `http_headers_helper`) that runs
+  `undenia-gateway mcp-headers --token-file <path>` at each connection and
+  prints `{"Authorization": "Bearer <token>"}`;
+- other clients read the token when they connect: restart them (or reconnect
+  the server) after a rotation, or give them a token that lasts the session.
+
+`undenia-gateway token --format env` prints `UNDENIA_GATEWAY_TOKEN=<token>`
+for an environment file, `--format header-json` the header JSON.
 
 ### Undenia SDKs (declared events)
 
@@ -213,6 +257,39 @@ and `approval.*` kinds, and chains each event attributed to the token's agent,
 with `data.source = "declared"` and the claimed `id`, `time`, `agent.id` and
 `sdk` kept as `declared_id`, `declared_time`, `declared_agent_id` and `sdk`,
 as the sensor does for its local SDK socket. Answers `202 {"accepted":n}`.
+
+### OpenTelemetry traces (declared events)
+
+Applications and frameworks that emit OpenTelemetry GenAI spans can send them
+to the gateway instead of (or as well as) their usual backend:
+`POST /v1/otlp/traces` on the agent listener, OTLP/HTTP with protobuf
+(`application/x-protobuf`) or JSON (`application/json`) bodies, optionally
+gzip-compressed, authenticated with the gateway token:
+
+```sh
+export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:8787/v1/otlp/traces
+export OTEL_EXPORTER_OTLP_TRACES_HEADERS="Authorization=Bearer%20$UNDENIA_TOKEN"
+```
+
+Spans following the GenAI semantic conventions (`gen_ai.*`, semconv 1.26 and
+later, and OpenLLMetry's attributes), OpenInference or the Vercel AI SDK's
+`ai.*` telemetry are mapped with one table per convention: model calls become
+`llm.request` + `llm.response`, tool calls `mcp.call` + `mcp.result`, and agent
+spans (`invoke_agent`...) name the `declared_agent_id` of their descendants.
+Events are recorded like those of `/v1/declared` (attributed to the token's
+agent, `data.source = "declared"`), with `via` = the resource's `service.name`
+and `service.version`, `trace_id` and `span_id`. Prompts, messages, tool
+arguments and results are reduced to SHA-256 at reception and never stored or
+logged; only the identifiers of the mapping tables are copied. Answers follow
+OTLP: `200` with `partial_success` for spans with invalid ids, `400`, `413`,
+`415`, and `429`/`503` with `Retry-After`. Settings (`otlp:` in the
+configuration): `enabled` (default `true`), `max_body_bytes` (4 MiB),
+`max_decompressed_bytes` (16 MiB), `max_spans_per_request` (10,000),
+`spans_per_minute` per token (60,000), `remembered_spans` (100,000, to skip
+exporter retries and wrapper spans), `content` (`hash`, or `reject` to refuse
+spans carrying content). Mapping, compatibility table and limits:
+[OpenTelemetry guide](https://docs.undenia.com/guides/otel/) and
+[`design/0002-otel-receiver.md`](../design/0002-otel-receiver.md).
 
 ## MCP policy and approvals
 
@@ -334,6 +411,14 @@ The gateway can only record what goes through it. Make it the only way out:
    claims and what the gateway recorded is visible.
 4. **Separate users**: run the gateway under its own system user (or pod), so
    the agent cannot read its keys, its journal or its configuration.
+5. **MCP servers only through the gateway**: the same egress rules apply to
+   remote MCP servers (only the gateway reaches them, and only the gateway
+   holds their credentials in `mcp.servers`). For local servers, distribute
+   the client configuration centrally where the client allows it (Claude Code
+   managed MCP settings, Codex administrator `requirements.toml`, VS Code and
+   Copilot organization policies) so that users cannot replace the wrapper
+   by the bare server; the sensor shows an MCP server process whose parent is
+   not `undenia-gateway mcp-stdio`.
 
 ## Security decisions
 
@@ -386,6 +471,9 @@ replica per gateway identity: each replica owns one chain.
   OpenAI streams, the client must request `stream_options.include_usage`.
 - The result reported by the stdio wrapper is declared by the wrapper process,
   which runs as the agent's user.
+- OpenTelemetry spans are declared after the fact by the application, and
+  sampled-out spans are never exported: use `parentbased_always_on` for GenAI
+  traces. OTLP over gRPC is not accepted (use `http/protobuf`).
 
 ## Development
 

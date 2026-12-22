@@ -1,0 +1,10 @@
+name: "Undenia gateway"
+version: "0.0.1"
+schema: "v1"
+mcpServers:
+  - name: "github"
+    type: "streamable-http"
+    url: "https://gateway.example.com/mcp/github"
+    requestOptions:
+      headers:
+        Authorization: "Bearer ${{ secrets.UNDENIA_TOKEN_LAPTOP }}"

@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "github": {
+      "httpUrl": "http://127.0.0.1:8787/mcp/github",
+      "headers": {
+        "Authorization": "Bearer $UNDENIA_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "security": {
+    "environmentVariableRedaction": {
+      "allowed": ["UNDENIA_GATEWAY_TOKEN"]
+    }
+  }
+}

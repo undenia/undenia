@@ -1,0 +1,3 @@
+[mcp_servers.github]
+url = "http://127.0.0.1:8787/mcp/github"
+bearer_token_env_var = "UNDENIA_GATEWAY_TOKEN"

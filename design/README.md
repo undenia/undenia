@@ -11,4 +11,14 @@ Significant changes are discussed here before they are built: the event format, 
 
 | # | Proposal | Status |
 | --- | --- | --- |
-| — | No proposal yet | — |
+| 0001 | [LiteLLM connector](0001-litellm-connector.md) | Draft |
+| 0002 | [OpenTelemetry GenAI receiver](0002-otel-receiver.md) | Draft |
+| 0003 | [MCP client setups](0003-mcp-client-setups.md) | Draft |
+| 0004 | [LangChain / LangGraph connector](0004-langchain-connector.md) | Draft |
+| 0005 | [CrewAI connector](0005-crewai-connector.md) | Draft |
+| 0006 | [OpenAI Agents SDK connector](0006-openai-agents-connector.md) | Draft |
+| 0007 | [OpenClaw connector](0007-openclaw-connector.md) | Draft |
+| 0008 | [Hermes Agent connector](0008-hermes-connector.md) | Draft |
+| 0009 | [OpenCode connector](0009-opencode-connector.md) | Draft |
+| 0010 | [Goose connector](0010-goose-connector.md) | Draft |
+| 0011 | [OpenHands connector](0011-openhands-connector.md) | Draft |

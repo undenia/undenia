@@ -1,0 +1,5 @@
+{
+  "openai": "2.54.0",
+  "opentelemetry-instrumentation-openai-v2": "2.4b0",
+  "opentelemetry-sdk": "1.46.2"
+}

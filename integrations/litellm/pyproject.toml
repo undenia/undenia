@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: Apache-2.0
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "undenia-litellm"
+dynamic = ["version"]
+description = "Undenia connector for LiteLLM: tamper-evident evidence of every model and MCP tool call routed through LiteLLM."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "The Undenia Authors" }]
+keywords = ["ai-agents", "audit", "litellm", "llm-gateway", "mcp", "tamper-evident"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+  "Topic :: System :: Logging",
+  "Typing :: Typed",
+]
+# 1.107.0 is excluded: it was the compromised LiteLLM release of 21 October 2026.
+dependencies = ["undenia>=0.1.0", "litellm>=1.100,!=1.107.0,<2"]
+
+[project.urls]
+Homepage = "https://undenia.com"
+Source = "https://github.com/undenia/undenia/tree/main/integrations/litellm"
+Changelog = "https://github.com/undenia/undenia/blob/main/integrations/litellm/CHANGELOG.md"
+Design = "https://github.com/undenia/undenia/blob/main/design/0001-litellm-connector.md"
+
+[dependency-groups]
+dev = ["pytest>=8", "pytest-cov>=5", "hypothesis>=6.100", "mypy>=1.10", "ruff>=0.6", "fastapi>=0.110"]
+
+[tool.uv.sources]
+# In this repository the connector is built and tested against the SDK next to it.
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.hatch.version]
+path = "src/undenia_litellm/_version.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src/undenia_litellm", "tests", "README.md", "CHANGELOG.md", "LICENSE", "pyproject.toml"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/undenia_litellm"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=undenia_litellm --cov-fail-under=90 -W ignore::UserWarning"
+
+[tool.coverage.run]
+source = ["undenia_litellm"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["litellm.*", "hypothesis.*"]
+follow_imports = "skip"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S108", "PLC0415", "PT018"]
+# The end-to-end script starts local processes and uses fixed test secrets.
+"e2e/**" = ["S105", "S310", "S603", "S607"]
+# Example scripts run in CI containers: plain asserts and short-lived files.
+"examples/**" = ["S101", "PT018", "SIM115"]

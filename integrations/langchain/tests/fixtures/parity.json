@@ -1,0 +1,32 @@
+{
+  "chat_error": {
+    "request": "dsKxC0mFLicY2cG_dsWmE4jq92wgfwlMq8PXurS1EQI"
+  },
+  "chat_invoke": {
+    "request": "dsKxC0mFLicY2cG_dsWmE4jq92wgfwlMq8PXurS1EQI",
+    "response": "WFknjD5HQal5DLksw1QN3JoUZHo7kdTQkyZIkLGc_TE"
+  },
+  "chat_list": {
+    "request": "dsKxC0mFLicY2cG_dsWmE4jq92wgfwlMq8PXurS1EQI",
+    "response": "WFknjD5HQal5DLksw1QN3JoUZHo7kdTQkyZIkLGc_TE"
+  },
+  "chat_stream": {
+    "request": "dsKxC0mFLicY2cG_dsWmE4jq92wgfwlMq8PXurS1EQI",
+    "response": "nou2TN307FnWSenN1n0MwZGDFOGvpyLv32pRfgYerlk"
+  },
+  "llm_invoke": {
+    "request": "XCY86zQQJUiTk8Fk0uXCgtYukUvC_iQQLIx9ZaLvqdg",
+    "response": "udS6H8twpiZ_EBbwuKE-c5pvGmxBRbBSa5iiYvKi5PE"
+  },
+  "tool_call": {
+    "args": "0VOYkYS2QJ31jo_iXu83CqN3ixUayOctqE9xhfm29ZM",
+    "result": "UuB_6kHAG8ypblOwXCIa2Tgubjh1x5Hi_tP-Mh3Xy6A"
+  },
+  "tool_error": {
+    "args": "d0XNps0jzU66hG1S9vPUIpbVRY1Iv13JLkU4e44cSwA"
+  },
+  "tool_invoke": {
+    "args": "fTS2ldFIcJT-6GZtpLpET60Wgysf_hf2b9f3MJu01XY",
+    "result": "5SaCtY-DKoYSMTN5bxbF8GKo7FlxOpw_Udhh-A4tRu8"
+  }
+}
