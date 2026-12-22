@@ -2,13 +2,13 @@
 
 - Status: Draft
 - Authors: The Undenia Authors
-- Discussion: parent user story #60
+- Discussion: parent user story #60; follow-ups #110 (strict mode, MCP server names, ACP, GUI)
 
 ## Summary
 
 `openhands-undenia` is a Python package that records what [OpenHands](https://github.com/OpenHands/OpenHands) agents do as Undenia **declared** events, without forking OpenHands. It plugs into the OpenHands software agent SDK (`openhands-sdk`, the engine of OpenHands V1, also used by its agent server) in two places:
 
-- the conversation **event callbacks**: each `ActionEvent` (terminal command, file edit, browser step, MCP tool, finish...) becomes an `mcp.call`, and each observation (`ObservationEvent`, `AgentErrorEvent`, `UserRejectObservation`) becomes the matching `mcp.result`, with `server` = `openhands:runtime`;
+- the conversation **event callbacks**: each `ActionEvent` (terminal command, file edit, browser step, MCP tool, finish...) becomes an `mcp.call`, and each observation (`ObservationEvent`, `AgentErrorEvent`, `UserRejectObservation`) becomes the matching `mcp.result`, with `server` = the MCP server of an MCP tool, else `openhands:runtime`; the tool calls of ACP agents (`ACPToolCallEvent`) become one pair each, with `server` = `openhands:acp`; with strict mode on, the same callback declares each action before it runs and blocks it when Undenia does not accept it;
 - **LiteLLM**, through which OpenHands sends every model call: the connector registers `undenia_litellm.UndeniaLogger` (the LiteLLM connector, design 0001), so each model call becomes `llm.request` / `llm.response`.
 
 Both kinds of events name the OpenHands conversation as the claimed agent. Only hashes of arguments, outputs, prompts and answers leave the process.
@@ -45,8 +45,10 @@ Fixtures: `integrations/openhands/tests/fixtures/events.json` holds events of a 
 
 | `data` member | Source |
 | --- | --- |
-| `server` | `"openhands:runtime"` |
-| `tool` | `tool_name` |
+| `server` | the MCP server's name for an MCP tool whose server is known (see "MCP server names" below), else `"openhands:runtime"` |
+| `tool` | `tool_name`; for an MCP tool whose server is known, the tool's name on that server |
+| `agent_tool` | `tool_name`, when it differs from `tool` (`<server>_<tool>`) |
+| `declared_before_call` | `true` when strict mode declared the action before it ran |
 | `call_id` | `tool_call_id` (the model's tool call id) |
 | `event_id` | event `id` |
 | `action_type` | `action.kind` (`TerminalAction`, `FileEditorAction`, `MCPToolAction`...) |
@@ -83,7 +85,25 @@ Model calls get the same agent: the logger reads the conversation id from OpenHa
 
 Same as design 0001: `Client.emit` only enqueues into a bounded queue; a background thread sends; a full queue drops the newest event and counts it; every exception inside the recorder, the logger or the constructor wrapper is caught, counted (`recorder.stats`, `recorder.llm_logger.stats`) and passed to `on_error` (itself guarded). The number of events the process could not send is chained in the next events as `connector_dropped`. The callback runs in the conversation thread but does no I/O: the tests record 400 events in under two seconds while the transport takes 5 seconds per batch, and run a whole conversation with Undenia unreachable within 3 seconds of the same conversation without the connector.
 
-No strict mode in this version: OpenHands' event callbacks cannot refuse an action cleanly. A strict mode would use the SDK's `PreToolUse` hooks (which can block an action) with `Client.send_now()`; left for a follow-up if users ask for it.
+Strict mode (#110) is the exception, by design: see below.
+
+### Follow-ups (#110)
+
+Verified against `openhands-sdk` 1.73.1 and 1.60.0 (sources of both), and, for the GUI, `openhands-ai` 1.10.0 and 1.11.0 (the last GUI image published is 1.10, July 2026; OpenHands now points new installs to Agent Canvas).
+
+**Strict mode through `PreToolUse` (settled: yes).** OpenHands' `PreToolUse` hooks are external commands (`HookType.COMMAND`, plus LLM-evaluated `prompt` and `agent` hooks), run by `HookEventProcessor.on_event` when the `ActionEvent` is emitted, before the agent executes the batch. A hook blocks an action by calling `ConversationState.block_action(action_id, reason)`; `_ActionBatch.prepare` pops blocked actions and `emit` turns each into a `UserRejectObservation(rejection_source="hook")` sent to the model. The hook processor then calls the conversation's callbacks, ours included, under the state lock and still before execution. The connector uses that same blocking path from its callback instead of an external hook command:
+
+- an external command would start a Python process per tool call, would not share the recorder's client (a second, separately attributed stream), and receives neither the event id nor the tool call id (only `tool_name` and `tool_input`), so its declaration could not be paired with the result or deduplicated;
+- in process, `UNDENIA_OPENHANDS_STRICT=true` makes the callback declare the `mcp.call` with `Client.send_now()` (in a worker thread, bounded by `UNDENIA_OPENHANDS_STRICT_TIMEOUT`, default 2 s) and, when it is not accepted, call `state.block_action(event.id, STRICT_REFUSAL)`. The declaration carries `declared_before_call: true` and is not queued again ("records once"). The `UserRejectObservation` that follows is recorded through the queue as `error: "rejected"`, `rejection_source: "hook"`;
+- not gated: `finish` and `think` (`strict_exempt`; they act on nothing outside the conversation, and a blocked `finish` makes the agent loop until its iteration limit, as a first test run showed), actions already blocked by a user's hook (`state.blocked_actions`), and model tool calls that cannot run (`action` is null);
+- a callback passed by hand needs `callback.attach(conversation)` to reach the state; without it strict mode cannot block, counts `strict_unenforced` and reports the error;
+- model calls are not gated by the connector (the LiteLLM logger runs after the call): `undenia-gateway` is the strict path for them. ACP tool calls run inside the ACP server and cannot be gated.
+
+**MCP server names (settled: yes, when known).** OpenHands names MCP tools by their own name when the agent has one MCP server, and `<server>_<tool>` when it has several (1.60 and 1.73: `_start_runtime_mcp_server` / `MCPToolDefinition.with_server_prefix`); `MCPToolExecutor.server_tool_name` keeps the name the server knows. The recorder reads, at each MCP event, the server names of the conversation's `agent.mcp_config` (the server map, or the `{"mcpServers": ...}` form of older releases) and, when the agent has started its tools, the tool's `server_tool_name` from `agent.tools_map`. `mcp_route()` (pure, tested on all cases) then gives `(server, tool)`: the executor's name settles prefixes; without it, a single server owns every MCP tool and several servers are matched by the longest `<server>_` prefix. When nothing matches, `server` stays `openhands:runtime`. `server` and `tool` then match what `undenia-gateway` records when the same server sits behind it; `agent_tool` keeps the name the model used. A result takes the route of its action.
+
+**`ACPToolCallEvent` (settled: map the final state).** `ACPAgent` runs an ACP server (Claude Code, Codex, Gemini CLI...) as a subprocess and emits an `ACPToolCallEvent` at each `ToolCallStart` / `ToolCallProgress`, reusing the `tool_call_id`; consumers are told to keep the last one. The connector keeps the first event's time and, at the final status (`completed` or `failed`; OpenHands also closes calls left open with one of them), declares one `mcp.call` and one `mcp.result`, deduplicated per conversation and call id: `server` = `openhands:acp`, `tool` = the ACP tool kind (`execute`, `read`, `edit`, `fetch`...; the title is free text holding commands and paths, so it is hashed as `title_sha256`), `tool_kind` = `acp`, `args_sha256` of `raw_input`, `result_sha256` of `{raw_output, content}`, `acp_status`, `error: "tool_error"` when failed, `started_at`, `ended_at`, `duration_ms`. Fixture: `tests/fixtures/acp_events.json`, captured from a real `ACPAgent` talking to `tests/acp_server.py`.
+
+**The GUI (settled: through `undenia-gateway`).** The GUI's app server starts, for each conversation, a sandbox container from `ghcr.io/openhands/agent-server:<bundled>-python` (SDK 1.33 for GUI 1.10, 1.34 for 1.11) on Docker's default network, with `host.docker.internal` mapped to the host. Both the SDK and the app's LiteLLM (1.84.1) are below what this package and `undenia-litellm` support, and the image cannot load extra modules without being rebuilt. The supported route: the LLM base URL set to the gateway's OpenAI route (`http://host.docker.internal:8787/openai/v1`) with a gateway token as API key, and remote MCP servers declared in the gateway (`mcp.servers`) and set in the GUI at `http://host.docker.internal:8787/mcp/<name>` with the token as bearer. `integrations/openhands/examples/compose/` sets it up (`configure.sh` stores the settings through `POST /api/v1/settings`, `agent_settings_diff`); its CI job starts a conversation through `POST /api/v1/app-conversations`, with a fake provider and a Streamable HTTP MCP server in the gateway's network namespace, and checks that the export verifies and holds the model calls and the `notes`/`echo` MCP pair attributed to the GUI's token, with no content in clear. The same REST sequence was run locally against `openhands-ai` 1.11.0 with its process sandbox before CI. Not covered there: actions run inside the sandbox (shell, files), which never cross the gateway (the Undenia sensor on the Docker host observes them).
 
 ### Packaging
 
@@ -105,7 +125,9 @@ No strict mode in this version: OpenHands' event callbacks cannot refuse an acti
 
 - **Agent server webhooks**: the agent server can post events to an HTTP URL. That sends full events, content included, out of the process. Rejected.
 - **OpenTelemetry (Laminar) spans**: OpenHands traces with `lmnr`; spans carry prompts and outputs, and need a collector. Kept for a later generic OTel receiver.
-- **Hooks (`PreToolUse` / `PostToolUse`)**: run shell commands per tool call, configured per project, and do not see every action type the same way. Callbacks are simpler and complete; hooks remain the path to a strict mode.
+- **Hooks (`PreToolUse` / `PostToolUse`) as the recorder**: run shell commands per tool call, configured per project, and do not see the event or tool call ids. Callbacks are simpler and complete; strict mode reuses the hooks' blocking path (`block_action`) from the callback (see Follow-ups).
+- **Strict mode as an external `PreToolUse` command**: rejected for the reasons above (a process per call, no pairing, a second stream). Users who need a hook-only setup can still write one against the gateway.
+- **GUI: a rebuilt agent-server image with the connector**: possible with `AGENT_SERVER_IMAGE_REPOSITORY`/`TAG`, but the bundled SDK is older than the connector's floor; the gateway route needs no rebuild.
 - **`undenia-gateway` only**: records model traffic signed by construction, but not what the agent did with the answers (commands, edits). Recommended in addition.
 - **Code in the OpenHands repository**: larger reach, but we would not control releases. A documentation page or plugin listing is asked for instead (phase 4).
 
@@ -115,10 +137,12 @@ No strict mode in this version: OpenHands' event callbacks cannot refuse an acti
 - Integration tests with the real SDK (`tests/test_integration.py`): a local fake OpenAI-compatible provider plays tool calls; a real custom tool writes into a temporary workspace; a real stdio MCP server answers; unknown tool, failing tool, streamed model calls, failed model call, two conversations in parallel, manual attachment, `uninstrument`.
 - `tests/test_tools.py` runs the real terminal and file editor of `openhands-tools` in a temporary workspace (exit codes 0 and 3).
 - `tests/test_agent_server.py` starts the real agent server with `--import-modules openhands_undenia.auto` and checks the events of a conversation started through its REST API.
-- `e2e/run.py`: model calls through `undenia-gateway`, events declared to the same gateway over TLS; the export verifies as intact with `undenia-verify` and `undenia-verify-py`, holds four declared model call pairs, four action/observation pairs with `server` `openhands:runtime`, all attributed to the runner's gateway token with the conversation as `declared_agent_id`, the gateway's own observed `llm.*` events, and none of the content.
+- `e2e/run.py`: model calls through `undenia-gateway`, events declared to the same gateway over TLS, strict mode on; the export verifies as intact with `undenia-verify` and `undenia-verify-py`, holds four declared model call pairs, four action/observation pairs (`server` `notes` for the MCP tool, `openhands:runtime` for the others; terminal, file editor and MCP tool declared once each before they ran), all attributed to the runner's gateway token with the conversation as `declared_agent_id`, the gateway's own observed `llm.*` events, and none of the content.
+- `tests/test_followups.py` (#110): strict mode with the gateway down (the action does not run, the model gets the refusal), slow (blocked after the timeout) and up (runs, declared once), with a user's `PreToolUse` hook that already blocked the action; MCP server names with two servers (prefixed tools); a real `ACPAgent` conversation, alone and two in parallel.
+- The GUI's Docker Compose example in CI (`compose` job), as described above.
 
 ## Open questions
 
-- Should the MCP server name be recovered (from the agent's MCP configuration) and used as `server` for MCP tools, instead of `openhands:runtime`?
-- Should `ACPToolCallEvent` (agents run through the Agent Client Protocol) be mapped? They are updated several times per tool call.
-- Strict mode through `PreToolUse` hooks: wanted?
+- Settled by #110: the MCP server name (recovered when known), `ACPToolCallEvent` (final state mapped), strict mode (through the `PreToolUse` blocking path). See Follow-ups.
+- Agent Canvas, OpenHands' newer local distribution, bundles its own agent server: whether its release is recent enough to load `openhands_undenia.auto` is to be checked when a user asks for it.
+- A strict mode for ACP tool calls would need the ACP permission requests (`session/request_permission`), which OpenHands answers itself today.

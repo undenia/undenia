@@ -4,7 +4,9 @@
 Runs a conversation with the real SDK (and the terminal and file editor tools
 of ``openhands-tools`` when installed) against the fake provider, keeps the
 members the connector reads, and replaces prompts, notes, outputs, paths and
-host details with placeholders. Run from integrations/openhands::
+host details with placeholders. Also writes ``acp_events.json``, the events
+of an ``ACPAgent`` conversation with ``tests/acp_server.py``. Run from
+integrations/openhands::
 
     uv run --no-sync python -m tests.fixtures.capture
 """
@@ -24,6 +26,7 @@ from .. import scenario
 from ..conftest import FakeProvider, tool_call
 
 OUT = Path(__file__).with_name("events.json")
+ACP_OUT = Path(__file__).with_name("acp_events.json")
 
 
 def scrub(value: Any, workspace: str) -> Any:
@@ -91,6 +94,22 @@ def main() -> None:
         + "\n"
     )
     print(f"{len(dumped)} events written to {OUT}")
+    capture_acp()
+
+
+def capture_acp() -> None:
+    """The events of an ACPAgent conversation with the tests' fake ACP server."""
+    workspace = Path(tempfile.mkdtemp(prefix="oh-capture-acp-"))
+    events: list[Any] = []
+    scenario.run_acp(workspace, callbacks=[events.append])
+    dumped = [scrub(dict(to_jsonable(e) or {}), str(workspace)) for e in events]
+    ACP_OUT.write_text(
+        json.dumps(
+            {"openhands_sdk": version("openhands-sdk"), "events": dumped}, indent=1, sort_keys=True
+        )
+        + "\n"
+    )
+    print(f"{len(dumped)} events written to {ACP_OUT}")
 
 
 if __name__ == "__main__":

@@ -348,8 +348,10 @@ sink:
         import openhands_undenia
 
         errors: list[str] = []
+        # Strict mode: each action is declared to the gateway, over TLS,
+        # before it runs.
         recorder = openhands_undenia.instrument(
-            f"https://localhost:{tls_port}", token=token, on_error=errors.append
+            f"https://localhost:{tls_port}", token=token, on_error=errors.append, strict=True
         )
         run_conversation(gw_port, token, workspace, conversation_id)
         check(
@@ -361,6 +363,10 @@ sink:
         llm_stats = recorder.llm_logger.stats
         print(f"recorder: {stats}\nllm logger: {llm_stats}")
         check(stats.errors == 0 and llm_stats.errors == 0, f"no connector error ({errors})")
+        check(
+            stats.strict_declared == 3 and stats.strict_refused == 0,
+            "strict mode: terminal, file editor and MCP tool declared before they ran",
+        )
         check(openhands_undenia.uninstrument(10.0), "connector closed")
         time.sleep(3)  # gateway checkpoint (1 s)
 
@@ -441,9 +447,15 @@ sink:
         "each action has its observation",
     )
     check(
-        all(e["data"]["server"] == "openhands:runtime" for e in tool_events),
-        "server is openhands:runtime",
+        all(
+            e["data"]["server"]
+            == ("notes" if e["data"]["tool"] == "lookup" else "openhands:runtime")
+            for e in tool_events
+        ),
+        "server is the MCP server for the MCP tool, openhands:runtime for the others",
     )
+    gated = sorted(e["data"]["tool"] for e in calls if e["data"].get("declared_before_call"))
+    check(gated == ["file_editor", "lookup", "terminal"], "strict mode: actions gated, once each")
     terminal = next(e for e in results if e["data"]["tool"] == "terminal")
     check(terminal["data"].get("exit_code") == 0, "terminal exit code recorded")
     lookup = next(e for e in calls if e["data"]["tool"] == "lookup")

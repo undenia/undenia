@@ -10,11 +10,14 @@ from typing import Any
 import pytest
 from undenia.client import content_sha256, sanitize_data
 
-from openhands_undenia import SERVER, PendingCall, build_events
-from openhands_undenia._mapping import agent_name_for, cut, event_time
+from openhands_undenia import ACP_SERVER, SERVER, PendingCall, build_events, mcp_route
+from openhands_undenia._mapping import agent_name_for, cut, event_time, is_mcp_event
 
 FIXTURE = json.loads((Path(__file__).parent / "fixtures" / "events.json").read_text())
 EVENTS: list[dict[str, Any]] = FIXTURE["events"]
+ACP_EVENTS: list[dict[str, Any]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "acp_events.json").read_text()
+)["events"]
 
 
 def by(kind: str, tool: str | None = None) -> list[dict[str, Any]]:
@@ -203,3 +206,113 @@ def test_sanitizer_keeps_every_member() -> None:
         call, result = map_pair(tool)
         assert sanitize_data(call) == call
         assert sanitize_data(result) == result
+    action, _ = pair("lookup")
+    (routed,), _ = build_events(action, route=("notes", "notes_lookup"))
+    assert sanitize_data(routed.data) == routed.data
+    for event in acp_final():
+        for declared in build_events(event)[0]:
+            assert sanitize_data(declared.data) == declared.data
+
+
+@pytest.mark.parametrize(
+    ("tool", "servers", "server_tool", "expected"),
+    [
+        ("lookup", ["notes"], None, ("notes", "lookup")),
+        ("lookup", ["notes"], "lookup", ("notes", "lookup")),
+        ("notes_lookup", ["notes", "archive"], None, ("notes", "lookup")),
+        ("notes_lookup", ["notes", "archive"], "lookup", ("notes", "lookup")),
+        # A single server keeps the tool's own name, even when it has a "_".
+        ("notes_lookup", ["notes"], None, ("notes", "notes_lookup")),
+        ("notes_lookup", ["notes"], "notes_lookup", ("notes", "notes_lookup")),
+        # The longest server name wins.
+        ("a_b_c", ["a", "a_b"], None, ("a_b", "c")),
+        ("a_b_c", ["a", "a_b"], "b_c", ("a", "b_c")),
+        # Not decidable: no route.
+        ("lookup", ["notes", "archive"], None, None),
+        ("lookup", ["notes", "archive"], "lookup", None),
+        ("x_lookup", ["notes", "archive"], "lookup", None),
+        ("notes_", ["notes", "archive"], None, None),
+        ("lookup", [], None, None),
+    ],
+)
+def test_mcp_route(
+    tool: str, servers: list[str], server_tool: str | None, expected: tuple[str, str] | None
+) -> None:
+    assert mcp_route(tool, servers, server_tool) == expected
+
+
+def test_mcp_action_with_its_server() -> None:
+    action, observation = pair("lookup")
+    assert is_mcp_event(action) and is_mcp_event(observation)
+    assert not is_mcp_event(pair("write_note")[0])
+    agent_view = {**action, "tool_name": "notes_lookup"}
+    (call,), pending = build_events(agent_view, route=("notes", "lookup"))
+    assert call.data["server"] == "notes"
+    assert call.data["tool"] == "lookup"
+    assert call.data["agent_tool"] == "notes_lookup"
+    assert pending is not None and pending.route == ("notes", "lookup")
+    # The result follows its action's route.
+    (result,), _ = build_events({**observation, "tool_name": "notes_lookup"}, pending=pending)
+    assert (result.data["server"], result.data["tool"]) == ("notes", "lookup")
+    assert result.data["agent_tool"] == "notes_lookup"
+    # Same name on the server: no agent_tool.
+    (same,), _ = build_events(action, route=("notes", "lookup"))
+    assert "agent_tool" not in same.data
+
+
+def acp_final() -> list[dict[str, Any]]:
+    return [
+        e
+        for e in ACP_EVENTS
+        if e["kind"] == "ACPToolCallEvent" and e["status"] in {"completed", "failed"}
+    ]
+
+
+def test_acp_updates_before_the_final_state() -> None:
+    first = next(e for e in ACP_EVENTS if e["kind"] == "ACPToolCallEvent")
+    events, started = build_events(first)
+    assert events == []
+    assert started is not None and started.tool_kind == "acp"
+    assert started.started == event_time(first)
+
+
+def test_acp_final_state_is_one_pair() -> None:
+    first, completed = (e for e in ACP_EVENTS if e.get("tool_call_id") == "acp-call-1")
+    _, started = build_events(first)
+    (call, result), nothing = build_events(
+        completed,
+        conversation_id="c",
+        agent_class="ACPAgent",
+        openhands_version="1.73.1",
+        pending=started,
+    )
+    assert nothing is None
+    assert (call.kind, result.kind) == ("mcp.call", "mcp.result")
+    for declared in (call, result):
+        assert declared.data["server"] == ACP_SERVER == "openhands:acp"
+        assert declared.data["tool"] == "execute"
+        assert declared.data["tool_kind"] == "acp"
+        assert declared.data["call_id"] == "acp-call-1"
+        assert declared.data["title_sha256"] == content_sha256(completed["title"])
+        assert declared.data["acp_status"] == "completed"
+        assert declared.data["via"] == {"name": "openhands", "version": "1.73.1"}
+    assert call.data["args_sha256"] == content_sha256(completed["raw_input"])
+    assert result.data["args_sha256"] == call.data["args_sha256"]
+    assert result.data["result_sha256"] == content_sha256(
+        {"raw_output": completed["raw_output"], "content": completed["content"]}
+    )
+    assert call.data["started_at"] and result.data["ended_at"]
+    assert result.data["duration_ms"] >= 0
+    assert "error" not in result.data
+    text = json.dumps([call.data, result.data])
+    assert "cat notes.txt" not in text and "Run" not in text
+
+
+def test_acp_failed_without_updates() -> None:
+    failed = next(e for e in ACP_EVENTS if e.get("status") == "failed")
+    (call, result), _ = build_events(failed)
+    assert result.data["error"] == "tool_error"
+    assert result.data["tool"] == "read"
+    assert "started_at" not in call.data and "duration_ms" not in result.data
+    (_, odd), _ = build_events({"kind": "ACPToolCallEvent", "status": "completed"})
+    assert odd.data["tool"] == "unknown" and odd.data["call_id"] == ""

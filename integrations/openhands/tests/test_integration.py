@@ -114,7 +114,14 @@ def test_full_conversation(
     assert len(results) == len(calls)
     agent = {"id": str(cid), "name": "OpenHands Agent"}
     assert all(e["agent"] == agent for e in events), {e["agent"]["id"] for e in events}
-    assert all(c["data"]["server"] == "openhands:runtime" for c in calls + results)
+    # MCP tools carry their real server (the one of the agent's MCP config).
+    servers = {(c["data"]["tool"], c["data"]["server"]) for c in calls + results}
+    assert servers == {
+        ("write_note", "openhands:runtime"),
+        ("no_such_tool", "openhands:runtime"),
+        ("lookup", "notes"),
+        ("finish", "openhands:runtime"),
+    }
     assert all(c["data"]["conversation_id"] == str(cid) for c in calls + results)
     errors = {r["data"]["call_id"]: r["data"].get("error") for r in results}
     assert errors == {
