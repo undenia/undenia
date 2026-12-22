@@ -4,6 +4,9 @@
 # extensions routed through undenia-gateway, then a verified export. Runs on
 # the lowest supported, the pinned and the latest Goose release, and weekly to
 # catch a Goose release that breaks the setup (#59).
+# Goose hooks plugin (integrations/goose-hooks): lint and tests of the package,
+# and its end-to-end check (built-in tools declared through plugin hooks, then a
+# verified export) on Goose 1.34.0 (first release with hooks), pinned and latest (#115).
 name: Goose setup
 
 on:
@@ -11,6 +14,7 @@ on:
     branches: [main]
     paths:
       - "integrations/goose/**"
+      - "integrations/goose-hooks/**"
       - "sdks/python/**"
       - "gateway/**"
       - "verifier/**"
@@ -19,6 +23,7 @@ on:
   pull_request:
     paths:
       - "integrations/goose/**"
+      - "integrations/goose-hooks/**"
       - "sdks/python/**"
       - "gateway/**"
       - "verifier/**"
@@ -127,9 +132,98 @@ jobs:
       - name: Run
         run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --goose "$RUNNER_TEMP/goose/goose"
 
+  hooks-test:
+    name: hooks plugin, python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/goose-hooks
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+      - name: Build (sdist and wheel, SDK from PyPI)
+        run: uv build --no-sources
+
+  hooks-e2e:
+    name: hooks end to end (goose ${{ matrix.goose }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/goose-hooks
+    strategy:
+      fail-fast: false
+      matrix:
+        # hooks-lowest (1.34.0, the first release with plugin hooks) and locked:
+        # pinned in integrations/goose/e2e/goose-versions.txt; latest: weekly canary.
+        goose: [hooks-lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Install the Goose CLI (official release, checksum verified)
+        env:
+          GOOSE: ${{ matrix.goose }}
+          GH_TOKEN: ${{ github.token }}
+        run: ../goose/e2e/install_goose.sh "$GOOSE" "$RUNNER_TEMP/goose"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --goose "$RUNNER_TEMP/goose/goose"
+
   report:
     name: open an issue when the weekly run fails
-    needs: [test, e2e]
+    needs: [test, e2e, hooks-test, hooks-e2e]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5

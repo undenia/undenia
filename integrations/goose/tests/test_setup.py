@@ -333,6 +333,35 @@ def test_check_passes_after_strict_install(
     assert run(tmp_path, "check") == 1
 
 
+def test_check_allow_hooks(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("GOOSE_PROVIDER", raising=False)
+    monkeypatch.setenv("GOOSE_PATH_ROOT", str(tmp_path / "root"))
+    write_config(tmp_path, GOOSE_CONFIG)
+    run(tmp_path, "install", "--http", "github", "--set-default")
+    capsys.readouterr()
+    assert run(tmp_path, "check") == 1
+    capsys.readouterr()
+    # Asked for, but no plugin: still a bypass.
+    assert run(tmp_path, "check", "--allow-hooks") == 1
+    assert "no undenia-goose-hooks plugin" in capsys.readouterr().out
+    plugin = tmp_path / "root" / ".agents" / "plugins" / "undenia"
+    plugin.mkdir(parents=True)
+    (plugin / "plugin.json").write_text('{"name": "undenia"}')
+    assert run(tmp_path, "check", "--allow-hooks") == 1  # not ours: no marker
+    capsys.readouterr()
+    (plugin / "plugin.json").write_text('{"name": "undenia", "x-undenia": {"version": "0"}}')
+    assert sg.hooks_plugin_dir() == plugin
+    assert run(tmp_path, "check", "--allow-hooks") == 0
+    out = capsys.readouterr().out
+    assert "declared by the hooks plugin" in out
+    other = tmp_path / "elsewhere"
+    assert run(tmp_path, "check", "--allow-hooks", "--hooks-plugin-dir", str(other)) == 1
+    monkeypatch.delenv("GOOSE_PATH_ROOT")
+    assert sg.hooks_plugin_dir() == Path.home() / ".agents" / "plugins" / "undenia"
+
+
 def test_check_flags_unknown_types(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_config(tmp_path, "extensions:\n  old: {type: sse, uri: http://x}\n")
     run(tmp_path, "check")
@@ -403,11 +432,16 @@ EXTENSION = st.one_of(
         {
             "type": st.just("streamable_http"),
             "uri": st.just("https://mcp.example.com/mcp"),
+            # Values behind a marker, so they cannot match generated text by chance
+            # (Hypothesis readily tries "00000000"), and distinct, so a kept header
+            # never carries the value of a removed credential header.
             "headers": st.dictionaries(
                 st.sampled_from(["Authorization", "x-api-key", "X-Trace"]),
-                st.text(st.characters(min_codepoint=0x21, max_codepoint=0x7E), min_size=8),
+                st.text(st.characters(min_codepoint=0x21, max_codepoint=0x7E), min_size=8).map(
+                    lambda v: f"hdr~{v}"
+                ),
                 max_size=3,
-            ),
+            ).filter(lambda h: len(set(h.values())) == len(h)),
             "enabled": st.booleans(),
         }
     ),
@@ -422,7 +456,9 @@ EXTENSION = st.one_of(
 )
 @given(
     extensions=st.dictionaries(NAMES, EXTENSION, max_size=5),
-    token=st.text(st.characters(min_codepoint=0x21, max_codepoint=0x7E), min_size=16),
+    token=st.text(st.characters(min_codepoint=0x21, max_codepoint=0x7E), min_size=16).map(
+        lambda v: f"tok~{v}"
+    ),
     strict=st.booleans(),
 )
 def test_property_no_secret_written_and_idempotent(
