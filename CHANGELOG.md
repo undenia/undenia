@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Connectors and setups: LlamaIndex, Google ADK, Vercel AI SDK, Mastra, Pydantic AI, Codex CLI, OpenTelemetry Collector, and `undenia-goose-hooks` for Goose's built-in tools (designs 0014 to 0020, #62, #66, #67, #68, #64, #69, #61, #115).
+- Strict modes (a call is refused when its evidence is not accepted): CrewAI, OpenAI Agents SDK (Python), OpenHands (tool actions), LangChain JS, Google ADK; OpenClaw and OpenCode now use the SDK (#109, #110, #108).
+- `@undenia/sdk` 0.2.0: `Client.sendNow()`, the TypeScript counterpart of Python's `send_now()` (#108).
+- OpenHands: real MCP server names, ACP tool calls, and the GUI app through `undenia-gateway` (#110).
+- `undenia-gateway` OpenTelemetry receiver: fixtures captured from LangGraph, CrewAI, OpenAI Agents SDK, Strands and Microsoft Agent Framework, with a weekly re-capture canary; optional OTLP/gRPC listener (`otlp.grpc_listen`) and `/v1/otlp/logs`, GenAI log events hashed into the matching events (#111, #112).
+- Connector compatibility matrix: one `compat.json` per connector, checked against the workflows in CI, and a generated reference page in three languages (#116).
+- Mutation testing of the chain, signatures and verifiers (cargo-mutants, Stryker), weekly and on pull requests touching them (#117).
+- RFCs 0012 (`tool.*` kinds) and 0013 (agent interaction kinds), for maintainer review (#113, #114).
 - Connectors in `integrations/`: LiteLLM, LangChain / LangGraph, CrewAI, OpenAI Agents SDK, OpenClaw, Hermes Agent, OpenCode, OpenHands, and a tested Goose setup; each with a design document, tests, an end-to-end run through `undenia-gateway`, CI with a weekly canary, and a guide in English, French and Spanish.
 - Documentation: the Guides menu is generated from its folder, so a new guide needs no menu change.
 - Repository structure, governance and contribution guidelines.
@@ -25,5 +33,6 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- Dependencies: RustCrypto generation (hmac 0.13, aes-gcm 0.11, sha2 0.11), getrandom 0.4, toml 0.9, base64 0.23, utoipa 6, tower-http 0.7, yaml-rust2 0.13, aya 0.16, TypeScript 7; no test vector changed.
 - The macOS package installs the user-space sensor only. The Endpoint Security extension stays in the repository and is still compiled by CI, but is no longer packaged until Apple grants the entitlement; `packaging/pkg/check-no-extension.sh` fails a build or a release that contains a system extension.
 - The Windows MSI and the release workflow contain user-mode files only: the minifilter driver is no longer packaged (no EV certificate yet). It is still built, analyzed and test-signed in CI, and can be installed on test machines with `sensor/windows-driver/dev/install-test-driver.ps1`.
