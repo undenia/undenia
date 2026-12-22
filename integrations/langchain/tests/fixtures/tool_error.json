@@ -1,0 +1,32 @@
+[
+  {
+    "hook": "on_tool_start",
+    "serialized": {
+      "name": "broken",
+      "description": "Always fails."
+    },
+    "input_str": "{'query': '<arg>'}",
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": [],
+    "metadata": {
+      "undenia_agent_id": "fixture-agent"
+    },
+    "inputs": {
+      "query": "<arg>"
+    },
+    "color": "green",
+    "name": null,
+    "tool_call_id": null
+  },
+  {
+    "hook": "on_tool_error",
+    "error": {
+      "__exception__": "RuntimeError"
+    },
+    "run_id": "00000000-0000-7000-8000-000000000001",
+    "parent_run_id": null,
+    "tags": [],
+    "tool_call_id": null
+  }
+]
