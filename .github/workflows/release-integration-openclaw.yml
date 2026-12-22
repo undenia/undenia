@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes @undenia/openclaw to npm with trusted publishing and provenance: no
+# token. Before the first release, a maintainer declares this workflow as a
+# trusted publisher of `@undenia/openclaw` on npm (environment `npm`).
+# The build job (dependencies, tests, build) runs without OIDC; the publish job
+# only holds id-token: write and only publishes the tarball built above,
+# without installing dependencies or running package scripts.
+name: Release OpenClaw connector
+on:
+  push:
+    tags: ["integration-openclaw-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/openclaw
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/openclaw/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Tag matches the package and manifest versions
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "integration-openclaw-v${version}" = "${GITHUB_REF_NAME}"
+          test "$(node -p 'require("./openclaw.plugin.json").version')" = "${version}"
+      # The SDK is linked from the repository for the tests; the published
+      # package depends on @undenia/sdk from npm (package.json `dependencies`).
+      - name: Build the TypeScript SDK of this repository
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Pack
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pkg"
+          npm pack --ignore-scripts --pack-destination "${RUNNER_TEMP}/pkg"
+          ls -l "${RUNNER_TEMP}/pkg"
+          tar -tzf "${RUNNER_TEMP}"/pkg/*.tgz | sort
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+      - name: Publish the built tarball
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(pkg/*.tgz)
+          test "${#files[@]}" -eq 1
+          npm publish "./${files[0]}" --provenance --access public --ignore-scripts
