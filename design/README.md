@@ -22,3 +22,12 @@ Significant changes are discussed here before they are built: the event format, 
 | 0009 | [OpenCode connector](0009-opencode-connector.md) | Draft |
 | 0010 | [Goose connector](0010-goose-connector.md) | Draft |
 | 0011 | [OpenHands connector](0011-openhands-connector.md) | Draft |
+| 0012 | [Declared `tool.call` / `tool.result` kinds (RFC)](0012-tool-kinds.md) | Draft |
+| 0013 | [Agent interaction kinds: handoffs, guardrails, retrievals, A2A (RFC)](0013-agent-interaction-kinds.md) | Draft |
+| 0014 | [LlamaIndex connector](0014-llamaindex-connector.md) | Draft |
+| 0015 | [Google ADK connector](0015-google-adk-connector.md) | Draft |
+| 0016 | [Vercel AI SDK connector](0016-vercel-ai-sdk-connector.md) | Draft |
+| 0017 | [OpenTelemetry Collector setup](0017-otel-collector.md) | Draft |
+| 0018 | [Pydantic AI setup](0018-pydantic-ai.md) | Draft |
+| 0019 | [Mastra connector](0019-mastra-connector.md) | Draft |
+| 0020 | [Codex CLI setup](0020-codex-cli.md) | Draft |

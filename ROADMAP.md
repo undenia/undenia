@@ -29,32 +29,33 @@ The repository goes public when this milestone works end to end.
 
 - [ ] Maintainer review: designs 0001 to 0011, close the P1 stories ([#119](https://github.com/undenia/undenia/issues/119))
 - [ ] First public releases on PyPI, npm, ghcr.io, the MCP registry and ClawHub ([#118](https://github.com/undenia/undenia/issues/118), [#48](https://github.com/undenia/undenia/issues/48))
-- [ ] `Client.sendNow()` in the TypeScript SDK, shared by the JS connectors' strict modes ([#108](https://github.com/undenia/undenia/issues/108))
-- [ ] OpenTelemetry receiver tested on spans captured from LangGraph, CrewAI, OpenAI Agents, Strands and Microsoft Agent Framework ([#111](https://github.com/undenia/undenia/issues/111))
-- [ ] Compatibility matrix of the connectors in the docs ([#116](https://github.com/undenia/undenia/issues/116))
+- [x] `Client.sendNow()` in the TypeScript SDK, shared by the JS connectors' strict modes ([#108](https://github.com/undenia/undenia/issues/108))
+- [x] OpenTelemetry receiver tested on spans captured from LangGraph, CrewAI, OpenAI Agents, Strands and Microsoft Agent Framework ([#111](https://github.com/undenia/undenia/issues/111))
+- [x] Compatibility matrix of the connectors in the docs ([#116](https://github.com/undenia/undenia/issues/116))
 
 ### Next: deeper evidence from the connectors
 
-- [ ] Strict mode for CrewAI and the OpenAI Agents SDK ([#109](https://github.com/undenia/undenia/issues/109))
-- [ ] OpenHands: strict mode, real MCP server names, GUI app ([#110](https://github.com/undenia/undenia/issues/110))
-- [ ] Goose built-in tools through hooks ([#115](https://github.com/undenia/undenia/issues/115))
-- [ ] OTLP/gRPC and GenAI log events in the receiver ([#112](https://github.com/undenia/undenia/issues/112))
-- [ ] `tool.call` / `tool.result` kinds for non-MCP tools: RFC, then format, verifiers and connectors ([#113](https://github.com/undenia/undenia/issues/113))
-- [ ] RFC: handoffs, guardrails, retrievers and A2A ([#114](https://github.com/undenia/undenia/issues/114))
+- [ ] Strict mode for CrewAI and the OpenAI Agents SDK: Python done, OpenAI Agents JS left ([#109](https://github.com/undenia/undenia/issues/109))
+- [x] OpenHands: strict mode, real MCP server names, GUI app ([#110](https://github.com/undenia/undenia/issues/110))
+- [x] Goose built-in tools through hooks ([#115](https://github.com/undenia/undenia/issues/115))
+- [x] OTLP/gRPC and GenAI log events in the receiver ([#112](https://github.com/undenia/undenia/issues/112))
+- [ ] `tool.call` / `tool.result` kinds for non-MCP tools: RFC drafted (design 0012), awaiting approval, then format, verifiers and connectors ([#113](https://github.com/undenia/undenia/issues/113))
+- [ ] RFC: handoffs, guardrails, retrievers and A2A, drafted (design 0013), awaiting decisions ([#114](https://github.com/undenia/undenia/issues/114))
+- [ ] OTel receiver: Pydantic AI fallback attempts hide the answer ([#139](https://github.com/undenia/undenia/issues/139))
 - [ ] Cross-checking what the agent says against what the sensor saw, extended to connector events
 - [ ] Community launch of each connector after its release ([#120](https://github.com/undenia/undenia/issues/120), [#49](https://github.com/undenia/undenia/issues/49))
 
 ### Then: priority 2 and 3 connectors ([#92](https://github.com/undenia/undenia/issues/92))
 
-- [ ] OpenTelemetry family, built on the receiver: Collector ([#61](https://github.com/undenia/undenia/issues/61)), Microsoft Agent Framework ([#63](https://github.com/undenia/undenia/issues/63)), Pydantic AI ([#64](https://github.com/undenia/undenia/issues/64)), Strands ([#65](https://github.com/undenia/undenia/issues/65)), OpenLLMetry ([#77](https://github.com/undenia/undenia/issues/77)), smolagents ([#79](https://github.com/undenia/undenia/issues/79)), Agno ([#80](https://github.com/undenia/undenia/issues/80)), VoltAgent ([#81](https://github.com/undenia/undenia/issues/81))
-- [ ] Native connectors: LlamaIndex ([#62](https://github.com/undenia/undenia/issues/62)), Google ADK ([#66](https://github.com/undenia/undenia/issues/66)), Vercel AI SDK ([#67](https://github.com/undenia/undenia/issues/67)), Mastra ([#68](https://github.com/undenia/undenia/issues/68)), Cline ([#71](https://github.com/undenia/undenia/issues/71)), n8n ([#74](https://github.com/undenia/undenia/issues/74)), ContextForge ([#76](https://github.com/undenia/undenia/issues/76)), Haystack ([#78](https://github.com/undenia/undenia/issues/78)), DSPy ([#82](https://github.com/undenia/undenia/issues/82)), Open WebUI ([#88](https://github.com/undenia/undenia/issues/88)), browser-use ([#89](https://github.com/undenia/undenia/issues/89)), Bifrost ([#90](https://github.com/undenia/undenia/issues/90)), Docker MCP Gateway ([#91](https://github.com/undenia/undenia/issues/91))
-- [ ] Gateway setups: Codex CLI ([#69](https://github.com/undenia/undenia/issues/69)), Gemini CLI ([#70](https://github.com/undenia/undenia/issues/70)), Dify ([#72](https://github.com/undenia/undenia/issues/72)), Langflow ([#73](https://github.com/undenia/undenia/issues/73)), agentgateway ([#75](https://github.com/undenia/undenia/issues/75)), Letta ([#83](https://github.com/undenia/undenia/issues/83)), Continue ([#84](https://github.com/undenia/undenia/issues/84)), Aider ([#85](https://github.com/undenia/undenia/issues/85)), AutoGPT ([#86](https://github.com/undenia/undenia/issues/86)), Flowise ([#87](https://github.com/undenia/undenia/issues/87))
+- [ ] OpenTelemetry family, built on the receiver: Collector ([#61](https://github.com/undenia/undenia/issues/61), done), Microsoft Agent Framework ([#63](https://github.com/undenia/undenia/issues/63)), Pydantic AI ([#64](https://github.com/undenia/undenia/issues/64), done), Strands ([#65](https://github.com/undenia/undenia/issues/65)), OpenLLMetry ([#77](https://github.com/undenia/undenia/issues/77)), smolagents ([#79](https://github.com/undenia/undenia/issues/79)), Agno ([#80](https://github.com/undenia/undenia/issues/80)), VoltAgent ([#81](https://github.com/undenia/undenia/issues/81))
+- [ ] Native connectors: LlamaIndex ([#62](https://github.com/undenia/undenia/issues/62), done), Google ADK ([#66](https://github.com/undenia/undenia/issues/66), done), Vercel AI SDK ([#67](https://github.com/undenia/undenia/issues/67), done), Mastra ([#68](https://github.com/undenia/undenia/issues/68), done), Cline ([#71](https://github.com/undenia/undenia/issues/71)), n8n ([#74](https://github.com/undenia/undenia/issues/74)), ContextForge ([#76](https://github.com/undenia/undenia/issues/76)), Haystack ([#78](https://github.com/undenia/undenia/issues/78)), DSPy ([#82](https://github.com/undenia/undenia/issues/82)), Open WebUI ([#88](https://github.com/undenia/undenia/issues/88)), browser-use ([#89](https://github.com/undenia/undenia/issues/89)), Bifrost ([#90](https://github.com/undenia/undenia/issues/90)), Docker MCP Gateway ([#91](https://github.com/undenia/undenia/issues/91))
+- [ ] Gateway setups: Codex CLI ([#69](https://github.com/undenia/undenia/issues/69), done; tool spans in [#140](https://github.com/undenia/undenia/issues/140)), Gemini CLI ([#70](https://github.com/undenia/undenia/issues/70)), Dify ([#72](https://github.com/undenia/undenia/issues/72)), Langflow ([#73](https://github.com/undenia/undenia/issues/73)), agentgateway ([#75](https://github.com/undenia/undenia/issues/75)), Letta ([#83](https://github.com/undenia/undenia/issues/83)), Continue ([#84](https://github.com/undenia/undenia/issues/84)), Aider ([#85](https://github.com/undenia/undenia/issues/85)), AutoGPT ([#86](https://github.com/undenia/undenia/issues/86)), Flowise ([#87](https://github.com/undenia/undenia/issues/87))
 
 ## 0.3 — hardening
 
 - [x] Reproducible builds and SLSA provenance in the release workflow
 - [x] Fuzzing of the event format (`spec/rust/fuzz`)
-- [ ] Mutation testing on the chain, signatures and verifiers ([#117](https://github.com/undenia/undenia/issues/117))
+- [x] Mutation testing on the chain, signatures and verifiers ([#117](https://github.com/undenia/undenia/issues/117))
 - [ ] TPM and Secure Enclave keys
 - [ ] Fuzzing of the verifier and the gateway's parsers, OSS-Fuzz
 - [ ] First external security audit
