@@ -12,6 +12,7 @@ on:
       - "integrations/litellm/**"
       - "sdks/python/**"
       - "gateway/**"
+      - ".dockerignore"
       - "verifier/**"
       - "spec/rust/**"
       - ".github/workflows/integrations-litellm.yml"
@@ -20,6 +21,7 @@ on:
       - "integrations/litellm/**"
       - "sdks/python/**"
       - "gateway/**"
+      - ".dockerignore"
       - "verifier/**"
       - "spec/rust/**"
       - ".github/workflows/integrations-litellm.yml"
@@ -139,9 +141,35 @@ jobs:
       - name: Run
         run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
+  compose:
+    name: Docker Compose example
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv (runs the check with the Python SDK's verifier)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Run the example with a fake provider
+        run: examples/compose/ci/run.sh
+      - name: Logs
+        if: failure()
+        run: cat examples/compose/ci-logs.txt || true
+
   report:
     name: open an issue when the weekly run fails
-    needs: [test, e2e]
+    needs: [test, e2e, compose]
     if: failure() && github.event_name == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5

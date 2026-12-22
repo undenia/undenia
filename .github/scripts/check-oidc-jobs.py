@@ -8,7 +8,7 @@ not check out the repository, install dependencies or run package scripts,
 whose code (or a compromised dependency) would then hold the token.
 
 Usage: check-oidc-jobs.py [workflow files...] (default: the package publishing
-workflows, release-sdk-*.yml and ui-publish.yml)
+workflows, release-sdk-*.yml, release-integration-*.yml and ui-publish.yml)
 """
 import glob
 import re
@@ -55,7 +55,9 @@ def check(path):
 
 def main(argv):
     files = argv[1:] or sorted(
-        glob.glob(".github/workflows/release-sdk-*.yml") + [".github/workflows/ui-publish.yml"]
+        glob.glob(".github/workflows/release-sdk-*.yml")
+        + glob.glob(".github/workflows/release-integration-*.yml")
+        + [".github/workflows/ui-publish.yml"]
     )
     errors = [e for f in files for e in check(f)]
     for e in errors:
