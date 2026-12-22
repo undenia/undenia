@@ -253,7 +253,7 @@ describe("strict mode", () => {
     const t0 = performance.now();
     await expect(hooks["tool.execute.before"]!(...before())).rejects.toThrow(/strict mode/);
     expect(performance.now() - t0).toBeLessThan(800);
-    expect(connector.stats.strictRefused).toBe(1);
+    expect(connector.stats).toMatchObject({ strictRefused: 1, dropped: 1 });
   });
 
   it("the call is refused when its event cannot be built", async () => {
@@ -267,7 +267,7 @@ describe("strict mode", () => {
         throw new Error("sync");
       },
     };
-    const { hooks } = setup({ strict: true, strictTransport: broken });
+    const { hooks } = setup({ strict: true, transport: broken });
     await expect(hooks["tool.execute.before"]!(...before())).rejects.toBeInstanceOf(StrictModeError);
   });
 

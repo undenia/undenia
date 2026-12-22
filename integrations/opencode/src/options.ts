@@ -27,8 +27,6 @@ export interface UndeniaOptions {
   onError?: (message: string) => void;
   /** Injected transport (tests, other runtimes). */
   transport?: Transport;
-  /** Injected transport for strict mode; default: built like the main one, with `strictTimeoutMs`. */
-  strictTransport?: Transport;
   /** SDK queue size per agent. Default 1000. */
   queueSize?: number;
   /** SDK flush interval in milliseconds. Default 500. */
