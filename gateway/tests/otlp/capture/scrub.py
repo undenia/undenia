@@ -29,6 +29,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+from opentelemetry.proto.collector.logs.v1.logs_service_pb2 import ExportLogsServiceRequest
 from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTraceServiceRequest
 from opentelemetry.proto.common.v1.common_pb2 import AnyValue, KeyValue
 
@@ -106,6 +107,59 @@ def scrub(body: bytes) -> bytes:
     return req.SerializeToString(deterministic=True)
 
 
+def _keep_resource(resource: Any) -> None:
+    kept = [
+        KeyValue(key=kv.key, value=kv.value)
+        for kv in resource.attributes
+        if kv.key.startswith(RESOURCE_PREFIXES) and kv.key not in RESOURCE_DROPPED_EXACT
+    ]
+    del resource.attributes[:]
+    resource.attributes.extend(kept)
+    _scrub_attrs(resource.attributes)
+
+
+def scrub_logs(body: bytes) -> bytes:
+    """Return the scrubbed form of an ``ExportLogsServiceRequest`` body."""
+    req = ExportLogsServiceRequest.FromString(body)
+    for rl in req.resource_logs:
+        _keep_resource(rl.resource)
+        for sl in rl.scope_logs:
+            _scrub_attrs(sl.scope.attributes)
+            for r in sl.log_records:
+                if r.HasField("body"):
+                    _scrub_value(r.body)
+                _scrub_attrs(r.attributes)
+                r.event_name = scrub_text(r.event_name)
+    return req.SerializeToString(deterministic=True)
+
+
+def logs_problems(body: bytes) -> list[str]:
+    """Like :func:`problems`, for a logs request."""
+    found: list[str] = []
+    req = ExportLogsServiceRequest.FromString(body)
+    strings: list[str] = []
+    for rl in req.resource_logs:
+        for kv in rl.resource.attributes:
+            if not kv.key.startswith(RESOURCE_PREFIXES) or kv.key in RESOURCE_DROPPED_EXACT:
+                found.append(f"resource attribute {kv.key}")
+        for sl in rl.scope_logs:
+            for r in sl.log_records:
+                strings.append(r.event_name)
+                strings.extend(_strings(r.body))
+                for kv in r.attributes:
+                    strings.append(kv.key)
+                    strings.extend(_strings(kv.value))
+    for s in strings:
+        if CANARY_RE.search(s):
+            found.append(f"canary in {s[:40]!r}...")
+    for secret, _ in _secrets():
+        if secret.encode() in body:
+            found.append("key, path or host name left in the raw bytes")
+    if CANARY_RE.search(body.decode("latin-1")):
+        found.append("canary left in the raw bytes")
+    return sorted(set(found))
+
+
 def _strings(v: AnyValue) -> Iterator[str]:
     which = v.WhichOneof("value")
     if which == "string_value":
@@ -175,7 +229,8 @@ def check(dirs: list[Path]) -> int:
             print(f"{d}: no fixture", file=sys.stderr)
             bad += 1
         for f in files:
-            for p in problems(f.read_bytes()):
+            check_one = logs_problems if f.name.startswith("logs-") else problems
+            for p in check_one(f.read_bytes()):
                 print(f"{f}: {p}", file=sys.stderr)
                 bad += 1
     return 1 if bad else 0

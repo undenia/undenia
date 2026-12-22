@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! OTLP/HTTP trace receiver (`POST /v1/otlp/traces`): turns OpenTelemetry
-//! GenAI spans into declared Undenia evidence.
+//! OTLP receiver (`POST /v1/otlp/traces`, `POST /v1/otlp/logs`, and the
+//! same two services over OTLP/gRPC on `otlp.grpc_listen`): turns
+//! OpenTelemetry GenAI spans, and the GenAI log events that carry their
+//! content, into declared Undenia evidence.
 //!
 //! Applications and agent frameworks that already export OpenTelemetry
 //! traces point their OTLP/HTTP trace exporter at the gateway, with the
@@ -14,10 +16,12 @@
 //!
 //! Content (messages, tool arguments and results) is hashed as soon as the
 //! request is decoded and never stored, logged or copied; see
-//! [`mapping::content_hash`] for the exact hashed form. Design:
-//! `design/0002-otel-receiver.md`.
+//! [`mapping::content_hash`] for the exact hashed form, and [`logs`] for
+//! content sent as log events. Design: `design/0002-otel-receiver.md`.
 
+pub mod grpc;
 pub mod json;
+pub mod logs;
 pub mod mapping;
 pub mod proto;
 pub mod tables;
@@ -25,9 +29,10 @@ pub mod value;
 
 use std::collections::HashMap;
 use std::io::Read;
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use axum::extract::State;
 use axum::response::{IntoResponse, Response};
@@ -41,8 +46,19 @@ use crate::error::ConfigError;
 use crate::server::AppState;
 use crate::token::AgentIdentity;
 
-/// Route of the receiver on the agent listener.
+/// Route of the trace receiver on the agent listener.
 pub const PATH: &str = "/v1/otlp/traces";
+/// Route of the logs receiver on the agent listener.
+pub const LOGS_PATH: &str = "/v1/otlp/logs";
+
+/// An OTLP signal the receiver accepts.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Signal {
+    /// `ExportTraceServiceRequest`.
+    Traces,
+    /// `ExportLogsServiceRequest`.
+    Logs,
+}
 
 /// What to do with spans that carry content (prompts, messages, tool
 /// arguments or results) in clear.
@@ -77,6 +93,18 @@ pub struct OtlpConfig {
     pub remembered_spans: usize,
     /// Spans with content in clear.
     pub content: ContentPolicy,
+    /// Address of the OTLP/gRPC listener (traces and logs services), off
+    /// when unset. Same token authentication as the HTTP routes.
+    pub grpc_listen: Option<SocketAddr>,
+    /// Most log record digests waiting for their span.
+    pub logs_buffer: usize,
+    /// How long a log record digest waits for its span.
+    pub logs_ttl_secs: u64,
+    /// How long a model-call or tool-call span without content waits for
+    /// its log records, when its token sends logs (0: never waits).
+    pub logs_wait_ms: u64,
+    /// Most spans waiting for their log records.
+    pub max_held_spans: usize,
 }
 
 impl Default for OtlpConfig {
@@ -89,6 +117,11 @@ impl Default for OtlpConfig {
             spans_per_minute: 60_000,
             remembered_spans: 100_000,
             content: ContentPolicy::Hash,
+            grpc_listen: None,
+            logs_buffer: 100_000,
+            logs_ttl_secs: 60,
+            logs_wait_ms: 2_000,
+            max_held_spans: 10_000,
         }
     }
 }
@@ -135,6 +168,15 @@ impl OtlpConfig {
             1_000,
             10_000_000,
         )?;
+        check("logs_buffer", self.logs_buffer as u64, 100, 10_000_000)?;
+        check("logs_ttl_secs", self.logs_ttl_secs, 1, 3_600)?;
+        check(
+            "logs_wait_ms",
+            self.logs_wait_ms,
+            0,
+            (self.logs_ttl_secs * 1_000).min(60_000),
+        )?;
+        check("max_held_spans", self.max_held_spans as u64, 1, 1_000_000)?;
         Ok(())
     }
 }
@@ -162,6 +204,20 @@ pub struct Stats {
     pub duplicate_spans: AtomicU64,
     /// Recording failures.
     pub errors: AtomicU64,
+    /// Logs requests accepted.
+    pub log_requests: AtomicU64,
+    /// Log records received.
+    pub log_records: AtomicU64,
+    /// GenAI log records reduced to digests.
+    pub log_records_buffered: AtomicU64,
+    /// Log records with no GenAI content or no span.
+    pub log_records_ignored: AtomicU64,
+    /// Log records refused (`otlp.content: reject`).
+    pub log_records_rejected: AtomicU64,
+    /// Log record digests folded into an event.
+    pub log_records_attached: AtomicU64,
+    /// Spans held while waiting for their log records.
+    pub held_spans: AtomicU64,
 }
 
 fn add(c: &AtomicU64, n: usize) {
@@ -215,6 +271,7 @@ pub struct Receiver {
     cfg: OtlpConfig,
     budget: Budget,
     memory: Mutex<mapping::Memory>,
+    logs: Mutex<logs::LogState>,
     /// Counters.
     pub stats: Stats,
 }
@@ -225,9 +282,25 @@ impl Receiver {
         Self {
             budget: Budget::new(cfg.spans_per_minute),
             memory: Mutex::new(mapping::Memory::new(cfg.remembered_spans)),
+            logs: Mutex::new(logs::LogState::new(
+                cfg.logs_buffer,
+                Duration::from_secs(cfg.logs_ttl_secs),
+                cfg.max_held_spans,
+                Duration::from_millis(cfg.logs_wait_ms),
+            )),
             stats: Stats::default(),
             cfg,
         }
+    }
+
+    /// Log record digests waiting for their span, and spans held.
+    pub fn pending_logs(&self) -> (usize, usize) {
+        let l = self.logs();
+        (l.buffer.len(), l.held.len())
+    }
+
+    fn logs(&self) -> std::sync::MutexGuard<'_, logs::LogState> {
+        self.logs.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// The configuration.
@@ -284,13 +357,41 @@ pub enum Refusal {
     Unavailable,
 }
 
-/// Decompresses (`gzip` or none) and decodes a request body.
+/// Decompresses (`gzip` or none) and decodes a trace request body.
 pub fn decode_body(
     body: &[u8],
     encoding: Encoding,
     content_encoding: Option<&str>,
     max_decompressed: usize,
 ) -> Result<proto::ExportTraceServiceRequest, Refusal> {
+    let raw = decompress(body, content_encoding, max_decompressed)?;
+    match encoding {
+        Encoding::Protobuf => proto::ExportTraceServiceRequest::decode(raw.as_ref())
+            .map_err(|_| Refusal::Bad("body is not a valid OTLP protobuf message".into())),
+        Encoding::Json => json::decode(&raw).map_err(Refusal::Bad),
+    }
+}
+
+/// Decompresses (`gzip` or none) and decodes a logs request body.
+pub fn decode_logs_body(
+    body: &[u8],
+    encoding: Encoding,
+    content_encoding: Option<&str>,
+    max_decompressed: usize,
+) -> Result<proto::ExportLogsServiceRequest, Refusal> {
+    let raw = decompress(body, content_encoding, max_decompressed)?;
+    match encoding {
+        Encoding::Protobuf => proto::ExportLogsServiceRequest::decode(raw.as_ref())
+            .map_err(|_| Refusal::Bad("body is not a valid OTLP protobuf message".into())),
+        Encoding::Json => json::decode_logs(&raw).map_err(Refusal::Bad),
+    }
+}
+
+fn decompress<'a>(
+    body: &'a [u8],
+    content_encoding: Option<&str>,
+    max_decompressed: usize,
+) -> Result<std::borrow::Cow<'a, [u8]>, Refusal> {
     let raw: std::borrow::Cow<'_, [u8]> = match content_encoding
         .map(|s| s.trim().to_ascii_lowercase())
         .as_deref()
@@ -310,11 +411,7 @@ pub fn decode_body(
         }
         Some(_) => return Err(Refusal::Unsupported("unsupported content encoding")),
     };
-    match encoding {
-        Encoding::Protobuf => proto::ExportTraceServiceRequest::decode(raw.as_ref())
-            .map_err(|_| Refusal::Bad("body is not a valid OTLP protobuf message".into())),
-        Encoding::Json => json::decode(&raw).map_err(Refusal::Bad),
-    }
+    Ok(raw)
 }
 
 fn span_count(req: &proto::ExportTraceServiceRequest) -> usize {
@@ -325,21 +422,50 @@ fn span_count(req: &proto::ExportTraceServiceRequest) -> usize {
         .sum()
 }
 
-/// Success body: `ExportTraceServiceResponse`, with `partial_success` when
-/// spans were refused.
-pub fn success_response(enc: Encoding, rejected: usize, message: &str) -> Response {
+/// Protobuf success body of `signal`, with `partial_success` when items
+/// were refused.
+pub fn success_protobuf(signal: Signal, rejected: usize, message: &str) -> Vec<u8> {
     let rejected = i64::try_from(rejected).unwrap_or(i64::MAX);
-    let body = match enc {
-        Encoding::Protobuf => proto::ExportTraceServiceResponse {
+    match signal {
+        Signal::Traces => proto::ExportTraceServiceResponse {
             partial_success: (rejected > 0).then(|| proto::ExportTracePartialSuccess {
                 rejected_spans: rejected,
                 error_message: message.to_owned(),
             }),
         }
         .encode_to_vec(),
+        Signal::Logs => proto::ExportLogsServiceResponse {
+            partial_success: (rejected > 0).then(|| proto::ExportLogsPartialSuccess {
+                rejected_log_records: rejected,
+                error_message: message.to_owned(),
+            }),
+        }
+        .encode_to_vec(),
+    }
+}
+
+/// Success body: `ExportTraceServiceResponse`, with `partial_success` when
+/// spans were refused.
+pub fn success_response(enc: Encoding, rejected: usize, message: &str) -> Response {
+    signal_success_response(Signal::Traces, enc, rejected, message)
+}
+
+/// Success body of `signal` in the request's encoding.
+pub fn signal_success_response(
+    signal: Signal,
+    enc: Encoding,
+    rejected: usize,
+    message: &str,
+) -> Response {
+    let body = match enc {
+        Encoding::Protobuf => success_protobuf(signal, rejected, message),
         Encoding::Json => {
+            let field = match signal {
+                Signal::Traces => "rejectedSpans",
+                Signal::Logs => "rejectedLogRecords",
+            };
             let v = if rejected > 0 {
-                json!({"partialSuccess": {"rejectedSpans": rejected.to_string(), "errorMessage": message}})
+                json!({"partialSuccess": {field: rejected.to_string(), "errorMessage": message}})
             } else {
                 json!({})
             };
@@ -392,6 +518,26 @@ pub async fn handle(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
+    handle_signal(Signal::Traces, st, agent, headers, body).await
+}
+
+/// Handler of `POST /v1/otlp/logs` (behind the gateway token).
+pub async fn handle_logs(
+    State(st): State<Arc<AppState>>,
+    axum::Extension(agent): axum::Extension<AgentIdentity>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    handle_signal(Signal::Logs, st, agent, headers, body).await
+}
+
+async fn handle_signal(
+    signal: Signal,
+    st: Arc<AppState>,
+    agent: AgentIdentity,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
     let rx = st.otlp.clone();
     if !rx.cfg.enabled {
         return crate::server::error_response(StatusCode::NOT_FOUND, "OTLP receiver disabled");
@@ -409,29 +555,48 @@ pub async fn handle(
         add(&rx.stats.refused, 1);
         return refusal_response(enc, &Refusal::TooLarge);
     }
-    let Ok(_permit) = st.concurrency.clone().try_acquire_owned() else {
-        add(&rx.stats.refused, 1);
-        return refusal_response(enc, &Refusal::Unavailable);
-    };
     let content_encoding = headers
         .get(http::header::CONTENT_ENCODING)
         .and_then(|v| v.to_str().ok())
         .map(str::to_owned);
+    match export(&st, signal, agent, body, enc, content_encoding).await {
+        Ok((rejected, message)) => signal_success_response(signal, enc, rejected, &message),
+        Err(refusal) => refusal_response(enc, &refusal),
+    }
+}
+
+/// Processes one export request of `signal` off the async runtime, under
+/// the global concurrency limit. Shared by the HTTP routes and the gRPC
+/// services.
+pub async fn export(
+    st: &Arc<AppState>,
+    signal: Signal,
+    agent: AgentIdentity,
+    body: Bytes,
+    enc: Encoding,
+    content_encoding: Option<String>,
+) -> Result<(usize, String), Refusal> {
+    let rx = st.otlp.clone();
+    let Ok(_permit) = st.concurrency.clone().try_acquire_owned() else {
+        add(&rx.stats.refused, 1);
+        return Err(Refusal::Unavailable);
+    };
     let rec = st.rec.clone();
     let rx2 = rx.clone();
-    let res = tokio::task::spawn_blocking(move || {
-        process(&rx2, &rec, &agent, &body, enc, content_encoding.as_deref())
+    let res = tokio::task::spawn_blocking(move || match signal {
+        Signal::Traces => process(&rx2, &rec, &agent, &body, enc, content_encoding.as_deref()),
+        Signal::Logs => process_logs(&rx2, &rec, &agent, &body, enc, content_encoding.as_deref()),
     })
     .await;
     match res {
-        Ok(Ok((rejected, message))) => success_response(enc, rejected, &message),
+        Ok(Ok(v)) => Ok(v),
         Ok(Err(refusal)) => {
             add(&rx.stats.refused, 1);
-            refusal_response(enc, &refusal)
+            Err(refusal)
         }
         Err(_) => {
             add(&rx.stats.errors, 1);
-            refusal_response(enc, &Refusal::Unavailable)
+            Err(Refusal::Unavailable)
         }
     }
 }
@@ -459,7 +624,7 @@ pub fn process(
     }
     add(&rx.stats.requests, 1);
     add(&rx.stats.spans, n);
-    let mapped = mapping::map_request(
+    let mut mapped = mapping::map_request(
         &req,
         &mapping::agent_key(&agent.id),
         rx.cfg.content,
@@ -471,23 +636,46 @@ pub fn process(
     add(&rx.stats.nested_spans, mapped.nested);
     add(&rx.stats.duplicate_spans, mapped.duplicates);
 
-    let ag = undenia_format::Agent::new(agent.id.clone(), agent.name.clone());
-    for s in mapped.spans.iter() {
-        for e in &s.events {
-            if let Err(e) = rec.record(e.kind.clone(), &ag, e.data.clone()) {
-                add(&rx.stats.errors, 1);
-                tracing::error!(error = %e, "cannot record OTLP span");
-                return Err(Refusal::Unavailable);
+    let recorded = mapped.spans.len();
+    let ak = mapping::agent_key(&agent.id);
+    let now = Instant::now();
+    for s in std::mem::take(&mut mapped.spans) {
+        let (logs, hold) = {
+            let mut l = rx.logs();
+            let logs = l.buffer.take(&s.log_key, now);
+            // Records of one span are emitted while it runs and leave in
+            // the same log batch: a span that already has some is not held.
+            let hold = !l.wait.is_zero()
+                && logs.is_empty()
+                && l.buffer.is_active(&ak, now)
+                && logs::needs_logs(&s.events, &logs);
+            (logs, hold)
+        };
+        if hold {
+            rx.memory().mark_recorded(s.key);
+            add(&rx.stats.held_spans, 1);
+            let overflow = {
+                let mut l = rx.logs();
+                let due = now + l.wait;
+                l.hold(logs::Held {
+                    due,
+                    agent: agent.clone(),
+                    agent_key: ak,
+                    span: s,
+                    logs,
+                })
+            };
+            if let Some(h) = overflow {
+                record_held(rx, rec, h);
             }
-            add(&rx.stats.events, 1);
+            continue;
         }
-        rx.memory().mark_recorded(s.key);
-        add(&rx.stats.recorded_spans, 1);
+        record_span(rx, rec, agent, s, logs)?;
     }
     // Counts only: span attributes are never logged.
     tracing::debug!(
         spans = mapped.received,
-        recorded = mapped.spans.len(),
+        recorded,
         rejected = mapped.rejected(),
         ignored = mapped.ignored,
         nested = mapped.nested,
@@ -508,6 +696,120 @@ pub fn process(
         ));
     }
     Ok((mapped.rejected(), msg.join("; ")))
+}
+
+/// Records the events of one span, with its log records folded in.
+fn record_span(
+    rx: &Receiver,
+    rec: &crate::recorder::Recorder,
+    agent: &AgentIdentity,
+    mut s: mapping::SpanEvents,
+    logs: Vec<logs::LogDigest>,
+) -> Result<(), Refusal> {
+    let attached = logs::attach(&mut s.events, logs);
+    let ag = undenia_format::Agent::new(agent.id.clone(), agent.name.clone());
+    for e in &s.events {
+        if let Err(e) = rec.record(e.kind.clone(), &ag, e.data.clone()) {
+            add(&rx.stats.errors, 1);
+            tracing::error!(error = %e, "cannot record OTLP span");
+            return Err(Refusal::Unavailable);
+        }
+        add(&rx.stats.events, 1);
+    }
+    rx.memory().mark_recorded(s.key);
+    add(&rx.stats.recorded_spans, 1);
+    add(&rx.stats.log_records_attached, attached);
+    Ok(())
+}
+
+/// Records a span that was held for its log records. Its exporter has had
+/// its answer already: a failure is counted and logged.
+fn record_held(rx: &Receiver, rec: &crate::recorder::Recorder, h: logs::Held) {
+    let _ = record_span(rx, rec, &h.agent, h.span, h.logs);
+}
+
+/// Records the held spans that are due (all of them with `all`, at stop).
+pub fn flush_held(rx: &Receiver, rec: &crate::recorder::Recorder, all: bool) -> usize {
+    let due = rx.logs().due(Instant::now(), all);
+    let n = due.len();
+    for h in due {
+        record_held(rx, rec, h);
+    }
+    n
+}
+
+/// Records held spans when they are due, until `stop`; then records the
+/// rest. Runs next to the listeners.
+pub async fn run_flusher(st: Arc<AppState>, stop: tokio_util::sync::CancellationToken) {
+    let period = Duration::from_millis((st.otlp.cfg.logs_wait_ms / 4).clamp(20, 250));
+    loop {
+        tokio::select! {
+            () = stop.cancelled() => break,
+            () = tokio::time::sleep(period) => {}
+        }
+        let (rx, rec) = (st.otlp.clone(), st.rec.clone());
+        let _ = tokio::task::spawn_blocking(move || flush_held(&rx, &rec, false)).await;
+    }
+    let (rx, rec) = (st.otlp.clone(), st.rec.clone());
+    let _ = tokio::task::spawn_blocking(move || flush_held(&rx, &rec, true)).await;
+}
+
+/// Decodes one logs request and reduces its GenAI records to digests
+/// waiting for their spans. Returns the number of refused records and the
+/// message for `partial_success`.
+pub fn process_logs(
+    rx: &Receiver,
+    rec: &crate::recorder::Recorder,
+    agent: &AgentIdentity,
+    body: &[u8],
+    enc: Encoding,
+    content_encoding: Option<&str>,
+) -> Result<(usize, String), Refusal> {
+    let req = decode_logs_body(body, enc, content_encoding, rx.cfg.max_decompressed_bytes)?;
+    let n = logs::record_count(&req);
+    if n > rx.cfg.max_spans_per_request {
+        return Err(Refusal::Bad(format!(
+            "at most {} log records per request",
+            rx.cfg.max_spans_per_request
+        )));
+    }
+    if n > 0 && !rx.budget.take(&agent.id, n, Instant::now()) {
+        return Err(Refusal::RateLimited);
+    }
+    add(&rx.stats.log_requests, 1);
+    add(&rx.stats.log_records, n);
+    let mapped = {
+        let mut l = rx.logs();
+        logs::map_logs(
+            &req,
+            &mapping::agent_key(&agent.id),
+            rx.cfg.content,
+            &mut l.buffer,
+            Instant::now(),
+        )
+    };
+    drop(req);
+    add(&rx.stats.log_records_buffered, mapped.buffered);
+    add(&rx.stats.log_records_ignored, mapped.ignored);
+    add(&rx.stats.log_records_rejected, mapped.rejected);
+    flush_held(rx, rec, false);
+    // Counts only: log bodies and attributes are never logged.
+    tracing::debug!(
+        records = mapped.received,
+        buffered = mapped.buffered,
+        ignored = mapped.ignored,
+        rejected = mapped.rejected,
+        "OTLP logs received"
+    );
+    let msg = if mapped.rejected > 0 {
+        format!(
+            "{} log records carry content in clear (refused by otlp.content = reject)",
+            mapped.rejected
+        )
+    } else {
+        String::new()
+    };
+    Ok((mapped.rejected, msg))
 }
 
 #[cfg(test)]
