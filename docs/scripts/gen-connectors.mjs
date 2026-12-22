@@ -72,14 +72,41 @@ export function pnpmLockVersion(text, pkg) {
   return entry ? entry[1] : null;
 }
 
+/** Items of the TOML array that starts at `text[start]` (`[`), with comments skipped. */
+function tomlStrings(text, start) {
+  const items = [];
+  let i = start + 1;
+  while (i < text.length && text[i] !== ']') {
+    const c = text[i];
+    if (c === '#') {
+      while (i < text.length && text[i] !== '\n') i++;
+    } else if (c === '"' || c === "'") {
+      const close = text.indexOf(c, i + 1);
+      if (close < 0) break;
+      items.push(text.slice(i + 1, close));
+      i = close + 1;
+    } else {
+      i++;
+    }
+  }
+  return items;
+}
+
 /** Requirement on `pkg` in the [project] dependencies of a pyproject.toml, without the name. */
 export function pyprojectRange(text, pkg) {
-  const project = /^\[project\]\n([\s\S]*?)(?=^\[|(?![\s\S]))/m.exec(text);
-  const deps = project && /^dependencies\s*=\s*\[((?:[^\]"'#]|"[^"]*"|'[^']*'|#.*)*)\]/m.exec(project[1]);
-  if (!deps) return null;
-  for (const m of deps[1].replace(/^\s*#.*$/gm, '').matchAll(/["']([^"']+)["']/g)) {
-    const req = /^\s*([A-Za-z0-9._-]+)(.*)$/.exec(m[1]);
-    if (req && norm(req[1]) === norm(pkg)) return req[2].replace(/\s+/g, '');
+  const lines = text.split('\n');
+  let inProject = false;
+  let offset = 0;
+  for (const line of lines) {
+    if (/^\[/.test(line)) inProject = line.trim() === '[project]';
+    else if (inProject && /^dependencies\s*=\s*\[/.test(line)) {
+      for (const item of tomlStrings(text, offset + line.indexOf('['))) {
+        const req = /^\s*([A-Za-z0-9._-]+)(.*)$/.exec(item);
+        if (req && norm(req[1]) === norm(pkg)) return req[2].replace(/\s+/g, '');
+      }
+      return null;
+    }
+    offset += line.length + 1;
   }
   return null;
 }
@@ -120,31 +147,43 @@ async function getJson(url, token) {
 
 const versionKey = (tag) => tag.split(/[.-]/).map((p) => (/^\d+$/.test(p) ? p.padStart(8, '0') : p)).join('.');
 
-/** Last completed scheduled run of each workflow, latest release of each tag prefix. */
+/**
+ * Last completed scheduled run of each workflow, latest release of each tag prefix.
+ * Request URLs are built from constants and from ids the API returned, never
+ * from the manifests: those only select among the answers.
+ */
 export async function fetchStatus(manifests, { api = 'https://api.github.com', repo = 'undenia/undenia', token } = {}) {
   const base = `${api.replace(/\/$/, '')}/repos/${repo}`;
   const workflows = {};
   const releases = {};
   const prefixes = [...new Set(manifests.flatMap((m) => m.packages.map((p) => p.release_tag)).filter(Boolean))];
-  const [published, ...runs] = await Promise.all([
+  const [published, tagRefs, listed] = await Promise.all([
     getJson(`${base}/releases?per_page=100`, token),
-    ...manifests.map((m) =>
-      getJson(`${base}/actions/workflows/${m.workflow}/runs?event=schedule&status=completed&per_page=1`, token),
-    ),
+    getJson(`${base}/git/matching-refs/tags/integration-`, token),
+    getJson(`${base}/actions/workflows?per_page=100`, token),
   ]);
+  const byPath = new Map((listed.workflows || []).map((w) => [w.path, w.id]));
+  const ids = manifests.map((m) => byPath.get(`.github/workflows/${m.workflow}`));
+  const runs = await Promise.all(
+    ids.map((id) =>
+      Number.isInteger(id)
+        ? getJson(`${base}/actions/workflows/${id}/runs?event=schedule&status=completed&per_page=1`, token)
+        : { workflow_runs: [] },
+    ),
+  );
   manifests.forEach((m, i) => {
     const run = runs[i].workflow_runs?.[0];
     workflows[m.workflow] = run ? { conclusion: run.conclusion, url: run.html_url, date: run.created_at } : null;
   });
+  const tags = tagRefs.map((r) => r.ref.replace('refs/tags/', ''));
   for (const prefix of prefixes) {
     const candidates = published.filter((r) => !r.draft && r.tag_name.startsWith(prefix));
     candidates.sort((a, b) => versionKey(b.tag_name).localeCompare(versionKey(a.tag_name)));
     let latest = candidates[0] && { tag: candidates[0].tag_name, url: candidates[0].html_url, date: candidates[0].published_at };
     if (!latest) {
       // A tag without a GitHub release still counts.
-      const refs = await getJson(`${base}/git/matching-refs/tags/${prefix}`, token);
-      const tags = refs.map((r) => r.ref.replace('refs/tags/', '')).sort((a, b) => versionKey(b).localeCompare(versionKey(a)));
-      latest = tags[0] ? { tag: tags[0], url: `https://github.com/${repo}/tree/${tags[0]}`, date: null } : null;
+      const tag = tags.filter((t) => t.startsWith(prefix)).sort((a, b) => versionKey(b).localeCompare(versionKey(a)))[0];
+      latest = tag ? { tag, url: `https://github.com/${repo}/tree/${tag}`, date: null } : null;
     }
     releases[prefix] = latest;
   }
@@ -247,7 +286,7 @@ const RUNTIME_NAME = { python: 'Python', node: 'Node.js' };
 /** Id Starlight gives the heading (github-slugger, for the ASCII titles of the manifests). */
 export const anchor = (title) => title.toLowerCase().replace(/[^a-z0-9 _-]/g, '').replace(/ /g, '-');
 
-const cell = (text) => String(text).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+const cell = (text) => String(text).replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
 const code = (text) => (text ? `\`${text}\`` : null);
 
 function testedRange(tool) {

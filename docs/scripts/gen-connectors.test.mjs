@@ -115,9 +115,14 @@ test('fetches the status from the GitHub API', async () => {
         { tag_name: 'integration-litellm-v0.10.0', draft: false, html_url: 'u10', published_at: 'd10' },
         { tag_name: 'integration-litellm-v0.11.0', draft: true, html_url: 'u11', published_at: 'd11' },
       ]));
-    } else if (req.url.includes('/git/matching-refs/tags/integration-hermes-v')) {
-      res.end(JSON.stringify([{ ref: 'refs/tags/integration-hermes-v0.1.0' }]));
-    } else if (req.url.includes('integrations-litellm.yml/runs')) {
+    } else if (req.url === '/repos/o/r/git/matching-refs/tags/integration-') {
+      res.end(JSON.stringify([{ ref: 'refs/tags/integration-hermes-v0.1.0' }, { ref: 'refs/tags/integration-litellm-v0.1.0' }]));
+    } else if (req.url.startsWith('/repos/o/r/actions/workflows?')) {
+      res.end(JSON.stringify({ workflows: [
+        { id: 11, path: '.github/workflows/integrations-litellm.yml' },
+        { id: 12, path: '.github/workflows/integrations-hermes.yml' },
+      ] }));
+    } else if (req.url.startsWith('/repos/o/r/actions/workflows/11/runs')) {
       res.end(JSON.stringify({ workflow_runs: [{ conclusion: 'success', html_url: 'run', created_at: '2026-12-21T05:17:00Z' }] }));
     } else {
       res.end(JSON.stringify({ workflow_runs: [] }));
@@ -132,6 +137,8 @@ test('fetches the status from the GitHub API', async () => {
     assert.equal(status.releases['integration-litellm-v'].tag, 'integration-litellm-v0.10.0');
     assert.equal(status.releases['integration-hermes-v'].tag, 'integration-hermes-v0.1.0');
     assert.ok(seen.every((u) => u.startsWith('/repos/o/r/')));
+    // Manifest values never reach a request URL.
+    assert.ok(!seen.some((u) => u.includes('.yml') || u.includes('hermes')));
   } finally {
     server.close();
   }
