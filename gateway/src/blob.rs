@@ -61,7 +61,7 @@ impl BlobStore {
         let ct = self
             .cipher
             .encrypt(
-                Nonce::from_slice(&nonce_bytes),
+                &Nonce::from(nonce_bytes),
                 Payload {
                     msg: body,
                     aad: &aad,
@@ -95,10 +95,11 @@ impl BlobStore {
             return Err(RecordError::Crypto);
         }
         let aad = [AAD_PREFIX, &hash[..]].concat();
+        let nonce = Nonce::try_from(&data[4..16]).map_err(|_| RecordError::Crypto)?;
         let pt = self
             .cipher
             .decrypt(
-                Nonce::from_slice(&data[4..16]),
+                &nonce,
                 Payload {
                     msg: &data[16..],
                     aad: &aad,
