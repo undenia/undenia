@@ -441,3 +441,53 @@ describe("ChainWriter", () => {
     );
   });
 });
+
+describe("more edges", () => {
+  const event = (): Record<string, unknown> => ({
+    v: 1,
+    id: "0190f5b8-3a3c-7b1e-8000-000000000000",
+    sensor: "0190f5b8-3a3c-7b1e-8000-000000000001",
+    seq: 0,
+    time: "2026-01-01T00:00:00.000000000Z",
+    kind: "process.exit",
+    agent: { id: "a", name: "n" },
+    data: {},
+    prev: b64urlEncode(new Uint8Array(32)),
+  });
+
+  it("does not coerce non-strings or non-objects", () => {
+    expect(validateEvent({ ...event(), agent: "an" })).toEqual(["agent must be an object"]);
+    expect(validateEvent({ ...event(), data: "x" })).toEqual(["data must be an object"]);
+    expect(validateEvent({ ...event(), kind: ["process.exit"] })).toHaveLength(1);
+    expect(validateTime({ toString: () => "2026-01-01T00:00:00.000000000Z" })).toBe(false);
+  });
+
+  it("defaults the agent name to the empty string", () => {
+    expect(new ChainWriter().append("x.y", {}, { agentId: "a" }).agent).toEqual({ id: "a", name: "" });
+  });
+
+  it("uses every counter value of a millisecond", () => {
+    const now = Date.now() + 3_000_000_000;
+    vi.spyOn(Date, "now").mockReturnValue(now);
+    const counters = Array.from({ length: 0x1000 }, () => uuid7())
+      .filter((id) => parseInt(id.replaceAll("-", "").slice(0, 12), 16) === now)
+      .map((id) => parseInt(id.replaceAll("-", "").slice(13, 16), 16));
+    expect(counters.at(-1)).toBe(0xfff);
+  });
+
+  it("limits the nesting depth when canonicalizing", () => {
+    let arr: unknown = 1;
+    let obj: unknown = 1;
+    for (let i = 0; i < 65; i++) {
+      arr = [arr];
+      obj = { a: obj };
+    }
+    expect(() => canonicalizeString(arr)).toThrow(new JcsError("maximum nesting depth exceeded"));
+    expect(() => canonicalizeString(obj)).toThrow(new JcsError("maximum nesting depth exceeded"));
+  });
+
+  it("only starts numbers with a minus sign or a digit, and keeps a byte order mark", () => {
+    for (const s of ["+1", ".5", " !"]) expect(() => parse(s)).toThrow(/unexpected character$/);
+    expect(() => parse(Uint8Array.from([0xef, 0xbb, 0xbf, 0x7b, 0x7d]))).toThrow(new JcsError("byte order mark is not allowed"));
+  });
+});

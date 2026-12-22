@@ -45,6 +45,14 @@ exclude_re = [
   # (check_seq, check_version, or from_seq <= to_seq <= seq), with the same
   # verdict and another message.
   "replace match guard u <= MAX_SAFE_INTEGER with true in take_u64$",
+  # Defence in depth: parse_strict already refuses integers beyond 2^53-1,
+  # so a keys file can never carry a larger from_seq or until_seq.
+  "replace match guard n <= crate::json::MAX_SAFE_INTEGER with true in take_seq$",
+  # Equivalent: mark_signed prunes the key history before the checkpoint it
+  # accepted. Later checks are at that position or after it (a checkpoint
+  # rollback is refused), and the fallback of finish() only matters for keys
+  # missing from the keys file, which can never have been accepted.
+  "replace <= with > in SensorState::mark_signed$",
   # Too costly to kill: only observable after MAX_UNSIGNED_WINDOW (2^20)
   # unsigned events of one sensor, minutes per mutant in a debug build. The
   # window bound protects memory; it never makes an export look valid.
@@ -52,6 +60,7 @@ exclude_re = [
   "replace SensorState::push_unsigned -> bool with false$",
   "replace <= with > in SensorState::release_window$",
   "delete ! in SensorState::release_window$",
+  "replace SensorState::release_window with \\(\\)$",
 ]
 
 # Every mutant runs the tests of the three crates in scope: the library's own

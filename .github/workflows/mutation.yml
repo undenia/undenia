@@ -90,6 +90,10 @@ jobs:
         env:
           SHARD: ${{ matrix.shard }}
         run: |
+          # A mutant can turn a loop into an endless allocation: cap the
+          # address space so that it fails its tests instead of exhausting
+          # the runner's memory.
+          ulimit -v 8388608
           set +e
           cargo mutants --no-shuffle --colors=never \
             --shard "${SHARD}/${RUST_SHARDS}" --output "mutants-shard-${SHARD}"
@@ -147,8 +151,9 @@ jobs:
       - name: Run mutants on the diff
         if: steps.diff.outputs.rust == 'true'
         run: |
+          ulimit -v 8388608  # see rust-full
           set +e
-          cargo mutants --no-shuffle --colors=never --in-diff pr.diff --output mutants-diff
+          cargo mutants --no-shuffle --colors=never --jobs 2 --in-diff pr.diff --output mutants-diff
           code=$?
           set -e
           case "$code" in 0|2|3) ;; *) echo "::error::cargo mutants exited with ${code}"; exit "$code" ;; esac

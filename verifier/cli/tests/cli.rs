@@ -238,6 +238,24 @@ fn stdout(out: &Output) -> String {
     String::from_utf8_lossy(&out.stdout).into_owned()
 }
 
+/// A scratch directory removed when dropped, even when the test fails
+/// (mutation testing runs the tests against hundreds of broken builds).
+struct Scratch(PathBuf);
+
+impl Scratch {
+    fn new(name: &str) -> Self {
+        let d = tempfile_dir().join(name);
+        std::fs::create_dir_all(&d).unwrap();
+        Self(d)
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
 /// `content` followed by spaces up to exactly `len` bytes.
 fn padded(content: &[u8], len: usize) -> Vec<u8> {
     let mut v = content.to_vec();
@@ -247,8 +265,8 @@ fn padded(content: &[u8], len: usize) -> Vec<u8> {
 
 #[test]
 fn keys_file_size_limit_is_exact() {
-    let dir = tempfile_dir().join("keys-limit");
-    std::fs::create_dir_all(&dir).unwrap();
+    let scratch = Scratch::new("keys-limit");
+    let dir = &scratch.0;
     let keys = std::fs::read(vectors().join("keys.json")).unwrap();
     let at = dir.join("at.json");
     std::fs::write(&at, padded(&keys, MAX_LINE_BYTES)).unwrap();
@@ -265,13 +283,12 @@ fn keys_file_size_limit_is_exact() {
         "{}",
         stderr(&out)
     );
-    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
 fn receipts_file_size_limit_is_exact() {
-    let dir = tempfile_dir().join("receipts-limit");
-    std::fs::create_dir_all(&dir).unwrap();
+    let scratch = Scratch::new("receipts-limit");
+    let dir = &scratch.0;
     let key = std::fs::read_to_string(vectors().join("platform-key.txt")).unwrap();
     let mut receipts = std::fs::read(vectors().join("receipts.jsonl")).unwrap();
     receipts.push(b'\n');
@@ -302,7 +319,6 @@ fn receipts_file_size_limit_is_exact() {
         "{}",
         stderr(&out)
     );
-    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 #[test]
@@ -311,8 +327,8 @@ fn human_output_details() {
     let text = stdout(&run(&[&path("valid-chain.jsonl")]));
     assert!(!text.contains("starts at"), "{text}");
     // An anchored export keeps saying so when it also has a hole.
-    let dir = tempfile_dir().join("human");
-    std::fs::create_dir_all(&dir).unwrap();
+    let scratch = Scratch::new("human");
+    let dir = &scratch.0;
     let seg = std::fs::read_to_string(vectors().join("valid-segment.jsonl")).unwrap();
     let holed: String = seg
         .lines()
@@ -324,7 +340,6 @@ fn human_output_details() {
     std::fs::write(&f, holed).unwrap();
     let text = stdout(&run(&[f.to_str().unwrap()]));
     assert!(text.contains("starts at:   seq 5"), "{text}");
-    std::fs::remove_dir_all(&dir).unwrap();
 
     // Omitted findings are announced, and only then.
     let text = stdout(&run(&[
@@ -358,8 +373,8 @@ fn human_output_details() {
             .collect();
         v1.insert(sensor.clone(), list.into());
     }
-    let dir = tempfile_dir().join("legacy");
-    std::fs::create_dir_all(&dir).unwrap();
+    let scratch = Scratch::new("legacy");
+    let dir = &scratch.0;
     let f = dir.join("keys-v1.json");
     std::fs::write(&f, serde_json::json!({ "sensors": v1 }).to_string()).unwrap();
     let chain = path("valid-chain.jsonl");
@@ -367,5 +382,4 @@ fn human_output_details() {
     assert!(text.contains("keys file (version 1)"), "{text}");
     let text = stdout(&run(&[&chain, "--keys", &path("keys.json")]));
     assert!(!text.contains("version 1"), "{text}");
-    std::fs::remove_dir_all(&dir).unwrap();
 }
