@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes the LangChain connector, both packages from one tag
+# `integration-langchain-v<version>`: langchain-undenia to PyPI (trusted
+# publishing) and @undenia/langchain to npm (trusted publishing, provenance).
+# No token. Before the first release, a maintainer declares this workflow as a
+# trusted publisher of `langchain-undenia` on PyPI (environment `pypi`) and of
+# `@undenia/langchain` on npm (environment `npm`), and sets both package
+# versions (src/langchain_undenia/_version.py, js/package.json) to the tag's.
+# The build jobs run tests without OIDC; the publish jobs only hold
+# id-token: write and only publish what the build jobs produced.
+name: Release LangChain connector
+on:
+  push:
+    tags: ["integration-langchain-v*"]
+permissions:
+  contents: read
+jobs:
+  build-python:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/langchain
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - name: Tag matches the package version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' src/langchain_undenia/_version.py)
+          test "integration-langchain-v${version}" = "${GITHUB_REF_NAME}"
+      - run: uv sync --locked
+      - run: uv run pytest
+      # The SDK is a local path in the workspace; the published package
+      # depends on `undenia` from PyPI instead.
+      - run: uv build --no-sources
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: integrations/langchain/dist
+  build-npm:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/langchain/js
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/langchain/js/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Tag matches the package version
+        run: test "integration-langchain-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+      - name: Build the TypeScript SDK (linked for the tests only)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Pack
+        # The pnpm override that links the SDK is not part of the package:
+        # the tarball depends on @undenia/sdk from npm.
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pkg"
+          npm pack --ignore-scripts --pack-destination "${RUNNER_TEMP}/pkg"
+          ls -l "${RUNNER_TEMP}/pkg"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+  publish-pypi:
+    needs: [build-python, build-npm]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write # OIDC for PyPI trusted publishing and attestations
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          attestations: true
+  publish-npm:
+    needs: [build-python, build-npm]
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+      - name: Publish the built tarball
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(pkg/*.tgz)
+          test "${#files[@]}" -eq 1
+          npm publish "./${files[0]}" --provenance --access public --ignore-scripts
