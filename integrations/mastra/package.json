@@ -84,7 +84,8 @@
   "packageManager": "pnpm@10.28.0",
   "pnpm": {
     "overrides": {
-      "uri-js": "npm:uri-js-replace@^1.0.3"
+      "uri-js": "npm:uri-js-replace@^1.0.3",
+      "json-schema": "npm:@types/json-schema@^7.0.15"
     }
   }
 }

@@ -108,7 +108,7 @@ Mastra also has an OpenTelemetry exporter (`@mastra/otel-exporter`, GenAI semant
 - Hashes of short or guessable content can be brute-forced; this is true of every declared event and is repeated in the documentation.
 - Identity: agent and workflow ids are chosen by the application, so they are claims (`declared_agent_id`). The gateway token or the process is the attribution.
 - The connector reads span data only: no network call of its own except to Undenia, no monkey-patching, no run-time import of Mastra.
-- Supply chain: dependencies pinned in `pnpm-lock.yaml`; Mastra is a peer and development dependency only. `json-schema` (a dependency of `@mastra/core`, development only here) is licensed `AFL-2.1 OR BSD-3-Clause`; BSD-3-Clause is in the allowed list.
+- Supply chain: dependencies pinned in `pnpm-lock.yaml`; Mastra is a peer and development dependency only. `@mastra/core` depends on `json-schema` 0.4.0, whose license GitHub reads as `AFL-2.1 AND AFL-3.0 AND BSD-3-Clause` (outside the allowed list), but imports it only for types, from its `.d.ts` files. A pnpm override replaces it in the lock by `@types/json-schema` (MIT), which declares the same types; the tests and the type check run with it.
 
 ## Alternatives
 
