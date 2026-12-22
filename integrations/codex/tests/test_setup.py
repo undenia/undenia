@@ -50,7 +50,7 @@ def args_for(home: Path, **kw: Any) -> argparse.Namespace:
         "http": [],
         "skip": [],
         "gateway_bin": "undenia-gateway",
-        "token_file": None,
+        "rotated_path": None,
         "otel": False,
         "dry_run": False,
     }
@@ -130,8 +130,8 @@ def test_install_proxies_http_and_removes_upstream_credentials(
     assert "env_http_headers" not in gh
     out = capsys.readouterr().out
     assert "removed bearer_token_env_var" in out
-    assert "http_headers.Authorization" in out
-    assert "env_http_headers.X-Api-Key" in out
+    assert "http_headers.authorization" in out
+    assert "env_http_headers.x-api-key" in out
     assert "declare it in the gateway configuration" in out
     assert "NOT routed through the gateway: " not in out
 
@@ -148,7 +148,7 @@ def test_install_reports_unrouted_http(home: Path, capsys: pytest.CaptureFixture
 
 def test_install_with_token_file_uses_helpers(home: Path) -> None:
     tok = str(home.parent / "tok")
-    assert install(home, http=["github"], token_file=tok) == 0
+    assert install(home, http=["github"], rotated_path=tok) == 0
     doc = read(home)
     assert "--token-file" in doc["mcp_servers"]["files"]["args"]
     assert "env_vars" in doc["mcp_servers"]["files"]  # the user's own HOME_HINT stays
@@ -184,9 +184,9 @@ def test_install_without_config(tmp_path: Path) -> None:
 
 
 def test_install_keeps_file_mode_and_backup(home: Path) -> None:
-    os.chmod(home / "config.toml", 0o640)
+    os.chmod(home / "config.toml", 0o700)
     assert install(home, http=["github"]) == 0
-    assert stat.S_IMODE((home / "config.toml").stat().st_mode) == 0o640
+    assert stat.S_IMODE((home / "config.toml").stat().st_mode) == 0o700
     assert (home / "config.toml.undenia-backup").read_text() == USER_CONFIG
 
 
@@ -215,7 +215,7 @@ def test_otel_traces_to_receiver(home: Path, capsys: pytest.CaptureFixture[str])
         USER_CONFIG + '\n[otel]\nlog_user_prompt = true\nexporter = "statsig"\n'
     )
     tok = "/home/a b/tok"
-    assert install(home, http=["github"], token_file=tok, otel=True) == 0
+    assert install(home, http=["github"], rotated_path=tok, otel=True) == 0
     otel = read(home)["otel"]
     assert otel["trace_exporter"] == {
         "otlp-http": {"endpoint": f"{GW}/v1/otlp/traces", "protocol": "binary"}

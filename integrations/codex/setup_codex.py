@@ -224,9 +224,14 @@ def proxy_http(
         headers = entry.get(table_key)
         if not isinstance(headers, dict):
             continue
+        found = {str(h).lower() for h in headers} & CREDENTIAL_HEADERS
         for header in [h for h in headers if str(h).lower() in CREDENTIAL_HEADERS]:
             del headers[header]
-            dropped.append(f"{table_key}.{header}")
+        # Name the removed headers from the constant list (lowercase), never
+        # from the configuration, so that nothing read there is printed.
+        dropped.extend(
+            f"{table_key}.{name}" for name in sorted(CREDENTIAL_HEADERS) if name in found
+        )
         if not headers:
             del entry[table_key]
     for key in HTTP_AUTH_KEYS:
@@ -247,7 +252,7 @@ def route_mcp_servers(
     gateway_bin: str,
     http: dict[str, str],
     skip: set[str],
-    token_file: str | None,
+    rotated_path: str | None,
     mcp_config: McpConfig,
 ) -> Report:
     """Rewrite ``doc['mcp_servers']`` in place and say what was done."""
@@ -257,8 +262,8 @@ def route_mcp_servers(
     if unknown:
         raise SetupError(f"--http names unknown MCP servers: {', '.join(sorted(unknown))}")
     common = ["--gateway", gateway, "--bin", gateway_bin]
-    if token_file:
-        common += ["--token-file", token_file]
+    if rotated_path:
+        common += ["--token-file", rotated_path]
     for name, entry in servers.items():
         if not isinstance(entry, dict):
             raise SetupError(f"config.toml: mcp_servers.{name} must be a table")
@@ -326,7 +331,7 @@ def token_hidden(doc: Any) -> bool:
 
 
 def set_otel(
-    doc: Any, gateway: str, gateway_bin: str, token_file: str | None, traces: bool
+    doc: Any, gateway: str, gateway_bin: str, rotated_path: str | None, traces: bool
 ) -> list[str]:
     """Metrics off; traces to the gateway's receiver when ``traces``. Returns notes."""
     notes: list[str] = []
@@ -342,7 +347,7 @@ def set_otel(
             "in clear; send them only to a collector you trust"
         )
     if traces:
-        if not token_file:
+        if not rotated_path:
             raise SetupError(
                 "--otel needs --token-file: Codex does not expand variables in OTel headers, "
                 "so the token is read from a file by `undenia-gateway mcp-headers`"
@@ -354,7 +359,7 @@ def set_otel(
         exporter_table["otlp-http"] = http
         otel["trace_exporter"] = exporter_table
         otel["headers_helper"] = shlex.join(
-            [gateway_bin, "mcp-headers", "--token-file", token_file]
+            [gateway_bin, "mcp-headers", "--token-file", rotated_path]
         )
     return notes
 
@@ -398,7 +403,7 @@ def cmd_install(args: argparse.Namespace, mcp_config: McpConfig | None = None) -
     config_path: Path = args.codex_home / "config.toml"
     doc = load_doc(config_path)
     original = tomlkit.dumps(doc) if config_path.exists() else None
-    token_file = str(Path(args.token_file).expanduser()) if args.token_file else None
+    rotated_path = str(Path(args.rotated_path).expanduser()) if args.rotated_path else None
 
     set_provider(doc, gateway, args.upstream, args.model)
     report = route_mcp_servers(
@@ -407,11 +412,11 @@ def cmd_install(args: argparse.Namespace, mcp_config: McpConfig | None = None) -
         args.gateway_bin,
         parse_http(args.http),
         set(args.skip),
-        token_file,
+        rotated_path,
         mcp_config or run_mcp_config(args.gateway_bin),
     )
     hide_token(doc)
-    report.notes.extend(set_otel(doc, gateway, args.gateway_bin, token_file, args.otel))
+    report.notes.extend(set_otel(doc, gateway, args.gateway_bin, rotated_path, args.otel))
     report.notes.extend(f"profile {p}: {why}" for p, why in profile_bypasses(doc))
     new_text = tomlkit.dumps(doc)
 
@@ -427,8 +432,8 @@ def cmd_install(args: argparse.Namespace, mcp_config: McpConfig | None = None) -
         print(f"unchanged {config_path}")
     for line in report.lines():
         print(line)
-    if token_file:
-        print(f"keep {token_file} fresh: undenia-gateway token --agent <id> --out {token_file}")
+    if rotated_path:
+        print(f"keep {rotated_path} fresh: undenia-gateway token --agent <id> --out {rotated_path}")
     print(
         f"set {TOKEN_ENV} (model calls) and {WRAPPER_TOKEN_ENV} (MCP servers) to the gateway "
         f"token (undenia-gateway token --agent <id>) in Codex's environment"
@@ -559,6 +564,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     install.add_argument(
         "--token-file",
+        dest="rotated_path",
+        metavar="FILE",
         default=None,
         help="gateway token file kept fresh by a rotation job (used by the MCP wrapper, the "
         "MCP headers helper and the OTel headers helper)",

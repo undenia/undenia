@@ -53,7 +53,7 @@ def test_install_routes_everything_and_writes_no_secret(
         http=[n for n in http if n not in stdio],
         skip=[],
         gateway_bin="undenia-gateway",
-        token_file=str(home / "token"),
+        rotated_path=str(home / "token"),
         otel=True,
         dry_run=False,
     )
