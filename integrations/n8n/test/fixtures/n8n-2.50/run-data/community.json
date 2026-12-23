@@ -1,0 +1,176 @@
+{
+ "n8n": "2.50.18",
+ "mode": "webhook",
+ "status": "success",
+ "workflow": {
+  "id": "UndWfCommunity01",
+  "name": "Undenia payment approval (community)"
+ },
+ "nodes": [
+  {
+   "name": "Webhook community",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.3
+  },
+  {
+   "name": "Payment",
+   "type": "n8n-nodes-base.set",
+   "typeVersion": 3.4
+  },
+  {
+   "name": "Declare payment",
+   "type": "CUSTOM.undenia",
+   "typeVersion": 1
+  },
+  {
+   "name": "Declare approval",
+   "type": "CUSTOM.undenia",
+   "typeVersion": 1
+  }
+ ],
+ "runData": {
+  "Webhook community": [
+   {
+    "startTime": 1798015231981,
+    "executionIndex": 0,
+    "source": [],
+    "hints": [],
+    "executionTime": 1,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "headers": {
+          "host": "127.0.0.1:<port>",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate",
+          "content-length": "2"
+         },
+         "params": {},
+         "query": {},
+         "body": {},
+         "webhookUrl": "http://127.0.0.1:<port>/webhook/undenia-community",
+         "executionMode": "production"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Payment": [
+   {
+    "startTime": 1798015231982,
+    "executionIndex": 1,
+    "source": [
+     {
+      "previousNode": "Webhook community",
+      "previousNodeOutput": 0,
+      "previousNodeRun": 0
+     }
+    ],
+    "hints": [],
+    "executionTime": 1,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "request": "COMMUNITY-ARG-MARK-9951 pay carol 4200",
+         "response": "COMMUNITY-RESULT-MARK-9952 payment sent to carol",
+         "approver": "carol.approver@example.com"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Declare payment": [
+   {
+    "startTime": 1798015231983,
+    "executionIndex": 2,
+    "source": [
+     {
+      "previousNode": "Payment",
+      "previousNodeOutput": 0,
+      "previousNodeRun": 0
+     }
+    ],
+    "hints": [],
+    "executionTime": 27,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "request": "COMMUNITY-ARG-MARK-9951 pay carol 4200",
+         "response": "COMMUNITY-RESULT-MARK-9952 payment sent to carol",
+         "approver": "carol.approver@example.com",
+         "undenia": {
+          "recorded": true,
+          "events": 2
+         }
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Declare approval": [
+   {
+    "startTime": 1798015232011,
+    "executionIndex": 3,
+    "source": [
+     {
+      "previousNode": "Declare payment",
+      "previousNodeOutput": 0,
+      "previousNodeRun": 0
+     }
+    ],
+    "hints": [],
+    "executionTime": 15,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "request": "COMMUNITY-ARG-MARK-9951 pay carol 4200",
+         "response": "COMMUNITY-RESULT-MARK-9952 payment sent to carol",
+         "approver": "carol.approver@example.com",
+         "undenia": {
+          "recorded": true,
+          "events": 1
+         }
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

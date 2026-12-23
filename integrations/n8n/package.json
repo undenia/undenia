@@ -1,0 +1,79 @@
+{
+  "name": "n8n-nodes-undenia",
+  "version": "0.1.0",
+  "description": "Undenia node for n8n: record the tool calls and approvals of your workflows as tamper-evident evidence (hashes only), through undenia-gateway.",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "The Undenia Authors",
+    "email": "contact@undenia.com"
+  },
+  "homepage": "https://docs.undenia.com/guides/n8n/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/undenia/undenia.git",
+    "directory": "integrations/n8n"
+  },
+  "bugs": "https://github.com/undenia/undenia/issues",
+  "keywords": [
+    "n8n-community-node-package",
+    "n8n",
+    "ai-agents",
+    "audit",
+    "evidence",
+    "approval",
+    "mcp",
+    "tamper-evident"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "files": [
+    "dist/nodes",
+    "dist/credentials",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/UndeniaApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Undenia/Undenia.node.js"
+    ]
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "pnpm typecheck && pnpm lint && pnpm coverage && pnpm build"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  },
+  "peerDependenciesMeta": {
+    "n8n-workflow": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.11",
+    "@undenia/sdk": "link:../../sdks/typescript",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.11.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "packageManager": "pnpm@10.28.0"
+}
