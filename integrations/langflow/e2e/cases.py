@@ -22,7 +22,6 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-import flows
 from langflow_server import Langflow, LangflowError, answer
 
 PROMPT = "CANARY-PROMPT-1001 summarise the payroll of alice"
@@ -80,6 +79,8 @@ def _run(
 
 def run_cases(lf: Langflow, with_mcp: bool = True) -> Outcome:
     """Upload the flows and run the five cases; never raises on a failed run."""
+    import flows  # Langflow's own API: only where Langflow is installed
+
     out = Outcome()
     plain = lf.add_flow(flows.prompt_flow("invoice-prompt"))
     streamed = lf.add_flow(flows.prompt_flow("invoice-prompt-stream", stream=True))

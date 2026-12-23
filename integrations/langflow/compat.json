@@ -1,0 +1,47 @@
+{
+  "key": "langflow",
+  "title": "Langflow",
+  "kind": "setup",
+  "guide": "langflow",
+  "workflow": "integrations-langflow.yml",
+  "readme": "integrations/langflow/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Langflow's model provider and MCP servers point at undenia-gateway, and its Arize Phoenix tracer exports to the gateway's receiver.",
+    "fr": "Aucun paquet Undenia : le fournisseur de modèles et les serveurs MCP de Langflow pointent vers undenia-gateway, et son traceur Arize Phoenix exporte vers le récepteur de la passerelle.",
+    "es": "Ningún paquete de Undenia: el proveedor de modelos y los servidores MCP de Langflow apuntan a undenia-gateway, y su trazador Arize Phoenix exporta al receptor de la pasarela."
+  },
+  "tools": [
+    {
+      "name": "Langflow",
+      "package": "langflow",
+      "registry": "pypi",
+      "supported": null,
+      "lowest": "1.13.3",
+      "locked": "1.14.1",
+      "canary": "latest",
+      "note": {
+        "en": "1.13.3 is the first release whose Phoenix tracer keeps the spans of concurrent flows apart. Langflow is installed next to the lock, not in it.",
+        "fr": "1.13.3 est la première version dont le traceur Phoenix sépare les spans de flux simultanés. Langflow est installé à côté du verrou, pas dedans.",
+        "es": "1.13.3 es la primera versión cuyo trazador Phoenix separa los spans de flujos simultáneos. Langflow se instala junto al lock, no dentro."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "env": "LANGFLOW_LOWEST"
+        },
+        {
+          "field": "locked",
+          "env": "LANGFLOW_LOCKED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "langflow"
+          }
+        }
+      ]
+    }
+  ]
+}
