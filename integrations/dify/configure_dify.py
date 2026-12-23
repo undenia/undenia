@@ -310,8 +310,13 @@ def configure_model(
 
 
 def mcp_providers(console: Console) -> list[dict[str, Any]]:
-    data = console.request("GET", "/workspaces/current/tools/mcp")
-    return [p for p in data or [] if isinstance(p, dict)]
+    """The workspace's MCP servers, ``id`` being the provider's database id.
+
+    ``/workspaces/current/tools/mcp`` returns the server identifier as ``id`` in
+    Dify 1.10, which the update and authorization endpoints do not accept.
+    """
+    data = console.request("GET", "/workspaces/current/tool-providers?type=mcp")
+    return [p for p in data or [] if isinstance(p, dict) and p.get("type", "mcp") == "mcp"]
 
 
 def configure_mcp(

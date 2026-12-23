@@ -209,8 +209,9 @@ class Handler(BaseHTTPRequestHandler):
         elif path == f"{ws}/model-providers/{PROVIDER}/models":
             models = sorted({c["model"] for c in s.credentials.values()})
             self._send(200, {"data": [{"model": m, "model_type": "llm"} for m in models]})
-        elif path == f"{ws}/tools/mcp":
-            self._send(200, [self._mcp_view(p) for p in s.mcp.values()])
+        elif path == f"{ws}/tool-providers" and query.get("type") == "mcp":
+            builtin = {"id": "time", "type": "builtin", "name": "time"}
+            self._send(200, [builtin] + [self._mcp_view(p) for p in s.mcp.values()])
         elif path == f"{ws}/tool-provider/mcp" and method == "POST":
             if any(p["server_identifier"] == body["server_identifier"] for p in s.mcp.values()):
                 self._error(400, "invalid_param", "server identifier already exists")
@@ -257,6 +258,7 @@ class Handler(BaseHTTPRequestHandler):
         )
         return {
             "id": provider["id"],
+            "type": "mcp",
             "server_identifier": provider["server_identifier"],
             "server_url": masked,
             "name": provider["name"],
