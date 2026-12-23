@@ -508,13 +508,17 @@ async fn generic_upstream_reads_the_gemini_dialect() {
     tokio::time::sleep(Duration::from_millis(300)).await;
     let (report, events) = gw.stop_and_verify().await;
     assert_eq!(report.status, Status::Intact, "{report:?}");
+    // Responses are recorded when their stream ends, in any order: pair them
+    // with their request by request id.
     let requests: Vec<_> = events
         .iter()
         .filter(|e| e.kind == Kind::LlmRequest)
-        .map(|e| (e.data["model"].clone(), e.data["stream"].clone()))
         .collect();
     assert_eq!(
-        requests,
+        requests
+            .iter()
+            .map(|e| (e.data["model"].clone(), e.data["stream"].clone()))
+            .collect::<Vec<_>>(),
         vec![
             (json!("gemini-2.5-flash"), json!(true)),
             (json!("gemini-2.5-flash"), json!(true)),
@@ -526,9 +530,13 @@ async fn generic_upstream_reads_the_gemini_dialect() {
         .filter(|e| e.kind == Kind::LlmResponse)
         .collect();
     assert_eq!(responses.len(), 3);
-    let out: Vec<_> = responses
+    let out: Vec<_> = requests
         .iter()
-        .map(|e| {
+        .map(|q| {
+            let e = responses
+                .iter()
+                .find(|r| r.data["request_id"] == q.data["request_id"])
+                .unwrap();
             (
                 e.data["tokens_in"].clone(),
                 e.data["tokens_out"].clone(),

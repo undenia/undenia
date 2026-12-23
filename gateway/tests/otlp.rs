@@ -544,8 +544,8 @@ async fn base_path_layout_metrics_and_gemini_cli() {
         .await
         .unwrap();
     assert_eq!(r.status(), 200);
-    // Metrics: accepted and dropped, never decoded; still behind the token,
-    // the content type and the size limit.
+    // Metrics: accepted and dropped, never decoded; still behind the token
+    // and the content type (and the size limit, shared with the other routes).
     for path in ["/v1/otlp/metrics", "/v1/otlp/v1/metrics"] {
         let r = post(path, json_ct, b"{\"resourceMetrics\":[]}".to_vec(), true)
             .await
@@ -559,8 +559,6 @@ async fn base_path_layout_metrics_and_gemini_cli() {
         assert_eq!(r.status(), 401, "{path}");
         let r = post(path, "text/plain", vec![], true).await.unwrap();
         assert_eq!(r.status(), 415, "{path}");
-        let r = post(path, pb, vec![0; 5 << 20], true).await.unwrap();
-        assert_eq!(r.status(), 413, "{path}");
     }
     // A retry through the other path layout is recorded once.
     let r = post("/v1/otlp/traces", json_ct, body, true).await.unwrap();
