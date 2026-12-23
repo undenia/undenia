@@ -1,0 +1,260 @@
+# SPDX-License-Identifier: Apache-2.0
+# Cline connector (integrations/cline, #71): lint, unit tests, integration
+# tests against the real Cline CLI (lowest supported, locked and latest 3.x
+# releases, and 2.x, which bundles the core of Cline for VS Code and so gives
+# its hook format headless) and the end-to-end chain Cline → undenia-gateway
+# → verified export. Runs weekly too, to catch a Cline release that changes
+# its hooks.
+name: Cline connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/cline/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-cline.yml"
+  pull_request:
+    paths:
+      - "integrations/cline/**"
+      - "sdks/typescript/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-cline.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Lowest supported Cline CLI (first 3.x with an OpenAI-compatible provider),
+  # the release the fixtures were captured from, and the last 2.x (legacy
+  # core: the hook format of Cline for VS Code).
+  CLINE_LOWEST: "3.0.3"
+  CLINE_LOCKED: "3.0.77"
+  CLINE_LEGACY: "2.18.0"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/cline
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}, cline ${{ matrix.cline }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: "22"
+            cline: lowest
+          - node: "22"
+            cline: legacy
+          - node: "24"
+            cline: locked
+          # Newest release on npm (weekly canary).
+          - node: "24"
+            cline: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/cline/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (file dependency)
+        working-directory: sdks/typescript
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+      - name: Install (lockfile only, no install scripts)
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Audit runtime dependencies
+        run: pnpm audit --prod
+      - name: Lint
+        run: pnpm lint
+      - name: Type-check
+        run: pnpm typecheck
+      # Built first: the unit tests also run the built hook process.
+      - name: Build
+        run: pnpm build
+      - name: Unit tests with coverage (90 % minimum)
+        run: pnpm coverage
+      - name: Install Cline CLI
+        env:
+          WHICH: ${{ matrix.cline }}
+        run: |
+          set -euo pipefail
+          case "$WHICH" in
+            lowest) version="$CLINE_LOWEST" ;;
+            locked) version="$CLINE_LOCKED" ;;
+            legacy) version="$CLINE_LEGACY" ;;
+            latest) version="$(npm view cline version)" ;;
+          esac
+          # No install script runs: 3.x finds its platform binary in
+          # @cline/cli-linux-x64 (optional dependency); 2.x is plain JavaScript.
+          npm install --prefix "${RUNNER_TEMP}/cline" --ignore-scripts --no-save --no-audit --no-fund "cline@${version}"
+          if [ -f "${RUNNER_TEMP}/cline/node_modules/cline/dist/cli.mjs" ]; then
+            bin="${RUNNER_TEMP}/cline/node_modules/cline/dist/cli.mjs"
+          else
+            bin="${RUNNER_TEMP}/cline/node_modules/cline/bin/cline"
+          fi
+          echo "CLINE_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Integration tests (real Cline CLI, fake provider)
+        run: pnpm test:integration
+
+  windows:
+    name: hook files on Windows (PowerShell)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/cline/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the package
+        run: |
+          (cd ../../sdks/typescript && pnpm install --frozen-lockfile --ignore-scripts && pnpm build)
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+      - name: Run the installed .ps1 hook with captured payloads
+        run: node test/windows-smoke.mjs
+
+  e2e:
+    name: end to end (Cline ${{ matrix.cline }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        cline: [lowest, locked, legacy, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv (runs undenia-verify-py)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/cline/package.json
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Build the TypeScript SDK and the package
+        run: |
+          (cd ../../sdks/typescript && pnpm install --frozen-lockfile --ignore-scripts && pnpm build)
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm build
+          (cd ../../sdks/python && uv sync --locked)
+      - name: Install Cline CLI
+        env:
+          WHICH: ${{ matrix.cline }}
+        run: |
+          set -euo pipefail
+          case "$WHICH" in
+            lowest) version="$CLINE_LOWEST" ;;
+            locked) version="$CLINE_LOCKED" ;;
+            legacy) version="$CLINE_LEGACY" ;;
+            latest) version="$(npm view cline version)" ;;
+          esac
+          npm install --prefix "${RUNNER_TEMP}/cline" --ignore-scripts --no-save --no-audit --no-fund "cline@${version}"
+          if [ -f "${RUNNER_TEMP}/cline/node_modules/cline/dist/cli.mjs" ]; then
+            bin="${RUNNER_TEMP}/cline/node_modules/cline/dist/cli.mjs"
+          else
+            bin="${RUNNER_TEMP}/cline/node_modules/cline/bin/cline"
+          fi
+          echo "CLINE_BIN=$bin" >> "$GITHUB_ENV"
+      - name: Run
+        run: node e2e/run.mjs --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, windows, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Cline connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            body="The weekly run against the latest Cline CLI release failed: $RUN_URL"
+            gh issue create -R "$REPO" --title "$title" --label "connector: cline" --label bug --body "$body" \
+              || gh issue create -R "$REPO" --title "$title" --label bug --body "$body"
+          fi
