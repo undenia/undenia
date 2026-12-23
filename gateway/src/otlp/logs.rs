@@ -30,6 +30,16 @@
 //! (named in the GenAI table) every attribute but `event.name` and the body;
 //! for any other record, only its content attributes
 //! (`gen_ai.input.messages`...) and no body.
+//!
+//! Codex CLI's `codex.tool_result` record (its `event.name` attribute; the
+//! record's own event name is a source location) gives two digests: the
+//! input one of `{"name": "codex.tool_result", "attributes": {"arguments":
+//! ...}, "body": null}` and the output one of the same with `output` (a
+//! preview Codex cuts at `otel.tool_result.max_bytes`; when it was cut,
+//! `output_truncated` is true and the result gets `result_truncated`). Its
+//! other attributes are dropped. The record is emitted in the span that
+//! carries the `codex.tool_result` span event, which the trace mapping
+//! records as the tool call ([`super::tables::CODEX`]).
 
 use std::collections::{HashMap, VecDeque};
 use std::time::{Duration, Instant};
@@ -39,7 +49,7 @@ use undenia_format::Kind;
 
 use super::mapping::{self, AgentKey, SpanEvents, SpanKey};
 use super::proto::{ExportLogsServiceRequest, KeyValue, LogRecord};
-use super::tables::{Content, GEN_AI};
+use super::tables::{Content, CODEX, CODEX_TOOL_RESULT, GEN_AI};
 use super::value::{kv_object, to_json};
 use super::ContentPolicy;
 use crate::declared::Declared;
@@ -66,6 +76,8 @@ pub struct LogDigest {
     pub seq: u64,
     /// SHA-256 (base64url) of the record's content.
     pub sha256: String,
+    /// The content was cut before it was hashed (Codex's output preview).
+    pub truncated: bool,
 }
 
 /// Event name of a record: `event_name`, else the `event.name` attribute.
@@ -93,8 +105,58 @@ fn digest(name: &str, attrs: &[KeyValue], body: Value) -> String {
     sha256_b64(&undenia_format::jcs::to_vec(&v))
 }
 
+fn attr<'a>(r: &'a LogRecord, key: &str) -> Option<&'a KeyValue> {
+    r.attributes.iter().find(|kv| kv.key == key)
+}
+
+fn event_name_attr(r: &LogRecord) -> Option<String> {
+    attr(r, "event.name")
+        .and_then(|kv| kv.value.as_ref())
+        .and_then(super::value::label)
+}
+
+/// Whether a record is Codex CLI's `codex.tool_result`.
+pub fn is_codex_tool_result(r: &LogRecord) -> bool {
+    event_name_attr(r).is_some_and(|n| n == CODEX_TOOL_RESULT)
+}
+
+/// Whether a record is one of Codex CLI's events (`codex.*`). Codex sends
+/// some (`codex.conversation_starts`, `codex.user_prompt`...) before its
+/// first tool call ends: they mark its token as one that sends logs, so that
+/// its tool-call spans wait for their `codex.tool_result` records.
+pub fn is_codex_record(r: &LogRecord) -> bool {
+    event_name_attr(r).is_some_and(|n| n.starts_with("codex."))
+}
+
+/// Whether a Codex `codex.tool_result` record's output preview was cut.
+pub fn codex_output_truncated(r: &LogRecord) -> bool {
+    attr(r, "output_truncated")
+        .and_then(|kv| kv.value.as_ref())
+        .and_then(super::value::label)
+        .is_some_and(|v| v.eq_ignore_ascii_case("true"))
+}
+
+fn codex_digests(r: &LogRecord) -> Vec<(Part, String)> {
+    let mut out = Vec::new();
+    for (part, c) in [(Part::Input, CODEX.args), (Part::Output, CODEX.result)] {
+        let attrs: Vec<KeyValue> = r
+            .attributes
+            .iter()
+            .filter(|kv| c.matches(&kv.key))
+            .cloned()
+            .collect();
+        if !attrs.is_empty() {
+            out.push((part, digest(CODEX_TOOL_RESULT, &attrs, Value::Null)));
+        }
+    }
+    out
+}
+
 /// Digests of one record, per part (`None`: not GenAI content).
 pub fn digests(r: &LogRecord) -> Vec<(Part, String)> {
+    if is_codex_tool_result(r) {
+        return codex_digests(r);
+    }
     let name = event_name(r).unwrap_or_default();
     let whole = |cs: [Content; 2]| cs.iter().any(|c| c.events.contains(&name.as_str()));
     if whole(input()) || whole(output()) {
@@ -197,6 +259,19 @@ impl LogBuffer {
 
     /// Adds one digest for the span `key` (the oldest one goes when full).
     pub fn push(&mut self, key: SpanKey, part: Part, time: u64, sha256: String, now: Instant) {
+        self.push_digest(key, part, time, sha256, false, now);
+    }
+
+    /// [`Self::push`], saying whether the hashed content was cut.
+    pub fn push_digest(
+        &mut self,
+        key: SpanKey,
+        part: Part,
+        time: u64,
+        sha256: String,
+        truncated: bool,
+        now: Instant,
+    ) {
         self.expire(now);
         while self.order.len() >= self.cap {
             if let Some((_, k, s)) = self.order.pop_front() {
@@ -211,6 +286,7 @@ impl LogBuffer {
             time,
             seq,
             sha256,
+            truncated,
         });
         self.len += 1;
     }
@@ -309,22 +385,24 @@ impl LogState {
     }
 }
 
-fn part_of(kind: &Kind) -> Option<(Part, &'static str)> {
+/// Hashes of an event that log records can give: `(part, member prefix)`.
+/// `mcp.result` repeats the arguments hash of its `mcp.call`.
+fn parts_of(kind: &Kind) -> &'static [(Part, &'static str)] {
     match kind {
-        Kind::LlmRequest => Some((Part::Input, "body")),
-        Kind::LlmResponse => Some((Part::Output, "body")),
-        Kind::McpCall => Some((Part::Input, "args")),
-        Kind::McpResult => Some((Part::Output, "result")),
-        _ => None,
+        Kind::LlmRequest => &[(Part::Input, "body")],
+        Kind::LlmResponse => &[(Part::Output, "body")],
+        Kind::McpCall => &[(Part::Input, "args")],
+        Kind::McpResult => &[(Part::Input, "args"), (Part::Output, "result")],
+        _ => &[],
     }
 }
 
 /// Whether an event still lacks content that log records could give.
 pub fn needs_logs(events: &[Declared], logs: &[LogDigest]) -> bool {
     events.iter().any(|e| {
-        part_of(&e.kind).is_some_and(|(part, prefix)| {
+        parts_of(&e.kind).iter().any(|(part, prefix)| {
             e.data.get(&format!("{prefix}_missing")) == Some(&Value::Bool(true))
-                && !logs.iter().any(|d| d.part == part)
+                && !logs.iter().any(|d| d.part == *part)
         })
     })
 }
@@ -340,38 +418,45 @@ pub fn attach(events: &mut [Declared], mut logs: Vec<LogDigest>) -> usize {
     logs.sort_by_key(|d| (d.time, d.seq));
     let parts: Vec<Part> = events
         .iter()
-        .filter_map(|e| part_of(&e.kind).map(|(p, _)| p))
+        .flat_map(|e| parts_of(&e.kind).iter().map(|(p, _)| *p))
         .collect();
     let used = logs.iter().filter(|d| parts.contains(&d.part)).count();
     for e in events.iter_mut() {
-        let Some((part, prefix)) = part_of(&e.kind) else {
-            continue;
-        };
-        let mine: Vec<&str> = logs
-            .iter()
-            .filter(|d| d.part == part)
-            .map(|d| d.sha256.as_str())
-            .collect();
-        if mine.is_empty() {
-            continue;
+        for &(part, prefix) in parts_of(&e.kind) {
+            fold(e, &logs, part, prefix);
         }
-        let missing_key = format!("{prefix}_missing");
-        let sha_key = format!("{prefix}_sha256");
-        let span_hash = if e.data.get(&missing_key) == Some(&Value::Bool(true)) {
-            None
-        } else {
-            e.data
-                .get(&sha_key)
-                .and_then(Value::as_str)
-                .map(str::to_owned)
-        };
-        e.data
-            .insert(sha_key, json!(folded_hash(span_hash.as_deref(), &mine)));
-        e.data.remove(&missing_key);
-        e.data
-            .insert(format!("{prefix}_log_records"), json!(mine.len()));
     }
     used
+}
+
+/// Folds the digests of `part` into the `<prefix>_*` members of `e`.
+fn fold(e: &mut Declared, logs: &[LogDigest], part: Part, prefix: &str) {
+    let mine: Vec<&str> = logs
+        .iter()
+        .filter(|d| d.part == part)
+        .map(|d| d.sha256.as_str())
+        .collect();
+    if mine.is_empty() {
+        return;
+    }
+    let missing_key = format!("{prefix}_missing");
+    let sha_key = format!("{prefix}_sha256");
+    let span_hash = if e.data.get(&missing_key) == Some(&Value::Bool(true)) {
+        None
+    } else {
+        e.data
+            .get(&sha_key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+    };
+    e.data
+        .insert(sha_key, json!(folded_hash(span_hash.as_deref(), &mine)));
+    e.data.remove(&missing_key);
+    e.data
+        .insert(format!("{prefix}_log_records"), json!(mine.len()));
+    if logs.iter().any(|d| d.part == part && d.truncated) {
+        e.data.insert(format!("{prefix}_truncated"), json!(true));
+    }
 }
 
 /// Outcome of one logs request.
@@ -413,6 +498,7 @@ pub fn map_logs(
                 let d = digests(r);
                 if d.is_empty() {
                     out.ignored += 1;
+                    any |= is_codex_record(r) && policy != ContentPolicy::Reject;
                     continue;
                 }
                 if policy == ContentPolicy::Reject {
@@ -428,8 +514,9 @@ pub fn map_logs(
                 } else {
                     r.observed_time_unix_nano
                 };
+                let cut = is_codex_tool_result(r) && codex_output_truncated(r);
                 for (part, sha) in d {
-                    buf.push(key, part, time, sha, now);
+                    buf.push_digest(key, part, time, sha, cut && part == Part::Output, now);
                 }
                 out.buffered += 1;
                 any = true;

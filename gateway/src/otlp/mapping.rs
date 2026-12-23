@@ -15,7 +15,10 @@
 //!   child, the child is the actual call and the parent is a wrapper (an SDK
 //!   function around a provider request, an `execute_tool` span around an MCP
 //!   client span): only the innermost one is recorded. Children end, and are
-//!   exported, before their parents, so this works across requests.
+//!   exported, before their parents, so this works across requests. A
+//!   failed attempt span (Pydantic AI's `model request attempt`, child of
+//!   the `chat` span that answered) is the exception: it is recorded as its
+//!   own model call, and its parent too.
 //! - A span already recorded (an exporter retry) is not recorded twice.
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -149,6 +152,9 @@ pub struct SpanEvents {
     pub key: SpanKey,
     /// Key of the log records emitted in this span ([`log_key`]).
     pub log_key: SpanKey,
+    /// Its content only ever comes in log records
+    /// ([`Table::content_in_logs`]).
+    pub content_in_logs: bool,
     /// Events, in order.
     pub events: Vec<Declared>,
 }
@@ -198,6 +204,9 @@ struct Item<'a> {
     table: Option<&'static Table>,
     class: Option<Class>,
     agent: Option<(Option<String>, Option<String>)>,
+    /// A failed attempt recorded beside the call that answered
+    /// ([`Table::attempt_markers`]): never makes its parent a wrapper.
+    attempt: bool,
 }
 
 /// Semconv version from a schema URL such as
@@ -332,15 +341,33 @@ pub fn map_request(
                     out.rejected_invalid += 1;
                     continue;
                 }
-                let attrs = Attrs::new(&span.attributes);
-                let table = tables::table_for(&attrs);
+                // Codex CLI: its tool calls are read on the attributes of
+                // their `codex.tool_result` span event.
+                let codex = tables::codex_tool_event(span);
+                let attrs = Attrs::new(codex.map_or(&span.attributes, |e| &e.attributes));
+                let table = match codex {
+                    Some(_) => Some(&tables::CODEX),
+                    None => tables::table_for(&attrs),
+                };
                 let class = table.and_then(|t| (t.classify)(&attrs));
-                let agent = table.and_then(|t| {
-                    let id = attrs.label(t.agent_id);
-                    let name = attrs
-                        .label(t.agent_name)
-                        .or_else(|| id.is_none().then(|| (t.agent_fallback)(&attrs)).flatten());
-                    (id.is_some() || name.is_some()).then_some((id, name))
+                let agent = table
+                    .and_then(|t| {
+                        let id = attrs.label(t.agent_id);
+                        let name = attrs
+                            .label(t.agent_name)
+                            .or_else(|| id.is_none().then(|| (t.agent_fallback)(&attrs)).flatten());
+                        (id.is_some() || name.is_some()).then_some((id, name))
+                    })
+                    .or_else(|| {
+                        codex.is_none().then(|| {
+                            tables::scope_agent_name(scopes[scope].name.as_deref(), &attrs)
+                                .map(|n| (None, Some(n)))
+                        })?
+                    });
+                let attempt = table.is_some_and(|t| {
+                    span.attributes
+                        .iter()
+                        .any(|kv| t.attempt_markers.contains(&kv.key.as_str()))
                 });
                 items.push(Item {
                     span,
@@ -350,6 +377,7 @@ pub fn map_request(
                     table,
                     class,
                     agent,
+                    attempt,
                 });
             }
         }
@@ -364,6 +392,9 @@ pub fn map_request(
             Some(Class::Tool) => FAMILY_TOOL,
             _ => continue,
         };
+        if it.attempt {
+            continue;
+        }
         if let Some(k) = key(agent, &it.span.trace_id, &it.span.parent_span_id, family) {
             mem.nested.insert(k);
         }
@@ -428,6 +459,7 @@ pub fn map_request(
         out.spans.push(SpanEvents {
             key: rec_key,
             log_key: lkey,
+            content_in_logs: table.content_in_logs,
             events,
         });
     }
@@ -607,7 +639,9 @@ fn tool_events(
     mut base: Map<String, Value>,
 ) -> Vec<(&'static str, Map<String, Value>)> {
     let a = &it.attrs;
-    let server = if let Some(m) = a.label(&["mcp.method.name"]) {
+    let server = if let Some(s) = (t.tool_server)(a) {
+        s
+    } else if let Some(m) = a.label(&["mcp.method.name"]) {
         base.insert("mcp_method".into(), json!(cut(&m, 64)));
         match (a.label(&["server.address"]), a.label(&["server.port"])) {
             (Some(h), Some(p)) => format!("{h}:{p}"),
@@ -636,5 +670,12 @@ fn tool_events(
     let mut result = base;
     hash_into(&mut result, it.span, &t.result, "result");
     result.extend(error_data(it));
+    if let Some(ok) = (t.tool_outcome)(a) {
+        let failed = !ok || result.contains_key("error");
+        result.insert("status".into(), json!(if failed { "error" } else { "ok" }));
+        if failed && !result.contains_key("error") {
+            result.insert("error".into(), json!("tool_failed"));
+        }
+    }
     vec![("mcp.call", call), ("mcp.result", result)]
 }

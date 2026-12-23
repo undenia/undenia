@@ -647,7 +647,7 @@ pub fn process(
             // the same log batch: a span that already has some is not held.
             let hold = !l.wait.is_zero()
                 && logs.is_empty()
-                && l.buffer.is_active(&ak, now)
+                && (s.content_in_logs || l.buffer.is_active(&ak, now))
                 && logs::needs_logs(&s.events, &logs);
             (logs, hold)
         };

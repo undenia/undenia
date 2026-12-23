@@ -18,7 +18,11 @@
 //!    `semantic-conventions-genai` releases, plus the flattened
 //!    `gen_ai.prompt.N.*` / `gen_ai.completion.N.*` and `llm.request.type`
 //!    attributes of OpenLLMetry.
+//!
+//! [`CODEX`] (Codex CLI) is not in that list: its tool calls are recognized
+//! by a span event (see [`codex_tool_event`]), not by span attributes.
 
+use super::proto::{Span, SpanEvent};
 use super::value::Attrs;
 
 /// How a span is used.
@@ -120,10 +124,44 @@ pub struct Table {
     pub args: Content,
     /// Hashed into `result_sha256`.
     pub result: Content,
+    /// Attributes marking a model-call span that is one failed attempt of a
+    /// call, recorded beside the span of that call (Pydantic AI's fallback
+    /// attempts): it is recorded on its own and never makes its parent a
+    /// wrapper (see [`super::mapping`]).
+    pub attempt_markers: &'static [&'static str],
+    /// `server` of a tool call, when the convention names it (else the MCP
+    /// server address, else `<service.name>:local`).
+    pub tool_server: fn(&Attrs<'_>) -> Option<String>,
+    /// Outcome of a tool call reported without an error span status:
+    /// `Some(false)` when it failed.
+    pub tool_outcome: fn(&Attrs<'_>) -> Option<bool>,
+    /// The content of its calls only ever comes in log records: a span
+    /// without content waits for them (`otlp.logs_wait_ms`) even when its
+    /// token has sent no log record yet.
+    pub content_in_logs: bool,
 }
 
 fn no_agent_fallback(_: &Attrs<'_>) -> Option<String> {
     None
+}
+
+fn no_tool_server(_: &Attrs<'_>) -> Option<String> {
+    None
+}
+
+fn no_tool_outcome(_: &Attrs<'_>) -> Option<bool> {
+    None
+}
+
+/// Name of the agent of a span from scope-specific attributes, for spans
+/// that no table names: Pydantic AI 1.0 names its `agent run` span only with
+/// `agent_name` (read on spans of the `pydantic-ai` scope only, where the
+/// key is known to mean the agent).
+pub fn scope_agent_name(scope: Option<&str>, a: &Attrs<'_>) -> Option<String> {
+    match scope {
+        Some("pydantic-ai") => a.label(&["agent_name"]),
+        _ => None,
+    }
 }
 
 /// Tables in the order they are tried.
@@ -247,6 +285,15 @@ pub const GEN_AI: Table = Table {
         ],
         events: &["gen_ai.choice"],
     },
+    // Pydantic AI 2.x: a `model request attempt <model>` child of the
+    // `chat` span per failed attempt of a `FallbackModel` (request model,
+    // provider, no operation name). Pydantic AI opens it only once the
+    // attempt has failed; the `chat` span describes the attempt that
+    // answered.
+    attempt_markers: &["pydantic_ai.model_request.attempt"],
+    tool_server: no_tool_server,
+    tool_outcome: no_tool_outcome,
+    content_in_logs: false,
 };
 
 // --- OpenInference -----------------------------------------------------------
@@ -328,6 +375,10 @@ pub const OPENINFERENCE: Table = Table {
         attrs: &[Pattern::Exact("output.value")],
         events: &[],
     },
+    attempt_markers: &[],
+    tool_server: no_tool_server,
+    tool_outcome: no_tool_outcome,
+    content_in_logs: false,
 };
 
 // --- Vercel AI SDK (legacy `ai.*` telemetry) ---------------------------------
@@ -412,6 +463,107 @@ pub const VERCEL_AI: Table = Table {
         ],
         events: &[],
     },
+    attempt_markers: &[],
+    tool_server: no_tool_server,
+    tool_outcome: no_tool_outcome,
+    content_in_logs: false,
+};
+
+// --- Codex CLI -----------------------------------------------------------------
+
+/// `event.name` of the event Codex emits when a tool call ends: as a span
+/// event (names, sizes, `success`) and as a log record (with `arguments`
+/// and an `output` preview in clear).
+pub const CODEX_TOOL_RESULT: &str = "codex.tool_result";
+
+/// Prefix of the tool namespace of an MCP server in Codex.
+const CODEX_MCP_PREFIX: &str = "mcp__";
+
+/// The `codex.tool_result` event of a span, if any.
+///
+/// Codex (0.170 and later) runs each tool call in a dispatch span named
+/// after the tool (`tool_name`, `call_id`, `codex.tool.phase = "dispatch"`)
+/// whose child `dispatch_tool_call_with_state` span carries the
+/// `codex.tool_result` event; the log record of the same name is emitted in
+/// that child span. The event's OpenTelemetry name is the source location
+/// (`event otel/src/tool_result.rs:54`), so it is found by its `event.name`
+/// attribute.
+pub fn codex_tool_event(span: &Span) -> Option<&SpanEvent> {
+    span.events.iter().find(|e| {
+        let a = Attrs::new(&e.attributes);
+        a.label(&["event.name"]).as_deref() == Some(CODEX_TOOL_RESULT) && a.has("call_id")
+    })
+}
+
+fn codex_detect(a: &Attrs<'_>) -> bool {
+    a.label(&["event.name"]).as_deref() == Some(CODEX_TOOL_RESULT)
+}
+
+fn codex_classify(a: &Attrs<'_>) -> Option<Class> {
+    codex_detect(a).then_some(Class::Tool)
+}
+
+/// `codex:local` for a built-in tool (shell, file edits...), the MCP server
+/// for an MCP tool (namespace `mcp__<server>`).
+fn codex_tool_server(a: &Attrs<'_>) -> Option<String> {
+    let mcp = a
+        .label(&["tool_namespace"])
+        .and_then(|ns| ns.strip_prefix(CODEX_MCP_PREFIX).map(str::to_owned))
+        .filter(|s| !s.is_empty());
+    Some(mcp.unwrap_or_else(|| "codex:local".to_owned()))
+}
+
+fn codex_tool_outcome(a: &Attrs<'_>) -> Option<bool> {
+    match a.label(&["success"])?.to_ascii_lowercase().as_str() {
+        "true" => Some(true),
+        "false" => Some(false),
+        _ => None,
+    }
+}
+
+/// Codex CLI: read on the attributes of the `codex.tool_result` span event.
+pub const CODEX: Table = Table {
+    convention: "codex",
+    detect: codex_detect,
+    classify: codex_classify,
+    provider: &[],
+    model: &[],
+    request_model: &[],
+    tokens_in: &[],
+    tokens_out: &[],
+    response_id: &[],
+    finish_reasons: &[],
+    conversation_id: &["conversation.id"],
+    agent_id: &[],
+    agent_name: &[],
+    agent_fallback: no_agent_fallback,
+    tool_name: &["tool_name"],
+    tool_call_id: &["call_id"],
+    tool_type: &["tool_origin"],
+    request: Content {
+        attrs: &[],
+        events: &[],
+    },
+    response: Content {
+        attrs: &[],
+        events: &[],
+    },
+    // Only the log record holds them (see `super::logs`); listed so that a
+    // span that one day carries them hashes them too.
+    args: Content {
+        attrs: &[Pattern::Exact("arguments")],
+        events: &[],
+    },
+    result: Content {
+        attrs: &[Pattern::Exact("output")],
+        events: &[],
+    },
+    attempt_markers: &[],
+    tool_server: codex_tool_server,
+    tool_outcome: codex_tool_outcome,
+    // Codex's trace export never carries arguments or outputs, and its log
+    // export can leave after the spans (exported as soon as 512 are ready).
+    content_in_logs: true,
 };
 
 /// Every content pattern of every table, used by `content: reject`.

@@ -1437,6 +1437,7 @@ fn log_digests_fold_into_the_span_events() {
         time,
         seq,
         sha256: sha.into(),
+        truncated: false,
     };
     // Out of order on purpose: folded in time order.
     let logs = vec![
@@ -1690,6 +1691,473 @@ proptest! {
         prop_assert!(!dbg.contains(&secret));
         let m = map(vec![span(1, None, vec![
             kv("gen_ai.operation.name", s("chat")), kv("gen_ai.request.model", s("m"))])]);
+        let mut sp = m.spans.into_iter().next().unwrap();
+        let logs = b.take(&sp.log_key, now);
+        lg::attach(&mut sp.events, logs);
+        let text = serde_json::to_string(&sp.events.iter().map(|e| &e.data).collect::<Vec<_>>()).unwrap();
+        prop_assert!(!text.contains(&secret));
+        for e in &sp.events {
+            prop_assert!(undenia_format::json::check_value(&Value::Object(e.data.clone())).is_ok());
+        }
+    }
+}
+
+// --- Pydantic AI fallback attempts (#139) --------------------------------------
+
+/// A `model request attempt` span of Pydantic AI 2.x: request model and
+/// provider, no operation name, failed.
+fn attempt_span(id: u8, parent: u8) -> Span {
+    let mut sp = span(
+        id,
+        Some(parent),
+        vec![
+            kv("gen_ai.provider.name", s("openai")),
+            kv("gen_ai.system", s("openai")),
+            kv("gen_ai.request.model", s("always-fails")),
+            kv("pydantic_ai.model_request.attempt", AnyValue::int(0)),
+        ],
+    );
+    sp.name = "model request attempt always-fails".into();
+    sp.status = Some(Status {
+        message: "ModelHTTPError: status_code: 400".into(),
+        code: super::proto::STATUS_CODE_ERROR,
+    });
+    sp
+}
+
+fn backup_chat(id: u8) -> Span {
+    let mut attrs = chat_attrs();
+    attrs.push(kv("gen_ai.agent.name", s("invoice_agent")));
+    span(id, None, attrs)
+}
+
+#[test]
+fn fallback_attempt_and_answer_are_both_recorded() {
+    // In one request, and across requests (the attempt ends, and is
+    // exported, before the `chat` span that answered).
+    let m = map(vec![attempt_span(2, 1), backup_chat(1)]);
+    assert_eq!(m.nested, 0);
+    let ev = events(&m);
+    assert_eq!(ev.len(), 4);
+    let attempt: Vec<_> = ev
+        .iter()
+        .filter(|(_, d)| d["span_id"] == "0000000000000002")
+        .collect();
+    assert_eq!(attempt.len(), 2);
+    let (_, resp) = attempt[1];
+    assert_eq!(resp["model"], "always-fails");
+    assert_eq!(resp["operation"], "chat");
+    assert_eq!(resp["error"], "error");
+    assert_eq!(resp["body_missing"], true);
+    // The attempt is named after its nearest named ancestor in the request.
+    assert_eq!(resp["declared_agent_id"], "invoice_agent");
+    let answer: Vec<_> = ev
+        .iter()
+        .filter(|(_, d)| d["span_id"] == "0000000000000001")
+        .collect();
+    assert_eq!(answer.len(), 2);
+    assert_eq!(answer[1].1["model"], "gpt-4o-2024-08-06");
+    assert!(answer[1].1.get("error").is_none());
+    assert!(answer[0].1.get("body_missing").is_none());
+
+    let mut mem = Memory::new(1000);
+    let first = map_request(
+        &request(vec![attempt_span(2, 1)]),
+        &AG,
+        ContentPolicy::Hash,
+        &mut mem,
+    );
+    assert_eq!(first.spans.len(), 1);
+    let second = map_request(
+        &request(vec![backup_chat(1)]),
+        &AG,
+        ContentPolicy::Hash,
+        &mut mem,
+    );
+    assert_eq!(second.nested, 0);
+    assert_eq!(second.spans.len(), 1);
+}
+
+#[test]
+fn attempts_are_still_wrapped_by_nothing_else() {
+    // The marker only exempts the attempt itself: a plain model-call child
+    // still makes its parent a wrapper.
+    let mut child = chat_attrs();
+    child.retain(|kv| kv.key != "gen_ai.operation.name");
+    let m = map(vec![span(2, Some(1), child), backup_chat(1)]);
+    assert_eq!(m.nested, 1);
+    assert_eq!(m.spans.len(), 1);
+}
+
+#[test]
+fn pydantic_ai_1_0_agent_name_on_its_scope_only() {
+    let run = |scope: &str| {
+        let mut req = request(vec![
+            span(
+                1,
+                None,
+                vec![
+                    kv("agent_name", s("invoice_agent")),
+                    kv("model_name", s("m")),
+                ],
+            ),
+            span(2, Some(1), chat_attrs()),
+        ]);
+        req.resource_spans[0].scope_spans[0].scope = Some(InstrumentationScope {
+            name: scope.into(),
+            version: "1.0.0".into(),
+        });
+        map_request(&req, &AG, ContentPolicy::Hash, &mut Memory::new(100))
+    };
+    let named = run("pydantic-ai");
+    assert_eq!(named.ignored, 1);
+    for (_, d) in events(&named) {
+        assert_eq!(d["declared_agent_id"], "invoice_agent");
+        assert_eq!(d["declared_agent_name"], "invoice_agent");
+    }
+    // Elsewhere `agent_name` means nothing to the receiver.
+    for (_, d) in events(&run("other-lib")) {
+        assert_eq!(d["declared_agent_id"], "billing-agent");
+    }
+    assert_eq!(
+        tables::scope_agent_name(None, &super::value::Attrs::default()),
+        None
+    );
+}
+
+// --- Codex CLI (#140) ------------------------------------------------------------
+
+/// The `codex.tool_result` span event of Codex 0.170+ (OpenTelemetry name:
+/// its source location).
+fn codex_event(call_id: &str, namespace: &str, tool: &str, success: &str) -> SpanEvent {
+    let origin = if namespace.starts_with("mcp__") {
+        "mcp"
+    } else {
+        "builtin"
+    };
+    SpanEvent {
+        time_unix_nano: 1_765_000_001_000_000_000,
+        name: "event otel/src/tool_result.rs:54".into(),
+        attributes: vec![
+            kv("level", s("INFO")),
+            kv("event.name", s("codex.tool_result")),
+            kv("tool_name", s(tool)),
+            kv("tool_namespace", s(namespace)),
+            kv("call_id", s(call_id)),
+            kv("duration_ms", s("32")),
+            kv("success", s(success)),
+            kv(
+                "output_truncated",
+                AnyValue {
+                    value: Some(V::BoolValue(false)),
+                },
+            ),
+            kv("arguments_length", s("170")),
+            kv("output_length", s("146")),
+            kv("tool_origin", s(origin)),
+            kv("conversation.id", s("conv-9")),
+        ],
+    }
+}
+
+/// A dispatch span (`codex.tool.phase = dispatch`) and its child that
+/// carries the event, as Codex exports them.
+fn codex_spans(id: u8, event: SpanEvent) -> Vec<Span> {
+    let mut dispatch = span(
+        id,
+        None,
+        vec![
+            kv("tool_name", s("exec_command")),
+            kv("call_id", s("call_1")),
+            kv("codex.tool.phase", s("dispatch")),
+        ],
+    );
+    dispatch.name = "exec_command".into();
+    let mut child = span(
+        id + 1,
+        Some(id),
+        vec![kv("target", s("codex_core::tools::router"))],
+    );
+    child.name = "dispatch_tool_call_with_state".into();
+    child.events.push(event);
+    vec![child, dispatch]
+}
+
+fn codex_request(spans: Vec<Span>) -> ExportTraceServiceRequest {
+    let mut req = request(spans);
+    req.resource_spans[0].resource = Some(Resource {
+        attributes: vec![
+            kv("service.name", s("codex_exec")),
+            kv("service.version", s("0.179.0")),
+        ],
+    });
+    req.resource_spans[0].scope_spans[0].scope = Some(InstrumentationScope {
+        name: "codex_exec".into(),
+        version: String::new(),
+    });
+    req.resource_spans[0].scope_spans[0].schema_url = String::new();
+    req
+}
+
+#[test]
+fn codex_tool_events_give_call_and_result() {
+    let mut spans = codex_spans(
+        1,
+        codex_event("call_1", "functions", "exec_command", "true"),
+    );
+    spans.extend(codex_spans(
+        3,
+        codex_event("call_2", "mcp__records", "lookup", "true"),
+    ));
+    spans.extend(codex_spans(
+        5,
+        codex_event("call_3", "mcp__records", "drop_table", "false"),
+    ));
+    spans.extend(codex_spans(
+        7,
+        codex_event("call_4", "mcp__", "odd", "maybe"),
+    ));
+    let m = map_request(
+        &codex_request(spans),
+        &AG,
+        ContentPolicy::Hash,
+        &mut Memory::new(100),
+    );
+    // The dispatch spans and nothing else are ignored.
+    assert_eq!((m.spans.len(), m.ignored, m.nested), (4, 4, 0));
+    let ev = events(&m);
+    let pair = |call: &str| -> Vec<&(Kind, serde_json::Map<String, Value>)> {
+        ev.iter().filter(|(_, d)| d["call_id"] == call).collect()
+    };
+    let shell = pair("call_1");
+    assert_eq!(shell[0].0, Kind::McpCall);
+    assert_eq!(shell[1].0, Kind::McpResult);
+    let (call, result) = (&shell[0].1, &shell[1].1);
+    assert_eq!(call["server"], "codex:local");
+    assert_eq!(call["tool"], "exec_command");
+    assert_eq!(call["tool_type"], "builtin");
+    assert_eq!(call["convention"], "codex");
+    assert_eq!(call["conversation_id"], "conv-9");
+    assert_eq!(
+        call["via"],
+        json!({"name": "codex_exec", "version": "0.179.0"})
+    );
+    assert_eq!(call["declared_agent_id"], "codex_exec");
+    assert_eq!(call["span_id"], "0000000000000002");
+    assert_eq!(call["args_missing"], true);
+    assert_eq!(result["result_missing"], true);
+    assert_eq!(result["status"], "ok");
+    assert!(result.get("error").is_none());
+    // Nothing of the event but the mapped members.
+    for k in ["duration_ms", "arguments_length", "level", "tool_namespace"] {
+        assert!(call.get(k).is_none(), "{k}");
+    }
+    let mcp = pair("call_2");
+    assert_eq!(mcp[0].1["server"], "records");
+    assert_eq!(mcp[0].1["tool_type"], "mcp");
+    let failed = &pair("call_3")[1].1;
+    assert_eq!(failed["status"], "error");
+    assert_eq!(failed["error"], "tool_failed");
+    // An empty server name and an unknown outcome.
+    let odd = &pair("call_4")[1].1;
+    assert_eq!(odd["server"], "codex:local");
+    assert!(odd.get("status").is_none());
+    assert!(odd.get("error").is_none());
+}
+
+#[test]
+fn codex_error_status_wins_over_success() {
+    let mut spans = codex_spans(
+        1,
+        codex_event("call_1", "functions", "exec_command", "true"),
+    );
+    spans[0].status = Some(Status {
+        message: "boom".into(),
+        code: super::proto::STATUS_CODE_ERROR,
+    });
+    let m = map_request(
+        &codex_request(spans),
+        &AG,
+        ContentPolicy::Hash,
+        &mut Memory::new(100),
+    );
+    let result = &events(&m)[1].1;
+    assert_eq!(result["status"], "error");
+    assert_eq!(result["error"], "error");
+    assert!(result["error_message_sha256"].is_string());
+}
+
+#[test]
+fn codex_events_need_their_name_and_call_id() {
+    let mut no_call = codex_event("x", "functions", "exec_command", "true");
+    no_call.attributes.retain(|kv| kv.key != "call_id");
+    let mut other = codex_event("x", "functions", "exec_command", "true");
+    other.attributes[1] = kv("event.name", s("codex.tool_result_ready"));
+    for ev in [no_call, other] {
+        let m = map_request(
+            &codex_request(codex_spans(1, ev)),
+            &AG,
+            ContentPolicy::Hash,
+            &mut Memory::new(100),
+        );
+        assert!(m.spans.is_empty());
+    }
+    // The CODEX table is not tried on span attributes.
+    let a = vec![kv("event.name", s("codex.tool_result"))];
+    assert!(tables::table_for(&super::value::Attrs::new(&a)).is_none());
+    assert!((tables::CODEX.detect)(&super::value::Attrs::new(&a)));
+    assert_eq!(
+        (tables::CODEX.classify)(&super::value::Attrs::new(&a)),
+        Some(tables::Class::Tool)
+    );
+    assert_eq!(
+        (tables::CODEX.classify)(&super::value::Attrs::default()),
+        None
+    );
+}
+
+/// Codex's `codex.tool_result` log record (content in clear).
+fn codex_log(span_id: u8, call_id: &str, args: &str, output: &str, cut: &str) -> LogRecord {
+    log(
+        span_id,
+        "event otel/src/tool_result.rs:54",
+        vec![
+            kv("event.name", s("codex.tool_result")),
+            kv("call_id", s(call_id)),
+            kv("arguments", s(args)),
+            kv("output", s(output)),
+            kv("output_truncated", s(cut)),
+            kv("mcp_server", s("")),
+            kv("agent_name", s("/home/someone")),
+        ],
+        None,
+    )
+}
+
+#[test]
+fn codex_log_records_give_argument_and_output_digests() {
+    let r = codex_log(2, "call_1", "ARGS-SECRET", "OUTPUT-SECRET", "False");
+    let d = lg::digests(&r);
+    let doc = |k: &str, v: &str| record_digest("codex.tool_result", json!({k: v}), Value::Null);
+    assert_eq!(
+        d,
+        vec![
+            (Part::Input, doc("arguments", "ARGS-SECRET")),
+            (Part::Output, doc("output", "OUTPUT-SECRET")),
+        ]
+    );
+    assert!(lg::is_codex_tool_result(&r));
+    assert!(!lg::codex_output_truncated(&r));
+    assert!(lg::codex_output_truncated(&codex_log(
+        2, "c", "a", "o", "true"
+    )));
+    // Other Codex records carry no content the receiver reads.
+    let prompt = log(
+        2,
+        "event otel/src/events/session_telemetry.rs:1",
+        vec![
+            kv("event.name", s("codex.user_prompt")),
+            kv("prompt", s("[REDACTED]")),
+        ],
+        None,
+    );
+    assert!(lg::digests(&prompt).is_empty());
+    assert!(lg::is_codex_record(&prompt));
+    assert!(!lg::is_codex_tool_result(&prompt));
+    assert!(!lg::is_codex_record(&log(2, "x", vec![], None)));
+}
+
+#[test]
+fn codex_logs_fold_into_the_tool_call_and_mark_the_agent() {
+    let now = std::time::Instant::now();
+    let mut b = LogBuffer::new(100, std::time::Duration::from_secs(60));
+    // A Codex record without content marks the token as sending logs.
+    let early = logs_request(vec![log(
+        9,
+        "event otel/x.rs:1",
+        vec![kv("event.name", s("codex.conversation_starts"))],
+        None,
+    )]);
+    let out = lg::map_logs(&early, &AG, ContentPolicy::Hash, &mut b, now);
+    assert_eq!((out.buffered, out.ignored), (0, 1));
+    assert!(b.is_active(&AG, now));
+    // Not under `content: reject`.
+    let mut other = LogBuffer::new(100, std::time::Duration::from_secs(60));
+    lg::map_logs(&early, &AG, ContentPolicy::Reject, &mut other, now);
+    assert!(!other.is_active(&AG, now));
+
+    let cut = logs_request(vec![codex_log(
+        2,
+        "call_1",
+        "ARGS-SECRET",
+        "OUTPUT-SECRET",
+        "True",
+    )]);
+    let out = lg::map_logs(&cut, &AG, ContentPolicy::Hash, &mut b, now);
+    assert_eq!(out.buffered, 1);
+    assert!(!format!("{b:?}").contains("SECRET"));
+    let m = map_request(
+        &codex_request(codex_spans(
+            1,
+            codex_event("call_1", "functions", "exec_command", "true"),
+        )),
+        &AG,
+        ContentPolicy::Hash,
+        &mut Memory::new(100),
+    );
+    let mut sp = m.spans.into_iter().next().unwrap();
+    assert!(sp.content_in_logs);
+    assert!(lg::needs_logs(&sp.events, &[]));
+    let logs = b.take(&sp.log_key, now);
+    assert_eq!(logs.len(), 2);
+    assert!(!lg::needs_logs(&sp.events, &logs));
+    assert_eq!(lg::attach(&mut sp.events, logs), 2);
+    let args = hash_of(json!({"span": null, "logs": [record_digest(
+        "codex.tool_result", json!({"arguments": "ARGS-SECRET"}), Value::Null)]}));
+    let output = hash_of(json!({"span": null, "logs": [record_digest(
+        "codex.tool_result", json!({"output": "OUTPUT-SECRET"}), Value::Null)]}));
+    let (call, result) = (&sp.events[0].data, &sp.events[1].data);
+    // The result repeats the arguments hash of its call.
+    for d in [call, result] {
+        assert_eq!(d["args_sha256"], args.as_str());
+        assert_eq!(d["args_log_records"], 1);
+        assert!(d.get("args_missing").is_none());
+        assert!(d.get("args_truncated").is_none());
+    }
+    assert_eq!(result["result_sha256"], output.as_str());
+    assert_eq!(result["result_truncated"], true);
+    assert!(result.get("result_missing").is_none());
+    let text =
+        serde_json::to_string(&sp.events.iter().map(|e| &e.data).collect::<Vec<_>>()).unwrap();
+    assert!(!text.contains("SECRET") && !text.contains("/home/"));
+    // `content: reject` refuses the record.
+    let mut r = LogBuffer::new(100, std::time::Duration::from_secs(60));
+    let out = lg::map_logs(&cut, &AG, ContentPolicy::Reject, &mut r, now);
+    assert_eq!((out.rejected, r.len()), (1, 0));
+    // Other tables' spans do not wait without logs of their token.
+    let m = map(vec![span(1, None, vec![kv("gen_ai.tool.name", s("t"))])]);
+    assert!(!m.spans[0].content_in_logs);
+}
+
+proptest! {
+    /// No argument or output of a Codex tool call ever leaves the receiver
+    /// in clear, whatever it holds.
+    #[test]
+    fn codex_log_content_never_leaks(
+        secret in "[A-Za-z0-9 /\"{}:]{12,60}",
+        cut in any::<bool>(),
+    ) {
+        let secret = format!("Z{secret}");
+        let now = std::time::Instant::now();
+        let mut b = LogBuffer::new(100, std::time::Duration::from_secs(60));
+        let req = logs_request(vec![codex_log(
+            2, "call_1", &secret, &format!("{secret}-out"), if cut { "true" } else { "false" })]);
+        lg::map_logs(&req, &AG, ContentPolicy::Hash, &mut b, now);
+        let dbg = format!("{b:?}");
+        prop_assert!(!dbg.contains(&secret));
+        let m = map_request(
+            &codex_request(codex_spans(1, codex_event("call_1", "functions", "exec_command", "true"))),
+            &AG, ContentPolicy::Hash, &mut Memory::new(100));
         let mut sp = m.spans.into_iter().next().unwrap();
         let logs = b.take(&sp.log_key, now);
         lg::attach(&mut sp.events, logs);
