@@ -495,12 +495,15 @@ pub fn codex_tool_event(span: &Span) -> Option<&SpanEvent> {
     })
 }
 
-fn codex_detect(a: &Attrs<'_>) -> bool {
+/// Whether event attributes are those of `codex.tool_result`. (Not named
+/// `*_detect`: the span attributes the tables detect are listed by
+/// `integrations/otel-collector`, and Codex is detected by a span event.)
+fn codex_is_tool_result(a: &Attrs<'_>) -> bool {
     a.label(&["event.name"]).as_deref() == Some(CODEX_TOOL_RESULT)
 }
 
 fn codex_classify(a: &Attrs<'_>) -> Option<Class> {
-    codex_detect(a).then_some(Class::Tool)
+    codex_is_tool_result(a).then_some(Class::Tool)
 }
 
 /// `codex:local` for a built-in tool (shell, file edits...), the MCP server
@@ -524,7 +527,7 @@ fn codex_tool_outcome(a: &Attrs<'_>) -> Option<bool> {
 /// Codex CLI: read on the attributes of the `codex.tool_result` span event.
 pub const CODEX: Table = Table {
     convention: "codex",
-    detect: codex_detect,
+    detect: codex_is_tool_result,
     classify: codex_classify,
     provider: &[],
     model: &[],
