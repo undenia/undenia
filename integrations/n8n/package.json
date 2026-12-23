@@ -55,11 +55,6 @@
   "peerDependencies": {
     "n8n-workflow": "*"
   },
-  "peerDependenciesMeta": {
-    "n8n-workflow": {
-      "optional": true
-    }
-  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^26.6.11",
@@ -69,6 +64,7 @@
     "fast-check": "^4.11.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.5",
     "vitest": "^5.1.2"
   },
   "publishConfig": {

@@ -212,7 +212,7 @@ const n8n = createInstance({
     ...(args.capture ? { EXTERNAL_HOOK_FILES: join(pkgDir, "test", "support", "capture-hook.cjs"), UNDENIA_CAPTURE_DIR: join(work, "capture") } : {}),
   },
 });
-await n8n.importCredentials(credentials({ gatewayUrl, token, undeniaUrl: `https://localhost:${tlsPort}` }));
+await n8n.importCredentials(credentials({ gatewayUrl, token, undeniaUrl: `https://127.0.0.1:${tlsPort}` }));
 // Strict mode: the node waits until the gateway recorded its events (the background mode is covered by the integration tests).
 await n8n.importWorkflows([aiWorkflow({ gatewayUrl }), communityWorkflow({ strict: true })]);
 await n8n.activate([WF.ai, WF.community]);
@@ -234,6 +234,7 @@ check(provider.requests.some((q) => q.url.endsWith("/chat/completions")) && prov
 check(mcp.calls.length === 2, "the MCP server was reached through the gateway (2 tool calls)");
 check(provider.requests.every((q) => q.headers.authorization === `Bearer ${PROVIDER_KEY}`), "only the gateway's provider key reached the provider");
 const community = await n8n.webhook("undenia-community");
+if (community.status !== 200) console.log(`community: HTTP ${community.status} ${community.text.slice(0, 500)}`);
 check(community.status === 200 && JSON.parse(community.text).undenia?.recorded === true, "scenario community: the gateway recorded the Undenia node's events (strict mode)");
 
 await new Promise((r) => setTimeout(r, 6000)); // background delivery, OTLP batch, gateway checkpoint (1 s)
