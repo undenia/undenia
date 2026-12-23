@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: Apache-2.0
+# agentgateway in front of undenia-gateway: agentgateway keeps routing,
+# authentication and its own policies; undenia-gateway, behind it, records
+# every model and MCP tool call it forwards (observed, signed with its key),
+# applies its MCP policy and approvals, and holds the provider and MCP server
+# credentials. One gateway token per route: events name that route's agent.
+#
+# Environment (agentgateway expands it when it loads the file):
+#   UNDENIA_GATEWAY_URL    undenia-gateway base URL, for example http://undenia-gateway:8787
+#   UNDENIA_GATEWAY_HOST   the same as host:port, for the model backend
+#   UNDENIA_TOKEN_MCP      gateway token of the MCP route (agent agw-billing-mcp)
+#   UNDENIA_TOKEN_MODELS   gateway token of the model route (agent agw-models)
+# Provider keys and MCP server credentials are configured on undenia-gateway
+# (upstreams, mcp.servers), never here.
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - name: billing-mcp
+      matches:
+      - path:
+          pathPrefix: /mcp
+      backends:
+      - mcp:
+          targets:
+          - name: billing
+            mcp:
+              # undenia-gateway proxies the server declared as `billing` in mcp.servers.
+              host: $UNDENIA_GATEWAY_URL/mcp/billing
+            policies:
+              backendAuth:
+                key: $UNDENIA_TOKEN_MCP
+              # undenia-gateway behind TLS: use an https URL above and
+              # backendTLS: {}
+    - name: models
+      backends:
+      - ai:
+          name: openai
+          provider:
+            openAI: {}
+          # undenia-gateway's OpenAI upstream is served at /openai.
+          hostOverride: $UNDENIA_GATEWAY_HOST
+          pathPrefix: /openai/v1
+          policies:
+            backendAuth:
+              key: $UNDENIA_TOKEN_MODELS
+            # backendTLS: {}
