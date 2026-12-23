@@ -31,3 +31,7 @@ Significant changes are discussed here before they are built: the event format, 
 | 0018 | [Pydantic AI setup](0018-pydantic-ai.md) | Draft |
 | 0019 | [Mastra connector](0019-mastra-connector.md) | Draft |
 | 0020 | [Codex CLI setup](0020-codex-cli.md) | Draft |
+| 0021 | [Microsoft Agent Framework setup](0021-microsoft-agent-framework.md) | Draft |
+| 0022 | [Strands Agents setup](0022-strands-agents.md) | Draft |
+| 0023 | [Gemini CLI setup](0023-gemini-cli.md) | Draft |
+| 0024 | [Cline connector](0024-cline-connector.md) | Draft |
