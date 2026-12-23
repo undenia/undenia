@@ -108,7 +108,7 @@ The final result, the run's whole message history (`pydantic_ai.all_messages`), 
 
 ## Which agent is recorded
 
-The events are attributed to the gateway token, never to anything in the spans. The agent named by Pydantic AI (`Agent(name=...)`, `gen_ai.agent.name`) is kept as `declared_agent_id`. Pydantic AI 1.74 and later puts the agent name on every span. Before that, only the run span carries it, and calls exported before their run span (runs longer than one export batch, 5 seconds by default) are named after `service.name`; Pydantic AI 1.0 names its run span `agent_name` only, which the receiver does not read. The helper's `AgentNameProcessor` fixes both.
+The events are attributed to the gateway token, never to anything in the spans. The agent named by Pydantic AI (`Agent(name=...)`, `gen_ai.agent.name`) is kept as `declared_agent_id`. Pydantic AI 1.74 and later puts the agent name on every span. Before that, only the run span carries it, and calls exported before their run span (runs longer than one export batch, 5 seconds by default) are named after `service.name`; Pydantic AI 1.0 names its run span `agent_name` only, which the receiver reads on spans of the `pydantic-ai` scope, for the calls exported with their run span. The helper's `AgentNameProcessor` fixes both cases whatever the export order.
 
 ## Strongest setup
 
@@ -121,7 +121,7 @@ Spans leave from a background thread. A gateway that is down, slow or refusing t
 ## Limits
 
 - Spans arrive when they end; the application can leave spans out. Sampling gives incomplete evidence: keep the default always-on sampler.
-- **`FallbackModel` in Pydantic AI 2.x**: each failed attempt is a `model request attempt` child span of the answering `chat` span. The receiver currently records the failed attempt and drops the answering call (its wrapper rule). Pydantic AI 1.x records only the answering call. A receiver fix is tracked.
+- **`FallbackModel` in Pydantic AI 2.x**: each failed attempt is a `model request attempt` child span of the answering `chat` span. The receiver records it as a failed model call of its own (it was billed), and records the answering call too. Pydantic AI 1.x records only the answering call.
 - A failed model call carries no input messages in Pydantic AI: its `llm.request` has `body_missing: true`.
 - Pydantic AI's older data format (`InstrumentationSettings(version=1)`, 1.x only) puts the messages in an `events` attribute, and `event_mode="logs"` in log records: the receiver reads neither, so the messages are not covered by `body_sha256` (tool arguments and results still are). Keep the default format.
 - The helper's `instrument()` creates its own tracer provider: spans of other instrumentations (HTTP clients, databases) do not go to the gateway unless you pass `tracer_provider=`.

@@ -125,9 +125,9 @@ def test_fallback_attempts(version: str) -> None:
         assert attempts == []
         return
     # 2.x: the failed attempt is a child of the answering `chat` span, with
-    # a request model but no operation name. The receiver classifies it as a
-    # model call and drops its parent (innermost-call rule): gap, see
-    # design 0018 and the gateway tests.
+    # a request model but no operation name. The receiver records it as a
+    # failed model call of its own, and its parent too (design 0018,
+    # test_gateway.py::test_fallback_answer_is_recorded).
     assert len(attempts) == 1
     attempt = attempts[0]
     assert attempt.parent_span_id == backup[0].span_id

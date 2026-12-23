@@ -190,9 +190,11 @@ def main() -> int:
         service = f"pyd-{setup}"
         mine = harness.declared(evts, service)
         kinds = [e["kind"] for e in mine]
+        # 2.x also records the fallback's failed attempt as a model call.
+        n_calls = 7 if pyd >= (2,) else 6
         check(
-            kinds.count("llm.request") == 6 and kinds.count("llm.response") == 6,
-            f"{service}: 6 model calls declared",
+            kinds.count("llm.request") == n_calls and kinds.count("llm.response") == n_calls,
+            f"{service}: {n_calls} model calls declared",
         )
         check(
             kinds.count("mcp.call") == 2 and kinds.count("mcp.result") == 2,
@@ -227,8 +229,8 @@ def main() -> int:
         )
         responses = [e["data"] for e in mine if e["kind"] == "llm.response"]
         check(
-            sum(1 for r in responses if r.get("error")) in (1, 2),
-            f"{service}: the failed model call carries an error",
+            sum(1 for r in responses if r.get("error")) == (2 if pyd >= (2,) else 1),
+            f"{service}: the failed model call (and 2.x fallback attempt) carries an error",
         )
         check(
             all("body_missing" not in r for r in responses if not r.get("error")),
@@ -243,11 +245,11 @@ def main() -> int:
             check(names == expected, f"{service}: every call names {app.AGENT_NAME} ({names})")
         else:
             print(f"note {service}: Pydantic AI < 1.74 without the helper: agents {names}")
-        models = {r["model"] for r in responses}
-        if "gpt-backup" in models:
-            print(f"ok   {service}: the fallback's answering call is recorded")
-        else:
-            print(f"note {service}: the fallback's answering call is not recorded (receiver gap)")
+        backup = [r for r in responses if r["model"] == "gpt-backup"]
+        check(
+            len(backup) == 1 and not backup[0].get("error") and "body_missing" not in backup[0],
+            f"{service}: the fallback's answering call is recorded with its hashes",
+        )
 
     for service in ("example-plain", "invoice-app"):
         kinds = [e["kind"] for e in harness.declared(evts, service)]
