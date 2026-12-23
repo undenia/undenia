@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 
 import { DEFAULT_AGENT_ID, DEFAULT_AGENT_NAME, DEFAULT_TIMEOUT_MS, defaultConfigPath, type HookConfig, parseConfig } from "./config.js";
 import { ALLOW, readStdin, runHook } from "./hook.js";
-import { check, defaultMcpSettings, detectClineVersion, globalHooksDir, install, readMcpServers, uninstall } from "./install.js";
+import { check, cliHooksDir, defaultMcpSettings, detectClineVersion, globalHooksDir, install, readMcpServers, uninstall } from "./install.js";
 import { MODES, type Mode } from "./mapping.js";
 import { VERSION } from "./version.js";
 
@@ -98,10 +98,10 @@ const defaultIo: Io = {
   stdin: () => readStdin(process.stdin),
 };
 
-function hooksDirOf(values: { "hooks-dir"?: string | undefined; project?: string | undefined }, env: Io["env"]): string {
+function hooksDirOf(values: { "hooks-dir"?: string | undefined; project?: string | undefined }, env: Io["env"], platform: NodeJS.Platform): string {
   if (values["hooks-dir"]) return resolve(values["hooks-dir"]);
   if (values.project) return resolve(values.project, ".clinerules", "hooks");
-  return globalHooksDir(env);
+  return globalHooksDir(env, platform);
 }
 
 /** Run the CLI; returns the exit code. */
@@ -127,7 +127,7 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
     io.out(USAGE);
     return 0;
   }
-  const hooksDir = hooksDirOf(values, io.env);
+  const hooksDir = hooksDirOf(values, io.env, io.platform);
   const configPath = resolve(values.config ?? defaultConfigPath(io.env, io.platform));
   try {
     switch (command) {
@@ -195,6 +195,12 @@ function installCommand(values: Values, hooksDir: string, configPath: string, io
   for (const p of result.written) io.out(`${verb} ${p}`);
   for (const p of result.removed) io.out(`${values["dry-run"] === true ? "would remove" : "removed"} ${p}`);
   if (skipServers.length) io.out(`MCP servers routed through the gateway, not declared again: ${skipServers.join(", ")}`);
+  if (!values["hooks-dir"] && !values.project && resolve(hooksDir) !== resolve(cliHooksDir(io.env))) {
+    io.out(
+      `note: Cline for VS Code reads ${hooksDir} (your Documents folder); Cline CLI 3.x reads ${cliHooksDir(io.env)} and ~/.cline/hooks. ` +
+        "For Cline CLI, also run install with --hooks-dir ~/.cline/hooks.",
+    );
+  }
   io.out(`Cline ${clineVersion ?? "version unknown"}; mode ${config.mode}${config.strict ? " (strict)" : ""}; agent ${config.agentId}`);
   return 0;
 }

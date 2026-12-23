@@ -41,16 +41,47 @@ export function defaultCliPath(): string {
   return existsSync(beside) ? beside : fileURLToPath(new URL("../dist/cli.js", import.meta.url));
 }
 
-/** Cline for VS Code's global hooks directory, also read by Cline CLI 3.x. */
-export function globalHooksDir(env: Env = process.env): string {
+export type Runner = (cmd: string, args: string[], env: Env) => string;
+
+const runCommand: Runner = (cmd, args, env) =>
+  execFileSync(cmd, args, { encoding: "utf8", timeout: 10_000, env, stdio: ["ignore", "pipe", "ignore"] }).trim();
+
+/**
+ * The user's Documents folder as Cline for VS Code (and Cline CLI 2.x) finds
+ * it: `xdg-user-dir DOCUMENTS` on Linux (which is the home directory itself
+ * when no XDG user directories are configured), the shell's "My Documents" on
+ * Windows, `~/Documents` otherwise or when the lookup fails.
+ */
+export function documentsDir(env: Env = process.env, platform: NodeJS.Platform = process.platform, run: Runner = runCommand): string {
+  const fallback = join(env.HOME ?? env.USERPROFILE ?? homedir(), "Documents");
+  try {
+    const found =
+      platform === "linux"
+        ? run("xdg-user-dir", ["DOCUMENTS"], env)
+        : platform === "win32"
+          ? run("powershell", ["-NoProfile", "-Command", "[System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::MyDocuments)"], env)
+          : "";
+    return found || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Cline for VS Code's global hooks directory (`<Documents>/Cline/Hooks`). */
+export function globalHooksDir(env: Env = process.env, platform: NodeJS.Platform = process.platform, run: Runner = runCommand): string {
+  return join(documentsDir(env, platform, run), "Cline", "Hooks");
+}
+
+/** Cline CLI 3.x's: always `~/Documents/Cline/Hooks` (and `~/.cline/hooks`). */
+export function cliHooksDir(env: Env = process.env): string {
   return join(env.HOME ?? env.USERPROFILE ?? homedir(), "Documents", "Cline", "Hooks");
 }
 
 /** Every directory a Cline version may read hooks from, for duplicate checks. */
-export function knownHooksDirs(env: Env = process.env, project?: string): string[] {
+export function knownHooksDirs(env: Env = process.env, project?: string, platform: NodeJS.Platform = process.platform, run: Runner = runCommand): string[] {
   const home = env.HOME ?? env.USERPROFILE ?? homedir();
   const clineDir = env.CLINE_DIR?.trim() || join(home, ".cline");
-  const dirs = [globalHooksDir(env), join(clineDir, "hooks")];
+  const dirs = [globalHooksDir(env, platform, run), cliHooksDir(env), join(clineDir, "hooks")];
   if (project) dirs.push(join(project, ".clinerules", "hooks"), join(project, ".cline", "hooks"));
   return [...new Set(dirs.map((d) => resolve(d)))];
 }
@@ -265,6 +296,7 @@ export interface CheckOptions {
   /** Cline CLI `providers.json` whose current provider must point at the gateway. */
   providers?: string;
   gateway?: string;
+  run?: Runner;
 }
 
 export interface CheckReport {
@@ -322,7 +354,7 @@ export function check(o: CheckOptions): CheckReport {
       for (const target of scriptTargets(path)) {
         if (!existsSync(target)) problems.push(`${path} runs ${target}, which does not exist (reinstall)`);
       }
-      for (const dir of knownHooksDirs(env, o.project)) {
+      for (const dir of knownHooksDirs(env, o.project, platform, o.run)) {
         if (dir === resolve(o.hooksDir)) continue;
         const other = join(dir, hookFileName(name, platform));
         if (existsSync(other) && isOurs(other)) problems.push(`${other} also declares tool calls: Cline CLI would run both (keep one)`);

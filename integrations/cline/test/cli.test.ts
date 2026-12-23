@@ -44,7 +44,10 @@ describe("cli", () => {
     const token = join(home, "token");
     writeFileSync(token, "tok", { mode: 0o600 });
     chmodSync(token, 0o600);
-    const env = { HOME: home, PATH: "" };
+    // Cline for VS Code finds the Documents folder with xdg-user-dir on Linux.
+    mkdirSync(join(home, ".config"), { recursive: true });
+    writeFileSync(join(home, ".config", "user-dirs.dirs"), 'XDG_DOCUMENTS_DIR="$HOME/Documents"\n');
+    const env = { HOME: home, PATH: process.env.PATH, XDG_CONFIG_HOME: join(home, ".config") };
     let t = io(env);
     expect(await main(["install", "--endpoint", "https://gw:8443", "--token-file", token, "--cline-version", "3.0.77", "--mode", "pre-and-post", "--timeout-ms", "1500", "--state-dir", join(home, "state")], t.io)).toBe(0);
     expect(t.out.join("\n")).toMatch(/not declared again: records/);

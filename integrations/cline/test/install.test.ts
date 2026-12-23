@@ -7,7 +7,9 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG, type HookConfig, loadConfig } from "../src/config.js";
 import {
   check,
+  cliHooksDir,
   defaultCliPath,
+  documentsDir,
   defaultMcpSettings,
   detectClineVersion,
   fileMode,
@@ -43,10 +45,31 @@ describe("hook files", () => {
     expect(hookFileName("PreToolUse", "linux")).toBe("PreToolUse");
     expect(hookFileName("PreToolUse", "win32")).toBe("PreToolUse.ps1");
     expect(defaultCliPath()).toMatch(/cli\.js$/);
-    expect(globalHooksDir({ HOME: "/h" })).toBe(join("/h", "Documents", "Cline", "Hooks"));
-    expect(knownHooksDirs({ HOME: "/h", CLINE_DIR: "/c" }, "/p")).toEqual(
+    expect(globalHooksDir({ HOME: "/h" }, "darwin")).toBe(join("/h", "Documents", "Cline", "Hooks"));
+    expect(knownHooksDirs({ HOME: "/h", CLINE_DIR: "/c" }, "/p", "darwin")).toEqual(
       [join("/h", "Documents", "Cline", "Hooks"), join("/c", "hooks"), join("/p", ".clinerules", "hooks"), join("/p", ".cline", "hooks")],
     );
+  });
+
+  it("finds the Documents folder the way Cline for VS Code does", () => {
+    const calls: string[] = [];
+    const run = (cmd: string, args: string[]) => {
+      calls.push([cmd, ...args].join(" "));
+      return cmd === "xdg-user-dir" ? "/home/u" : "C:\\Users\\u\\OneDrive\\Documents";
+    };
+    expect(documentsDir({ HOME: "/home/u" }, "linux", run)).toBe("/home/u");
+    expect(documentsDir({ USERPROFILE: "C:\\Users\\u" }, "win32", run)).toBe("C:\\Users\\u\\OneDrive\\Documents");
+    expect(calls[0]).toBe("xdg-user-dir DOCUMENTS");
+    expect(calls[1]).toMatch(/^powershell .*MyDocuments/);
+    const failing = () => {
+      throw new Error("no such command");
+    };
+    expect(documentsDir({ HOME: "/home/u" }, "linux", failing)).toBe(join("/home/u", "Documents"));
+    expect(documentsDir({ HOME: "/home/u" }, "linux", () => "")).toBe(join("/home/u", "Documents"));
+    expect(globalHooksDir({ HOME: "/home/u" }, "linux", run)).toBe(join("/home/u", "Cline", "Hooks"));
+    expect(cliHooksDir({ HOME: "/home/u" })).toBe(join("/home/u", "Documents", "Cline", "Hooks"));
+    expect(knownHooksDirs({ HOME: "/home/u" }, undefined, "linux", run)).toEqual([join("/home/u", "Cline", "Hooks"), join("/home/u", "Documents", "Cline", "Hooks"), join("/home/u", ".cline", "hooks")]);
+    expect(documentsDir({ HOME: "/h" }, "linux")).toMatch(/./);
   });
 
   it("a POSIX script that execs Node with quoted paths", () => {
@@ -195,7 +218,7 @@ describe("check", () => {
     const project = join(s.dir, "proj");
     const dup = join(project, ".clinerules", "hooks");
     install({ hooksDir: dup, configPath: join(s.dir, "other.json"), config: s.config, node: s.node, cli: s.cli, platform: "linux", version: "0.1.0" });
-    const r = check({ hooksDir: s.hooksDir, configPath: s.configPath, env: { HOME: s.dir }, platform: "linux", project });
+    const r = check({ hooksDir: s.hooksDir, configPath: s.configPath, env: { HOME: s.dir }, platform: "linux", project, run: () => "" });
     expect(r.problems.join("\n")).toMatch(/gone-node, which does not exist/);
     expect(r.problems.join("\n")).toMatch(/would run both/);
     expect(r.notes.join("\n")).toContain("local sensor");

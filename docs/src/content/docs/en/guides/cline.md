@@ -21,7 +21,7 @@ undenia-cline-hooks install --endpoint https://gateway.example.com --token-file 
 undenia-cline-hooks check --gateway https://gateway.example.com
 ```
 
-`install` writes a `PostToolUse` hook file in `~/Documents/Cline/Hooks/`, the folder that Cline for VS Code and Cline CLI both read, and its configuration in `~/.config/undenia/cline-hooks.json`. Restart Cline. The token stays in its file (mode 600) or in `UNDENIA_TOKEN`: it is never written in the hook files. Cline for VS Code is usually started without your shell's variables, so prefer `--token-file` there.
+`install` writes a `PostToolUse` hook file in `<Documents>/Cline/Hooks/` (your Documents folder as Cline for VS Code finds it; on a usual desktop `~/Documents/Cline/Hooks/`, which Cline CLI reads too: when they differ, `install` says so and Cline CLI needs `--hooks-dir ~/.cline/hooks`), and its configuration in `~/.config/undenia/cline-hooks.json`. Restart Cline. The token stays in its file (mode 600) or in `UNDENIA_TOKEN`: it is never written in the hook files. Cline for VS Code is usually started without your shell's variables, so prefer `--token-file` there.
 
 Useful options: `--mode pre-and-post` (also declare each call before it runs), `--strict`, `--project DIR` (one workspace: `<DIR>/.clinerules/hooks`), `--hooks-dir DIR` (another folder, for example `~/.cline/hooks`), `--agent-id`. `undenia-cline-hooks uninstall` removes them.
 

@@ -65,7 +65,9 @@ describe.skipIf(!enabled)("real Cline CLI", () => {
     const h = makeHome(work, "it");
     current.proj = h.proj;
     configureProvider(info, h, { baseUrl: `${provider.url}/v1`, key: "unused-key", model: "fake-local" });
-    execFileSync(process.execPath, [cliJs, "install", "--endpoint", `unix://${sensor.path}`, "--agent-id", "cline-it", "--cline-version", info.version], { env: h.env });
+    // Cline CLI 3.x reads ~/Documents/Cline/Hooks; the legacy core finds the Documents folder like `install` does by default.
+    const dirArgs = info.flavor === "legacy" ? [] : ["--hooks-dir", join(h.home, "Documents", "Cline", "Hooks")];
+    execFileSync(process.execPath, [cliJs, "install", ...dirArgs, "--endpoint", `unix://${sensor.path}`, "--agent-id", "cline-it", "--cline-version", info.version], { env: h.env });
     const captureDir = info.flavor === "legacy" ? join(h.home, "capture-hooks") : join(h.home, ".cline", "hooks");
     const capture = captureHooks(captureDir);
 

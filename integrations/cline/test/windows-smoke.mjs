@@ -84,6 +84,14 @@ for (const [name, payload] of [["PreToolUse", pre], ["PostToolUse", post]]) {
 await new Promise((r) => setTimeout(r, 500));
 server.close();
 const events = lines.map((l) => JSON.parse(l));
+let log;
+try {
+  log = readFileSync(join(work, "state", "cline-hooks.log"), "utf8");
+} catch {
+  log = "(no log)";
+}
+console.log(`hook log: ${log}`);
+console.log(`hook files: ${readFileSync(join(hooksDir, "PostToolUse.ps1"), "utf8")}`);
 check(events.map((e) => e.kind).join() === "mcp.call,mcp.result", "call, then result, declared to the named pipe");
 check(events[0].data.args_sha256 === contentSha256(input), "args_sha256 is the hash of the bytes Cline sent (non-ASCII intact)");
 check(events[1].data.result_sha256 === contentSha256(post.tool_result.output), "result_sha256 matches");

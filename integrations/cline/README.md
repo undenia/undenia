@@ -22,7 +22,7 @@ undenia-cline-hooks install --endpoint https://gateway.example.com --token-file 
 undenia-cline-hooks check --gateway https://gateway.example.com
 ```
 
-`install` writes a `PostToolUse` hook file in `~/Documents/Cline/Hooks/` (read by Cline for VS Code and by Cline CLI) and its configuration in `~/.config/undenia/cline-hooks.json`. Restart Cline. Options:
+`install` writes a `PostToolUse` hook file in `<Documents>/Cline/Hooks/` (your Documents folder as Cline for VS Code finds it: `xdg-user-dir DOCUMENTS` on Linux, "My Documents" on Windows; on a usual desktop that is `~/Documents/Cline/Hooks/`, which Cline CLI 3.x reads too; when they differ, `install` says so and Cline CLI users add `--hooks-dir ~/.cline/hooks`) and its configuration in `~/.config/undenia/cline-hooks.json`. Restart Cline. Options:
 
 | Option | Default | Meaning |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ undenia-cline-hooks check --gateway https://gateway.example.com
 | `--mode` | `post` | `pre-and-post`: also a `PreToolUse` hook that declares each call **before** it runs |
 | `--strict` | off | stop the task when a call cannot be recorded (see below) |
 | `--project DIR` | | install in `<DIR>/.clinerules/hooks` instead (one workspace; the files hold paths of this machine: keep them out of the repository) |
-| `--hooks-dir DIR` | `~/Documents/Cline/Hooks` | any other hooks directory, such as `~/.cline/hooks` or the one given to `cline --hooks-dir` |
+| `--hooks-dir DIR` | `<Documents>/Cline/Hooks` | any other hooks directory, such as `~/.cline/hooks` or the one given to `cline --hooks-dir` |
 | `--timeout-ms` | `2000` | how long one send may take (one retry) |
 | `--mcp-settings FILE` | the `cline_mcp_settings.json` files found | MCP servers already routed through the gateway are not declared twice (`--record-routed` to declare them anyway) |
 

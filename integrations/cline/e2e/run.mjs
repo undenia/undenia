@@ -50,6 +50,7 @@ import { parseArgs } from "node:util";
 
 import { contentSha256 } from "@undenia/sdk";
 
+import { globalHooksDir } from "../dist/index.js";
 import { captureHooks, clineInfo, configureProvider, makeHome, readJsonl, runCline, writeMcpSettings } from "../test/support/cline.mjs";
 import {
   ANSWER_TEXT,
@@ -212,7 +213,11 @@ function prepare(name, model, agent, extra = []) {
   h.env.UNDENIA_CA_FILE = certFile;
   configureProvider(info, h, { baseUrl: `${gatewayUrl}/openai/v1`, key: token, model });
   const mcpFile = writeMcpSettings(h, mcpSettings);
+  // Cline CLI 3.x reads ~/Documents/Cline/Hooks; the legacy core (Cline for VS Code, CLI 2.x) reads
+  // <Documents>/Cline/Hooks, its Documents folder found as `install` finds it by default.
+  h.hooksDir = legacy ? globalHooksDir(h.env) : join(h.home, "Documents", "Cline", "Hooks");
   const out = hooks(h, "install", [
+    ...(legacy ? [] : ["--hooks-dir", h.hooksDir]),
     "--endpoint", endpoint,
     "--token-file", tokenFile,
     "--agent-id", agent,
@@ -221,7 +226,8 @@ function prepare(name, model, agent, extra = []) {
     ...extra,
   ]);
   console.log(out);
-  // Ours go to ~/Documents/Cline/Hooks (the default); the capturing set to another directory Cline reads.
+  check(existsSync(join(h.hooksDir, "PostToolUse")), `[${name}] hooks installed in ${h.hooksDir}`);
+  // The capturing set goes to another directory Cline reads.
   const captureDir = legacy ? join(h.home, "capture-hooks") : join(h.home, ".cline", "hooks");
   h.capture = captureHooks(captureDir);
   h.captureDir = captureDir;
@@ -244,7 +250,7 @@ const captured = {};
 // 1. post mode
 const post = prepare("post", "fake-tools", "cline-post");
 check(hooks(post, "check", ["--gateway", gatewayUrl, "--mcp-settings", post.mcpFile]).includes("all checks passed"), "[post] undenia-cline-hooks check passes");
-check(!readFileSync(join(post.home, "Documents", "Cline", "Hooks", "PostToolUse"), "utf8").includes(token), "[post] the token is not written to the hook files");
+check(!readFileSync(join(post.hooksDir, "PostToolUse"), "utf8").includes(token), "[post] the token is not written to the hook files");
 check(readFileSync(join(post.home, ".config", "undenia", "cline-hooks.json"), "utf8").includes('"records"'), "[post] the gateway-routed MCP server is recorded as skipped");
 let r = await run(post);
 console.log(r.out.slice(-1500));
@@ -468,6 +474,13 @@ check(llm.every((e) => e.agent.id === AGENT), "model calls attributed to the tok
 check(llm.some((e) => e.kind === "llm.request" && e.data.stream === true), "streamed model calls recorded");
 check(llm.some((e) => e.kind === "llm.response" && e.data.status === 500), "the failed model call recorded with the provider's status (500)");
 
-if (!args.keep) rmSync(work, { recursive: true, force: true });
+// A hook a Cline release did not wait for may still be finishing: removal is best effort.
+if (!args.keep) {
+  try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 5, retryDelay: 500 });
+  } catch {
+    console.log(`could not remove ${work} entirely`);
+  }
+}
 console.log("all checks passed");
 process.exit(0);
