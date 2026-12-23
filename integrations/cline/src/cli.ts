@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-import { DEFAULT_AGENT_ID, DEFAULT_AGENT_NAME, DEFAULT_TIMEOUT_MS, defaultConfigPath, type HookConfig, parseConfig } from "./config.js";
+import { DEFAULT_AGENT_ID, DEFAULT_AGENT_NAME, DEFAULT_TIMEOUT_MS, defaultConfigPath, type HookConfig, loadConfig, parseConfig } from "./config.js";
 import { ALLOW, readStdin, runHook } from "./hook.js";
 import { check, cliHooksDir, defaultMcpSettings, detectClineVersion, globalHooksDir, install, readMcpServers, uninstall } from "./install.js";
 import { MODES, type Mode } from "./mapping.js";
@@ -127,8 +127,16 @@ export async function main(argv: string[], io: Io = defaultIo): Promise<number> 
     io.out(USAGE);
     return 0;
   }
-  const hooksDir = hooksDirOf(values, io.env, io.platform);
   const configPath = resolve(values.config ?? defaultConfigPath(io.env, io.platform));
+  let hooksDir = hooksDirOf(values, io.env, io.platform);
+  if (command !== "install" && !values["hooks-dir"] && !values.project) {
+    // check and uninstall look where install wrote the hooks.
+    try {
+      hooksDir = loadConfig(configPath).hooksDir ?? hooksDir;
+    } catch {
+      // no configuration: the default directory
+    }
+  }
   try {
     switch (command) {
       case "install":
@@ -180,6 +188,7 @@ function installCommand(values: Values, hooksDir: string, configPath: string, io
     timeout_ms: timeout,
     token_file: values["token-file"] ? resolve(values["token-file"] as string) : undefined,
     state_dir: values["state-dir"] ? resolve(values["state-dir"] as string) : undefined,
+    hooks_dir: hooksDir,
   });
   const result = install({
     hooksDir,

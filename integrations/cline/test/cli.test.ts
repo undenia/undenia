@@ -94,6 +94,10 @@ describe("cli", () => {
     t = io(env);
     expect(await main(["uninstall", "--hooks-dir", join(home, "h"), "--keep-config", "--dry-run"], t.io)).toBe(0);
     expect(t.out[0]).toMatch(/removed .*PostToolUse/);
+    // Without --hooks-dir, check and uninstall use the directory recorded by install.
+    t = io(env);
+    expect(await main(["check"], t.io)).toBe(0);
+    expect(t.out.at(-1)).toBe("all checks passed");
     t = io({ ...env, CLINE_DIR: join(home, "c") });
     expect(await main(["check", "--hooks-dir", join(home, "h"), "--providers", join(home, "none.json")], t.io)).toBe(0);
   });

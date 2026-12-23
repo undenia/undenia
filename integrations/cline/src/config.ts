@@ -46,6 +46,8 @@ export interface HookConfig {
   tokenFile?: string | undefined;
   /** Directory of the log, the lost-event count and the pending calls. */
   stateDir?: string | undefined;
+  /** Where `install` wrote the hook files (used by `check` and `uninstall`). */
+  hooksDir?: string | undefined;
 }
 
 export const DEFAULT_CONFIG: HookConfig = {
@@ -85,6 +87,8 @@ export function parseConfig(data: unknown): HookConfig {
   if (endpoint && !/^(https|unix|pipe):\/\//.test(endpoint)) throw new ConfigError("`endpoint` must start with https://, unix:// or pipe://");
   const stateDir = optStr(d, "state_dir");
   if (stateDir && !isAbsolute(stateDir)) throw new ConfigError("`state_dir` must be an absolute path");
+  const hooksDir = optStr(d, "hooks_dir");
+  if (hooksDir && !isAbsolute(hooksDir)) throw new ConfigError("`hooks_dir` must be an absolute path");
   return {
     endpoint,
     agentId: optStr(d, "agent_id") ?? DEFAULT_AGENT_ID,
@@ -96,6 +100,7 @@ export function parseConfig(data: unknown): HookConfig {
     timeoutMs: timeout,
     tokenFile: optStr(d, "token_file"),
     stateDir,
+    hooksDir,
   };
 }
 
@@ -113,6 +118,7 @@ export function configToJson(config: HookConfig): Record<string, unknown> {
     timeout_ms: config.timeoutMs,
     token_file: config.tokenFile,
     state_dir: config.stateDir,
+    hooks_dir: config.hooksDir,
   };
   return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined));
 }

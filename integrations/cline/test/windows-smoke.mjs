@@ -10,7 +10,7 @@
  * named pipe with the hashes of the bytes Cline sent (non-ASCII included:
  * PowerShell must not re-encode them).
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
@@ -65,24 +65,31 @@ const post = {
   tool_result: { id: "call_w", name: "run_commands", input, output: [{ query: "q", result: "café\n", success: true }], durationMs: 3 },
 };
 
-function runPs1(name, payload) {
-  const r = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(hooksDir, `${name}.ps1`)], {
-    input: Buffer.from(JSON.stringify(payload), "utf8"),
-    encoding: "utf8",
-    timeout: 60_000,
+/** Run a hook asynchronously: the named pipe server lives in this process and must keep serving. */
+function runPs1(name, input) {
+  return new Promise((res) => {
+    const child = spawn("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(hooksDir, `${name}.ps1`)]);
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (c) => (stdout += c));
+    child.stderr.on("data", (c) => (stderr += c));
+    const timer = setTimeout(() => child.kill(), 60_000);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      console.log(stdout.trim(), stderr.trim());
+      res({ status, stdout });
+    });
+    child.stdin.end(input);
   });
-  console.log(r.stdout.trim(), r.stderr.trim());
-  return r;
 }
 
 for (const [name, payload] of [["PreToolUse", pre], ["PostToolUse", post]]) {
-  const r = runPs1(name, payload);
+  const r = await runPs1(name, Buffer.from(JSON.stringify(payload), "utf8"));
   check(r.status === 0, `${name}.ps1 exits 0`);
   check(r.stdout.trim() === '{"cancel":false}', `${name}.ps1 prints the allow line`);
 }
 
 await new Promise((r) => setTimeout(r, 500));
-server.close();
 const events = lines.map((l) => JSON.parse(l));
 let log;
 try {
@@ -98,7 +105,8 @@ check(events[1].data.result_sha256 === contentSha256(post.tool_result.output), "
 check(!lines.join("\n").includes("café"), "no content in the events");
 
 // A garbage payload: still the allow line, exit 0.
-const bad = spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", join(hooksDir, "PostToolUse.ps1")], { input: "not json", encoding: "utf8" });
+const bad = await runPs1("PostToolUse", "not json");
 check(bad.status === 0 && bad.stdout.trim() === '{"cancel":false}', "a bad payload is allowed and logged");
 check(readFileSync(join(work, "state", "cline-hooks.log"), "utf8").includes("SyntaxError"), "the error is logged");
+server.close();
 console.log("all checks passed");

@@ -20,7 +20,7 @@ import { tempDir } from "./helpers.js";
 
 describe("parseConfig", () => {
   it("applies defaults", () => {
-    expect(parseConfig({})).toEqual({ ...DEFAULT_CONFIG, endpoint: undefined, clineVersion: undefined, tokenFile: undefined, stateDir: undefined });
+    expect(parseConfig({})).toEqual({ ...DEFAULT_CONFIG, endpoint: undefined, clineVersion: undefined, tokenFile: undefined, stateDir: undefined, hooksDir: undefined });
   });
 
   it("round-trips through configToJson", () => {
@@ -34,6 +34,7 @@ describe("parseConfig", () => {
       timeout_ms: 1500,
       token_file: "/etc/undenia/token",
       state_dir: "/var/lib/undenia",
+      hooks_dir: "/home/u/.cline/hooks",
     });
     expect(config.skipServers).toEqual(["records"]);
     expect(parseConfig(configToJson(config))).toEqual(config);
@@ -59,6 +60,7 @@ describe("parseConfig", () => {
     [{ endpoint: "" }, "endpoint"],
     [{ agent_id: 3 }, "agent_id"],
     [{ state_dir: "relative/dir" }, "state_dir"],
+    [{ hooks_dir: "relative/dir" }, "hooks_dir"],
   ])("refuses %j", (data, word) => {
     expect(() => parseConfig(data)).toThrow(ConfigError);
     expect(() => parseConfig(data)).toThrow(word);
