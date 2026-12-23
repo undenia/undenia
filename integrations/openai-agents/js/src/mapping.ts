@@ -330,3 +330,140 @@ export function guardrailApproval(spanData: unknown, info: SpanInfo): DeclaredEv
     },
   };
 }
+
+// -- strict mode: the request half, declared before the call runs -------------------------
+
+/** What strict mode knows of a call before it runs. */
+export interface BeforeInfo {
+  traceId?: string | null;
+  parentId?: string | null;
+  workflow?: string | null;
+  sdkVersion?: string | null;
+  /** ISO 8601 start time (default: now). */
+  startedAt?: string | null;
+  /** The model's name when the model object does not expose it. */
+  modelName?: string | null;
+}
+
+function beforeCommon(info: BeforeInfo): Bag {
+  const extra: Bag = {};
+  if (info.traceId) extra.trace_id = cut(info.traceId, MAX_LABEL_BYTES);
+  if (info.parentId) extra.parent_span_id = cut(info.parentId, MAX_LABEL_BYTES);
+  const workflow = str(info.workflow);
+  if (workflow) extra.workflow = cut(workflow, MAX_LABEL_BYTES);
+  extra.started_at = specTime(info.startedAt) ?? specTime(new Date().toISOString());
+  const via: Bag = { name: "openai-agents" };
+  if (info.sdkVersion) via.version = cut(info.sdkVersion, 64);
+  extra.via = via;
+  extra.declared_before_call = true;
+  return extra;
+}
+
+/**
+ * The `llm.request` that strict mode declares before a model call runs.
+ *
+ * `model` is the SDK `Model` object: its name, API and provider host are read
+ * from the members the OpenAI models keep (`_model`, `_client.baseURL`, the
+ * class name). The body hash covers the system instructions and the input
+ * items the run hands to the model.
+ */
+export function llmRequestBefore(
+  requestId: string,
+  model: unknown,
+  instructions: unknown,
+  input: unknown,
+  info: BeforeInfo = {},
+): DeclaredEvent {
+  const m = bag(model);
+  const name = str(m._model) ?? str(m.model) ?? str(info.modelName);
+  const host = apiHost(bag(m._client).baseURL);
+  const data = beforeCommon(info);
+  const kind = typeof model === "object" && model !== null ? model.constructor.name : "";
+  if (kind.includes("Responses")) data.api = "responses";
+  else if (kind.includes("ChatCompletions")) data.api = "chat_completions";
+  if (host) data.api_host = cut(host, MAX_LABEL_BYTES);
+  const fallback = data.api === "responses" ? "openai" : "unknown";
+  Object.assign(data, {
+    provider: cut(providerFor(host, name, fallback), MAX_LABEL_BYTES),
+    model: cut(name ?? "unknown", MAX_LABEL_BYTES),
+    request_id: cut(requestId, MAX_LABEL_BYTES),
+    body_sha256: contentHash({ instructions: instructions ?? null, input: input ?? null }),
+    tokens_in: 0,
+    tokens_out: 0,
+  });
+  return { kind: "llm.request", data };
+}
+
+/** The `mcp.call` that strict mode declares before a tool runs. */
+export function toolCallBefore(callId: string, tool: string, server: string | undefined, args: unknown, info: BeforeInfo = {}): DeclaredEvent {
+  const data = beforeCommon(info);
+  Object.assign(data, {
+    server: cut(str(server) ?? LOCAL_SERVER, MAX_LABEL_BYTES),
+    tool: cut(str(tool) ?? "unknown", MAX_LABEL_BYTES),
+    call_id: cut(callId, MAX_LABEL_BYTES),
+    args_sha256: contentHash(absent(args) ? null : args),
+  });
+  return { kind: "mcp.call", data };
+}
+
+/** A local tool call found in a model's output. */
+export interface RequestedToolCall {
+  /** The tool's name, as its function span will carry it. */
+  tool: string;
+  /** The arguments, in the form the function span records them (a string). */
+  args: string | undefined;
+  /** The model's id of the call (kept in memory only, to link the span). */
+  callId: string | undefined;
+}
+
+/**
+ * The tool calls of a model output that the runner runs in this process:
+ * function tools (including MCP tools), computer, shell and apply patch.
+ * Handoffs are left out (they run no tool), and so are hosted tools, which
+ * the provider runs inside the model call.
+ */
+export function requestedToolCalls(output: readonly unknown[], tools: readonly unknown[], handoffs: readonly unknown[]): RequestedToolCall[] {
+  const handoffNames = new Set(handoffs.map((h) => str(bag(h).toolName)).filter((n): n is string => n !== undefined));
+  const toolName = (type: string, fallback: string): string => {
+    for (const t of tools) {
+      const b = bag(t);
+      if (b.type === type) return str(b.name) ?? fallback;
+    }
+    return fallback;
+  };
+  const json = (value: unknown): string | undefined => (value === undefined ? undefined : JSON.stringify(value));
+  const calls: RequestedToolCall[] = [];
+  for (const raw of output) {
+    const item = bag(raw);
+    const callId = str(item.callId) ?? str(item.call_id);
+    if (item.type === "function_call") {
+      const name = str(item.name) ?? "unknown";
+      if (handoffNames.has(name)) continue;
+      calls.push({ tool: name, args: typeof item.arguments === "string" ? item.arguments : json(item.arguments), callId });
+    } else if (item.type === "computer_call") {
+      // The SDK names computer function spans "computer" whatever the tool's name.
+      calls.push({ tool: "computer", args: json(item.action ?? item.actions), callId });
+    } else if (item.type === "shell_call") {
+      calls.push({ tool: toolName("shell", "shell"), args: json(item.action), callId });
+    } else if (item.type === "apply_patch_call") {
+      calls.push({ tool: toolName("apply_patch", "apply_patch"), args: json(item.operation), callId });
+    }
+  }
+  return calls;
+}
+
+/**
+ * The response half of a call whose request half strict mode already
+ * declared. The response takes the declared request's id (`request_id` or
+ * `call_id`). For model calls, `request_body_sha256` is the hash of what the
+ * model actually received, as the span recorded it.
+ */
+export function responseOnly(events: DeclaredEvent[], token: string): DeclaredEvent[] {
+  const [request, response] = events as [DeclaredEvent, DeclaredEvent];
+  const data = response.data;
+  const key = request.kind === "llm.request" ? "request_id" : "call_id";
+  data[key] = cut(token, MAX_LABEL_BYTES);
+  if (key === "request_id" && !request.data.content_withheld) data.request_body_sha256 = request.data.body_sha256;
+  data.declared_before_call = true;
+  return [response];
+}
