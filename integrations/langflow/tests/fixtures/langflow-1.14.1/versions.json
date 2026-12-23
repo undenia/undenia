@@ -1,0 +1,9 @@
+{
+  "arize-phoenix-otel": "0.17.4",
+  "langchain-core": "1.9.6",
+  "langchain-openai": "1.8.11",
+  "langflow": "1.14.1",
+  "lfx": "1.14.1",
+  "openinference-instrumentation-langchain": "0.1.94",
+  "opentelemetry-sdk": "1.46.2"
+}
