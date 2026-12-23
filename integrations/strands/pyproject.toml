@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+# Strands Agents (AWS) setup for undenia-gateway's OpenTelemetry receiver (#65).
+# Nothing here is published: Strands already emits GenAI spans, the receiver
+# ships inside undenia-gateway, and the setup is a few lines of configuration
+# (design 0022). This project pins what the example, the tests, the fixture
+# capture and the end-to-end check run with.
+[project]
+name = "undenia-strands-setup"
+version = "0.0.0"
+description = "Verified setup of Strands Agents for the OTLP receiver of undenia-gateway"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+# 1.36.0 is the first Strands release that no longer flushes the exporter in
+# the agent's thread after every span (older ones are held by a slow gateway).
+# `trace_attributes` reach model and tool spans from 1.19.0.
+dependencies = [
+  "strands-agents[openai,otel]>=1.36,<2",
+  "opentelemetry-sdk>=1.30,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.30,<2",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  # Hashes in the tests and the verifier of the end-to-end check.
+  "undenia>=0.1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov --cov-fail-under=90"
+markers = ["gateway: needs the undenia-gateway and undenia-verify binaries (UNDENIA_BIN_DIR)"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+# The connector code is the example and the app the tests run in-process.
+[tool.coverage.run]
+source = ["examples", "e2e"]
+omit = ["e2e/run.py", "e2e/harness.py"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["tests", "e2e", "examples", "fixtures"]
+mypy_path = ["tests", "e2e", "examples"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["scrub", "attributes"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tests", "e2e"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLC0415"]
+# The end-to-end and capture scripts start local processes and use fixed test values.
+"e2e/**" = ["S101", "S105", "S106", "S310", "S603", "S607", "PLC0415"]
+"fixtures/**" = ["S105", "S106", "S310", "S603", "S607", "PLC0415", "E402"]
+"examples/**" = ["S105"]
