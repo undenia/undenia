@@ -1,0 +1,58 @@
+{
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key",
+      "enforcedType": "gemini-api-key"
+    },
+    "environmentVariableRedaction": {
+      "enabled": true,
+      "allowed": [
+        "UNDENIA_GATEWAY_TOKEN"
+      ]
+    }
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  },
+  "mcp": {
+    "allowed": [
+      "records",
+      "docs"
+    ]
+  },
+  "mcpServers": {
+    "records": {
+      "command": "undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "records",
+        "--gateway",
+        "http://127.0.0.1:8787",
+        "--",
+        "node",
+        "/opt/mcp/records/index.js"
+      ],
+      "env": {
+        "UNDENIA_GATEWAY_TOKEN": "$UNDENIA_GATEWAY_TOKEN"
+      }
+    },
+    "docs": {
+      "httpUrl": "http://127.0.0.1:8787/mcp/docs",
+      "headers": {
+        "Authorization": "Bearer $UNDENIA_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "telemetry": {
+    "enabled": true,
+    "target": "local",
+    "otlpEndpoint": "http://127.0.0.1:4317",
+    "otlpProtocol": "grpc",
+    "otlpHeaders": {
+      "Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"
+    },
+    "traces": true,
+    "logPrompts": false
+  }
+}

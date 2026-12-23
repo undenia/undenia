@@ -1,0 +1,8 @@
+# Gemini CLI versions the end-to-end check runs (npm @google/gemini-cli).
+# locked: the version in gemini-cli/package-lock.json (integrity pinned by npm).
+# lowest: the oldest release on which the whole check passes. 0.65 to 0.69
+# route model calls and stdio MCP servers, but their MCP client fails on the
+# gateway's Streamable HTTP endpoint ("Unexpected end of JSON input"); releases
+# before 0.65 cannot authenticate their telemetry (no telemetry.otlpHeaders).
+lowest=0.70.0
+locked=0.74.1

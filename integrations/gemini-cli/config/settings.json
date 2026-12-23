@@ -1,0 +1,56 @@
+{
+  "model": {
+    "name": "gemini-2.5-pro"
+  },
+  "mcpServers": {
+    "filesystem": {
+      "command": "undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "filesystem",
+        "--gateway",
+        "http://127.0.0.1:8787",
+        "--",
+        "npx",
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2.5.0",
+        "/srv/project"
+      ],
+      "env": {
+        "UNDENIA_GATEWAY_TOKEN": "$UNDENIA_GATEWAY_TOKEN"
+      }
+    },
+    "github": {
+      "httpUrl": "http://127.0.0.1:8787/mcp/github",
+      "headers": {
+        "Authorization": "Bearer $UNDENIA_GATEWAY_TOKEN"
+      }
+    }
+  },
+  "security": {
+    "auth": {
+      "selectedType": "gemini-api-key"
+    },
+    "environmentVariableRedaction": {
+      "allowed": [
+        "UNDENIA_GATEWAY_TOKEN"
+      ],
+      "enabled": true
+    }
+  },
+  "privacy": {
+    "usageStatisticsEnabled": false
+  },
+  "telemetry": {
+    "enabled": true,
+    "target": "local",
+    "otlpEndpoint": "http://127.0.0.1:4317",
+    "otlpProtocol": "grpc",
+    "otlpHeaders": {
+      "Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"
+    },
+    "traces": true,
+    "logPrompts": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "undenia-gemini-cli-e2e",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "The Gemini CLI release the end-to-end check runs (locked). Not published.",
+  "dependencies": {
+    "@google/gemini-cli": "0.74.1"
+  }
+}

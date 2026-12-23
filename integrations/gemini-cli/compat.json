@@ -1,0 +1,47 @@
+{
+  "key": "gemini-cli",
+  "title": "Gemini CLI",
+  "kind": "setup",
+  "guide": "gemini-cli",
+  "workflow": "integrations-gemini-cli.yml",
+  "readme": "integrations/gemini-cli/README.md",
+  "packages": [],
+  "tools": [
+    {
+      "name": "Gemini CLI",
+      "package": "@google/gemini-cli",
+      "registry": "npm",
+      "lowest": "0.70.0",
+      "locked": "0.74.1",
+      "canary": "latest",
+      "note": {
+        "en": "0.70.0 is the oldest release on which the whole end-to-end check passes (0.65 to 0.69 fail on the gateway's Streamable HTTP MCP endpoint; older releases cannot authenticate their telemetry).",
+        "fr": "La 0.70.0 est la plus ancienne version sur laquelle tout le test de bout en bout passe (les 0.65 à 0.69 échouent sur le point d'accès MCP Streamable HTTP de la passerelle ; les versions antérieures ne peuvent pas authentifier leur télémétrie).",
+        "es": "La 0.70.0 es la versión más antigua en la que pasa toda la prueba de extremo a extremo (de la 0.65 a la 0.69 fallan con el punto de acceso MCP Streamable HTTP de la pasarela; las anteriores no pueden autenticar su telemetría)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/gemini-cli/e2e/gemini-cli-versions.txt",
+            "pattern": "^lowest=(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/gemini-cli/e2e/gemini-cli/package-lock.json",
+            "pattern": "\"node_modules/@google/gemini-cli\":\\s*\\{\\s*\"version\":\\s*\"([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "gemini"
+          }
+        }
+      ]
+    }
+  ]
+}

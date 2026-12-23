@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: Apache-2.0
+# Gemini CLI setup (integrations/gemini-cli): lint and tests of the setup
+# script, and the end-to-end chain: the real Gemini CLI, headless
+# (`gemini -p`), with its Gemini API calls, its MCP servers and its
+# OpenTelemetry export routed through undenia-gateway against a fake Gemini
+# API (no Google account or key), administrator system settings, then a
+# verified export. Runs on the lowest supported, the locked and the latest
+# Gemini CLI release, and weekly to catch a release that breaks the setup (#70).
+name: Gemini CLI setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/gemini-cli/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-gemini-cli.yml"
+  pull_request:
+    paths:
+      - "integrations/gemini-cli/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-gemini-cli.yml"
+  schedule:
+    - cron: "41 6 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/gemini-cli
+
+jobs:
+  test:
+    name: setup script, python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+      - name: shellcheck
+        run: uvx --from shellcheck-py shellcheck e2e/install_gemini.sh
+
+  e2e:
+    name: end to end (gemini ${{ matrix.gemini }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest: e2e/gemini-cli-versions.txt; locked:
+        # e2e/gemini-cli/package-lock.json (integrity pinned); latest: the
+        # newest npm release (weekly canary).
+        gemini: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install Gemini CLI (npm)
+        env:
+          GEMINI: ${{ matrix.gemini }}
+        run: |
+          launcher=$(e2e/install_gemini.sh "$GEMINI" "$RUNNER_TEMP/gemini" | tail -n 1)
+          echo "GEMINI_BIN=$launcher" >> "$GITHUB_ENV"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run
+        run: >-
+          uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+          --gemini "$GEMINI_BIN" --system-settings
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Gemini CLI setup: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: gemini-cli" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: gemini-cli" --label bug \
+              --body "The weekly run against the latest Gemini CLI release failed: $RUN_URL"
+          fi
