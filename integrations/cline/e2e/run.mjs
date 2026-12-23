@@ -422,9 +422,12 @@ check(declared.every((e) => typeof e.data.task_id === "string" && e.data.task_id
 const of = (agent) => declared.filter((e) => e.data.declared_agent_id === agent);
 
 // 1. post mode
+// Some 3.x releases do not wait for PostToolUse hooks, so events may reach the gateway out of order:
+// they are compared in Cline's order (iteration), which the legacy core does not give (it awaits each hook).
+const byIteration = (a, b) => (a.data?.iteration ?? a.iteration ?? 0) - (b.data?.iteration ?? b.iteration ?? 0);
 const p = of("cline-post");
-const calls = p.filter((e) => e.kind === "mcp.call");
-const results = p.filter((e) => e.kind === "mcp.result");
+const calls = p.filter((e) => e.kind === "mcp.call").sort(byIteration);
+const results = p.filter((e) => e.kind === "mcp.result").sort(byIteration);
 // Recent 3.x releases end a task with the submit_and_exit tool; the legacy core's attempt_completion runs no hook.
 const submits = !legacy && provider.seen.some((s) => s.tools.includes("submit_and_exit"));
 const expectedTools = legacy
@@ -447,7 +450,7 @@ check(observedMcp.length === 1, "[post] the gateway observed the MCP call");
 const observedResult = events.find((e) => e.kind === "mcp.result" && e.data?.source !== "declared" && e.data?.server === "records");
 check(observedResult?.agent.id === AGENT, "[post] the MCP call is attributed to the token's agent");
 const posts = captured.post.filter((x) => ["PostToolUse", "tool_result"].includes(x.hookName));
-const builtins = posts.filter((x) => !(x.tool_result?.name ?? x.postToolUse?.toolName ?? "").startsWith("records") && (x.postToolUse?.toolName ?? "") !== "use_mcp_tool");
+const builtins = [...posts].sort(byIteration).filter((x) => !(x.tool_result?.name ?? x.postToolUse?.toolName ?? "").startsWith("records") && (x.postToolUse?.toolName ?? "") !== "use_mcp_tool");
 check(builtins.length === calls.length, "[post] as many captured post payloads as declared calls");
 builtins.forEach((payload, i) => {
   const args0 = payload.tool_result ? payload.tool_result.input : payload.postToolUse.parameters;

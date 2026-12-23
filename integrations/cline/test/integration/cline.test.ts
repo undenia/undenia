@@ -81,13 +81,17 @@ describe.skipIf(!enabled)("real Cline CLI", () => {
     // Some releases exit without waiting for the last PostToolUse hook.
     for (let i = 0; i < 40 && sensor.lines.length < tools.length * 2; i++) await new Promise((res) => setTimeout(res, 250));
     const events = sensor.lines.map((l) => JSON.parse(l) as { kind: string; agent: { id: string }; data: Record<string, any> });
-    const calls = events.filter((e) => e.kind === "mcp.call");
-    const results = events.filter((e) => e.kind === "mcp.result");
+    // In Cline's order: some releases do not wait for PostToolUse hooks.
+    const byIteration = (a: { data: Record<string, any> }, b: { data: Record<string, any> }) => (a.data.iteration ?? 0) - (b.data.iteration ?? 0);
+    const calls = events.filter((e) => e.kind === "mcp.call").sort(byIteration);
+    const results = events.filter((e) => e.kind === "mcp.result").sort(byIteration);
     expect(calls.map((e) => e.data.tool)).toEqual(tools);
     expect(results.map((e) => e.data.status)).toEqual(tools.map(() => "ok"));
     expect(events.every((e) => e.agent.id === "cline-it" && e.data.server === "cline:local" && e.data.via.name === "cline")).toBe(true);
 
-    const posts = readJsonl(capture).filter((p: any) => ["tool_result", "PostToolUse"].includes(p.hookName));
+    const posts = readJsonl(capture)
+      .filter((p: any) => ["tool_result", "PostToolUse"].includes(p.hookName))
+      .sort((a: any, b: any) => (a.iteration ?? 0) - (b.iteration ?? 0));
     const firstArgs = posts[0].tool_result ? posts[0].tool_result.input : posts[0].postToolUse.parameters;
     expect(calls[0]!.data.args_sha256).toBe(contentSha256(firstArgs));
 
