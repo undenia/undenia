@@ -1,0 +1,260 @@
+# SPDX-License-Identifier: Apache-2.0
+# Strands Agents (integrations/strands): the documented OpenTelemetry setup for
+# undenia-gateway's OTLP receiver, in Python and TypeScript. Lint, mapping
+# checks on the captured spans, in-process and failure-isolation tests on the
+# lowest, locked and latest Strands releases, and the end-to-end chain
+# Strands → undenia-gateway (LLM proxy + OTLP receiver) → verified export.
+# Runs weekly too: re-captures the spans of the latest releases and fails
+# when their attributes change (#65).
+name: Strands Agents setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/strands/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-strands.yml"
+  pull_request:
+    paths:
+      - "integrations/strands/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-strands.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Lowest supported releases. Python: 1.36.0 is the first that no longer
+  # flushes the exporter in the agent's thread after every span. TypeScript:
+  # 1.20.0 is the first that puts traceAttributes on model and tool spans.
+  LOWEST_PY: "strands-agents[openai,otel]==1.36.0"
+  LOWEST_TS: "@strands-agents/sdk@1.20.0"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/strands
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, strands ${{ matrix.strands }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            strands: lowest
+          # Versions in uv.lock / package-lock.json, oldest and newest supported Python.
+          - python: "3.11"
+            strands: locked
+          - python: "3.13"
+            strands: locked
+          # Newest releases (weekly canary).
+          - python: "3.13"
+            strands: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        env:
+          STRANDS: ${{ matrix.strands }}
+        run: |
+          uv sync --locked
+          (cd typescript && npm ci --no-audit --no-fund)
+          case "$STRANDS" in
+            locked) ;;
+            lowest)
+              uv pip install "$LOWEST_PY"
+              (cd typescript && npm install --no-save --no-audit --no-fund "$LOWEST_TS") ;;
+            latest)
+              uv pip install --upgrade "strands-agents[openai,otel]" opentelemetry-sdk \
+                opentelemetry-exporter-otlp-proto-http
+              (cd typescript && npm install --no-save --no-audit --no-fund "@strands-agents/sdk@latest") ;;
+          esac
+          uv pip show strands-agents opentelemetry-sdk | grep -i -E '^(name|version)'
+          (cd typescript && npm ls @strands-agents/sdk)
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the locked releases; other releases are covered by the tests.
+        if: matrix.strands == 'locked'
+        run: uv run --no-sync mypy
+      - name: tsc and eslint
+        if: matrix.strands == 'locked'
+        working-directory: integrations/strands/typescript
+        run: |
+          npm run typecheck
+          npm run lint
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  fixtures:
+    name: captured spans (re-captured weekly with the latest releases)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        run: uv sync --locked
+      - name: Committed fixtures hold no content
+        run: |
+          for d in tests/fixtures/*/; do
+            uv run --no-sync python ../../gateway/tests/otlp/capture/scrub.py check "$d"
+          done
+      - name: Re-capture with the latest releases and compare
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -o pipefail
+          status=0
+          uv run --no-sync python fixtures/capture.py py:latest --out "$RUNNER_TEMP/latest" \
+            --compare py:1.70.0 | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          uv run --no-sync python fixtures/capture.py ts:latest --out "$RUNNER_TEMP/latest" \
+            --compare ts:1.29.0 | tee -a "$GITHUB_STEP_SUMMARY" || status=1
+          exit "$status"
+
+  e2e:
+    name: end to end (strands ${{ matrix.strands }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        strands: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install
+        env:
+          STRANDS: ${{ matrix.strands }}
+        run: |
+          uv sync --locked
+          (cd typescript && npm ci --no-audit --no-fund)
+          case "$STRANDS" in
+            locked) ;;
+            lowest)
+              uv pip install "$LOWEST_PY"
+              (cd typescript && npm install --no-save --no-audit --no-fund "$LOWEST_TS") ;;
+            latest)
+              uv pip install --upgrade "strands-agents[openai,otel]" opentelemetry-sdk \
+                opentelemetry-exporter-otlp-proto-http
+              (cd typescript && npm install --no-save --no-audit --no-fund "@strands-agents/sdk@latest") ;;
+          esac
+          uv pip show strands-agents opentelemetry-sdk | grep -i -E '^(name|version)'
+          (cd typescript && npm ls @strands-agents/sdk)
+      - name: Gateway tests (fixtures replay, live runs, no-leak property)
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway --no-cov
+      - name: End to end
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --require-ts
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, fixtures, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Strands Agents setup: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: strands" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: strands" --label bug \
+              --body "The weekly run against the latest Strands Agents releases failed: $RUN_URL"
+          fi
