@@ -14,6 +14,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Any
 
+from undenia.client import content_sha256
+
 
 class ExportCheckError(AssertionError):
     """An expectation on the export does not hold."""
@@ -236,6 +238,120 @@ def check_export(raw: bytes, expect: Expectations) -> list[str]:
         _require(
             models["gpt-managed"] >= 2,
             "requirements.toml: model calls of the managed provider recorded",
+            done,
+        )
+    return done
+
+
+@dataclass(frozen=True)
+class CodexTool:
+    """A tool call Codex made, as the receiver must record it from Codex's traces."""
+
+    call_id: str
+    server: str
+    tool: str
+    success: bool
+
+
+CODEX_TOOL_RESULT = "codex.tool_result"
+
+
+def codex_tool_digests(log_bodies: Iterable[bytes]) -> dict[str, tuple[str, str]]:
+    """The receiver's documented hashes of Codex's ``codex.tool_result`` log records.
+
+    ``call_id`` -> (``args_sha256``, ``result_sha256``): each record digest is
+    the JCS SHA-256 of ``{"name": "codex.tool_result", "attributes":
+    {"arguments" | "output": <value>}, "body": null}``, folded into the event
+    as ``{"span": null, "logs": [<digest>]}`` (the span itself carries no
+    content). Reads OTLP/JSON log export bodies.
+    """
+    out: dict[str, tuple[str, str]] = {}
+    for body in log_bodies:
+        doc = json.loads(body)
+        for rl in doc.get("resourceLogs") or []:
+            for sl in rl.get("scopeLogs") or []:
+                for rec in sl.get("logRecords") or []:
+                    attrs = {a["key"]: _value(a.get("value")) for a in rec.get("attributes") or []}
+                    if attrs.get("event.name") != CODEX_TOOL_RESULT:
+                        continue
+                    digests = []
+                    for key in ("arguments", "output"):
+                        record = content_sha256(
+                            {
+                                "name": CODEX_TOOL_RESULT,
+                                "attributes": {key: attrs[key]},
+                                "body": None,
+                            }
+                        )
+                        digests.append(content_sha256({"span": None, "logs": [record]}))
+                    out[str(attrs["call_id"])] = (digests[0], digests[1])
+    return out
+
+
+def check_codex_tools(
+    raw: bytes, log_bodies: Iterable[bytes], tools: Iterable[CodexTool], agent: str
+) -> list[str]:
+    """Check the ``mcp.*`` events the receiver recorded from Codex's traces and logs (#140).
+
+    Each tool call appears exactly once as a declared ``mcp.call`` /
+    ``mcp.result`` pair (convention ``codex``), attributed to the gateway
+    token, with the server, tool and outcome Codex reported and the hashes
+    of the arguments and output of its log record.
+    """
+    done: list[str] = []
+    declared = [
+        e
+        for e in parse_events(raw)
+        if e["data"].get("source") == "declared" and e["data"].get("convention") == "codex"
+    ]
+    digests = codex_tool_digests(log_bodies)
+    expected_tools = list(tools)
+    _require(
+        len(declared) == 2 * len(expected_tools)
+        and all(e["kind"] in {"mcp.call", "mcp.result"} for e in declared),
+        f"each of the {len(expected_tools)} Codex tool calls recorded from its traces, and "
+        f"nothing else ({len(declared)} declared events)",
+        done,
+    )
+    _require(
+        all(e["agent"]["id"] == agent for e in declared),
+        f"Codex's tool calls attributed to the gateway token ({agent})",
+        done,
+    )
+    for t in expected_tools:
+        mine = [e for e in declared if e["data"].get("call_id") == t.call_id]
+        calls = [e["data"] for e in mine if e["kind"] == "mcp.call"]
+        results = [e["data"] for e in mine if e["kind"] == "mcp.result"]
+        _require(
+            len(calls) == 1 and len(results) == 1,
+            f"{t.call_id}: one mcp.call / mcp.result pair",
+            done,
+        )
+        call, result = calls[0], results[0]
+        _require(
+            call.get("server") == result.get("server") == t.server
+            and call.get("tool") == result.get("tool") == t.tool
+            and call.get("via", {}).get("name") == "codex_exec"
+            and result.get("via", {}).get("name") == "codex_exec",
+            f"{t.call_id}: {t.tool} on {t.server}, via codex_exec",
+            done,
+        )
+        expected = digests.get(t.call_id)
+        _require(
+            expected is not None
+            and call.get("args_sha256") == result.get("args_sha256") == expected[0]
+            and result.get("result_sha256") == expected[1]
+            and call.get("args_log_records") == 1
+            and result.get("result_log_records") == 1
+            and "args_missing" not in call
+            and "result_missing" not in result,
+            f"{t.call_id}: arguments and output recorded by the hash of Codex's log record",
+            done,
+        )
+        status = "ok" if t.success else "error"
+        _require(
+            result.get("status") == status and (t.success or result.get("error") == "tool_failed"),
+            f"{t.call_id}: status {status}",
             done,
         )
     return done

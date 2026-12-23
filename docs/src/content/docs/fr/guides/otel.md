@@ -153,7 +153,7 @@ Chaque framework ci-dessous a fait tourner un agent à un outil face à un faux 
 | Strands Agents 1.70 | natif : `StrandsTelemetry().setup_otlp_exporter()` | GenAI `invoke_agent`, `execute_event_loop_cycle`, `chat`, `execute_tool` ; contenu dans les événements des spans (par défaut) ou sur les spans (`OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`) | appels de modèles et d'outils avec empreintes, identifiants d'appels d'outils, agent tiré de `gen_ai.agent.name` | `provider` vaut `strands-agents` et non le fournisseur du modèle ; ni identifiant ni modèle de réponse ; l'`agent_id` donné à `Agent` n'est pas exporté |
 | Microsoft Agent Framework 1.29 | natif : `configure_otel_providers(enable_sensitive_data=True)` | GenAI `invoke_agent`, `chat`, `execute_tool` (semconv 1.37+) | appels de modèles et d'outils avec empreintes, identifiants d'appels d'outils et de réponses, agent tiré de `gen_ai.agent.id` et `gen_ai.agent.name` | aucune constatée |
 
-Codex CLI et Gemini CLI émettent aussi ces conventions, mais aucune capture n'a encore été faite pour eux.
+Codex CLI ne suit aucune de ces conventions : le récepteur a une table à part pour les appels d'outils de Codex, lus dans ses traces et ses événements de journal (capturés avec Codex 0.170.0 et 0.179.0, `gateway/tests/otlp_codex.rs`) ; voir le [guide Codex CLI](/fr/guides/codex/#opentelemetry). Aucune capture n'a encore été faite pour Gemini CLI.
 
 `opentelemetry-instrumentation-openai-v2` 2.4b0 exige `opentelemetry-util-genai` en version inférieure à 1.0 : les versions suivantes ont supprimé un module qu'il importe.
 

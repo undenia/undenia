@@ -108,7 +108,7 @@ El resultado final, todo el historial de mensajes de la ejecución (`pydantic_ai
 
 ## Qué agente se registra
 
-Los eventos se atribuyen al token de pasarela, nunca a lo que digan los spans. El agente nombrado por Pydantic AI (`Agent(name=...)`, `gen_ai.agent.name`) se guarda en `declared_agent_id`. Desde la versión 1.74, Pydantic AI pone el nombre del agente en cada span. Antes, solo lo lleva el span de la ejecución, y las llamadas exportadas antes que ese span (ejecuciones más largas que un lote de exportación, 5 segundos por defecto) toman el nombre de `service.name`; Pydantic AI 1.0 solo nombra su span de ejecución con `agent_name`, que el receptor no lee. El `AgentNameProcessor` del paquete auxiliar corrige ambos casos.
+Los eventos se atribuyen al token de pasarela, nunca a lo que digan los spans. El agente nombrado por Pydantic AI (`Agent(name=...)`, `gen_ai.agent.name`) se guarda en `declared_agent_id`. Desde la versión 1.74, Pydantic AI pone el nombre del agente en cada span. Antes, solo lo lleva el span de la ejecución, y las llamadas exportadas antes que ese span (ejecuciones más largas que un lote de exportación, 5 segundos por defecto) toman el nombre de `service.name`; Pydantic AI 1.0 solo nombra su span de ejecución con `agent_name`, que el receptor lee en los spans del scope `pydantic-ai`, para las llamadas exportadas junto con su span de ejecución. El `AgentNameProcessor` del paquete auxiliar corrige ambos casos sea cual sea el orden de exportación.
 
 ## Configuración más robusta
 
@@ -121,7 +121,7 @@ Los spans salen desde un hilo en segundo plano. Una pasarela caída, lenta o que
 ## Límites
 
 - Los spans llegan cuando terminan; la aplicación puede omitir algunos. El muestreo da una evidencia incompleta: mantenga el muestreador por defecto, siempre activo.
-- **`FallbackModel` en Pydantic AI 2.x**: cada intento fallido es un span hijo `model request attempt` del span `chat` que respondió. Por ahora, el receptor registra el intento fallido y descarta la llamada que respondió (su regla de envoltorios). Pydantic AI 1.x solo registra la llamada que respondió. Hay una corrección del receptor prevista.
+- **`FallbackModel` en Pydantic AI 2.x**: cada intento fallido es un span hijo `model request attempt` del span `chat` que respondió. El receptor lo registra como una llamada al modelo fallida propia (se facturó), y registra también la llamada que respondió. Pydantic AI 1.x solo registra la llamada que respondió.
 - En Pydantic AI, una llamada a modelo fallida no lleva los mensajes de entrada: su `llm.request` tiene `body_missing: true`.
 - El formato de datos antiguo de Pydantic AI (`InstrumentationSettings(version=1)`, solo 1.x) pone los mensajes en un atributo `events`, y `event_mode="logs"` en registros de log: el receptor no lee ninguno de los dos, así que los mensajes no quedan cubiertos por `body_sha256` (los argumentos y resultados de las herramientas sí). Mantenga el formato por defecto.
 - `instrument()` crea su propio proveedor de trazas: los spans de otras instrumentaciones (clientes HTTP, bases de datos) no van a la pasarela salvo que pase `tracer_provider=`.

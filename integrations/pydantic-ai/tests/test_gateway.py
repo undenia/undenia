@@ -89,7 +89,10 @@ def test_model_calls(
     spans = {s.span_id.hex(): s for s in load(version)}
     requests = [e for e in mine if e["kind"] == "llm.request"]
     responses = [e for e in mine if e["kind"] == "llm.response"]
-    assert len(requests) == len(responses) == 6
+    # Six calls, plus (2.x) the fallback's failed attempt, recorded on its own.
+    attempts = sum("pydantic_ai.model_request.attempt" in s.attrs for s in spans.values())
+    assert attempts == (1 if vtuple(version) >= (2,) else 0)
+    assert len(requests) == len(responses) == 6 + attempts
     for req, resp in zip(requests, responses, strict=True):
         span = spans[req["data"]["span_id"]]
         assert resp["data"]["span_id"] == req["data"]["span_id"]
@@ -165,13 +168,17 @@ def test_fallback_answer_is_recorded(
     replayed: tuple[Path, list[dict[str, Any]], tuple[bool, bool, str]], version: str
 ) -> None:
     _, evts, _ = replayed
-    models = [e["data"]["model"] for e in of(evts, version) if e["kind"] == "llm.response"]
-    if vtuple(version) >= (2,) and "gpt-backup" not in models:
-        pytest.xfail(
-            "receiver gap: Pydantic AI 2.x 'model request attempt' spans are read as model "
-            "calls and their parent, the answering call, is dropped (design 0018)"
-        )
-    assert "gpt-backup" in models
+    responses = [e["data"] for e in of(evts, version) if e["kind"] == "llm.response"]
+    backup = [d for d in responses if d["model"] == "gpt-backup"]
+    # The call that answered is recorded with its content hashes...
+    assert len(backup) == 1
+    assert "error" not in backup[0]
+    assert backup[0]["body_sha256"] != EMPTY
+    # ...and, in 2.x, the fallback's failed attempt too (it was billed), as
+    # a failed call of its own that does not hide its parent.
+    failed = [d for d in responses if d["model"] == "always-fails"]
+    assert len(failed) == (2 if vtuple(version) >= (2,) else 1)
+    assert all(d["error"] for d in failed)
 
 
 def pyd_version() -> tuple[int, ...]:

@@ -8,7 +8,7 @@ Starts, on loopback only, and runs the real Codex CLI headless (``codex exec``):
         ├─ stdio MCP server ─▶ undenia-gateway mcp-stdio ─▶ fake stdio MCP server
         ├─ Streamable HTTP MCP server ──▶ /mcp/docs ──────▶ fake HTTP MCP server
         ├─ OTLP traces ──▶ tap ──▶ /v1/otlp/traces (the gateway's receiver)
-        └─ OTLP logs ───▶ local collector (only to show what Codex's logs hold)
+        └─ OTLP logs ───▶ tap ──▶ /v1/otlp/logs   (hashed on arrival)
 
 ``config.toml`` is written by ``setup_codex.py install`` (which takes the MCP
 entries from ``undenia-gateway mcp-config --client codex``). The fake model
@@ -27,7 +27,10 @@ MCP tools. Scenarios:
 5. ``gateway down``: Codex fails, and nothing reaches the provider.
 
 At the end the gateway journal is exported, checked with both verifiers, and
-the script asserts which ``llm.*`` and ``mcp.*`` events are there and that no
+the script asserts which ``llm.*`` and ``mcp.*`` events are there (each tool
+call Codex made, built-in or MCP, once as a declared ``mcp.call`` /
+``mcp.result`` pair mapped by the receiver from Codex's traces, with the
+hashes of its arguments and output from Codex's log events) and that no
 prompt, answer, command, tool argument, tool result or token leaked.
 
 Usage (from integrations/codex, after ``cargo build -p undenia-gateway -p undenia-verify``)::
@@ -63,10 +66,11 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 
 from checks import (  # noqa: E402
+    CodexTool,
     Expectations,
+    check_codex_tools,
     check_export,
     count_leaks,
-    parse_events,
     summarize_otlp_json,
 )
 
@@ -90,9 +94,8 @@ UPSTREAM_CREDENTIAL = "upstream-credential-TEST"
 # Requests the fake provider received, for the checks and the fixtures.
 SEEN: list[dict[str, Any]] = []
 SEEN_LOCK = threading.Lock()
-# OTLP requests: what the tap forwarded to the gateway and what the log collector got.
+# OTLP requests the tap forwarded to the gateway's receiver (traces and logs).
 TAPPED: list[dict[str, Any]] = []
-LOGS: list[bytes] = []
 OTLP_LOCK = threading.Lock()
 GATEWAY_URL: list[str] = [""]
 
@@ -120,6 +123,17 @@ def tool_entries(request: dict[str, Any]) -> list[tuple[str | None, str]]:
 def offered_tools(request: dict[str, Any]) -> set[str]:
     """Offered tool names, prefixed by their namespace."""
     return {f"{ns}.{name}" if ns else name for ns, name in tool_entries(request)}
+
+
+# The tool calls of the session, as the receiver must record them from
+# Codex's traces: (call id, server, tool, success).
+CODEX_TOOLS = (
+    CodexTool("call_e2e_0", "codex:local", "exec_command", True),
+    CodexTool("call_e2e_1", "codex:local", "exec_command", True),
+    CodexTool("call_e2e_2", "records", "lookup", True),
+    CodexTool("call_e2e_3", "docs", "search", True),
+    CodexTool("call_e2e_4", "records", "drop_table", False),
+)
 
 
 def plan_for(model: str) -> list[tuple[str, dict[str, Any]]]:
@@ -198,6 +212,8 @@ class FakeOpenAI(BaseHTTPRequestHandler):
             )
             return
         item = next_item(request)
+        if item["type"] == "message" and os.environ.get("E2E_SLOW_FINAL"):
+            time.sleep(float(os.environ["E2E_SLOW_FINAL"]))
         usage = {
             "input_tokens": 21,
             "input_tokens_details": {"cached_tokens": 0},
@@ -323,7 +339,10 @@ class FakeMcpHttp(BaseHTTPRequestHandler):
 
 
 class OtlpTap(BaseHTTPRequestHandler):
-    """Forwards Codex's OTLP traces to the gateway's receiver and keeps what it saw."""
+    """Forwards Codex's OTLP exports to the gateway's receiver and keeps what it saw.
+
+    ``/v1/traces`` goes to ``/v1/otlp/traces``, ``/v1/logs`` to ``/v1/otlp/logs``.
+    """
 
     protocol_version = "HTTP/1.1"
 
@@ -333,24 +352,28 @@ class OtlpTap(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         length = int(self.headers.get("content-length", "0"))
         body = self.rfile.read(length)
+        signal = "logs" if self.path.split("?")[0].endswith("/logs") else "traces"
         headers = {
             k: v
             for k, v in self.headers.items()
             if k.lower() in {"content-type", "content-encoding", "authorization"}
         }
         req = urllib.request.Request(
-            f"{GATEWAY_URL[0]}/v1/otlp/traces", data=body, headers=headers, method="POST"
+            f"{GATEWAY_URL[0]}/v1/otlp/{signal}", data=body, headers=headers, method="POST"
         )
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 status, answer = resp.status, resp.read()
+                answer_type = resp.headers.get("content-type", "application/x-protobuf")
         except urllib.error.HTTPError as exc:
             status, answer = exc.code, exc.read()
+            answer_type = exc.headers.get("content-type", "application/x-protobuf")
         except OSError:
-            status, answer = 502, b""
+            status, answer, answer_type = 502, b"", "application/x-protobuf"
         with OTLP_LOCK:
             TAPPED.append(
                 {
+                    "signal": signal,
                     "status": status,
                     "authorized": "authorization" in {k.lower() for k in headers},
                     "content_type": headers.get("Content-Type", headers.get("content-type", "")),
@@ -359,30 +382,10 @@ class OtlpTap(BaseHTTPRequestHandler):
                 }
             )
         self.send_response(status)
-        self.send_header("content-type", "application/x-protobuf")
+        self.send_header("content-type", answer_type)
         self.send_header("content-length", str(len(answer)))
         self.end_headers()
         self.wfile.write(answer)
-
-
-class OtlpLogs(BaseHTTPRequestHandler):
-    """Collects Codex's OTLP log export (JSON) for inspection only."""
-
-    protocol_version = "HTTP/1.1"
-
-    def log_message(self, *args: Any) -> None:
-        return
-
-    def do_POST(self) -> None:
-        length = int(self.headers.get("content-length", "0"))
-        body = self.rfile.read(length)
-        with OTLP_LOCK:
-            LOGS.append(body)
-        self.send_response(200)
-        self.send_header("content-type", "application/json")
-        self.send_header("content-length", "2")
-        self.end_headers()
-        self.wfile.write(b"{}")
 
 
 def serve(handler: type[BaseHTTPRequestHandler]) -> int:
@@ -469,7 +472,7 @@ def codex_home(work: Path, name: str) -> tuple[Path, Path, dict[str, str]]:
         "XDG_STATE_HOME": str(home / ".state"),
         "XDG_CACHE_HOME": str(home / ".cache"),
         "NO_COLOR": "1",
-        "RUST_LOG": "warn",
+        "RUST_LOG": os.environ.get("E2E_RUST_LOG", "warn"),
     }
     return codex_dir, project, env
 
@@ -556,7 +559,6 @@ def main() -> int:
     provider_port = serve(FakeOpenAI)
     mcp_http_port = serve(FakeMcpHttp)
     tap_port = serve(OtlpTap)
-    logs_port = serve(OtlpLogs)
     gw_port, admin_port = free_port(), free_port()
     gateway = f"http://127.0.0.1:{gw_port}"
     GATEWAY_URL[0] = gateway
@@ -603,6 +605,9 @@ def main() -> int:
         k: v
         for k, v in os.environ.items()
         if not k.upper().startswith(("CODEX_", "OPENAI_", "OTEL_", "UNDENIA_", "XDG_", "RUST_"))
+        # A W3C trace context from the caller (often unsampled) would make
+        # Codex continue that trace and drop its own spans.
+        and k.upper() not in {"TRACEPARENT", "TRACESTATE"}
     }
     base_env = {
         **inherited,
@@ -658,19 +663,23 @@ def main() -> int:
         out = setup_check(home, "--otel")
         print(out.stdout.strip())
         check(out.returncode == 0, "setup_codex.py check --otel: nothing bypasses the gateway")
-        # Point the trace export at the tap (it forwards to the gateway's receiver),
-        # and the log export at the local collector, to see what each holds.
+        # Point both exports at the tap, which forwards them to the gateway's
+        # receiver and keeps a copy for the checks.
         endpoint = f"{gateway}/v1/otlp/traces"
+        logs_endpoint = f"{gateway}/v1/otlp/logs"
         check(endpoint in written, "OTel traces go to the gateway's receiver")
+        check(logs_endpoint in written, "OTel log events go to the gateway's receiver")
         written = written.replace(endpoint, f"http://127.0.0.1:{tap_port}/v1/traces")
-        if args.capture:  # JSON, to summarize the spans in the fixtures
-            written = written.replace('protocol = "binary"', 'protocol = "json"')
+        # Logs in OTLP/JSON, so that the checks can recompute the documented
+        # hashes of the tool arguments and outputs (the receiver takes both
+        # encodings); traces too with --capture, to summarize the spans.
         written = written.replace(
-            "[otel]\n",
-            "[otel]\nexporter = { otlp-http = { endpoint = "
-            f'"http://127.0.0.1:{logs_port}/v1/logs", protocol = "json" }} }}\n',
-            1,
+            f'endpoint = "{logs_endpoint}", protocol = "binary"',
+            f'endpoint = "http://127.0.0.1:{tap_port}/v1/logs", protocol = "json"',
         )
+        check(logs_endpoint not in written, "the log export goes through the tap")
+        if args.capture:
+            written = written.replace('protocol = "binary"', 'protocol = "json"')
         (home / "config.toml").write_text(written)
 
         env = {**base_env, **home_env}
@@ -709,7 +718,10 @@ def main() -> int:
             line = raw_line
             if line.startswith("headers_helper = "):
                 line = line.replace(str(token_file), str(missing))
-            lines.append(line.replace(endpoint, f"http://127.0.0.1:{free_port()}/v1/otlp/traces"))
+            line = line.replace(endpoint, f"http://127.0.0.1:{free_port()}/v1/otlp/traces")
+            lines.append(
+                line.replace(logs_endpoint, f"http://127.0.0.1:{free_port()}/v1/otlp/logs")
+            )
         (home3 / "config.toml").write_text("\n".join(lines) + "\n")
         code, took = run_codex(
             codex,
@@ -832,8 +844,9 @@ default_tools_approval_mode = "approve"
     with SEEN_LOCK:
         seen = list(SEEN)
     with OTLP_LOCK:
-        tapped = list(TAPPED)
-        logs = list(LOGS)
+        logs = [t["body"] for t in TAPPED if t["signal"] == "logs"]
+        all_tapped = list(TAPPED)
+        tapped = [t for t in all_tapped if t["signal"] == "traces"]
     (work / "requests.json").write_text(json.dumps(seen, indent=2) + "\n")
     models = {str(s["body"].get("model")) for s in seen}
     check("gpt-down" not in models, "gateway down: no call reached the provider")
@@ -879,10 +892,20 @@ default_tools_approval_mode = "approve"
         count_leaks(trace_bytes, content_markers) == 0,
         "Codex traces carry no prompt, answer, command, argument or result",
     )
+    check(bool(logs), f"Codex exported log events to the gateway's receiver ({len(logs)} requests)")
+    check(
+        all(t["status"] == 200 and t["authorized"] for t in all_tapped if t["signal"] == "logs"),
+        "the receiver accepted every log export (token from the headers helper)",
+    )
     log_bytes = b"".join(logs)
     check(
         SHELL_OUT.encode() in log_bytes and STDIO_ARG.encode() in log_bytes,
-        "Codex log events carry tool arguments and outputs in clear (never send them to the chain)",
+        "Codex log events carry tool arguments and outputs in clear (the receiver hashes them)",
+    )
+    gateway_log = (work / "gateway.log").read_bytes()
+    check(
+        count_leaks(gateway_log, [*content_markers, HTTP_ARG, HTTP_RESULT]) == 0,
+        "the gateway's own log holds no tool argument or output",
     )
 
     export = work / "export.jsonl"
@@ -932,10 +955,6 @@ default_tools_approval_mode = "approve"
     check(py.returncode == 0, "undenia-verify-py: intact")
 
     raw = export.read_bytes()
-    events = parse_events(raw)
-    declared = [e for e in events if e["data"].get("source") == "declared"]
-    print(f"declared events recorded from Codex's traces by the receiver: {len(declared)}")
-
     if args.capture:
         args.capture.mkdir(parents=True, exist_ok=True)
         (args.capture / "requests.json").write_text(json.dumps(seen, indent=2) + "\n")
@@ -946,6 +965,17 @@ default_tools_approval_mode = "approve"
             **summarize_otlp_json([*logs, *(t["body"] for t in tapped)]),
         }
         (args.capture / "otlp.json").write_text(json.dumps(summary, indent=2) + "\n")
+        # Raw OTLP/JSON requests, one per line (content in clear: fixtures
+        # are made from them by e2e/fixtures.py, which replaces it).
+        (args.capture / "otlp-traces.jsonl").write_bytes(
+            b"".join(t["body"].replace(b"\n", b"") + b"\n" for t in tapped)
+        )
+        (args.capture / "otlp-logs.jsonl").write_bytes(
+            b"".join(body.replace(b"\n", b"") + b"\n" for body in logs)
+        )
+
+    for line in check_codex_tools(raw, logs, CODEX_TOOLS, agent="codex-e2e"):
+        print("ok   " + line)
 
     secrets = {
         "prompt": PROMPT_TEXT,

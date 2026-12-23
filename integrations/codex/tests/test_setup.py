@@ -220,11 +220,29 @@ def test_otel_traces_to_receiver(home: Path, capsys: pytest.CaptureFixture[str])
     assert otel["trace_exporter"] == {
         "otlp-http": {"endpoint": f"{GW}/v1/otlp/traces", "protocol": "binary"}
     }
+    assert otel["exporter"] == {
+        "otlp-http": {"endpoint": f"{GW}/v1/otlp/logs", "protocol": "binary"}
+    }
     assert otel["headers_helper"] == "undenia-gateway mcp-headers --token-file '/home/a b/tok'"
     assert otel["log_user_prompt"] is False
     out = capsys.readouterr().out
     assert "log_user_prompt: set to false" in out
-    assert "Codex log events carry tool arguments and outputs in clear" in out
+    assert "otel.exporter (logs): replaced by the gateway's receiver (it was 'statsig')" in out
+    assert sc.check_config(read(home), GW, otel=True) == []
+    # Idempotent: a second run keeps the gateway's log exporter without a note.
+    assert install(home, http=["github"], rotated_path=tok, otel=True) == 0
+    assert "replaced" not in capsys.readouterr().out
+
+
+def test_log_exporter_elsewhere_is_reported(home: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    collector = '{ otlp-http = { endpoint = "https://collector/v1/logs" } }'
+    (home / "config.toml").write_text(USER_CONFIG + f"\n[otel]\nexporter = {collector}\n")
+    assert install(home, http=["github"]) == 0
+    assert "Codex log events carry tool arguments and outputs in clear" in (capsys.readouterr().out)
+    problems = sc.check_config(read(home), GW, otel=True)
+    assert "otel.exporter does not send log events to the gateway's receiver" in problems
+    assert install(home, http=["github"], rotated_path="/tok", otel=True) == 0
+    assert "(it was 'https://collector/v1/logs')" in capsys.readouterr().out
     assert sc.check_config(read(home), GW, otel=True) == []
 
 
@@ -368,6 +386,7 @@ def test_check_cli(
     assert run_check(home, "--otel") == 1
     out = capsys.readouterr().out
     assert "trace_exporter does not send traces" in out
+    assert "otel.exporter does not send log events" in out
     assert "headers_helper does not read" in out
     monkeypatch.setenv("OPENAI_API_KEY", "x")
     assert run_check(home) == 0

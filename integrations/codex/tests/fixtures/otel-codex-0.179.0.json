@@ -21,7 +21,6 @@
    "conversation.id",
    "duration_ms",
    "endpoint",
-   "error.message",
    "event.name",
    "event.timestamp",
    "http.response.status_code",

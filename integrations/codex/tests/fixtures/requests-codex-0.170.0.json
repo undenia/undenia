@@ -1,0 +1,3273 @@
+[
+ {
+  "path": "/v1/analytics/codex/turn-costs",
+  "body": {
+   "model": null,
+   "stream": null,
+   "store": null,
+   "tool_choice": null,
+   "parallel_tool_calls": null,
+   "instructions": null,
+   "tools": [],
+   "input": []
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-76f2-7532-aa05-4958359d2b79",
+     "call_id": "call_e2e_0",
+     "output": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-76f2-7532-aa05-4958359d2b79",
+     "call_id": "call_e2e_0",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_1",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_1"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-7751-7c92-b40d-b56e96d5fcc7",
+     "call_id": "call_e2e_1",
+     "output": "<content>"
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-76f2-7532-aa05-4958359d2b79",
+     "call_id": "call_e2e_0",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_1",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_1"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-7751-7c92-b40d-b56e96d5fcc7",
+     "call_id": "call_e2e_1",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_2",
+     "name": "lookup",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_2"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77aa-7210-bf2a-4db071de8ae6",
+     "call_id": "call_e2e_2",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-76f2-7532-aa05-4958359d2b79",
+     "call_id": "call_e2e_0",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_1",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_1"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-7751-7c92-b40d-b56e96d5fcc7",
+     "call_id": "call_e2e_1",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_2",
+     "name": "lookup",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_2"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77aa-7210-bf2a-4db071de8ae6",
+     "call_id": "call_e2e_2",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_3",
+     "name": "search",
+     "namespace": "mcp__docs",
+     "arguments": "<content>",
+     "call_id": "call_e2e_3"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77d6-7861-b53a-38554d2f5b9d",
+     "call_id": "call_e2e_3",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-test",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0eb414b2-2af7-5111-93e3-f7f5896f8189",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e118ab32ac5a",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7686-7f70-b063-e12169f4dba4",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-768e-7911-9d98-71157da552ac",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-76f2-7532-aa05-4958359d2b79",
+     "call_id": "call_e2e_0",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_1",
+     "name": "exec_command",
+     "arguments": "<content>",
+     "call_id": "call_e2e_1"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-7751-7c92-b40d-b56e96d5fcc7",
+     "call_id": "call_e2e_1",
+     "output": "<content>"
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_2",
+     "name": "lookup",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_2"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77aa-7210-bf2a-4db071de8ae6",
+     "call_id": "call_e2e_2",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_3",
+     "name": "search",
+     "namespace": "mcp__docs",
+     "arguments": "<content>",
+     "call_id": "call_e2e_3"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77d6-7861-b53a-38554d2f5b9d",
+     "call_id": "call_e2e_3",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_4",
+     "name": "drop_table",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_4"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-77f8-77a3-a711-f9b0739119fe",
+     "call_id": "call_e2e_4",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/analytics/codex/turn-costs",
+  "body": {
+   "model": null,
+   "stream": null,
+   "store": null,
+   "tool_choice": null,
+   "parallel_tool_calls": null,
+   "instructions": null,
+   "tools": [],
+   "input": []
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "always-fails",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_57396e25-efe8-50e8-ae33-80d25b0c0917",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7a61-7880-882b-99fc65102fa3",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7a61-7880-882b-9a0e03f92342",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7a7d-7233-9107-7b97fc7ff0a6",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/analytics/codex/turn-costs",
+  "body": {
+   "model": null,
+   "stream": null,
+   "store": null,
+   "tool_choice": null,
+   "parallel_tool_calls": null,
+   "instructions": null,
+   "tools": [],
+   "input": []
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-short",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_3f994165-ffe3-5f01-b170-51016cada851",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e6e-71a0-8ce8-9d113708fac2",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e6e-71a0-8ce8-9d2c3637605f",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e9d-7e80-9879-01dc0a59ed19",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-short",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_3f994165-ffe3-5f01-b170-51016cada851",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e6e-71a0-8ce8-9d113708fac2",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e6e-71a0-8ce8-9d2c3637605f",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-7e9d-7e80-9879-01dc0a59ed19",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "lookup",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-7ee1-7582-a42d-14e282424a24",
+     "call_id": "call_e2e_0",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-managed",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0264f23d-7df7-5ab1-a364-199b4813e4a2",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-822f-7530-9903-415c5f47127d",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-822f-7530-9903-4166f0a2d9d7",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-8253-70d1-9893-4f2d4a10f749",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-managed",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "request_user_input",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "get_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "create_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "update_goal",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_0264f23d-7df7-5ab1-a364-199b4813e4a2",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-822f-7530-9903-415c5f47127d",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-822f-7530-9903-4166f0a2d9d7",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-8253-70d1-9893-4f2d4a10f749",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "function_call",
+     "status": "completed",
+     "id": "fc_e2e_0",
+     "name": "lookup",
+     "namespace": "mcp__records",
+     "arguments": "<content>",
+     "call_id": "call_e2e_0"
+    },
+    {
+     "type": "function_call_output",
+     "id": "fco_01a2a037-8375-7312-9c47-cbd790c1fd40",
+     "call_id": "call_e2e_0",
+     "output": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

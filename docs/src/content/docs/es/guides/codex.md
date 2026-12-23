@@ -71,7 +71,13 @@ Codex lee un archivo de administración que los usuarios no pueden anular: `/etc
 
 Codex exporta dos tipos de telemetría. Sus **trazas** contienen los nombres de los spans y de las herramientas, los identificadores de llamada, las duraciones, los tokens consumidos y tamaños, pero ningún prompt, comando, argumento ni resultado. Sus **eventos de log** contienen en claro los argumentos de las herramientas y los primeros 2 KiB de cada resultado.
 
-`install --otel --token-file <archivo>` envía las trazas al receptor de la pasarela (`/v1/otlp/traces`), autenticadas por `undenia-gateway mcp-headers` (Codex no puede leer una variable en las cabeceras OTel). Hoy el receptor acepta estas trazas pero no registra nada de ellas: los spans de Codex todavía no siguen una convención que el receptor sepa traducir. No envíe nunca los eventos de log de Codex a la cadena ni a un colector en el que no confíe.
+`install --otel --token-file <archivo>` envía ambos al receptor de la pasarela (`/v1/otlp/traces` y `/v1/otlp/logs`), autenticados por `undenia-gateway mcp-headers` (Codex no puede leer una variable en las cabeceras OTel). El receptor convierte cada llamada a herramienta de Codex, herramientas integradas incluidas, en un evento `mcp.call` y un evento `mcp.result` declarados por Codex:
+
+- `server` es `codex:local` para una herramienta integrada (comando de shell, edición de archivos...) y el nombre del servidor MCP para una herramienta MCP; `tool` y `call_id` son los de Codex;
+- `status` es `ok`, o `error` (con `error: tool_failed`) cuando Codex indica que la llamada falló;
+- `args_sha256` y `result_sha256` son hashes del evento de log `codex.tool_result` de la llamada: el receptor calcula el hash de los argumentos y del resultado en cuanto llega el log y no guarda ninguno de los dos. El resultado es la vista previa de Codex, cortada en `otel.tool_result.max_bytes` (2 KiB por defecto); `result_truncated: true` indica que se cortó.
+
+Un span de llamada a herramienta espera su evento de log, que Codex exporta por separado, hasta `otlp.logs_wait_ms` (2 segundos por defecto); sin él, los hashes se marcan como ausentes (`args_missing`, `result_missing`). Los demás spans y eventos de log de Codex no dan ningún evento. Envíe los eventos de log de Codex solo a la pasarela o a un colector de confianza.
 
 ## Qué se registra
 
@@ -82,21 +88,22 @@ Codex exporta dos tipos de telemetría. Sus **trazas** contienen los nombres de 
 | una llamada a una herramienta MCP | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | una llamada denegada por la política de la pasarela | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | una llamada que necesita la aprobación de una persona | `approval.requested`, `approval.decided` |
-| una herramienta integrada (comando de shell, edición de archivos) | ningún evento propio: sus argumentos y su resultado forman parte de la siguiente llamada al modelo, registrada por hash |
+| una herramienta integrada (comando de shell, edición de archivos) | con `--otel`: `mcp.call`, `mcp.result` declarados por Codex (`server: codex:local`); si no, ningún evento propio, sus argumentos y su resultado forman parte de la siguiente llamada al modelo, registrada por hash |
+| cualquier llamada a herramienta, con `--otel` | también `mcp.call`, `mcp.result` declarados por Codex, a través del receptor OTLP (`convention: codex`) |
 
-Cada evento se atribuye al agente del token de la pasarela.
+Cada evento se atribuye al agente del token de la pasarela. Con `--otel`, una llamada a una herramienta MCP aparece dos veces: observada por la pasarela camino del servidor, y declarada por Codex. Compararlas revela una llamada que no pasó por la pasarela.
 
 ## Modelo de confianza, en pocas palabras
 
-Codex no declara nada por sí mismo: la pasarela ve las llamadas porque pasan por ella, y firma lo que ha visto. Quien controle la máquina de Codex puede dejar de usar la pasarela, pero no puede hacer que firme una llamada que no la ha atravesado. Si la pasarela está caída, las llamadas al modelo y las llamadas a herramientas envueltas fallan: nada ocurre sin quedar registrado. Codex reintenta la conexión sin límite; `features.unbounded_connection_retries = false` hace que se detenga enseguida. Si el receptor de telemetría está caído, Codex solo muestra un aviso.
+Las llamadas al modelo y a herramientas MCP no las declara Codex: la pasarela las ve porque pasan por ella, y firma lo que ha visto. Las llamadas a herramientas que vienen de la telemetría de Codex (`--otel`) son lo que Codex declara: firmadas por la pasarela y atribuidas al token, pero no observadas. Quien controle la máquina de Codex puede dejar de usar la pasarela, pero no puede hacer que firme una llamada que no la ha atravesado. Si la pasarela está caída, las llamadas al modelo y las llamadas a herramientas envueltas fallan: nada ocurre sin quedar registrado. Codex reintenta la conexión sin límite; `features.unbounded_connection_retries = false` hace que se detenga enseguida. Si el receptor de telemetría está caído, Codex solo muestra un aviso.
 
 ## Evitar que se esquive
 
-Las herramientas integradas (el shell, que también edita archivos) se ejecutan dentro de Codex, así que la pasarela no puede verlas como llamadas a herramientas: limítelas con los ajustes de sandbox y de aprobación de Codex. Los perfiles, `--oss`, `-c model_provider=...` y el inicio de sesión con ChatGPT pueden elegir otro proveedor: `check` avisa de los perfiles, y `requirements.toml` se impone a todos ellos. No deje claves de proveedor en la máquina de Codex y bloquee el acceso directo a los proveedores, como describe la sección [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) de la pasarela.
+Las herramientas integradas (el shell, que también edita archivos) se ejecutan dentro de Codex, así que la pasarela no puede observarlas: con `--otel` Codex las declara, y puede limitarlas con los ajustes de sandbox y de aprobación de Codex. Los perfiles, `--oss`, `-c model_provider=...` y el inicio de sesión con ChatGPT pueden elegir otro proveedor: `check` avisa de los perfiles, y `requirements.toml` se impone a todos ellos. No deje claves de proveedor en la máquina de Codex y bloquee el acceso directo a los proveedores, como describe la sección [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) de la pasarela.
 
 ## Límites
 
-- Las herramientas integradas no se registran como eventos propios; su contenido solo queda cubierto por el hash de la siguiente llamada al modelo.
+- Las herramientas integradas solo se registran como eventos propios con `--otel`, declaradas por Codex; el hash de su resultado cubre la vista previa de Codex (2 KiB por defecto), no el resultado completo. Una llamada que Codex interrumpe antes de terminar no tiene evento `codex.tool_result` y no se registra.
 - El historial local de Codex guarda los prompts y las respuestas en claro en su máquina.
 - Con un exportador de logs OTLP configurado, Codex pide al proveedor el coste de los turnos a través de la pasarela; esos intercambios se registran con su propio `endpoint`.
 - Codex 0.160 hace pasar las llamadas al modelo y MCP pero no puede autenticar la exportación de sus trazas; Codex 0.140 no puede usar un archivo de token para los servidores MCP remotos.
