@@ -13,7 +13,7 @@
  * @module
  */
 import { randomUUID } from "node:crypto";
-import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
+import { appendFileSync, closeSync, fstatSync, ftruncateSync, mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync, writeSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 import type { Client } from "@undenia/sdk";
@@ -74,13 +74,13 @@ function errorName(e: unknown): string {
 export function writeLog(path: string, record: Record<string, unknown>): void {
   try {
     mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    let fd = openSync(path, "a", 0o600);
-    if (fstatSync(fd).size > MAX_LOG_BYTES) {
-      closeSync(fd);
-      renameSync(path, `${path}.1`);
-      fd = openSync(path, "a", 0o600);
-    }
+    const fd = openSync(path, "a+", 0o600);
     try {
+      if (fstatSync(fd).size > MAX_LOG_BYTES) {
+        // Rotate through the open file: the previous log goes to `.1`, then this one starts again.
+        writeFileSync(`${path}.1`, readFileSync(fd), { mode: 0o600 });
+        ftruncateSync(fd, 0);
+      }
       writeSync(fd, `${JSON.stringify({ time: new Date().toISOString(), ...record })}\n`);
     } finally {
       closeSync(fd);

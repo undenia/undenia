@@ -143,6 +143,13 @@ function atomicWrite(path: string, content: string, mode: number): void {
   renameSync(tmp, path);
 }
 
+/** `url` without its trailing slashes (no regular expression: the URL is user input). */
+export function stripSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url[end - 1] === "/") end--;
+  return url.slice(0, end);
+}
+
 // -- MCP settings ---------------------------------------------------------------
 
 export interface McpServer {
@@ -181,7 +188,8 @@ export function readMcpServers(path: string, gateway?: string): McpServer[] {
       let routed: boolean;
       try {
         const u = new URL(url);
-        routed = /\/mcp\/[^/]+\/?$/.test(u.pathname) && (!gateway || url.startsWith(gateway.replace(/\/+$/, "")));
+        const parts = u.pathname.split("/").filter(Boolean);
+        routed = parts.length >= 2 && parts[parts.length - 2] === "mcp" && (!gateway || url.startsWith(stripSlashes(gateway)));
       } catch {
         routed = false;
       }
@@ -416,8 +424,8 @@ export function check(o: CheckOptions): CheckReport {
       const last = typeof data?.lastUsedProvider === "string" ? data.lastUsedProvider : undefined;
       const settings = asObj(asObj(asObj(data?.providers)?.[last ?? ""])?.settings);
       const baseUrl = typeof settings?.baseUrl === "string" ? settings.baseUrl : undefined;
-      if (!baseUrl || !baseUrl.startsWith(o.gateway.replace(/\/+$/, ""))) {
-        problems.push(`Cline's current provider (${last ?? "none"}) does not go through ${o.gateway}: run \`cline auth -p openai -k "$UNDENIA_TOKEN" -b ${o.gateway.replace(/\/+$/, "")}/openai/v1 -m <model>\``);
+      if (!baseUrl || !baseUrl.startsWith(stripSlashes(o.gateway))) {
+        problems.push(`Cline's current provider (${last ?? "none"}) does not go through ${o.gateway}: run \`cline auth -p openai -k "$UNDENIA_TOKEN" -b ${stripSlashes(o.gateway)}/openai/v1 -m <model>\``);
       } else notes.push(`provider ${last} goes through the gateway`);
     } catch (e) {
       problems.push(`${o.providers}: ${(e as Error).name === "SyntaxError" ? "not valid JSON" : (e as Error).message}`);

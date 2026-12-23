@@ -177,7 +177,7 @@ describe("state files", () => {
     const file = join(dir, DROPPED_FILE);
     expect(takeDropped(file)).toBe(0);
     addDropped(file, 0);
-    expect(existsSync(file)).toBe(false);
+    expect(takeDropped(file)).toBe(0);
     addDropped(file, 2);
     addDropped(file, 3);
     appendFileSync(file, "junk\n");

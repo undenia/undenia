@@ -22,6 +22,7 @@ import {
   knownHooksDirs,
   MARKER,
   quotedStrings,
+  stripSlashes,
   readMcpServers,
   uninstall,
 } from "../src/install.js";
@@ -78,6 +79,12 @@ describe("hook files", () => {
     expect(text.startsWith("#!/bin/sh\n")).toBe(true);
     expect(text).toContain(MARKER);
     expect(text).toContain(`exec '/opt/my node/bin/node' '/x/it'"'"'s/cli.js' hook --config '/c.json'`);
+  });
+
+  it("strips trailing slashes without a regular expression", () => {
+    expect(stripSlashes("http://gw:8787///")).toBe("http://gw:8787");
+    expect(stripSlashes("/")).toBe("");
+    expect(stripSlashes("x")).toBe("x");
   });
 
   it("reads back the quoted paths in one pass", () => {
