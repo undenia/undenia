@@ -1,0 +1,92 @@
+{
+  "key": "strands",
+  "title": "Strands Agents",
+  "kind": "setup",
+  "guide": "strands",
+  "workflow": "integrations-strands.yml",
+  "readme": "integrations/strands/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Strands' own OpenTelemetry spans go to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les spans OpenTelemetry de Strands vont au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: los spans OpenTelemetry de Strands van al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "Strands Agents (Python)",
+      "package": "strands-agents",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/strands/pyproject.toml"
+      },
+      "lowest": "1.36.0",
+      "locked": {
+        "uv_lock": "integrations/strands/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "Older releases flush the exporter in the agent's thread after every span: a slow gateway would slow the agent.",
+        "fr": "Les versions plus anciennes vident l'exportateur dans le fil de l'agent après chaque span : une passerelle lente ralentirait l'agent.",
+        "es": "Las versiones anteriores vacían el exportador en el hilo del agente tras cada span: una pasarela lenta ralentizaría al agente."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-strands.yml",
+            "pattern": "strands-agents\\[openai,otel\\]==(\\S+?)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "strands"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Strands Agents (TypeScript)",
+      "package": "@strands-agents/sdk",
+      "registry": "npm",
+      "supported": {
+        "package_json": {
+          "file": "integrations/strands/typescript/package.json",
+          "field": "dependencies"
+        }
+      },
+      "lowest": "1.20.0",
+      "locked": "1.29.0",
+      "canary": "latest",
+      "note": {
+        "en": "1.20.0 is the first release that puts traceAttributes (the agent's identity) on model and tool spans.",
+        "fr": "1.20.0 est la première version qui place traceAttributes (l'identité de l'agent) sur les spans de modèle et d'outil.",
+        "es": "1.20.0 es la primera versión que pone traceAttributes (la identidad del agente) en los spans de modelo y de herramienta."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-strands.yml",
+            "pattern": "LOWEST_TS: \"@strands-agents/sdk@(\\S+?)\""
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/strands/typescript/package-lock.json",
+            "pattern": "\"node_modules/@strands-agents/sdk\": \\{\\s*\"version\": \"([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "strands"
+          }
+        }
+      ]
+    }
+  ]
+}
