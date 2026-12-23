@@ -24,7 +24,7 @@ const cliJs = resolve(here, "..", "dist", "cli.js");
 
 function check(condition, message) {
   console.log(`${condition ? "ok  " : "FAIL"} ${message}`);
-  if (!condition) process.exit(1);
+  if (!condition) throw new Error(`check failed: ${message}`);
 }
 
 if (process.platform !== "win32") {

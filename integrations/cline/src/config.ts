@@ -8,7 +8,7 @@
  * VS Code is usually started without the user's shell environment).
  * @module
  */
-import { readFileSync, statSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 
@@ -137,12 +137,18 @@ export function loadConfig(path: string): HookConfig {
 
 /** The token in `path`; refused when the file is readable by others (POSIX). */
 export function readTokenFile(path: string, platform: NodeJS.Platform = process.platform): string {
-  const info = statSync(path);
-  if (platform !== "win32" && (info.mode & 0o077) !== 0) throw new ConfigError("the token file must be readable by its owner only (chmod 600)");
-  if (info.size > MAX_TOKEN_BYTES) throw new ConfigError("the token file is too large");
-  const token = readFileSync(path, "utf8").trim();
-  if (!token) throw new ConfigError("the token file is empty");
-  return token;
+  // One open file: the checks and the read are about the same file.
+  const fd = openSync(path, "r");
+  try {
+    const info = fstatSync(fd);
+    if (platform !== "win32" && (info.mode & 0o077) !== 0) throw new ConfigError("the token file must be readable by its owner only (chmod 600)");
+    if (info.size > MAX_TOKEN_BYTES) throw new ConfigError("the token file is too large");
+    const token = readFileSync(fd, "utf8").trim();
+    if (!token) throw new ConfigError("the token file is empty");
+    return token;
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** `UNDENIA_TOKEN` from the environment, else the token file, else undefined. */

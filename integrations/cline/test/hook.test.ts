@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
@@ -180,7 +180,7 @@ describe("state files", () => {
     expect(existsSync(file)).toBe(false);
     addDropped(file, 2);
     addDropped(file, 3);
-    writeFileSync(file, `${readFileSync(file, "utf8")}junk\n`);
+    appendFileSync(file, "junk\n");
     expect(takeDropped(file)).toBe(5);
     expect(takeDropped(file)).toBe(0);
     addDropped(join(file, "sub", "f"), 1);

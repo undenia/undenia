@@ -103,7 +103,7 @@ export async function startFakeProvider({ key, workdir = () => "." } = {}) {
       const usage = { ...base, choices: [], usage: { prompt_tokens: 9, completion_tokens: 3, total_tokens: 12 } };
       const native = Array.isArray(body.tools) && body.tools.length > 0;
       if (native) {
-        const plan = (NATIVE[model] ?? NATIVE["fake-one"])(workdir());
+        const plan = (Object.hasOwn(NATIVE, model) ? NATIVE[model] : NATIVE["fake-one"])(workdir());
         const done = messages.filter((m) => m.role === "tool").length;
         const names = body.tools.map((t) => t.function?.name);
         let call;
@@ -126,7 +126,7 @@ export async function startFakeProvider({ key, workdir = () => "." } = {}) {
           usage,
         ]);
       }
-      const plan = (LEGACY[model] ?? LEGACY["fake-one"])(workdir());
+      const plan = (Object.hasOwn(LEGACY, model) ? LEGACY[model] : LEGACY["fake-one"])(workdir());
       const turn = messages.filter((m) => m.role === "assistant").length;
       const text = turn < plan.length ? plan[turn] : xml("attempt_completion", { result: ANSWER_TEXT });
       return sse(res, [

@@ -305,9 +305,44 @@ export interface CheckReport {
   notes: string[];
 }
 
+/** The single-quoted strings of a hook file we wrote (POSIX `'"'"'` and PowerShell `''` escapes), in one pass. */
+export function quotedStrings(text: string): string[] {
+  const out: string[] = [];
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] !== "'") {
+      i++;
+      continue;
+    }
+    let value = "";
+    i++;
+    while (i < text.length) {
+      const c = text[i]!;
+      if (c !== "'") {
+        value += c;
+        i++;
+      } else if (text[i + 1] === "'") {
+        value += "'";
+        i += 2;
+      } else if (text.startsWith(`"'"'`, i + 1)) {
+        value += "'";
+        i += 5;
+      } else {
+        i++;
+        break;
+      }
+    }
+    out.push(value);
+  }
+  return out;
+}
+
 function scriptTargets(path: string): string[] {
-  const text = readFileSync(path, "utf8");
-  return [...text.matchAll(/'((?:[^']|'"'"')+)'/g)].map((m) => m[1]!.replace(/'"'"'/g, "'").replace(/''/g, "'"));
+  // The quoted paths of the command line (Node.js, cli.js, the configuration); not PowerShell's own strings.
+  const line = readFileSync(path, "utf8")
+    .split(/\r?\n/)
+    .find((l) => l.startsWith("exec ") || l.trimStart().startsWith("& "));
+  return line ? quotedStrings(line) : [];
 }
 
 /** Report everything that would stop events from being declared, or that bypasses the gateway. */

@@ -21,6 +21,7 @@ import {
   isOurs,
   knownHooksDirs,
   MARKER,
+  quotedStrings,
   readMcpServers,
   uninstall,
 } from "../src/install.js";
@@ -77,6 +78,12 @@ describe("hook files", () => {
     expect(text.startsWith("#!/bin/sh\n")).toBe(true);
     expect(text).toContain(MARKER);
     expect(text).toContain(`exec '/opt/my node/bin/node' '/x/it'"'"'s/cli.js' hook --config '/c.json'`);
+  });
+
+  it("reads back the quoted paths in one pass", () => {
+    expect(quotedStrings(`exec '/a b/node' '/x/it'"'"'s/cli.js' hook --config '/c.json'`)).toEqual(["/a b/node", "/x/it's/cli.js", "/c.json"]);
+    expect(quotedStrings("  & 'C:\\it''s\\node.exe' 'unterminated")).toEqual(["C:\\it's\\node.exe", "unterminated"]);
+    expect(quotedStrings("'" + "/".repeat(50_000))).toHaveLength(1);
   });
 
   it("a PowerShell script that passes the payload bytes through a file", () => {
