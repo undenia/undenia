@@ -175,6 +175,9 @@ second entry.
   `<service name>:local` (Dify puts the MCP server in its own
   `dify.tool.provider_id` attribute, which the gateway does not read yet).
   Observed MCP calls carry the server.
+- **Traces also declare some of Dify's own operations as tools**: the
+  conversation name generation appears as a tool call `generate_name` (its
+  model call is observed separately by the gateway).
 - **Dify's built-in tools, plugin tools, code nodes, HTTP request nodes and
   knowledge retrieval** do not cross the gateway: only traces record them, as
   declared events.
