@@ -40,6 +40,11 @@ PARTS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {
     "response": (("gen_ai.output.messages",), ("gen_ai.content.completion", "gen_ai.choice")),
     "args": (("gen_ai.tool.call.arguments", "tool_arguments"), ("gen_ai.tool.message",)),
     "result": (("gen_ai.tool.call.result", "tool_response"), ("gen_ai.choice",)),
+    # Fallback of a tool call whose span has none of the "args" content
+    # (Strands Python before 1.51, latest conventions: messages in
+    # `gen_ai.client.inference.operation.details` events).
+    "args_fallback": (("gen_ai.input.messages",), ()),
+    "result_fallback": (("gen_ai.output.messages",), ()),
 }
 EMPTY = content_sha256(b"")
 
@@ -87,7 +92,18 @@ class SpanData:
         return self.status == STATUS_ERROR
 
     def content(self, part: str) -> dict[str, Any] | None:
-        """The value the receiver hashes for ``part``, or None when there is none."""
+        """The value the receiver hashes for ``part``, or None when there is none.
+
+        A tool span without arguments of its own falls back to its messages
+        (``args_fallback`` / ``result_fallback``), as the receiver does.
+        """
+        value = self.own_content(part)
+        if value is None and part in ("args", "result") and self.own_content("args") is None:
+            value = self.own_content(f"{part}_fallback")
+        return value
+
+    def own_content(self, part: str) -> dict[str, Any] | None:
+        """The content of ``part`` alone, without fallback."""
         keys, names = PARTS[part]
         attrs = {k: v for k, v in self.attrs.items() if k in keys}
         events = []

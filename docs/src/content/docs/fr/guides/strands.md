@@ -110,7 +110,7 @@ content_sha256({"attributes": {}, "events": [
 
 ### Quelles conventions
 
-Gardez les conventions par défaut de Strands. Avec `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, Strands pour Python avant 1.51 ne place les arguments et résultats des outils que sous une forme que le récepteur ne lit pas encore pour les appels d'outil : ces appels sont enregistrés avec `args_missing` / `result_missing`. Les deux modes fonctionnent en TypeScript et en Python à partir de 1.51.
+Les deux modes fonctionnent. Les conventions par défaut de Strands sont le choix le plus simple. Avec `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, Strands pour Python avant 1.51 ne transmet les arguments et le résultat d'un outil que sous forme de messages (`gen_ai.input.messages` / `gen_ai.output.messages` dans les événements `gen_ai.client.inference.operation.details` du span de l'outil) : le récepteur les hache comme `args_sha256` et `result_sha256` de l'appel (avec l'événement, comme dans la formule ci-dessus). Python à partir de 1.51 et TypeScript les placent dans `gen_ai.tool.call.arguments` / `gen_ai.tool.call.result`, qui sont alors hachés.
 
 ## Ce qui est enregistré
 
