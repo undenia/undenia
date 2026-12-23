@@ -139,7 +139,7 @@ Testé avec des requêtes OTLP capturées depuis chaque instrumentation (`gatewa
 | OpenInference, `openinference-instrumentation-openai` 0.1.81 | spans `LLM`, `EMBEDDING`, `TOOL`, `AGENT`, messages aplatis | appels de modèles et d'outils avec empreintes |
 | Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | appels de modèles et d'outils avec empreintes ; agent tiré de `functionId` |
 | Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | appels de modèles et d'outils avec empreintes |
-| OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | prompts et réponses aplatis | appels de modèles avec empreintes (tests unitaires uniquement) |
+| OpenLLMetry 0.64 (SDK Traceloop ; instrumentations OpenAI, Anthropic, LangChain, MCP), `Traceloop.init(exporter=OTLPSpanExporter())` | spans d'appel de modèle avec `gen_ai.input.messages` / `gen_ai.output.messages`, spans d'outil `@tool` et LangChain, spans `@agent` / workflow ; avant 0.55, attributs aplatis `gen_ai.prompt.N.*` et `llm.request.type` | appels de modèles avec empreintes (aussi 0.53 et 0.56, `gateway/tests/otlp_openllmetry.rs`) ; appels d'outil sans empreinte des arguments et résultats `@tool` (`traceloop.entity.*` non lus) ; spans d'outil MCP non reconnus ; voir le [guide OpenLLMetry](/fr/guides/openllmetry/) |
 
 ### Frameworks d'agents
 
