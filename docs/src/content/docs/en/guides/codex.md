@@ -71,7 +71,13 @@ Codex reads an administrator file that users cannot override: `/etc/codex/requir
 
 Codex exports two kinds of telemetry. Its **traces** hold span names, tool names, call ids, durations, token counts and sizes, but no prompt, command, argument or result. Its **log events** hold the tool arguments and the first 2 KiB of each tool output in clear.
 
-`install --otel --token-file <file>` sends the traces to the gateway's receiver (`/v1/otlp/traces`), authenticated by `undenia-gateway mcp-headers` (Codex cannot read a variable in OTel headers). Today the receiver accepts these traces but records nothing from them: Codex's spans do not follow a convention the receiver maps yet. Never send Codex's log events to the chain or to a collector you do not trust.
+`install --otel --token-file <file>` sends both to the gateway's receiver (`/v1/otlp/traces` and `/v1/otlp/logs`), authenticated by `undenia-gateway mcp-headers` (Codex cannot read a variable in OTel headers). The receiver turns every tool call Codex makes, built-in tools included, into an `mcp.call` and an `mcp.result` event declared by Codex:
+
+- `server` is `codex:local` for a built-in tool (shell command, file edit...) and the MCP server's name for an MCP tool; `tool` and `call_id` are Codex's;
+- `status` is `ok`, or `error` (with `error: tool_failed`) when Codex reports that the call failed;
+- `args_sha256` and `result_sha256` are hashes of the `codex.tool_result` log event of the call: the receiver hashes its arguments and its output as soon as the log arrives and keeps neither. The output is Codex's preview, cut at `otel.tool_result.max_bytes` (2 KiB by default); `result_truncated: true` says when it was cut.
+
+A tool-call span waits up to `otlp.logs_wait_ms` (2 seconds by default) for its log event, which Codex exports separately; without one, the hashes are marked missing (`args_missing`, `result_missing`). Codex's other spans and log events give no event. Send Codex's log events only to the gateway or to a collector you trust.
 
 ## What is recorded
 
@@ -82,21 +88,22 @@ Codex exports two kinds of telemetry. Its **traces** hold span names, tool names
 | an MCP tool call | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | a tool call denied by the gateway policy | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | a tool call that needs a human | `approval.requested`, `approval.decided` |
-| a built-in tool (shell command, file edit) | no event of its own: its arguments and output are part of the next model request, recorded by hash |
+| a built-in tool (shell command, file edit) | with `--otel`: `mcp.call`, `mcp.result` declared by Codex (`server: codex:local`); otherwise no event of its own, its arguments and output are part of the next model request, recorded by hash |
+| any tool call, with `--otel` | also `mcp.call`, `mcp.result` declared by Codex, through the OTLP receiver (`convention: codex`) |
 
-Each event is attributed to the agent of the gateway token.
+Each event is attributed to the agent of the gateway token. With `--otel`, an MCP tool call appears twice: observed by the gateway on its way to the server, and declared by Codex. Comparing them shows a call that did not go through the gateway.
 
 ## Trust model, in plain words
 
-Codex reports nothing itself: the gateway sees the calls because they go through it, and signs what it saw. Someone who controls the Codex machine can stop using the gateway, but cannot make it sign a call that did not go through it. If the gateway is down, Codex's model calls and wrapped tool calls fail: nothing happens unrecorded. Codex keeps retrying the connection; `features.unbounded_connection_retries = false` makes it stop at once. If the telemetry receiver is down, Codex only prints a warning.
+Model calls and MCP tool calls are not reported by Codex: the gateway sees them because they go through it, and signs what it saw. The tool calls from Codex's telemetry (`--otel`) are what Codex declares: signed by the gateway and attributed to the token, but not observed. Someone who controls the Codex machine can stop using the gateway, but cannot make it sign a call that did not go through it. If the gateway is down, Codex's model calls and wrapped tool calls fail: nothing happens unrecorded. Codex keeps retrying the connection; `features.unbounded_connection_retries = false` makes it stop at once. If the telemetry receiver is down, Codex only prints a warning.
 
 ## Prevent bypass
 
-Built-in tools (the shell, which also edits files) run inside Codex, so the gateway cannot see them as tool calls: limit them with Codex's sandbox and approval settings. Profiles, `--oss`, `-c model_provider=...` and ChatGPT sign-in can select another provider: `check` reports profiles, and `requirements.toml` overrides all of them. Keep provider keys off the Codex machine and block direct egress to providers, as described in the gateway's [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) section.
+Built-in tools (the shell, which also edits files) run inside Codex, so the gateway cannot observe them: with `--otel` they are declared by Codex, and you can limit them with Codex's sandbox and approval settings. Profiles, `--oss`, `-c model_provider=...` and ChatGPT sign-in can select another provider: `check` reports profiles, and `requirements.toml` overrides all of them. Keep provider keys off the Codex machine and block direct egress to providers, as described in the gateway's [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) section.
 
 ## Limits
 
-- Built-in tools are not recorded as individual events; their content is covered only by the hash of the next model request.
+- Built-in tools are recorded as individual events only with `--otel`, as declared by Codex; their output hash covers Codex's preview (2 KiB by default), not the whole output. A tool call that Codex aborts before it ends has no `codex.tool_result` event and is not recorded.
 - Codex's own local history keeps prompts and answers in clear on the Codex machine.
 - With an OTLP log exporter configured, Codex asks the provider for turn costs through the gateway; these exchanges are recorded with their own `endpoint`.
 - Codex 0.160 routes model and MCP calls but cannot authenticate its trace export; Codex 0.140 cannot use a token file for remote MCP servers.

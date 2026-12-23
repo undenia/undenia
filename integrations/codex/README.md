@@ -16,7 +16,7 @@ codex ──(gateway token)──▶ undenia-gateway ──(provider key)──�
   │                              ▲
   ├─ stdio MCP server ─▶ undenia-gateway mcp-stdio ─▶ local MCP server
   ├─ Streamable HTTP MCP server ─▶ /mcp/<name> ─────▶ remote MCP server
-  └─ OpenTelemetry traces (optional) ─▶ /v1/otlp/traces
+  └─ OpenTelemetry traces and logs (optional) ─▶ /v1/otlp/traces, /v1/otlp/logs
 ```
 
 | File | What it is |
@@ -150,28 +150,46 @@ Codex can export OpenTelemetry **traces** and **log events**. What they hold
   `arguments` and the first 2 KiB of its `output` **in clear**;
   `codex.user_prompt` carries the prompt when `log_user_prompt = true`.
 
-`install --otel --token-file <file>` sends the traces to the gateway's
-receiver, authenticated by a headers helper (Codex does not expand variables
-in OTel headers, and the token must not be written in `config.toml`):
+`install --otel --token-file <file>` sends both to the gateway's receiver,
+authenticated by a headers helper (Codex does not expand variables in OTel
+headers, and the token must not be written in `config.toml`):
 
 ```toml
 [otel]
 metrics_exporter = "none"
+exporter = { otlp-http = { endpoint = "http://127.0.0.1:8787/v1/otlp/logs", protocol = "binary" } }
 trace_exporter = { otlp-http = { endpoint = "http://127.0.0.1:8787/v1/otlp/traces", protocol = "binary" } }
 headers_helper = "undenia-gateway mcp-headers --token-file /home/alice/.config/undenia/gateway-token"
 ```
 
-**Today the receiver records nothing from these traces**: Codex's spans do
-not follow the GenAI, OpenInference or Vercel AI conventions the receiver
-maps, so it accepts them (200) and drops them. A mapping for Codex spans is
-planned in the receiver; until then `--otel` only prepares the channel (and
-is tested end to end). Never send Codex's log events to the chain or to a
-collector you do not trust.
+The receiver turns **every tool call Codex makes, built-in tools included,
+into an `mcp.call` / `mcp.result` pair declared by Codex** (`convention:
+codex`, [design 0002](../../design/0002-otel-receiver.md)):
+
+- read on the `codex.tool_result` event of the span that ran the tool:
+  `tool` and `call_id` as Codex names them, `server` = `codex:local` for a
+  built-in tool or the MCP server for an MCP tool (namespace
+  `mcp__<server>`), `tool_type` = `builtin` or `mcp`, `status` = `ok`, or
+  `error` with `error: tool_failed` when Codex reports a failure;
+- `args_sha256` / `result_sha256` come from the `codex.tool_result` **log
+  event** of the same span: its `arguments` and `output` are hashed as soon
+  as the log request is decoded and never stored or logged. The output is
+  Codex's preview (`otel.tool_result.max_bytes`, 2 KiB by default);
+  `result_truncated: true` says when it was cut;
+- Codex exports logs and traces separately: a tool-call span waits up to
+  `otlp.logs_wait_ms` (2 s by default) for its log event; without one, the
+  hashes are marked `args_missing` / `result_missing`.
+
+Codex's other spans and log events give no event. The end-to-end check
+asserts that each of its five tool calls appears exactly once as such a pair,
+with the documented hashes of its log event. Send Codex's log events only to
+the gateway or to a collector you trust.
 
 ## What is recorded
 
-Everything below is **observed** by the gateway and signed with its key; the
-agent is the identity in the gateway token.
+Everything below is **observed** by the gateway and signed with its key,
+except the tool calls from Codex's telemetry (`--otel`), which Codex
+**declares**; the agent is always the identity in the gateway token.
 
 | Codex does | Undenia event | `data` (main fields) |
 | --- | --- | --- |
@@ -180,7 +198,8 @@ agent is the identity in the gateway token.
 | an MCP tool call | `mcp.call`, `mcp.result` | `server`, `tool`, `call_id`, `args_sha256`, `result_sha256`, `status`, `policy` |
 | a tool call the policy denies | `mcp.call` (`policy: deny`), `mcp.result` (`status: blocked`) | the server never sees the call |
 | a tool call that needs approval | `approval.requested`, `approval.decided` | see [MCP policy and approvals](../../gateway/README.md#mcp-policy-and-approvals) |
-| a built-in tool (shell command, file edit, image view) | no event of its own | its arguments and output travel in the next model request, recorded by hash |
+| a built-in tool (shell command, file edit, image view) | with `--otel`: `mcp.call`, `mcp.result` declared by Codex; otherwise no event of its own | `server: codex:local`, `tool`, `call_id`, `args_sha256`, `result_sha256`, `status`; without `--otel`, its arguments and output travel in the next model request, recorded by hash |
+| any tool call, with `--otel` | `mcp.call`, `mcp.result` declared by Codex (`source: declared`, `convention: codex`) | an MCP call is therefore both observed and declared: a declared call without its observed twin did not go through the gateway |
 
 Only hashes of prompts, answers, tool arguments and results are chained
 (`recording.store_bodies: false`, or bodies encrypted apart with secrets
@@ -193,8 +212,10 @@ Codex runs cannot read it.
 
 ## Trust model, in plain words
 
-- Codex does not report anything: the gateway sees the calls because they go
-  through it, and signs what it saw. Someone who controls the Codex machine
+- Model and MCP calls are not reported by Codex: the gateway sees them
+  because they go through it, and signs what it saw. With `--otel`, the tool
+  calls read from Codex's telemetry are what Codex declares (signed and
+  attributed to the token, not observed). Someone who controls the Codex machine
   can stop using the gateway (use `requirements.toml` and egress rules), but
   cannot make the gateway sign a call that did not go through it.
 - If the gateway is down, Codex's model calls and wrapped MCP calls fail:
@@ -210,7 +231,8 @@ Codex runs cannot read it.
 ## Prevent bypass
 
 - Built-in tools (`exec_command`, which also edits files, `view_image`...)
-  run inside Codex: the gateway does not record them as tool calls. Restrict
+  run inside Codex: the gateway cannot observe them, only record what Codex
+  declares about them (`--otel`). Restrict
   them with Codex's own sandbox and approval settings
   (`sandbox_mode`, `approval_policy`, also enforceable in `requirements.toml`).
 - Profiles (`[profiles.*]`), `--oss`, `-c model_provider=...` and ChatGPT
@@ -232,9 +254,10 @@ a token file.
 
 ## Limits
 
-- Built-in tools are not recorded as individual events (see
-  [OpenTelemetry](#opentelemetry)); their content is covered only by the hash
-  of the next model request.
+- Built-in tools are recorded as individual events only with `--otel`, as
+  declared by Codex (see [OpenTelemetry](#opentelemetry)); the output hash
+  covers Codex's preview, not the whole output. A tool call that Codex aborts
+  before it ends has no `codex.tool_result` event and is not recorded.
 - Codex keeps its own local history (`~/.codex/sessions`, logs) with prompts
   in clear on the Codex machine.
 - When an OTLP log exporter is configured, Codex asks the provider for turn

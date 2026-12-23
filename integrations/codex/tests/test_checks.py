@@ -10,9 +10,12 @@ from typing import Any
 import pytest
 
 from checks import (
+    CodexTool,
     Expectations,
     ExportCheckError,
+    check_codex_tools,
     check_export,
+    codex_tool_digests,
     count_leaks,
     is_digest,
     model_calls,
@@ -161,3 +164,118 @@ def test_summarize_otlp_json_keeps_keys_only() -> None:
         "span_events": {"codex.tool_result": ["event.name", "output_length"]},
     }
     assert "SECRET" not in json.dumps(out)
+
+
+def codex_logs(*records: tuple[str, str, str]) -> bytes:
+    """An OTLP/JSON log export with one ``codex.tool_result`` per (call id, arguments, output)."""
+    recs = [
+        {
+            "eventName": "event otel/src/tool_result.rs:54",
+            "attributes": [
+                kv("event.name", "codex.tool_result"),
+                kv("call_id", call_id),
+                kv("arguments", args),
+                kv("output", output),
+            ],
+        }
+        for call_id, args, output in records
+    ]
+    recs.append({"attributes": [kv("event.name", "codex.user_prompt")]})
+    return json.dumps({"resourceLogs": [{"scopeLogs": [{"logRecords": recs}]}]}).encode()
+
+
+TOOLS = (
+    CodexTool("call_a", "codex:local", "exec_command", True),
+    CodexTool("call_b", "records", "drop_table", False),
+)
+
+
+def codex_events(logs: bytes) -> Events:
+    digests = codex_tool_digests([logs])
+    out: Events = []
+    for t in TOOLS:
+        args, result = digests[t.call_id]
+        base = {
+            "source": "declared",
+            "convention": "codex",
+            "server": t.server,
+            "tool": t.tool,
+            "call_id": t.call_id,
+            "via": {"name": "codex_exec", "version": "0.179.0"},
+            "args_sha256": args,
+            "args_log_records": 1,
+        }
+        out.append({"kind": "mcp.call", "agent": {"id": "codex-e2e"}, "data": dict(base)})
+        res = {**base, "result_sha256": result, "result_log_records": 1}
+        res["status"] = "ok" if t.success else "error"
+        if not t.success:
+            res["error"] = "tool_failed"
+        out.append({"kind": "mcp.result", "agent": {"id": "codex-e2e"}, "data": res})
+    return out
+
+
+def test_codex_tool_digests_follow_the_documented_form() -> None:
+    from undenia.client import content_sha256
+
+    logs = codex_logs(("call_a", '{"cmd": "ls"}', "out"))
+    args, result = codex_tool_digests([logs])["call_a"]
+    record = content_sha256(
+        {"name": "codex.tool_result", "attributes": {"output": "out"}, "body": None}
+    )
+    assert result == content_sha256({"span": None, "logs": [record]})
+    assert args != result
+    assert set(codex_tool_digests([logs])) == {"call_a"}
+
+
+def test_codex_tool_calls_pass(export_of: Export) -> None:
+    logs = codex_logs(("call_a", "A", "B"), ("call_b", "C", "D"))
+    done = check_codex_tools(export_of(codex_events(logs)), [logs], TOOLS, agent="codex-e2e")
+    assert "call_b: status error" in done
+    assert done[0].startswith("each of the 2 Codex tool calls")
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        (lambda ev: ev[:-1], "each of the 2"),
+        (lambda ev: [*ev[:2], *ev[:2]], "one mcp.call / mcp.result pair"),
+        (lambda ev: edit(ev, is_kind("mcp.call", call_id="call_a"), server="x"), "exec_command"),
+        (lambda ev: edit(ev, is_kind("mcp.result", call_id="call_a"), via={}), "via codex_exec"),
+        (lambda ev: edit(ev, is_kind("mcp.call"), args_sha256="x"), "hash of Codex's log"),
+        (lambda ev: edit(ev, is_kind("mcp.result"), result_missing=True), "hash of Codex's log"),
+        (lambda ev: edit(ev, is_kind("mcp.result", call_id="call_b"), status="ok"), "status"),
+        (lambda ev: edit(ev, is_kind("mcp.result", call_id="call_b"), error=None), "status"),
+    ],
+)
+def test_broken_codex_tool_calls_fail(
+    export_of: Export, mutate: Callable[[Events], Events], message: str
+) -> None:
+    logs = codex_logs(("call_a", "A", "B"), ("call_b", "C", "D"))
+    with pytest.raises(ExportCheckError, match=message):
+        check_codex_tools(export_of(mutate(codex_events(logs))), [logs], TOOLS, "codex-e2e")
+
+
+def test_codex_tool_calls_wrong_agent_or_missing_log(export_of: Export) -> None:
+    logs = codex_logs(("call_a", "A", "B"), ("call_b", "C", "D"))
+    with pytest.raises(ExportCheckError, match="attributed"):
+        check_codex_tools(export_of(codex_events(logs)), [logs], TOOLS, "someone-else")
+    partial = codex_logs(("call_a", "A", "B"))
+    with pytest.raises(ExportCheckError, match="call_b: arguments"):
+        check_codex_tools(export_of(codex_events(logs)), [partial], TOOLS, "codex-e2e")
+
+
+@pytest.mark.parametrize("version", ["0.170.0", "0.179.0"])
+def test_recorded_exports_of_each_version_pass(version: str, export_of: Export) -> None:
+    from tests.conftest import FIXTURES, digest
+
+    events: Events = json.loads((FIXTURES / f"export-codex-{version}.json").read_text())
+    for i, e in enumerate(events):
+        e["prev"] = digest(f"prev-{i}")
+        for k, v in list(e["data"].items()):
+            if v == "<digest>":
+                e["data"][k] = digest(f"{i}-{k}")
+    assert check_export(export_of(events), EXPECT)
+    codex = [e for e in events if e["data"].get("convention") == "codex"]
+    assert sorted(e["data"]["call_id"] for e in codex if e["kind"] == "mcp.call") == [
+        f"call_e2e_{i}" for i in range(5)
+    ]

@@ -4,7 +4,7 @@
 # on a configuration with one local (stdio) and one remote MCP server.
 # No token is written here: Codex reads UNDENIA_TOKEN from its environment
 # for model calls, and the token file (kept fresh by a rotation job) for the
-# MCP servers and the trace export.
+# MCP servers and the OpenTelemetry export (traces and log events).
 model = "gpt-5-codex"
 model_provider = "undenia"
 
@@ -41,5 +41,6 @@ http_headers_helper = "undenia-gateway mcp-headers --token-file /home/alice/.con
 
 [otel]
 metrics_exporter = "none"
+exporter = { otlp-http = { endpoint = "http://127.0.0.1:8787/v1/otlp/logs", protocol = "binary" } }
 trace_exporter = { otlp-http = { endpoint = "http://127.0.0.1:8787/v1/otlp/traces", protocol = "binary" } }
 headers_helper = "undenia-gateway mcp-headers --token-file /home/alice/.config/undenia/gateway-token"

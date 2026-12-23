@@ -71,7 +71,13 @@ Codex lit un fichier d'administration que les utilisateurs ne peuvent pas surcha
 
 Codex exporte deux sortes de télémétrie. Ses **traces** contiennent les noms des spans et des outils, les identifiants d'appel, les durées, le nombre de jetons et des tailles, mais aucun prompt, commande, argument ni résultat. Ses **événements de journal** contiennent en clair les arguments des outils et les 2 premiers Kio de chaque résultat.
 
-`install --otel --token-file <fichier>` envoie les traces au récepteur de la passerelle (`/v1/otlp/traces`), authentifiées par `undenia-gateway mcp-headers` (Codex ne sait pas lire une variable dans les en-têtes OTel). Aujourd'hui, le récepteur accepte ces traces mais n'en enregistre rien : les spans de Codex ne suivent pas encore une convention que le récepteur sait traduire. N'envoyez jamais les événements de journal de Codex dans la chaîne, ni à un collecteur auquel vous ne faites pas confiance.
+`install --otel --token-file <fichier>` envoie les deux au récepteur de la passerelle (`/v1/otlp/traces` et `/v1/otlp/logs`), authentifiés par `undenia-gateway mcp-headers` (Codex ne sait pas lire une variable dans les en-têtes OTel). Le récepteur fait de chaque appel d'outil de Codex, outils intégrés compris, un événement `mcp.call` et un événement `mcp.result` déclarés par Codex :
+
+- `server` vaut `codex:local` pour un outil intégré (commande shell, modification de fichier...) et le nom du serveur MCP pour un outil MCP ; `tool` et `call_id` sont ceux de Codex ;
+- `status` vaut `ok`, ou `error` (avec `error: tool_failed`) quand Codex signale que l'appel a échoué ;
+- `args_sha256` et `result_sha256` sont des empreintes de l'événement de journal `codex.tool_result` de l'appel : le récepteur calcule l'empreinte des arguments et du résultat dès que le journal arrive et ne garde ni l'un ni l'autre. Le résultat est l'aperçu de Codex, coupé à `otel.tool_result.max_bytes` (2 Kio par défaut) ; `result_truncated: true` indique qu'il a été coupé.
+
+Un span d'appel d'outil attend son événement de journal, que Codex exporte à part, jusqu'à `otlp.logs_wait_ms` (2 secondes par défaut) ; sans lui, les empreintes sont marquées manquantes (`args_missing`, `result_missing`). Les autres spans et événements de journal de Codex ne donnent aucun événement. N'envoyez les événements de journal de Codex qu'à la passerelle ou à un collecteur de confiance.
 
 ## Ce qui est enregistré
 
@@ -82,21 +88,22 @@ Codex exporte deux sortes de télémétrie. Ses **traces** contiennent les noms 
 | un appel d'outil MCP | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | un appel d'outil refusé par la politique de la passerelle | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | un appel d'outil qui demande une validation humaine | `approval.requested`, `approval.decided` |
-| un outil intégré (commande shell, modification de fichier) | pas d'événement propre : ses arguments et son résultat font partie de la requête de modèle suivante, enregistrée par empreinte |
+| un outil intégré (commande shell, modification de fichier) | avec `--otel` : `mcp.call`, `mcp.result` déclarés par Codex (`server: codex:local`) ; sinon pas d'événement propre, ses arguments et son résultat font partie de la requête de modèle suivante, enregistrée par empreinte |
+| tout appel d'outil, avec `--otel` | aussi `mcp.call`, `mcp.result` déclarés par Codex, par le récepteur OTLP (`convention: codex`) |
 
-Chaque événement est attribué à l'agent du jeton de la passerelle.
+Chaque événement est attribué à l'agent du jeton de la passerelle. Avec `--otel`, un appel d'outil MCP apparaît deux fois : observé par la passerelle sur le chemin du serveur, et déclaré par Codex. Les comparer révèle un appel qui n'est pas passé par la passerelle.
 
 ## Modèle de confiance, en clair
 
-Codex ne déclare rien lui-même : la passerelle voit les appels parce qu'ils passent par elle, et signe ce qu'elle a vu. Quelqu'un qui contrôle la machine de Codex peut cesser d'utiliser la passerelle, mais ne peut pas lui faire signer un appel qui ne l'a pas traversée. Si la passerelle est arrêtée, les appels de modèle et les appels d'outils enveloppés échouent : rien ne se passe sans être enregistré. Codex retente la connexion sans fin ; `features.unbounded_connection_retries = false` le fait abandonner aussitôt. Si le récepteur de télémétrie est arrêté, Codex affiche seulement un avertissement.
+Les appels de modèle et d'outils MCP ne sont pas déclarés par Codex : la passerelle les voit parce qu'ils passent par elle, et signe ce qu'elle a vu. Les appels d'outils issus de la télémétrie de Codex (`--otel`) sont ce que Codex déclare : signés par la passerelle et attribués au jeton, mais pas observés. Quelqu'un qui contrôle la machine de Codex peut cesser d'utiliser la passerelle, mais ne peut pas lui faire signer un appel qui ne l'a pas traversée. Si la passerelle est arrêtée, les appels de modèle et les appels d'outils enveloppés échouent : rien ne se passe sans être enregistré. Codex retente la connexion sans fin ; `features.unbounded_connection_retries = false` le fait abandonner aussitôt. Si le récepteur de télémétrie est arrêté, Codex affiche seulement un avertissement.
 
 ## Empêcher le contournement
 
-Les outils intégrés (le shell, qui sert aussi à modifier des fichiers) s'exécutent dans Codex : la passerelle ne peut pas les voir comme des appels d'outils. Limitez-les avec les réglages de bac à sable et d'approbation de Codex. Les profils, `--oss`, `-c model_provider=...` et la connexion ChatGPT peuvent choisir un autre fournisseur : `check` signale les profils, et `requirements.toml` l'emporte sur tous. Ne laissez pas de clés de fournisseur sur la machine de Codex et bloquez l'accès direct aux fournisseurs, comme le décrit la section [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) de la passerelle.
+Les outils intégrés (le shell, qui sert aussi à modifier des fichiers) s'exécutent dans Codex : la passerelle ne peut pas les observer. Avec `--otel`, Codex les déclare ; limitez-les avec les réglages de bac à sable et d'approbation de Codex. Les profils, `--oss`, `-c model_provider=...` et la connexion ChatGPT peuvent choisir un autre fournisseur : `check` signale les profils, et `requirements.toml` l'emporte sur tous. Ne laissez pas de clés de fournisseur sur la machine de Codex et bloquez l'accès direct aux fournisseurs, comme le décrit la section [Prevent bypass](https://github.com/undenia/undenia/tree/main/gateway#prevent-bypass) de la passerelle.
 
 ## Limites
 
-- Les outils intégrés ne sont pas enregistrés comme des événements à part ; leur contenu n'est couvert que par l'empreinte de la requête de modèle suivante.
+- Les outils intégrés ne sont enregistrés comme des événements à part qu'avec `--otel`, déclarés par Codex ; l'empreinte de leur résultat couvre l'aperçu de Codex (2 Kio par défaut), pas le résultat entier. Un appel d'outil que Codex interrompt avant la fin n'a pas d'événement `codex.tool_result` et n'est pas enregistré.
 - L'historique local de Codex garde les prompts et les réponses en clair sur sa machine.
 - Avec un exportateur de journaux OTLP configuré, Codex demande au fournisseur le coût des tours en passant par la passerelle ; ces échanges sont enregistrés avec leur propre `endpoint`.
 - Codex 0.160 fait passer les appels de modèle et MCP mais ne sait pas authentifier l'export de ses traces ; Codex 0.140 ne sait pas utiliser un fichier de jeton pour les serveurs MCP distants.

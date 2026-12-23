@@ -21,9 +21,13 @@ default ``~/.codex/config.toml``), keeping its comments and layout:
    passes its whole environment, secrets included, to shell commands);
 4. turns off Codex's built-in metrics export (``[otel] metrics_exporter``),
    which would otherwise reach OpenAI's analytics endpoint directly;
-5. with ``--otel``, exports Codex's OpenTelemetry traces to the gateway's
-   receiver (``/v1/otlp/traces``), authenticated by a headers helper that
-   reads a token file (Codex cannot expand variables in OTel headers).
+5. with ``--otel``, exports Codex's OpenTelemetry traces and log events to
+   the gateway's receiver (``/v1/otlp/traces`` and ``/v1/otlp/logs``),
+   authenticated by a headers helper that reads a token file (Codex cannot
+   expand variables in OTel headers). The receiver turns each tool call
+   Codex makes, built-in ones included, into ``mcp.call`` / ``mcp.result``
+   events; the log events give the hashes of the tool arguments and outputs
+   (hashed on arrival, never stored).
 
 No token is ever written to ``config.toml``: it only names environment
 variables or a token file. The previous file is kept as
@@ -57,6 +61,8 @@ TOKEN_ENV = "UNDENIA_TOKEN"  # noqa: S105 (a variable name)
 WRAPPER_TOKEN_ENV = "UNDENIA_GATEWAY_TOKEN"  # noqa: S105
 BACKUP_SUFFIX = ".undenia-backup"
 DEFAULT_GATEWAY = "http://127.0.0.1:8787"
+TRACES_PATH = "/v1/otlp/traces"
+LOGS_PATH = "/v1/otlp/logs"
 # Headers that carry a credential for the upstream MCP server: it belongs to
 # the gateway (``mcp.servers[].bearer``), never to the agent.
 UPSTREAM_HEADERS_TO_DROP = frozenset(
@@ -347,27 +353,48 @@ def set_otel(
         otel["log_user_prompt"] = False
         notes.append("otel.log_user_prompt: set to false (it exports prompts in clear)")
     exporter = otel.get("exporter")
-    if exporter not in (None, "none"):
-        notes.append(
-            "otel.exporter (logs) is set: Codex log events carry tool arguments and outputs "
-            "in clear; send them only to a collector you trust"
-        )
     if traces:
         if not rotated_path:
             raise SetupError(
                 "--otel needs --token-file: Codex does not expand variables in OTel headers, "
                 "so the token is read from a file by `undenia-gateway mcp-headers`"
             )
-        exporter_table = tomlkit.inline_table()
-        http = tomlkit.inline_table()
-        http["endpoint"] = f"{gateway}/v1/otlp/traces"
-        http["protocol"] = "binary"
-        exporter_table["otlp-http"] = http
-        otel["trace_exporter"] = exporter_table
+        logs_endpoint = f"{gateway}{LOGS_PATH}"
+        if exporter not in (None, "none") and exporter_endpoint(exporter) != logs_endpoint:
+            notes.append(
+                "otel.exporter (logs): replaced by the gateway's receiver (it was "
+                f"{exporter_endpoint(exporter) or exporter!r}); Codex has one log exporter"
+            )
+        otel["exporter"] = otlp_http(logs_endpoint)
+        otel["trace_exporter"] = otlp_http(f"{gateway}{TRACES_PATH}")
         otel["headers_helper"] = shlex.join(
             [gateway_bin, "mcp-headers", "--token-file", rotated_path]
         )
+    elif exporter not in (None, "none") and not str(exporter_endpoint(exporter)).endswith(
+        LOGS_PATH
+    ):
+        notes.append(
+            "otel.exporter (logs) is set: Codex log events carry tool arguments and outputs "
+            "in clear; send them only to the gateway's receiver (--otel) or a collector you trust"
+        )
     return notes
+
+
+def otlp_http(endpoint: str) -> Any:
+    """``{otlp-http = {endpoint = ..., protocol = "binary"}}`` as an inline table."""
+    exporter_table = tomlkit.inline_table()
+    http = tomlkit.inline_table()
+    http["endpoint"] = endpoint
+    http["protocol"] = "binary"
+    exporter_table["otlp-http"] = http
+    return exporter_table
+
+
+def exporter_endpoint(exporter: Any) -> str:
+    """Endpoint of an ``otlp-http`` exporter table, else ``""``."""
+    if not isinstance(exporter, dict):
+        return ""
+    return str((exporter.get("otlp-http") or {}).get("endpoint", ""))
 
 
 def load_doc(path: Path) -> Any:
@@ -492,12 +519,15 @@ def check_config(doc: Any, gateway: str | None, *, otel: bool = False) -> list[s
     if otel_table.get("log_user_prompt") is True:
         problems.append("otel.log_user_prompt is true: prompts are exported in clear")
     if otel:
-        trace = otel_table.get("trace_exporter") or {}
-        endpoint = str((trace.get("otlp-http") or {}).get("endpoint", "")) if trace else ""
-        if not endpoint.endswith("/v1/otlp/traces") or (
-            gateway is not None and not endpoint.startswith(f"{gateway}/")
+        for key, path, what in (
+            ("trace_exporter", TRACES_PATH, "traces"),
+            ("exporter", LOGS_PATH, "log events"),
         ):
-            problems.append("otel.trace_exporter does not send traces to the gateway's receiver")
+            endpoint = exporter_endpoint(otel_table.get(key))
+            if not endpoint.endswith(path) or (
+                gateway is not None and not endpoint.startswith(f"{gateway}/")
+            ):
+                problems.append(f"otel.{key} does not send {what} to the gateway's receiver")
         if "mcp-headers" not in str(otel_table.get("headers_helper", "")):
             problems.append("otel.headers_helper does not read the gateway token file")
     return problems
@@ -579,7 +609,8 @@ def build_parser() -> argparse.ArgumentParser:
     install.add_argument(
         "--otel",
         action="store_true",
-        help="export Codex's OpenTelemetry traces to the gateway's receiver (needs --token-file)",
+        help="export Codex's OpenTelemetry traces and log events to the gateway's receiver "
+        "(needs --token-file)",
     )
     install.add_argument("--dry-run", action="store_true", help="print, write nothing")
     install.set_defaults(func=cmd_install)
@@ -587,7 +618,9 @@ def build_parser() -> argparse.ArgumentParser:
     check = sub.add_parser("check", help="list what bypasses the gateway (exit 1 if anything)")
     check.add_argument("--gateway", default=None, help="expected gateway URL")
     check.add_argument(
-        "--otel", action="store_true", help="also require the trace export to the gateway"
+        "--otel",
+        action="store_true",
+        help="also require the trace and log exports to the gateway",
     )
     check.set_defaults(func=cmd_check)
 

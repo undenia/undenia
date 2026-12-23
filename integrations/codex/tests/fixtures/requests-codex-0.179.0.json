@@ -255,7 +255,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -266,7 +266,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -281,7 +281,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -292,7 +292,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -547,7 +547,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -558,7 +558,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -573,7 +573,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -584,7 +584,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -603,7 +603,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e2ff-7152-94e9-2139adc6ff2a",
+     "id": "fco_01a2a037-460c-7a50-a12d-26559fc73d6f",
      "call_id": "call_e2e_0",
      "output": "<content>"
     }
@@ -853,7 +853,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -864,7 +864,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -879,7 +879,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -890,7 +890,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -909,7 +909,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e2ff-7152-94e9-2139adc6ff2a",
+     "id": "fco_01a2a037-460c-7a50-a12d-26559fc73d6f",
      "call_id": "call_e2e_0",
      "output": "<content>"
     },
@@ -923,7 +923,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e364-7aa3-9163-9eed455ab52c",
+     "id": "fco_01a2a037-470d-7ab0-9a9b-e19604760508",
      "call_id": "call_e2e_1",
      "output": "<content>"
     }
@@ -1173,7 +1173,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -1184,7 +1184,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -1199,7 +1199,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -1210,7 +1210,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -1229,7 +1229,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e2ff-7152-94e9-2139adc6ff2a",
+     "id": "fco_01a2a037-460c-7a50-a12d-26559fc73d6f",
      "call_id": "call_e2e_0",
      "output": "<content>"
     },
@@ -1243,7 +1243,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e364-7aa3-9163-9eed455ab52c",
+     "id": "fco_01a2a037-470d-7ab0-9a9b-e19604760508",
      "call_id": "call_e2e_1",
      "output": "<content>"
     },
@@ -1258,7 +1258,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e38d-7971-ae6a-30fcc8a5f42b",
+     "id": "fco_01a2a037-47fb-7c93-bbc5-c415c27ad42c",
      "call_id": "call_e2e_2",
      "output": [
       {
@@ -1517,7 +1517,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -1528,7 +1528,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -1543,7 +1543,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -1554,7 +1554,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -1573,7 +1573,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e2ff-7152-94e9-2139adc6ff2a",
+     "id": "fco_01a2a037-460c-7a50-a12d-26559fc73d6f",
      "call_id": "call_e2e_0",
      "output": "<content>"
     },
@@ -1587,7 +1587,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e364-7aa3-9163-9eed455ab52c",
+     "id": "fco_01a2a037-470d-7ab0-9a9b-e19604760508",
      "call_id": "call_e2e_1",
      "output": "<content>"
     },
@@ -1602,7 +1602,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e38d-7971-ae6a-30fcc8a5f42b",
+     "id": "fco_01a2a037-47fb-7c93-bbc5-c415c27ad42c",
      "call_id": "call_e2e_2",
      "output": [
       {
@@ -1626,7 +1626,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e3b5-74d1-844f-5faaa4617936",
+     "id": "fco_01a2a037-4889-7e61-8f23-72b5b9e6c4fd",
      "call_id": "call_e2e_3",
      "output": [
       {
@@ -1885,7 +1885,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_ada2d27b-1d64-5e5f-b5fc-c27a00b91c9b",
+     "id": "msg_0e4b65a1-3be9-58f1-be27-0e3530525578",
      "role": "developer",
      "content": [
       {
@@ -1896,7 +1896,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81af45de9190",
+     "id": "msg_01a2a037-4576-7802-b3c4-37a24c1ef473",
      "role": "developer",
      "content": [
       {
@@ -1911,7 +1911,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b1-7df2-b662-81beccf96d3d",
+     "id": "msg_01a2a037-4576-7802-b3c4-37ba716aaa66",
      "role": "user",
      "content": [
       {
@@ -1922,7 +1922,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-e2b8-7df0-98f9-75acea626c03",
+     "id": "msg_01a2a037-457f-7d00-af42-9e359ed71a77",
      "role": "user",
      "content": [
       {
@@ -1941,7 +1941,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e2ff-7152-94e9-2139adc6ff2a",
+     "id": "fco_01a2a037-460c-7a50-a12d-26559fc73d6f",
      "call_id": "call_e2e_0",
      "output": "<content>"
     },
@@ -1955,7 +1955,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e364-7aa3-9163-9eed455ab52c",
+     "id": "fco_01a2a037-470d-7ab0-9a9b-e19604760508",
      "call_id": "call_e2e_1",
      "output": "<content>"
     },
@@ -1970,7 +1970,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e38d-7971-ae6a-30fcc8a5f42b",
+     "id": "fco_01a2a037-47fb-7c93-bbc5-c415c27ad42c",
      "call_id": "call_e2e_2",
      "output": [
       {
@@ -1994,7 +1994,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e3b5-74d1-844f-5faaa4617936",
+     "id": "fco_01a2a037-4889-7e61-8f23-72b5b9e6c4fd",
      "call_id": "call_e2e_3",
      "output": [
       {
@@ -2018,7 +2018,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-e3e4-7320-bf20-cd2ac1b0dc07",
+     "id": "fco_01a2a037-48fe-7333-82a8-88249223ccc3",
      "call_id": "call_e2e_4",
      "output": [
       {
@@ -2290,7 +2290,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_d7c2513d-8881-5c23-947b-bf348cd8732a",
+     "id": "msg_1f5690e3-f1ac-5b6e-a7b0-11e890f93266",
      "role": "developer",
      "content": [
       {
@@ -2301,7 +2301,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-ecf1-7fc1-8a12-7c43f3167420",
+     "id": "msg_01a2a037-4eed-7d92-9b17-8d3e4fa5e8af",
      "role": "developer",
      "content": [
       {
@@ -2316,7 +2316,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-ecf1-7fc1-8a12-7c5f49168b0a",
+     "id": "msg_01a2a037-4eed-7d92-9b17-8d498c9a5fe6",
      "role": "user",
      "content": [
       {
@@ -2327,7 +2327,312 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-ed04-71f1-a05b-e4e951d95d59",
+     "id": "msg_01a2a037-4f11-7da3-8d3d-0105abd74417",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "path": "/v1/analytics/codex/turn-costs",
+  "body": {
+   "model": null,
+   "stream": null,
+   "store": null,
+   "tool_choice": null,
+   "parallel_tool_calls": null,
+   "instructions": null,
+   "tools": [],
+   "input": []
+  }
+ },
+ {
+  "path": "/v1/responses",
+  "body": {
+   "model": "gpt-short",
+   "stream": true,
+   "store": false,
+   "tool_choice": "auto",
+   "parallel_tool_calls": true,
+   "instructions": null,
+   "tools": [
+    {
+     "type": "function",
+     "name": "exec_command",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "write_stdin",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resources",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_mcp_resource_templates",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "read_mcp_resource",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "message_user",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "request_user_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "function",
+     "name": "view_image",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "function",
+     "name": "list_agent_models",
+     "description": "<content>",
+     "strict": false,
+     "parameters": {
+      "type": "object",
+      "properties": "<content>"
+     }
+    },
+    {
+     "type": "namespace",
+     "name": "multi_agent_v1",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "close_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "resume_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "send_input",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "spawn_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "wait_agent",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__docs",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "search",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "mcp__records",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "drop_table",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "lookup",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "namespace",
+     "name": "goals",
+     "description": "<content>",
+     "tools": [
+      {
+       "type": "function",
+       "name": "create_goal",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "get_goal",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      },
+      {
+       "type": "function",
+       "name": "update_goal",
+       "description": "<content>",
+       "strict": false,
+       "parameters": {
+        "type": "object",
+        "properties": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "type": "web_search",
+     "external_web_access": true
+    }
+   ],
+   "input": [
+    {
+     "type": "message",
+     "id": "msg_7689fd41-e9ee-59e4-ad0c-752b411fc402",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-529b-7633-95b3-c5a03a1e161f",
+     "role": "developer",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      },
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-529b-7633-95b3-c5b3dd2380d9",
+     "role": "user",
+     "content": [
+      {
+       "type": "input_text",
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "type": "message",
+     "id": "msg_01a2a037-52b7-71d2-a4d2-6b965ecd62bc",
      "role": "user",
      "content": [
       {
@@ -2582,7 +2887,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_59469f18-b1ec-5c01-9dfa-605298e8edc3",
+     "id": "msg_7689fd41-e9ee-59e4-ad0c-752b411fc402",
      "role": "developer",
      "content": [
       {
@@ -2593,7 +2898,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-f549-7783-a218-f05403d3dfec",
+     "id": "msg_01a2a037-529b-7633-95b3-c5a03a1e161f",
      "role": "developer",
      "content": [
       {
@@ -2608,7 +2913,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-f549-7783-a218-f063fa3bb8c6",
+     "id": "msg_01a2a037-529b-7633-95b3-c5b3dd2380d9",
      "role": "user",
      "content": [
       {
@@ -2619,299 +2924,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-f55b-70f2-87ae-f625cb43743a",
-     "role": "user",
-     "content": [
-      {
-       "type": "input_text",
-       "text": "<content>"
-      }
-     ]
-    }
-   ]
-  }
- },
- {
-  "path": "/v1/responses",
-  "body": {
-   "model": "gpt-short",
-   "stream": true,
-   "store": false,
-   "tool_choice": "auto",
-   "parallel_tool_calls": true,
-   "instructions": null,
-   "tools": [
-    {
-     "type": "function",
-     "name": "exec_command",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "function",
-     "name": "write_stdin",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "function",
-     "name": "list_mcp_resources",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "function",
-     "name": "list_mcp_resource_templates",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "function",
-     "name": "read_mcp_resource",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "namespace",
-     "name": "message_user",
-     "description": "<content>",
-     "tools": [
-      {
-       "type": "function",
-       "name": "request_user_input",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      }
-     ]
-    },
-    {
-     "type": "function",
-     "name": "view_image",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "function",
-     "name": "list_agent_models",
-     "description": "<content>",
-     "strict": false,
-     "parameters": {
-      "type": "object",
-      "properties": "<content>"
-     }
-    },
-    {
-     "type": "namespace",
-     "name": "multi_agent_v1",
-     "description": "<content>",
-     "tools": [
-      {
-       "type": "function",
-       "name": "close_agent",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "resume_agent",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "send_input",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "spawn_agent",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "wait_agent",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      }
-     ]
-    },
-    {
-     "type": "namespace",
-     "name": "mcp__docs",
-     "description": "<content>",
-     "tools": [
-      {
-       "type": "function",
-       "name": "search",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      }
-     ]
-    },
-    {
-     "type": "namespace",
-     "name": "mcp__records",
-     "description": "<content>",
-     "tools": [
-      {
-       "type": "function",
-       "name": "drop_table",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "lookup",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      }
-     ]
-    },
-    {
-     "type": "namespace",
-     "name": "goals",
-     "description": "<content>",
-     "tools": [
-      {
-       "type": "function",
-       "name": "create_goal",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "get_goal",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      },
-      {
-       "type": "function",
-       "name": "update_goal",
-       "description": "<content>",
-       "strict": false,
-       "parameters": {
-        "type": "object",
-        "properties": "<content>"
-       }
-      }
-     ]
-    },
-    {
-     "type": "web_search",
-     "external_web_access": true
-    }
-   ],
-   "input": [
-    {
-     "type": "message",
-     "id": "msg_59469f18-b1ec-5c01-9dfa-605298e8edc3",
-     "role": "developer",
-     "content": [
-      {
-       "type": "input_text",
-       "text": "<content>"
-      }
-     ]
-    },
-    {
-     "type": "message",
-     "id": "msg_01a29f9c-f549-7783-a218-f05403d3dfec",
-     "role": "developer",
-     "content": [
-      {
-       "type": "input_text",
-       "text": "<content>"
-      },
-      {
-       "type": "input_text",
-       "text": "<content>"
-      }
-     ]
-    },
-    {
-     "type": "message",
-     "id": "msg_01a29f9c-f549-7783-a218-f063fa3bb8c6",
-     "role": "user",
-     "content": [
-      {
-       "type": "input_text",
-       "text": "<content>"
-      }
-     ]
-    },
-    {
-     "type": "message",
-     "id": "msg_01a29f9c-f55b-70f2-87ae-f625cb43743a",
+     "id": "msg_01a2a037-52b7-71d2-a4d2-6b965ecd62bc",
      "role": "user",
      "content": [
       {
@@ -2931,7 +2944,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-f58b-77d1-8fb7-db0ad591f748",
+     "id": "fco_01a2a037-5309-7660-b4db-1fb344cff1fc",
      "call_id": "call_e2e_0",
      "output": [
       {
@@ -3173,7 +3186,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_032d588e-382f-53a2-bf68-87c7fa97d07c",
+     "id": "msg_263aa2e8-0bfa-5372-b833-b88eb429ed48",
      "role": "developer",
      "content": [
       {
@@ -3184,7 +3197,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fc96-7861-a376-b52291198a87",
+     "id": "msg_01a2a037-569e-7b01-89f0-41b5c9e9416c",
      "role": "developer",
      "content": [
       {
@@ -3199,7 +3212,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fc96-7861-a376-b53a7e94c2fe",
+     "id": "msg_01a2a037-569e-7b01-89f0-41c8c383a29e",
      "role": "user",
      "content": [
       {
@@ -3210,7 +3223,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fca2-70a2-95d4-95902da72f0a",
+     "id": "msg_01a2a037-56d4-7443-b2c5-0eb5add1f77c",
      "role": "user",
      "content": [
       {
@@ -3448,7 +3461,7 @@
    "input": [
     {
      "type": "message",
-     "id": "msg_032d588e-382f-53a2-bf68-87c7fa97d07c",
+     "id": "msg_263aa2e8-0bfa-5372-b833-b88eb429ed48",
      "role": "developer",
      "content": [
       {
@@ -3459,7 +3472,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fc96-7861-a376-b52291198a87",
+     "id": "msg_01a2a037-569e-7b01-89f0-41b5c9e9416c",
      "role": "developer",
      "content": [
       {
@@ -3474,7 +3487,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fc96-7861-a376-b53a7e94c2fe",
+     "id": "msg_01a2a037-569e-7b01-89f0-41c8c383a29e",
      "role": "user",
      "content": [
       {
@@ -3485,7 +3498,7 @@
     },
     {
      "type": "message",
-     "id": "msg_01a29f9c-fca2-70a2-95d4-95902da72f0a",
+     "id": "msg_01a2a037-56d4-7443-b2c5-0eb5add1f77c",
      "role": "user",
      "content": [
       {
@@ -3505,7 +3518,7 @@
     },
     {
      "type": "function_call_output",
-     "id": "fco_01a29f9c-fcd6-7eb3-b8e3-e4ceeda3d8cc",
+     "id": "fco_01a2a037-578d-75c2-96cc-49c3dfa076d2",
      "call_id": "call_e2e_0",
      "output": [
       {
