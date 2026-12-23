@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: Apache-2.0
+# Microsoft Agent Framework (integrations/microsoft-agent-framework): lint,
+# tests of the helper and of the captured spans on the lowest, locked and
+# latest Agent Framework (Python), the end-to-end chain Agent Framework →
+# undenia-gateway (LLM proxy + OTLP receiver) → verified export, and the .NET
+# app (Microsoft.Agents.AI) live through the gateway. Runs weekly too, to
+# catch an Agent Framework or OpenTelemetry release that changes the spans
+# (#63).
+name: Microsoft Agent Framework connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/microsoft-agent-framework/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-microsoft-agent-framework.yml"
+  pull_request:
+    paths:
+      - "integrations/microsoft-agent-framework/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-microsoft-agent-framework.yml"
+  schedule:
+    - cron: "17 6 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Lowest supported Agent Framework, with the lowest OpenTelemetry it
+  # accepts (agent-framework-core 1.0 needs opentelemetry-api 1.39).
+  LOWEST: >-
+    agent-framework-core==1.0.0
+    agent-framework-openai==1.0.0
+    openai==2.54.0
+    opentelemetry-api==1.39.0
+    opentelemetry-sdk==1.39.0
+    opentelemetry-exporter-otlp-proto-http==1.39.0
+  LATEST: >-
+    agent-framework-core
+    agent-framework-openai
+    openai
+    opentelemetry-api
+    opentelemetry-sdk
+    opentelemetry-exporter-otlp-proto-http
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/microsoft-agent-framework
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, agent-framework ${{ matrix.agent_framework }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            agent_framework: lowest
+          # Version in uv.lock, on the oldest and newest supported Python.
+          - python: "3.11"
+            agent_framework: locked
+          - python: "3.13"
+            agent_framework: locked
+          # Newest releases on PyPI (weekly canary).
+          - python: "3.13"
+            agent_framework: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          AGENT_FRAMEWORK: ${{ matrix.agent_framework }}
+        run: |
+          uv sync --locked
+          case "$AGENT_FRAMEWORK" in
+            locked) ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
+            latest) read -r -a latest <<< "$LATEST" && uv pip install --upgrade "${latest[@]}" ;;
+          esac
+          uv pip show agent-framework-core opentelemetry-sdk | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the locked releases; other releases are covered by the tests.
+        if: matrix.agent_framework == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  e2e:
+    name: end to end (agent-framework ${{ matrix.agent_framework }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        agent_framework: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        env:
+          AGENT_FRAMEWORK: ${{ matrix.agent_framework }}
+        run: |
+          uv sync --locked
+          case "$AGENT_FRAMEWORK" in
+            locked) ;;
+            lowest) read -r -a lowest <<< "$LOWEST" && uv pip install "${lowest[@]}" ;;
+            latest) read -r -a latest <<< "$LATEST" && uv pip install --upgrade "${latest[@]}" ;;
+          esac
+          uv pip show agent-framework-core opentelemetry-sdk | grep -i -E '^(name|version)'
+      - name: Gateway tests (fixtures replay, live runs, no-leak property)
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway --no-cov
+      - name: End to end
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  dotnet:
+    name: .NET (Microsoft.Agents.AI ${{ matrix.agent_framework }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Version in dotnet/packages.lock.json, and the newest on NuGet (weekly canary).
+        agent_framework: [locked, latest]
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build the .NET app
+        working-directory: integrations/microsoft-agent-framework/dotnet
+        env:
+          AGENT_FRAMEWORK: ${{ matrix.agent_framework }}
+        run: |
+          if [ "$AGENT_FRAMEWORK" = locked ]; then
+            dotnet restore --locked-mode
+            dotnet build -c Release --no-restore
+          else
+            # Newest Microsoft.Agents.AI on NuGet: the lock file pins the old one.
+            rm packages.lock.json
+            dotnet build -c Release "-p:AgentFrameworkVersion=*"
+          fi
+          dotnet list package | grep -E 'Microsoft.Agents.AI|OpenTelemetry'
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: .NET spans, fixtures replay and live run through the gateway
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+          UNDENIA_DOTNET_APP: ${{ github.workspace }}/integrations/microsoft-agent-framework/dotnet/bin/Release/net10.0/InvoiceAgent.dll
+        run: uv run --no-sync pytest tests/test_dotnet.py --no-cov -ra
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e, dotnet]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Microsoft Agent Framework connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: microsoft-agent-framework" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: microsoft-agent-framework" --label bug \
+              --body "The weekly run against the latest Microsoft Agent Framework release failed: $RUN_URL"
+          fi

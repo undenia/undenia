@@ -1,0 +1,95 @@
+{
+  "key": "microsoft-agent-framework",
+  "title": "Microsoft Agent Framework",
+  "kind": "connector",
+  "guide": "microsoft-agent-framework",
+  "workflow": "integrations-microsoft-agent-framework.yml",
+  "packages": [
+    {
+      "name": "undenia-agent-framework",
+      "registry": "pypi",
+      "release_tag": "integration-microsoft-agent-framework-v",
+      "readme": "integrations/microsoft-agent-framework/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "test",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Microsoft Agent Framework",
+      "package": "agent-framework-core",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/microsoft-agent-framework/pyproject.toml"
+      },
+      "lowest": "1.0.0",
+      "locked": {
+        "uv_lock": "integrations/microsoft-agent-framework/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-microsoft-agent-framework.yml",
+            "pattern": "agent-framework-core==(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "agent_framework"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenTelemetry Python SDK",
+      "package": "opentelemetry-sdk",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/microsoft-agent-framework/pyproject.toml"
+      },
+      "lowest": "1.39.0",
+      "locked": {
+        "uv_lock": "integrations/microsoft-agent-framework/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The lowest version is tested with the lowest Agent Framework (Agent Framework 1.0 needs opentelemetry-api 1.39 or later).",
+        "fr": "La version la plus ancienne est testée avec la plus ancienne d’Agent Framework (Agent Framework 1.0 nécessite opentelemetry-api 1.39 ou plus récent).",
+        "es": "La versión más antigua se prueba con la más antigua de Agent Framework (Agent Framework 1.0 necesita opentelemetry-api 1.39 o posterior)."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-microsoft-agent-framework.yml",
+            "pattern": "opentelemetry-sdk==(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "agent_framework"
+          }
+        }
+      ]
+    }
+  ]
+}

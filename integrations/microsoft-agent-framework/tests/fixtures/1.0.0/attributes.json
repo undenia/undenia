@@ -1,0 +1,61 @@
+{
+  "agent_framework gen_ai:chat": {
+    "attributes": [
+      "error.type",
+      "gen_ai.conversation.id",
+      "gen_ai.input.messages",
+      "gen_ai.operation.name",
+      "gen_ai.output.messages",
+      "gen_ai.provider.name",
+      "gen_ai.request.choice.count",
+      "gen_ai.request.model",
+      "gen_ai.response.finish_reasons",
+      "gen_ai.response.id",
+      "gen_ai.response.model",
+      "gen_ai.system_instructions",
+      "gen_ai.usage.input_tokens",
+      "gen_ai.usage.output_tokens",
+      "server.address"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "agent_framework gen_ai:execute_tool": {
+    "attributes": [
+      "agent_framework.function.invocation.duration",
+      "error.type",
+      "gen_ai.operation.name",
+      "gen_ai.tool.call.arguments",
+      "gen_ai.tool.call.id",
+      "gen_ai.tool.call.result",
+      "gen_ai.tool.description",
+      "gen_ai.tool.name",
+      "gen_ai.tool.type"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "agent_framework gen_ai:invoke_agent": {
+    "attributes": [
+      "error.type",
+      "gen_ai.agent.id",
+      "gen_ai.agent.name",
+      "gen_ai.input.messages",
+      "gen_ai.operation.name",
+      "gen_ai.output.messages",
+      "gen_ai.provider.name",
+      "gen_ai.request.choice.count",
+      "gen_ai.request.model",
+      "gen_ai.response.finish_reasons",
+      "gen_ai.system_instructions",
+      "gen_ai.tool.definitions",
+      "gen_ai.usage.input_tokens",
+      "gen_ai.usage.output_tokens"
+    ],
+    "events": [
+      "exception"
+    ]
+  }
+}
