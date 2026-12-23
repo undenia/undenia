@@ -240,6 +240,7 @@ async def run_agents(gateway_url: str, token: str) -> dict[str, Any]:
 
 
 STRICT_DOWN_MODEL = "gpt-e2e-strict-down"
+JS_STRICT_DOWN_MODEL = "gpt-e2e-js-strict-down"
 
 
 def main() -> int:
@@ -383,6 +384,8 @@ sink:
                     "OPENAI_BASE_URL": f"http://127.0.0.1:{gw_port}/openai/v1",
                     "E2E_PROMPT": PROMPT_TEXT,
                     "E2E_RESULT": RESULT_TEXT,
+                    "E2E_DOWN_ENDPOINT": f"https://localhost:{free_ports(1)[0]}",
+                    "E2E_STRICT_DOWN_MODEL": JS_STRICT_DOWN_MODEL,
                 },
                 capture_output=True,
                 text=True,
@@ -398,6 +401,25 @@ sink:
                 and js_outcome["errors"] == 0
                 and js_outcome["rejected"] == 0,
                 "JavaScript connector flushed every event without error",
+            )
+            check(
+                js_outcome["strict"] == ANSWER_TEXT,
+                "JavaScript strict mode, Undenia up: the run answers",
+            )
+            check(
+                js_outcome["strictFlushed"] is True
+                and js_outcome["strictDeclared"] == 3
+                and js_outcome["strictRefused"] == 0
+                and js_outcome["strictUnmatched"] == 0,
+                "JavaScript strict mode: two model calls and one tool call declared first",
+            )
+            check(
+                js_outcome["strictDown"] == "refused",
+                "JavaScript strict mode, Undenia down: the run is refused",
+            )
+            check(
+                JS_STRICT_DOWN_MODEL not in FakeOpenAIHandler.seen_models,
+                "JavaScript strict mode, Undenia down: no model call reached the provider",
             )
         time.sleep(3)  # gateway checkpoint (1 s)
 
@@ -551,6 +573,22 @@ sink:
             of("JS triage", "llm.request")[0]["data"].get("guardrails") == ["js_polite"],
             "JavaScript: guardrail carried on the next event",
         )
+        js_strict = of("JS strict analyst")
+        check(
+            sorted(e["kind"] for e in js_strict)
+            == sorted(["llm.request", "llm.response"] * 2 + ["mcp.call", "mcp.result"]),
+            "JavaScript strict mode: each model call and tool call recorded exactly once",
+        )
+        check(
+            all(e["data"].get("declared_before_call") is True for e in js_strict),
+            "JavaScript strict mode: calls declared before they ran",
+        )
+        js_ids = [e["data"].get("request_id") or e["data"].get("call_id") for e in js_strict]
+        check(
+            all(js_ids.count(i) == 2 for i in js_ids),
+            "JavaScript strict mode: each response names its request",
+        )
+        check(not of("JS strict down"), "JavaScript strict mode, Undenia down: nothing declared")
     observed = [e for e in events if e["kind"].startswith("llm.") and e not in declared]
     check(
         len(observed) >= 2 * len(requests),
