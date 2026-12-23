@@ -1,0 +1,77 @@
+[
+ {
+  "body": {
+   "max_tokens": 5,
+   "messages": [
+    {
+     "content": "ping",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-e2e"
+  },
+  "path": "/v1/chat/completions"
+ },
+ {
+  "body": {
+   "messages": [
+    {
+     "content": "MARK",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-e2e",
+   "stream": false,
+   "user": "MARK"
+  },
+  "path": "/v1/chat/completions"
+ },
+ {
+  "body": {
+   "messages": [
+    {
+     "content": "MARK",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-e2e",
+   "stream": true,
+   "stream_options": {
+    "include_usage": true
+   },
+   "tool_choice": "auto",
+   "tools": [
+    {
+     "function": {
+      "description": "Return the text.",
+      "name": "echo",
+      "parameters": {
+       "properties": {
+        "text": {
+         "type": "string"
+        }
+       },
+       "type": "object"
+      }
+     },
+     "type": "function"
+    }
+   ],
+   "user": "MARK"
+  },
+  "path": "/v1/chat/completions"
+ },
+ {
+  "body": {
+   "messages": [
+    {
+     "content": "MARK",
+     "role": "user"
+    }
+   ],
+   "model": "gpt-e2e",
+   "stream": false
+  },
+  "path": "/v1/chat/completions"
+ }
+]

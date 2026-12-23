@@ -1,0 +1,881 @@
+[
+ {
+  "content_type": "application/x-protobuf",
+  "request": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "dify-e2e-app"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "dify",
+        "version": "1"
+       },
+       "spans": [
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADR8Q==",
+         "spanId": "AAAAAAAA0fE=",
+         "name": "message",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115600000000000",
+         "endTimeUnixNano": "1796115602000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "CHAIN"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d1f1"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"message_id\": \"m-e2e\", \"app_id\": \"app-e2e\", \"tenant_id\": \"ws-e2e\"}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "{\"query\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "dify.tenant_id",
+           "value": {
+            "stringValue": "ws-e2e"
+           }
+          },
+          {
+           "key": "dify.app_id",
+           "value": {
+            "stringValue": "app-e2e"
+           }
+          },
+          {
+           "key": "dify.message_id",
+           "value": {
+            "stringValue": "m-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "chain"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:00.000Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:02.000Z"
+           }
+          }
+         ],
+         "status": {
+          "code": "STATUS_CODE_OK"
+         },
+         "flags": 1
+        },
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADR8Q==",
+         "spanId": "AAAAAAAA0fI=",
+         "parentSpanId": "AAAAAAAA0fE=",
+         "name": "llm",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115600000000000",
+         "endTimeUnixNano": "1796115602000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "LLM"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d1f2"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"message_id\": \"m-e2e\"}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "dify.tenant_id",
+           "value": {
+            "stringValue": "ws-e2e"
+           }
+          },
+          {
+           "key": "dify.app_id",
+           "value": {
+            "stringValue": "app-e2e"
+           }
+          },
+          {
+           "key": "dify.message_id",
+           "value": {
+            "stringValue": "m-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.operation.name",
+           "value": {
+            "stringValue": "chat"
+           }
+          },
+          {
+           "key": "gen_ai.prompt",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "gen_ai.completion",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "gen_ai.input.messages",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "gen_ai.output.messages",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "gen_ai.request.model",
+           "value": {
+            "stringValue": "gpt-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.response.model",
+           "value": {
+            "stringValue": "gpt-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.provider.name",
+           "value": {
+            "stringValue": "langgenius/openai_api_compatible/openai_api_compatible"
+           }
+          },
+          {
+           "key": "gen_ai.usage.input_tokens",
+           "value": {
+            "intValue": "50"
+           }
+          },
+          {
+           "key": "gen_ai.usage.output_tokens",
+           "value": {
+            "intValue": "7"
+           }
+          },
+          {
+           "key": "gen_ai.usage.total_tokens",
+           "value": {
+            "intValue": "57"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "llm"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:00.000Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:02.000Z"
+           }
+          }
+         ],
+         "status": {
+          "code": "STATUS_CODE_OK"
+         },
+         "flags": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "content_type": "application/x-protobuf",
+  "request": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "dify-e2e-app"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "dify",
+        "version": "1"
+       },
+       "spans": [
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADR8Q==",
+         "spanId": "AAAAAAAA0fM=",
+         "parentSpanId": "AAAAAAAA0fE=",
+         "name": "echo",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115600500000000",
+         "endTimeUnixNano": "1796115601000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "TOOL"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d1f3"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"message_id\": \"m-e2e\", \"tool_info\": {\"provider_type\": \"mcp\", \"provider_id\": \"notes\"}}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "dify.message_id",
+           "value": {
+            "stringValue": "m-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.operation.name",
+           "value": {
+            "stringValue": "execute_tool"
+           }
+          },
+          {
+           "key": "gen_ai.tool.name",
+           "value": {
+            "stringValue": "echo"
+           }
+          },
+          {
+           "key": "gen_ai.tool.call.arguments",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "gen_ai.tool.call.result",
+           "value": {
+            "stringValue": "\"MARK\""
+           }
+          },
+          {
+           "key": "tool.name",
+           "value": {
+            "stringValue": "echo"
+           }
+          },
+          {
+           "key": "tool.parameters",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "tool"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:00.500Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:01.000Z"
+           }
+          },
+          {
+           "key": "dify.tool.provider_type",
+           "value": {
+            "stringValue": "mcp"
+           }
+          },
+          {
+           "key": "dify.tool.provider_id",
+           "value": {
+            "stringValue": "notes"
+           }
+          }
+         ],
+         "status": {
+          "code": "STATUS_CODE_OK"
+         },
+         "flags": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "content_type": "application/x-protobuf",
+  "request": {
+   "resourceSpans": [
+    {
+     "resource": {
+      "attributes": [
+       {
+        "key": "service.name",
+        "value": {
+         "stringValue": "dify-e2e-app"
+        }
+       }
+      ]
+     },
+     "scopeSpans": [
+      {
+       "scope": {
+        "name": "dify",
+        "version": "1"
+       },
+       "spans": [
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADS8Q==",
+         "spanId": "AAAAAAAA0vE=",
+         "name": "workflow",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115600000000000",
+         "endTimeUnixNano": "1796115605000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "CHAIN"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d2f1"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"workflow_run_id\": \"run-e2e\", \"app_id\": \"app-e2e\"}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "{\"topic\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "{}"
+           }
+          },
+          {
+           "key": "dify.app_id",
+           "value": {
+            "stringValue": "app-e2e"
+           }
+          },
+          {
+           "key": "dify.workflow_run_id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "chain"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:00.000Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:05.000Z"
+           }
+          }
+         ],
+         "status": {
+          "message": "Tool failed",
+          "code": "STATUS_CODE_ERROR"
+         },
+         "flags": 1
+        },
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADS8Q==",
+         "spanId": "AAAAAAAA0vI=",
+         "parentSpanId": "AAAAAAAA0vE=",
+         "name": "llm_Summarize",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115601000000000",
+         "endTimeUnixNano": "1796115603000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "LLM"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d2f2"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"node_execution_id\": \"node-llm\", \"node_type\": \"llm\"}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "dify.app_id",
+           "value": {
+            "stringValue": "app-e2e"
+           }
+          },
+          {
+           "key": "dify.workflow_run_id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "dify.node_execution_id",
+           "value": {
+            "stringValue": "node-llm"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.operation.name",
+           "value": {
+            "stringValue": "chat"
+           }
+          },
+          {
+           "key": "gen_ai.prompt",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "gen_ai.completion",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "gen_ai.input.messages",
+           "value": {
+            "stringValue": "[{\"role\": \"user\", \"content\": \"MARK\"}]"
+           }
+          },
+          {
+           "key": "gen_ai.output.messages",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "gen_ai.request.model",
+           "value": {
+            "stringValue": "gpt-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.response.model",
+           "value": {
+            "stringValue": "gpt-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.provider.name",
+           "value": {
+            "stringValue": "langgenius/openai_api_compatible/openai_api_compatible"
+           }
+          },
+          {
+           "key": "gen_ai.usage.input_tokens",
+           "value": {
+            "intValue": "30"
+           }
+          },
+          {
+           "key": "gen_ai.usage.output_tokens",
+           "value": {
+            "intValue": "10"
+           }
+          },
+          {
+           "key": "gen_ai.usage.total_tokens",
+           "value": {
+            "intValue": "40"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "llm"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:01.000Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:03.000Z"
+           }
+          }
+         ],
+         "status": {
+          "code": "STATUS_CODE_OK"
+         },
+         "flags": 1
+        },
+        {
+         "traceId": "AAAAAAAAAAAAAAAAAADS8Q==",
+         "spanId": "AAAAAAAA0vM=",
+         "parentSpanId": "AAAAAAAA0vI=",
+         "name": "tool_explode",
+         "kind": "SPAN_KIND_INTERNAL",
+         "startTimeUnixNano": "1796115603000000000",
+         "endTimeUnixNano": "1796115605000000000",
+         "attributes": [
+          {
+           "key": "gen_ai.span.kind",
+           "value": {
+            "stringValue": "TOOL"
+           }
+          },
+          {
+           "key": "gen_ai.session.id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "gen_ai.framework",
+           "value": {
+            "stringValue": "dify"
+           }
+          },
+          {
+           "key": "dify.span.id",
+           "value": {
+            "stringValue": "000000000000d2f3"
+           }
+          },
+          {
+           "key": "dify.metadata",
+           "value": {
+            "stringValue": "{\"node_execution_id\": \"node-tool\", \"node_type\": \"tool\"}"
+           }
+          },
+          {
+           "key": "input.value",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "output.value",
+           "value": {
+            "stringValue": "{}"
+           }
+          },
+          {
+           "key": "dify.app_id",
+           "value": {
+            "stringValue": "app-e2e"
+           }
+          },
+          {
+           "key": "dify.workflow_run_id",
+           "value": {
+            "stringValue": "run-e2e"
+           }
+          },
+          {
+           "key": "dify.node_execution_id",
+           "value": {
+            "stringValue": "node-tool"
+           }
+          },
+          {
+           "key": "gen_ai.user.id",
+           "value": {
+            "stringValue": "MARK"
+           }
+          },
+          {
+           "key": "gen_ai.operation.name",
+           "value": {
+            "stringValue": "execute_tool"
+           }
+          },
+          {
+           "key": "gen_ai.tool.name",
+           "value": {
+            "stringValue": "tool_explode"
+           }
+          },
+          {
+           "key": "gen_ai.tool.call.arguments",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "gen_ai.tool.call.result",
+           "value": {
+            "stringValue": "{}"
+           }
+          },
+          {
+           "key": "tool.name",
+           "value": {
+            "stringValue": "tool_explode"
+           }
+          },
+          {
+           "key": "tool.parameters",
+           "value": {
+            "stringValue": "{\"text\": \"MARK\"}"
+           }
+          },
+          {
+           "key": "dify.span.kind",
+           "value": {
+            "stringValue": "tool"
+           }
+          },
+          {
+           "key": "dify.span.start_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:03.000Z"
+           }
+          },
+          {
+           "key": "dify.span.end_time",
+           "value": {
+            "stringValue": "2026-12-01T09:00:05.000Z"
+           }
+          }
+         ],
+         "status": {
+          "message": "failed on MARK",
+          "code": "STATUS_CODE_ERROR"
+         },
+         "flags": 1
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

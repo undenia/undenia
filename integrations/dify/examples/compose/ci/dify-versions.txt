@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Dify releases tested by CI (ci/run.sh, e2e/run.py) and the plugin installed.
+# lowest: first release with cookie sessions in the console API and MCP server
+# headers; otel-lowest: first release with the OpenTelemetry trace provider.
+lowest 1.10.0
+otel-lowest 1.20.0
+locked 1.21.0
+plugin langgenius/openai_api_compatible:0.0.93@d192ebfd01fb3217100e55a1e8a55273fed3039522004ca3a2e4d2b4874959a4
