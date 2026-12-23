@@ -1,0 +1,10 @@
+# Official agentgateway releases (github.com/agentgateway/agentgateway), pinned
+# by version, SHA-256 of the linux-amd64 binary and digest of the official
+# multi-architecture image (cr.agentgateway.dev/agentgateway).
+# e2e/install_agentgateway.sh reads it.
+#
+# lowest: oldest release the configuration supports. The tracing policy's
+#   `filter` field first appears in 1.4 (1.3 refuses the file).
+# locked: the release the documentation and the Compose example are tested with.
+lowest 1.4.1 20f7b298e0c36eef33e7d612b0d0b91d87d43124f59b01f6e9b730477f66d982 sha256:efd79355b89094a8225a9db465d9a01dc656b377f0bab458761b935a13231d29
+locked 1.8.1 69ed119d794b772eaeab84e7384043a8557c3b336c7a1988284ad682549bb191 sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
