@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# n8n + undenia-gateway on one machine: the AI Agent's model calls go through
+# the gateway (OpenAI credential), n8n's traces too (OpenTelemetry), and the
+# Undenia community node declares approvals and tool calls.
+# See README.md in this folder: run ./setup.sh first, then `docker compose up -d`.
+name: undenia-n8n-example
+
+services:
+  gateway:
+    build:
+      context: ../../../..
+      dockerfile: gateway/Dockerfile
+    image: undenia-gateway:example
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - ${GATEWAY_CONFIG:-./gateway.yaml}:/etc/undenia/gateway.yaml:ro
+      - gateway-data:/var/lib/undenia-gateway
+    read_only: true
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.50.18@sha256:8b7d7c8410d6473c196a18ee51e76e90262b1f5f44362d08ef3980552d75d969
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:-}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      # n8n's own traces to the gateway: the agents' non-MCP tools as declared events (n8n 2.46+).
+      N8N_OTEL_ENABLED: "true"
+      N8N_OTEL_EXPORTER_OTLP_ENDPOINT: http://gateway:8787
+      N8N_OTEL_EXPORTER_OTLP_TRACING_PATH: /v1/otlp/traces
+      N8N_OTEL_EXPORTER_OTLP_HEADERS: Authorization=Bearer ${UNDENIA_TOKEN:-}
+    volumes:
+      - n8n-data:/home/node/.n8n
+      # The community node, unpacked by setup.sh (or install it from Settings → Community nodes).
+      - ./nodes:/home/node/.n8n/nodes:ro
+    ports:
+      - "127.0.0.1:5678:5678"
+    depends_on: [gateway]
+
+  # CI only (`--profile ci`): an OpenAI-compatible provider that answers locally,
+  # in the gateway's network namespace (the gateway allows plain HTTP to loopback only).
+  fake-provider:
+    profiles: [ci]
+    network_mode: "service:gateway"
+    depends_on: [gateway]
+    image: docker.io/library/node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f
+    volumes:
+      - ../../test/support/fake-provider.mjs:/fake/fake-provider.mjs:ro
+    command: ["node", "/fake/fake-provider.mjs", "9999"]
+
+volumes:
+  gateway-data:
+  n8n-data:

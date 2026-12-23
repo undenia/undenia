@@ -1,0 +1,232 @@
+{
+ "n8n": "1.123.111",
+ "mode": "webhook",
+ "status": "error",
+ "workflow": {
+  "id": "UndWfAiScenario1",
+  "name": "Undenia AI scenarios"
+ },
+ "nodes": [
+  {
+   "name": "Webhook model-error",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1
+  },
+  {
+   "name": "Agent model-error",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3
+  },
+  {
+   "name": "Model model-error",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3
+  }
+ ],
+ "runData": {
+  "Webhook model-error": [
+   {
+    "startTime": 1798015256931,
+    "executionIndex": 0,
+    "source": [],
+    "hints": [],
+    "executionTime": 0,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "headers": {
+          "host": "127.0.0.1:<port>",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate",
+          "content-length": "60"
+         },
+         "params": {},
+         "query": {},
+         "body": {
+          "question": "PROMPT-MARK-7731 what is the payroll of carol"
+         },
+         "webhookUrl": "http://127.0.0.1:<port>/webhook/undenia-model-error",
+         "executionMode": "production"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Model model-error": [
+   {
+    "startTime": 1798015256937,
+    "executionTime": 13,
+    "executionIndex": 2,
+    "executionStatus": "error",
+    "source": [
+     {
+      "previousNode": "Agent model-error",
+      "previousNodeRun": 0
+     }
+    ],
+    "data": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "messages": [
+          "System: SYSTEM-MARK-7732 you are the payroll assistant\nHuman: SCENARIO:none PROMPT-MARK-7731 what is the payroll of carol"
+         ],
+         "estimatedTokens": 34,
+         "options": {
+          "openai_api_key": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_API_KEY"
+           ]
+          },
+          "model": "fail-model",
+          "timeout": 60000,
+          "max_retries": 0,
+          "configuration": {
+           "organization": "",
+           "project": null,
+           "baseURL": "http://127.0.0.1:<port>/openai/v1",
+           "fetchOptions": {}
+          },
+          "model_kwargs": {},
+          "use_responses_api": true,
+          "organization": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_ORGANIZATION"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "inputOverride": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "messages": [
+          "System: SYSTEM-MARK-7732 you are the payroll assistant\nHuman: SCENARIO:none PROMPT-MARK-7731 what is the payroll of carol"
+         ],
+         "estimatedTokens": 34,
+         "options": {
+          "openai_api_key": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_API_KEY"
+           ]
+          },
+          "model": "fail-model",
+          "timeout": 60000,
+          "max_retries": 0,
+          "configuration": {
+           "organization": "",
+           "project": null,
+           "baseURL": "http://127.0.0.1:<port>/openai/v1",
+           "fetchOptions": {}
+          },
+          "model_kwargs": {},
+          "use_responses_api": true,
+          "organization": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_ORGANIZATION"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "metadata": {
+     "subRun": [
+      {
+       "node": "Model model-error",
+       "runIndex": 0
+      }
+     ]
+    },
+    "error": {
+     "message": "The service was not able to process your request",
+     "timestamp": 1798015256950,
+     "name": "NodeApiError",
+     "description": "upstream failure",
+     "context": {}
+    }
+   }
+  ],
+  "Agent model-error": [
+   {
+    "startTime": 1798015256931,
+    "executionIndex": 1,
+    "source": [
+     {
+      "previousNode": "Webhook model-error"
+     }
+    ],
+    "hints": [],
+    "executionTime": 21,
+    "executionStatus": "error",
+    "error": {
+     "level": "warning",
+     "tags": {
+      "reWrapped": true
+     },
+     "description": "upstream failure",
+     "timestamp": 1798015256951,
+     "context": {},
+     "functionality": "regular",
+     "name": "NodeOperationError",
+     "node": {
+      "id": "n-agent-model-error",
+      "name": "Agent model-error",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+       400,
+       3200
+      ],
+      "parameters": {
+       "aiAgentStarterCallout": "",
+       "promptType": "define",
+       "text": "SCENARIO:none PROMPT-MARK-7731 what is the payroll of carol",
+       "hasOutputParser": false,
+       "needsFallback": false,
+       "options": {
+        "systemMessage": "SYSTEM-MARK-7732 you are the payroll assistant",
+        "maxIterations": 5,
+        "enableStreaming": false
+       }
+      }
+     },
+     "messages": [
+      "500 upstream failure"
+     ],
+     "message": "The service was not able to process your request",
+     "stack": "NodeOperationError: The service was not able to process your request\n    at /home/claude/n8n-scratch/v1/node_modules/@n8n/n8n-nodes-langchain/nodes/agents/Agent/agents/ToolsAgent/V3/helpers/executeBatch.ts:88:11\n    at Array.forEach (<anonymous>)\n    at executeBatch (/home/claude/n8n-scratch/v1/node_modules/@n8n/n8n-nodes-langchain/nodes/agents/Agent/agents/ToolsAgent/V3/helpers/executeBatch.ts:77:15)\n    at processTicksAndRejections (node:internal/process/task_queues:103:5)\n    at ExecuteContext.toolsAgentExecute (/home/claude/n8n-scratch/v1/node_modules/@n8n/n8n-nodes-langchain/nodes/agents/Agent/agents/ToolsAgent/V3/execute.ts:49:66)\n    at ExecuteContext.execute (/home/claude/n8n-scratch/v1/node_modules/@n8n/n8n-nodes-langchain/nodes/agents/Agent/V3/AgentV3.node.ts:131:10)\n    at WorkflowExecute.executeNode (/home/claude/n8n-scratch/v1/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1064:8)\n    at WorkflowExecute.runNode (/home/claude/n8n-scratch/v1/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1245:11)\n    at /home/claude/n8n-scratch/v1/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:1685:27\n    at /home/claude/n8n-scratch/v1/node_modules/n8n-core/src/execution-engine/workflow-execute.ts:2319:11"
+    }
+   }
+  ]
+ }
+}

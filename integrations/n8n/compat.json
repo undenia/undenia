@@ -1,0 +1,68 @@
+{
+  "key": "n8n",
+  "title": "n8n",
+  "kind": "connector",
+  "guide": "n8n",
+  "workflow": "integrations-n8n.yml",
+  "packages": [
+    {
+      "name": "n8n-nodes-undenia",
+      "registry": "npm",
+      "release_tag": "integration-n8n-v",
+      "readme": "integrations/n8n/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "test",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "n8n",
+      "package": "n8n",
+      "registry": "npm",
+      "lowest": "1.123.111",
+      "locked": "2.50.18",
+      "canary": "latest",
+      "note": {
+        "en": "n8n is fair-code (Sustainable Use License), not open source. Its OpenTelemetry traces carry AI attributes from n8n 2.46 only.",
+        "fr": "n8n est « fair-code » (Sustainable Use License), pas open source. Ses traces OpenTelemetry portent les attributs IA à partir de n8n 2.46 seulement.",
+        "es": "n8n es « fair-code » (Sustainable Use License), no es código abierto. Sus trazas OpenTelemetry llevan los atributos de IA solo a partir de n8n 2.46."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "test",
+            "key": "n8n"
+          }
+        },
+        {
+          "field": "locked",
+          "matrix": {
+            "job": "test",
+            "key": "n8n"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "n8n"
+          }
+        }
+      ]
+    }
+  ]
+}

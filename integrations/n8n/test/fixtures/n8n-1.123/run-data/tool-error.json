@@ -1,0 +1,371 @@
+{
+ "n8n": "1.123.111",
+ "mode": "webhook",
+ "status": "success",
+ "workflow": {
+  "id": "UndWfAiScenario1",
+  "name": "Undenia AI scenarios"
+ },
+ "nodes": [
+  {
+   "name": "Webhook tool-error",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1
+  },
+  {
+   "name": "Agent tool-error",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3
+  },
+  {
+   "name": "Model tool-error",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3
+  },
+  {
+   "name": "broken",
+   "type": "@n8n/n8n-nodes-langchain.toolCode",
+   "typeVersion": 1.3
+  }
+ ],
+ "runData": {
+  "Webhook tool-error": [
+   {
+    "startTime": 1798015256059,
+    "executionIndex": 0,
+    "source": [],
+    "hints": [],
+    "executionTime": 0,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "headers": {
+          "host": "127.0.0.1:<port>",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate",
+          "content-length": "60"
+         },
+         "params": {},
+         "query": {},
+         "body": {
+          "question": "PROMPT-MARK-7731 what is the payroll of carol"
+         },
+         "webhookUrl": "http://127.0.0.1:<port>/webhook/undenia-tool-error",
+         "executionMode": "production"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Model tool-error": [
+   {
+    "startTime": 1798015256067,
+    "executionTime": 6,
+    "executionIndex": 2,
+    "executionStatus": "success",
+    "source": [
+     {
+      "previousNode": "Agent tool-error",
+      "previousNodeRun": 0
+     }
+    ],
+    "data": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "response": {
+          "generations": [
+           [
+            {
+             "text": ""
+            }
+           ]
+          ]
+         },
+         "tokenUsageEstimate": {
+          "completionTokens": 0,
+          "promptTokens": 35,
+          "totalTokens": 35
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "inputOverride": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "messages": [
+          "System: SYSTEM-MARK-7732 you are the payroll assistant\nHuman: SCENARIO:broken PROMPT-MARK-7731 what is the payroll of carol"
+         ],
+         "estimatedTokens": 35,
+         "options": {
+          "openai_api_key": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_API_KEY"
+           ]
+          },
+          "model": "gpt-4.1-mini",
+          "timeout": 60000,
+          "max_retries": 0,
+          "configuration": {
+           "organization": "",
+           "project": null,
+           "baseURL": "http://127.0.0.1:<port>/openai/v1",
+           "fetchOptions": {}
+          },
+          "model_kwargs": {},
+          "use_responses_api": true,
+          "organization": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_ORGANIZATION"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "metadata": {
+     "subRun": [
+      {
+       "node": "Model tool-error",
+       "runIndex": 0
+      }
+     ]
+    }
+   },
+   {
+    "startTime": 1798015256093,
+    "executionTime": 47,
+    "executionIndex": 5,
+    "executionStatus": "success",
+    "source": [
+     {
+      "previousNode": "Agent tool-error",
+      "previousNodeRun": 0
+     }
+    ],
+    "data": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "response": {
+          "generations": [
+           [
+            {
+             "text": "ANSWER-MARK-5521 the payroll of carol is 4200"
+            }
+           ]
+          ]
+         },
+         "tokenUsageEstimate": {
+          "completionTokens": 15,
+          "promptTokens": 148,
+          "totalTokens": 163
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "inputOverride": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "messages": [
+          "System: SYSTEM-MARK-7732 you are the payroll assistant\nHuman: SCENARIO:broken PROMPT-MARK-7731 what is the payroll of carol\nAI: Calling broken with input: {\"query\":\"ARG-MARK-2207 dave's address\",\"id\":\"call_6_0\"}[{\"id\":\"call_6_0\",\"name\":\"broken\",\"args\":{\"query\":\"ARG-MARK-2207 dave's address\",\"id\":\"call_6_0\"},\"type\":\"tool_call\",\"additional_kwargs\":{}}]\nTool: [{\"response\":\"There was an error: \\\"TOOL-ERROR-MARK-8842 dave's address is unknown [line 1]\\\"\"}]"
+         ],
+         "estimatedTokens": 148,
+         "options": {
+          "openai_api_key": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_API_KEY"
+           ]
+          },
+          "model": "gpt-4.1-mini",
+          "timeout": 60000,
+          "max_retries": 0,
+          "configuration": {
+           "organization": "",
+           "project": null,
+           "baseURL": "http://127.0.0.1:<port>/openai/v1",
+           "fetchOptions": {}
+          },
+          "model_kwargs": {},
+          "use_responses_api": true,
+          "organization": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_ORGANIZATION"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "metadata": {
+     "subRun": [
+      {
+       "node": "Model tool-error",
+       "runIndex": 1
+      }
+     ]
+    }
+   }
+  ],
+  "broken": [
+   {
+    "inputOverride": {
+     "ai_tool": [
+      [
+       {
+        "json": {
+         "headers": {
+          "host": "127.0.0.1:<port>",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate",
+          "content-length": "60"
+         },
+         "params": {},
+         "query": "ARG-MARK-2207 dave's address",
+         "body": {
+          "question": "PROMPT-MARK-7731 what is the payroll of carol"
+         },
+         "webhookUrl": "http://127.0.0.1:<port>/webhook/undenia-tool-error",
+         "executionMode": "production",
+         "toolCallId": "call_6_0"
+        },
+        "pairedItem": {
+         "item": 0,
+         "input": 0,
+         "sourceOverwrite": {
+          "previousNode": "Webhook tool-error",
+          "previousNodeOutput": 0,
+          "previousNodeRun": 0
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "source": [
+     {
+      "previousNode": "Agent tool-error"
+     }
+    ],
+    "executionIndex": 3,
+    "executionTime": 6,
+    "startTime": 1798015256074,
+    "hints": [],
+    "metadata": {
+     "preserveSourceOverwrite": true
+    },
+    "executionStatus": "success",
+    "data": {
+     "ai_tool": [
+      [
+       {
+        "json": {
+         "response": "There was an error: \"TOOL-ERROR-MARK-8842 dave's address is unknown [line 1]\""
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Agent tool-error": [
+   {
+    "startTime": 1798015256080,
+    "executionIndex": 4,
+    "source": [
+     {
+      "previousNode": "Webhook tool-error"
+     }
+    ],
+    "hints": [],
+    "executionTime": 61,
+    "metadata": {
+     "nodeWasResumed": true,
+     "subNodeExecutionData": {
+      "actions": [
+       {
+        "action": {
+         "actionType": "ExecutionNodeAction",
+         "nodeName": "broken",
+         "input": {
+          "query": "ARG-MARK-2207 dave's address"
+         },
+         "type": "ai_tool",
+         "id": "call_6_0",
+         "metadata": {
+          "itemIndex": 0
+         }
+        },
+        "nodeName": "broken",
+        "runIndex": 0
+       }
+      ],
+      "metadata": {
+       "previousRequests": [],
+       "itemIndex": 0,
+       "iterationCount": 1
+      }
+     }
+    },
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "output": "ANSWER-MARK-5521 the payroll of carol is 4200"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}
