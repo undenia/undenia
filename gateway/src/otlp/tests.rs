@@ -459,6 +459,275 @@ fn strands_tool_events_are_arguments_and_result() {
     assert_no_clear(&m, &["STRANDS-"]);
 }
 
+fn details(time: u64, key: &str, value: &str) -> SpanEvent {
+    SpanEvent {
+        time_unix_nano: time,
+        name: "gen_ai.client.inference.operation.details".into(),
+        attributes: vec![kv(key, s(value))],
+    }
+}
+
+fn strands_latest_tool(id: u8, extra: Vec<KeyValue>) -> Span {
+    let mut attrs = vec![
+        kv("gen_ai.operation.name", s("execute_tool")),
+        kv("gen_ai.provider.name", s("strands-agents")),
+        kv("gen_ai.tool.name", s("lookup_invoice")),
+        kv("gen_ai.tool.call.id", s("call_1")),
+    ];
+    attrs.extend(extra);
+    let mut sp = span(id, None, attrs);
+    sp.events = vec![
+        details(
+            1,
+            "gen_ai.input.messages",
+            "[{\"role\":\"tool\",\"parts\":\"IN-SECRET\"}]",
+        ),
+        details(
+            2,
+            "gen_ai.output.messages",
+            "[{\"role\":\"tool\",\"parts\":\"OUT-SECRET\"}]",
+        ),
+    ];
+    sp
+}
+
+#[test]
+fn strands_latest_tool_messages_are_the_fallback() {
+    // Strands Python before 1.51, latest conventions: the tool input and
+    // output only as messages in `operation.details` events (#150).
+    let m = map(vec![strands_latest_tool(2, vec![])]);
+    let ev = events(&m);
+    assert_eq!(ev.len(), 2);
+    let ev_in = json!({"attributes": {}, "events": [{"name": "gen_ai.client.inference.operation.details",
+        "attributes": {"gen_ai.input.messages": "[{\"role\":\"tool\",\"parts\":\"IN-SECRET\"}]"}}]});
+    let ev_out = json!({"attributes": {}, "events": [{"name": "gen_ai.client.inference.operation.details",
+        "attributes": {"gen_ai.output.messages": "[{\"role\":\"tool\",\"parts\":\"OUT-SECRET\"}]"}}]});
+    assert_eq!(ev[0].1["args_sha256"], hash_of(ev_in.clone()));
+    assert_eq!(ev[1].1["result_sha256"], hash_of(ev_out));
+    assert!(ev[0].1.get("args_missing").is_none());
+    assert!(ev[1].1.get("result_missing").is_none());
+    assert_no_clear(&m, &["SECRET"]);
+
+    // 1.51 and later (and TypeScript): the tool's own attributes win and the
+    // messages are not hashed with them; a failed call without result keeps
+    // `result_missing` (no fallback once the arguments are there).
+    let m = map(vec![strands_latest_tool(
+        3,
+        vec![kv("gen_ai.tool.call.arguments", s("ARG-SECRET"))],
+    )]);
+    let ev = events(&m);
+    assert_eq!(
+        ev[0].1["args_sha256"],
+        hash_of(json!({"attributes": {"gen_ai.tool.call.arguments": "ARG-SECRET"}, "events": []}))
+    );
+    assert_eq!(ev[1].1["result_missing"], true);
+    assert_eq!(ev[1].1["result_sha256"], empty_hash());
+
+    // Messages as span attributes, input only.
+    let sp = span(
+        4,
+        None,
+        vec![
+            kv("gen_ai.operation.name", s("execute_tool")),
+            kv("gen_ai.tool.name", s("t")),
+            kv("gen_ai.input.messages", s("IN-SECRET")),
+        ],
+    );
+    let ev = events(&map(vec![sp]));
+    assert_eq!(
+        ev[0].1["args_sha256"],
+        hash_of(json!({"attributes": {"gen_ai.input.messages": "IN-SECRET"}, "events": []}))
+    );
+    assert_eq!(ev[1].1["result_missing"], true);
+    // A model call keeps hashing them as its request, unchanged.
+    let ev = events(&map(vec![span(5, None, chat_attrs())]));
+    assert!(ev[0].1.get("body_missing").is_none());
+    // `content: reject` sees them on a tool span.
+    let m = map_request(
+        &request(vec![strands_latest_tool(6, vec![])]),
+        &AG,
+        ContentPolicy::Reject,
+        &mut Memory::new(1000),
+    );
+    assert_eq!(m.rejected_content, 1);
+}
+
+fn gemini_span(id: u8, parent: Option<u8>, op: &str, extra: Vec<KeyValue>) -> Span {
+    let mut attrs = vec![
+        kv("gen_ai.operation.name", s(op)),
+        kv("gen_ai.agent.name", s("gemini-cli")),
+        kv("gen_ai.agent.description", s("Gemini CLI is ...")),
+        kv("gen_ai.conversation.id", s("session-1")),
+    ];
+    attrs.extend(extra);
+    span(id, parent, attrs)
+}
+
+fn gemini_request(spans: Vec<Span>) -> ExportTraceServiceRequest {
+    let mut r = request(spans);
+    let rs = &mut r.resource_spans[0];
+    rs.resource = Some(Resource {
+        attributes: vec![
+            kv("service.name", s("gemini-cli")),
+            kv("service.version", s("v22.19.0")),
+            kv("process.command_args", s("PROMPT-IN-ARGS")),
+        ],
+    });
+    rs.scope_spans[0].scope = Some(InstrumentationScope {
+        name: "gemini-cli".into(),
+        version: "v1".into(),
+    });
+    rs.scope_spans[0].schema_url = String::new();
+    r
+}
+
+#[test]
+fn gemini_cli_rows() {
+    let tool = |id, name: &str, extra: Vec<KeyValue>| {
+        let mut a = vec![
+            kv("gen_ai.tool.name", s(name)),
+            kv("gen_ai.tool.call_id", s(&format!("call-{id}"))),
+            kv("gen_ai.tool.description", s("TOOL-DESCRIPTION")),
+        ];
+        a.extend(extra);
+        gemini_span(id, Some(1), "tool_call", a)
+    };
+    let mut failed = tool(4, "run_shell_command", vec![]);
+    failed.status = Some(Status {
+        code: super::proto::STATUS_CODE_ERROR,
+        message: "ERROR-SECRET".into(),
+    });
+    let spans = vec![
+        gemini_span(1, None, "schedule_tool_calls", vec![]),
+        tool(2, "run_shell_command", vec![]),
+        tool(
+            3,
+            "write_file",
+            vec![
+                kv("gen_ai.input.messages", s("{\"args\":\"ARG-SECRET\"}")),
+                kv(
+                    "gen_ai.output.messages",
+                    s("{\"result\":\"RESULT-SECRET\"}"),
+                ),
+            ],
+        ),
+        failed,
+        tool(5, "mcp_records_lookup", vec![]),
+        // Without telemetry.traces: no tool name, no model.
+        gemini_span(6, None, "tool_call", vec![]),
+        gemini_span(7, None, "llm_call", vec![]),
+        gemini_span(
+            8,
+            None,
+            "llm_call",
+            vec![
+                kv("gen_ai.request.model", s("gemini-2.5-pro")),
+                kv("gen_ai.prompt.name", s("prompt-id-1")),
+                kv("gen_ai.system_instructions", s("SYSTEM-SECRET")),
+                kv("gen_ai.tool.definitions", s("[]")),
+                kv("gen_ai.usage.input_tokens", AnyValue::int(120)),
+                kv("gen_ai.usage.output_tokens", AnyValue::int(7)),
+            ],
+        ),
+        gemini_span(9, None, "user_prompt", vec![]),
+    ];
+    let m = map_request(
+        &gemini_request(spans),
+        &AG,
+        ContentPolicy::Hash,
+        &mut Memory::new(1000),
+    );
+    let ev = events(&m);
+    let calls: Vec<_> = ev.iter().filter(|(k, _)| *k == Kind::McpCall).collect();
+    let results: Vec<_> = ev.iter().filter(|(k, _)| *k == Kind::McpResult).collect();
+    assert_eq!(
+        calls
+            .iter()
+            .map(|(_, d)| d["tool"].clone())
+            .collect::<Vec<_>>(),
+        vec![
+            json!("run_shell_command"),
+            json!("write_file"),
+            json!("run_shell_command")
+        ]
+    );
+    for (_, d) in calls.iter().chain(&results) {
+        assert_eq!(d["server"], "gemini-cli:local");
+        assert_eq!(d["convention"], "gemini_cli");
+        assert_eq!(d["declared_agent_name"], "gemini-cli");
+        assert_eq!(d["conversation_id"], "session-1");
+        assert_eq!(d["via"]["name"], "gemini-cli");
+    }
+    assert_eq!(calls[0].1["call_id"], "call-2");
+    assert_eq!(calls[0].1["args_missing"], true);
+    assert_eq!(
+        calls[1].1["args_sha256"],
+        hash_of(
+            json!({"attributes": {"gen_ai.input.messages": "{\"args\":\"ARG-SECRET\"}"}, "events": []})
+        )
+    );
+    assert_eq!(
+        results[1].1["result_sha256"],
+        hash_of(
+            json!({"attributes": {"gen_ai.output.messages": "{\"result\":\"RESULT-SECRET\"}"}, "events": []})
+        )
+    );
+    assert!(results[0].1.get("error").is_none());
+    assert_eq!(results[2].1["error"], "error");
+    let llm: Vec<_> = ev
+        .iter()
+        .filter(|(k, _)| matches!(k, Kind::LlmRequest | Kind::LlmResponse))
+        .collect();
+    assert_eq!(llm.len(), 2);
+    for (_, d) in &llm {
+        assert_eq!(d["model"], "gemini-2.5-pro");
+        assert_eq!(d["provider"], "gemini");
+        assert_eq!(d["operation"], "generate_content");
+        assert_eq!(d["tokens_in"], 120);
+    }
+    assert_eq!(llm[1].1["tokens_out"], 7);
+    assert_eq!(
+        llm[0].1["body_sha256"],
+        hash_of(
+            json!({"attributes": {"gen_ai.system_instructions": "SYSTEM-SECRET",
+            "gen_ai.tool.definitions": "[]"}, "events": []})
+        )
+    );
+    assert_eq!(llm[1].1["body_missing"], true);
+    // schedule_tool_calls, the MCP tool, the two spans without names and
+    // user_prompt.
+    assert_eq!(m.ignored, 5);
+    assert_no_clear(
+        &m,
+        &[
+            "SECRET",
+            "TOOL-DESCRIPTION",
+            "PROMPT-IN-ARGS",
+            "prompt-id-1",
+        ],
+    );
+}
+
+#[test]
+fn gemini_cli_table_needs_its_agent_name() {
+    // Another agent's `tool_call` spans stay context under GEN_AI.
+    let sp = span(
+        2,
+        None,
+        vec![
+            kv("gen_ai.operation.name", s("tool_call")),
+            kv("gen_ai.agent.name", s("other-cli")),
+            kv("gen_ai.tool.name", s("run_shell_command")),
+        ],
+    );
+    assert!(events(&map(vec![sp])).is_empty());
+    let a = vec![kv("gen_ai.agent.name", s("gemini-cli"))];
+    assert_eq!(
+        tables::table_for(&super::value::Attrs::new(&a)).map(|t| t.convention),
+        Some("gemini_cli")
+    );
+}
+
 #[test]
 fn mcp_client_span_names_the_server() {
     let mut a = tool_attrs();
@@ -1633,6 +1902,7 @@ fn grpc_status_of_refusals() {
     }
     assert!(!success_protobuf(Signal::Logs, 2, "m").is_empty());
     assert!(success_protobuf(Signal::Traces, 0, "").is_empty());
+    assert!(success_protobuf(Signal::Metrics, 3, "m").is_empty());
 }
 
 #[test]

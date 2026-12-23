@@ -16,7 +16,8 @@ agent ──(gateway token)──▶ undenia-gateway ──(provider key)──�
 
 - **LLM proxy**: OpenAI-compatible APIs (`/v1/chat/completions`, `/v1/responses`,
   and any other path), the Anthropic Messages API (`/v1/messages`), and a
-  generic mode for other HTTP JSON APIs. Server-Sent Events streams are
+  generic mode for other HTTP JSON APIs (which also reads the Gemini API's
+  model from the path and its `usageMetadata`). Server-Sent Events streams are
   forwarded chunk by chunk, never buffered whole.
 - **MCP proxy** built on the official [`rmcp`](https://crates.io/crates/rmcp)
   crate: Streamable HTTP servers proxied at `/mcp/<name>`, and stdio servers
@@ -262,9 +263,16 @@ as the sensor does for its local SDK socket. Answers `202 {"accepted":n}`.
 
 Applications and frameworks that emit OpenTelemetry GenAI spans can send them
 to the gateway instead of (or as well as) their usual backend:
-`POST /v1/otlp/traces` on the agent listener, OTLP/HTTP with protobuf
+`POST /v1/otlp/traces` (and `POST /v1/otlp/logs` for GenAI content sent as
+log events) on the agent listener, OTLP/HTTP with protobuf
 (`application/x-protobuf`) or JSON (`application/json`) bodies, optionally
-gzip-compressed, authenticated with the gateway token:
+gzip-compressed, authenticated with the gateway token. The same routes are
+served as `/v1/otlp/v1/traces` and `/v1/otlp/v1/logs`, so that an exporter
+given only a base endpoint (`OTEL_EXPORTER_OTLP_ENDPOINT=.../v1/otlp`, Gemini
+CLI's `otlpEndpoint`) works; metrics (`/v1/otlp/metrics`,
+`/v1/otlp/v1/metrics`) are accepted and dropped. `otlp.grpc_listen` serves the
+same over OTLP/gRPC (`TraceService`, `LogsService`, and `MetricsService`
+accepted and dropped):
 
 ```sh
 export OTEL_EXPORTER_OTLP_TRACES_ENDPOINT=http://127.0.0.1:8787/v1/otlp/traces
@@ -276,6 +284,15 @@ later, and OpenLLMetry's attributes), OpenInference or the Vercel AI SDK's
 `ai.*` telemetry are mapped with one table per convention: model calls become
 `llm.request` + `llm.response`, tool calls `mcp.call` + `mcp.result`, and agent
 spans (`invoke_agent`...) name the `declared_agent_id` of their descendants.
+Tool-specific tables cover Codex CLI (tool calls read from its
+`codex.tool_result` span event and log record, `server` = `codex:local` or the
+MCP server) and Gemini CLI (`llm_call` and built-in `tool_call` spans,
+`server` = `gemini-cli:local`; its MCP tools are left to the MCP proxy). A
+failed attempt of a fallback model (Pydantic AI's `model request attempt`) is
+recorded as its own model call beside the call that answered. A tool span
+with no arguments of its own falls back to its messages
+(`gen_ai.input.messages` / `gen_ai.output.messages`, as Strands Agents for
+Python before 1.51 sends them with the latest conventions).
 Events are recorded like those of `/v1/declared` (attributed to the token's
 agent, `data.source = "declared"`), with `via` = the resource's `service.name`
 and `service.version`, `trace_id` and `span_id`. Prompts, messages, tool
@@ -467,13 +484,14 @@ replica per gateway identity: each replica owns one chain.
   wrapped per agent with `mcp-stdio` instead.
 - Server-to-client MCP requests (sampling, elicitation) and server
   notifications are not forwarded yet.
-- `tokens_in` and `tokens_out` come from the provider's `usage` fields; for
+- `tokens_in` and `tokens_out` come from the provider's `usage` fields (the
+  Gemini API's `usageMetadata`, output including thinking tokens); for
   OpenAI streams, the client must request `stream_options.include_usage`.
 - The result reported by the stdio wrapper is declared by the wrapper process,
   which runs as the agent's user.
 - OpenTelemetry spans are declared after the fact by the application, and
   sampled-out spans are never exported: use `parentbased_always_on` for GenAI
-  traces. OTLP over gRPC is not accepted (use `http/protobuf`).
+  traces.
 
 ## Development
 
