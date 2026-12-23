@@ -354,6 +354,8 @@ pub struct GatewayOptions<'a> {
     pub anthropic_key: String,
     /// Serve the OTLP/gRPC listener too.
     pub grpc: bool,
+    /// More entries of `upstreams` (YAML list items, indented by two).
+    pub upstreams: &'a str,
 }
 
 impl Default for GatewayOptions<'_> {
@@ -370,6 +372,7 @@ impl Default for GatewayOptions<'_> {
             burst: 1000,
             response_timeout_secs: 10,
             grpc: false,
+            upstreams: "",
         }
     }
 }
@@ -442,6 +445,7 @@ upstreams:
     kind: anthropic
     base_url: http://{provider}
     api_key: {{ file: {ant} }}
+{upstreams}
 {mcp}
 {extra}
 "#,
@@ -452,6 +456,7 @@ upstreams:
         burst = opts.burst,
         ato = opts.approval_timeout_secs,
         extra = opts.extra,
+        upstreams = opts.upstreams,
     );
     let cfg = Config::from_yaml(&yaml).unwrap();
     let gw = Gateway::build(cfg).unwrap();

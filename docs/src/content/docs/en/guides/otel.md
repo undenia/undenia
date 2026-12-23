@@ -25,6 +25,8 @@ export OTEL_TRACES_SAMPLER=parentbased_always_on
 
 The space after `Bearer` is written `%20`, as the OpenTelemetry specification requires for header values.
 
+An exporter given only a base endpoint (`OTEL_EXPORTER_OTLP_ENDPOINT`, or a tool such as Gemini CLI that appends `/v1/traces`, `/v1/logs` and `/v1/metrics` itself) can use `https://gateway.example.com/v1/otlp`: the receiver serves `/v1/otlp/v1/traces` and `/v1/otlp/v1/logs` too. Metrics are accepted and dropped, over HTTP and gRPC, so that an exporter of every signal logs no error.
+
 ### Over gRPC
 
 Many SDKs and collectors default to OTLP/gRPC on port 4317. Set `otlp.grpc_listen` (off by default) and the gateway serves the `TraceService` and `LogsService` export methods there, through the same code as the HTTP routes: same gateway token (`authorization: Bearer <token>` metadata), same rate limits and limits, same evidence. Requests compressed with gzip are accepted.
@@ -153,7 +155,7 @@ Each framework below ran a one-tool agent against a fake model provider; its OTL
 | Strands Agents 1.70 | native: `StrandsTelemetry().setup_otlp_exporter()` | GenAI `invoke_agent`, `execute_event_loop_cycle`, `chat`, `execute_tool`; content in span events (default) or on spans (`OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`) | model and tool calls with hashes, tool call ids, agent from `gen_ai.agent.name` | `provider` is `strands-agents`, not the model provider; no response id or response model; the `agent_id` given to `Agent` is not exported |
 | Microsoft Agent Framework 1.29 | native: `configure_otel_providers(enable_sensitive_data=True)` | GenAI `invoke_agent`, `chat`, `execute_tool` (semconv 1.37+) | model and tool calls with hashes, tool call ids, response ids, agent from `gen_ai.agent.id` and `gen_ai.agent.name` | none found |
 
-Codex CLI follows none of these conventions: the receiver has a table of its own for Codex's tool calls, read from its traces and log events (captured from Codex 0.170.0 and 0.179.0, `gateway/tests/otlp_codex.rs`); see the [Codex CLI guide](/en/guides/codex/#opentelemetry). Gemini CLI has no captured fixture yet.
+Codex CLI follows none of these conventions: the receiver has a table of its own for Codex's tool calls, read from its traces and log events (captured from Codex 0.170.0 and 0.179.0, `gateway/tests/otlp_codex.rs`); see the [Codex CLI guide](/en/guides/codex/#opentelemetry). Gemini CLI has a table of its own too, for its `llm_call` and built-in `tool_call` spans; see the [Gemini CLI guide](/en/guides/gemini-cli/#opentelemetry).
 
 `opentelemetry-instrumentation-openai-v2` 2.4b0 needs `opentelemetry-util-genai` below 1.0: newer releases removed a module it imports.
 

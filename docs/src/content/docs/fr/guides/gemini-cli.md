@@ -83,7 +83,9 @@ Gemini CLI lit un fichier de réglages système qui l'emporte sur les réglages 
 
 Gemini CLI exporte des traces, des journaux et des métriques. Avec `telemetry.logPrompts` désactivé, comme l'écrit le script, ils contiennent des noms, des noms d'outils, des identifiants d'appel, des durées, des nombres de jetons et des modèles, mais aucun prompt, réponse, commande, argument ni résultat. Avec `logPrompts` activé, la valeur par défaut de Gemini CLI dès que la télémétrie est active, les spans et les journaux portent le prompt, la réponse ainsi que les arguments et résultats d'outils en clair. Dans les deux cas, les attributs de ressource contiennent la ligne de commande (donc un prompt passé avec `-p`), le nom de l'utilisateur et le nom de la machine : n'envoyez cette télémétrie qu'à un collecteur de confiance.
 
-`install --otel` envoie les traces et les journaux à l'écouteur OTLP/gRPC de la passerelle (`otlp.grpc_listen` dans sa configuration, port 4317 sur la machine de la passerelle par défaut, `--otlp-endpoint` pour une autre adresse), authentifiés par `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP ne fonctionne pas avec la passerelle : Gemini CLI ajoute `/v1/traces` et `/v1/logs` à l'adresse, alors que le récepteur écoute sur `/v1/otlp/traces` et `/v1/otlp/logs`. Aujourd'hui, le récepteur accepte cette télémétrie mais n'en enregistre rien : les spans de Gemini CLI utilisent des noms d'opération (`llm_call`, `tool_call`) hors des conventions que le récepteur sait déjà traduire. L'écouteur gRPC ne sert pas les métriques : Gemini CLI affiche donc une erreur `UNIMPLEMENTED` pour son export de métriques à la sortie, sans autre effet.
+`install --otel` envoie les traces et les journaux à l'écouteur OTLP/gRPC de la passerelle (`otlp.grpc_listen` dans sa configuration, port 4317 sur la machine de la passerelle par défaut, `--otlp-endpoint` pour une autre adresse), authentifiés par `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP fonctionne aussi : indiquez `"otlpProtocol": "http"` et `"otlpEndpoint": "https://<passerelle>/v1/otlp"` (Gemini CLI ajoute `/v1/traces`, `/v1/logs` et `/v1/metrics`, que le récepteur sert). Les métriques sont acceptées puis ignorées.
+
+Le récepteur transforme chaque appel d'outil intégré (span `tool_call` : commande shell, écriture ou modification de fichier, lecture de fichier...) en `mcp.call` + `mcp.result` déclarés, avec `server` = `gemini-cli:local`, le nom de l'outil et l'identifiant d'appel de Gemini CLI, et chaque appel de modèle (span `llm_call`) en `llm.request` + `llm.response` déclarés, avec le modèle et les nombres de jetons. Avec `logPrompts` désactivé, les événements d'outil ne portent que des noms (`args_missing`, `result_missing`) ; activé, le récepteur hache les arguments et les résultats dès réception et n'en garde que les empreintes (le contenu traverse quand même le réseau en clair jusqu'à la passerelle : c'est pourquoi le script laisse `logPrompts` désactivé et `check` le signale s'il est activé). Les outils MCP (`mcp_<serveur>_<outil>`) ne donnent pas d'événement déclaré : la passerelle les observe déjà. Ces événements sont déclarés par Gemini CLI, chaînés et signés par la passerelle, et attribués à l'agent du jeton qui les a envoyés.
 
 ## Ce qui est enregistré
 
@@ -94,9 +96,9 @@ Gemini CLI exporte des traces, des journaux et des métriques. Avec `telemetry.l
 | un appel d'outil MCP | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | un appel d'outil refusé par la politique de la passerelle | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | un appel d'outil qui demande une validation humaine | `approval.requested`, `approval.decided` |
-| un outil intégré (commande shell, écriture ou modification de fichier) | pas d'événement propre : ses arguments et son résultat font partie de la requête de modèle suivante, enregistrée par empreinte |
+| un outil intégré (commande shell, écriture ou modification de fichier), avec `--otel` | `mcp.call`, `mcp.result` déclarés depuis la télémétrie de Gemini CLI (`server: gemini-cli:local`, `tool`, `call_id` ; empreintes des arguments et du résultat seulement avec `logPrompts` activé) ; sans télémétrie, ses arguments et son résultat font partie de la requête de modèle suivante, enregistrée par empreinte |
 
-Chaque événement est attribué à l'agent du jeton de la passerelle. L'API Gemini nomme le modèle dans l'URL et décrit l'usage des jetons dans son propre format : la passerelle enregistre le modèle dans `endpoint`, et laisse `model` vide et les nombres de jetons à 0.
+Chaque événement est attribué à l'agent du jeton de la passerelle. L'API Gemini nomme le modèle dans l'URL et décrit l'usage des jetons dans `usageMetadata` : la passerelle lit les deux pour un upstream `generic`, si bien que les appels de modèle portent `model` (le modèle demandé, puis la version qui a répondu), `stream` et `tokens_in` / `tokens_out` (les jetons de sortie incluent ceux de réflexion).
 
 ## Modèle de confiance, en clair
 
@@ -108,8 +110,7 @@ Les outils intégrés (le shell, l'écriture et la modification de fichiers, `we
 
 ## Limites
 
-- Les outils intégrés ne sont pas enregistrés comme des événements distincts ; leur contenu n'est couvert que par l'empreinte de la requête de modèle suivante.
-- La passerelle ne lit ni le modèle, ni l'usage des jetons, ni l'indicateur de flux des appels à l'API Gemini.
+- Les outils intégrés ne sont enregistrés qu'avec la télémétrie (`--otel`, avec `telemetry.traces`), comme événements déclarés ; leurs arguments et résultats ne sont hachés qu'avec `logPrompts` activé. Une commande shell en échec (code de sortie non nul) n'est pas marquée en échec : Gemini CLI l'indique dans la sortie de l'outil, pas dans le statut du span.
 - L'historique local de Gemini CLI garde les prompts et les réponses en clair sur le poste.
 - Vertex AI et la connexion avec un compte Google ne sont pas couverts : seule l'authentification par clé d'API Gemini passe par la passerelle.
 - Gemini CLI 0.65 à 0.69 font passer les appels de modèle et les serveurs MCP stdio, mais leur client MCP échoue sur le point d'accès Streamable HTTP de la passerelle ; les versions antérieures à 0.65 ne peuvent pas authentifier leur télémétrie.

@@ -22,7 +22,10 @@ Scenarios:
 3. ``telemetry content``: the same kind of session, telemetry sent to a local
    OTLP/HTTP collector instead, with ``logPrompts`` off (as the setup writes
    it) and on, to show what Gemini CLI's spans and logs hold;
-4. ``telemetry down``: the OTLP endpoint is unreachable: Gemini CLI is not
+4. ``telemetry over HTTP``: the same session, telemetry sent over OTLP/HTTP
+   to the gateway's ``/v1/otlp`` (Gemini CLI appends ``/v1/<signal>``) with
+   ``logPrompts`` on: the receiver hashes the tool arguments and results;
+   then ``telemetry down``: the OTLP endpoint is unreachable: Gemini CLI is not
    affected;
 5. ``system settings``: an administrator settings file
    (``GEMINI_CLI_SYSTEM_SETTINGS_PATH``, owned by root as Gemini CLI requires:
@@ -562,18 +565,21 @@ def remove_system_settings(path: Path) -> None:
         subprocess.run([sudo, "-n", "rm", "-rf", str(path.parent)], check=False)
 
 
-def gateway_log_counts(text: str) -> tuple[int, int, int]:
-    """(spans, spans recorded, log records) from the receiver's debug lines (counts only)."""
+def gateway_log_counts(text: str) -> tuple[int, int, int, int]:
+    """(spans, spans recorded, log records, metrics requests) from the receiver's
+    debug lines (counts only)."""
     plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
-    spans = recorded = records = 0
+    spans = recorded = records = metrics = 0
     for line in plain.splitlines():
+        if "OTLP metrics received and dropped" in line:
+            metrics += 1
         if "OTLP traces received" in line:
             fields = dict(re.findall(r"(\w+)=(\d+)", line))
             spans += int(fields.get("spans", 0))
             recorded += int(fields.get("recorded", 0))
         elif "OTLP logs received" in line:
             records += int(dict(re.findall(r"(\w+)=(\d+)", line)).get("records", 0))
-    return spans, recorded, records
+    return spans, recorded, records, metrics
 
 
 def main() -> int:
@@ -767,7 +773,31 @@ def main() -> int:
                 f"{name}: Gemini CLI posts to <endpoint>/v1/traces and /v1/logs",
             )
 
-        # 4. telemetry down: the OTLP endpoint is unreachable. Gemini CLI keeps working.
+        # 4. telemetry over OTLP/HTTP to the gateway's receiver (`/v1/otlp`: Gemini
+        # CLI posts to /v1/otlp/v1/traces, /v1/logs, /v1/metrics), logPrompts on.
+        settings7, project7, env7 = session_home("gemini-otlp-http", "--otel")
+        doc = json.loads(settings7.read_text())
+        doc["telemetry"].update(
+            {"otlpEndpoint": f"{gateway}/v1/otlp", "otlpProtocol": "http", "logPrompts": True}
+        )
+        settings7.write_text(json.dumps(doc, indent=2))
+        code, took = run_gemini(
+            gemini, "gemini-http", env7, work / "gemini-otlp-http.log", project7
+        )
+        log = (work / "gemini-otlp-http.log").read_text(errors="replace")
+        print(log[-1500:])
+        check(
+            code == 0 and ANSWER_TEXT in log,
+            f"telemetry over OTLP/HTTP to the gateway's /v1/otlp: session succeeds ({took:.1f} s)",
+        )
+        for name in ("gemini-session", "gemini-otlp-http"):
+            text = (work / f"{name}.log").read_text(errors="replace")
+            check(
+                "UNIMPLEMENTED" not in text,
+                f"{name}: no export error (metrics are accepted and dropped)",
+            )
+
+        # 4b. telemetry down: the OTLP endpoint is unreachable. Gemini CLI keeps working.
         _, project4, env4 = session_home(
             "gemini-otel-down", "--otel", "--otlp-endpoint", f"http://127.0.0.1:{free_port()}"
         )
@@ -903,13 +933,14 @@ def main() -> int:
 
     # The telemetry channel to the gateway (gRPC, authenticated).
     gw_log = (work / "gateway.log").read_text(errors="replace")
-    spans, recorded, records = gateway_log_counts(gw_log)
+    spans, recorded, records, metrics = gateway_log_counts(gw_log)
     check(
         spans > 0 and records > 0,
-        f"the gateway's gRPC receiver accepted Gemini CLI's traces and logs "
+        f"the gateway's receiver (gRPC and HTTP) accepted Gemini CLI's traces and logs "
         f"({spans} spans, {records} log records)",
     )
-    print(f"spans the receiver mapped to events: {recorded}")
+    check(recorded > 0, f"the receiver mapped Gemini CLI's spans to events ({recorded} spans)")
+    check(metrics > 0, f"the receiver accepted and dropped Gemini CLI's metrics ({metrics})")
     check(token not in gw_log, "the gateway logged no token")
 
     # What Gemini CLI's telemetry holds (settles the story's question).
@@ -1003,6 +1034,7 @@ def main() -> int:
                 "spans": spans,
                 "spans_recorded": recorded,
                 "log_records": records,
+                "metrics_requests": metrics,
                 "declared_events": len(declared),
             },
             "log_prompts_off": summarize_otlp_json(default),

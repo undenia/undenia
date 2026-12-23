@@ -12,7 +12,11 @@
 //!    GenAI semantic conventions and falls under [`GEN_AI`].
 //! 2. [`OPENINFERENCE`]: OpenInference (`openinference.span.kind`), used by
 //!    the Arize instrumentations, smolagents and Agno.
-//! 3. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
+//! 3. [`GEMINI_CLI`]: Gemini CLI's own spans (`gen_ai.agent.name =
+//!    "gemini-cli"`), whose operation names (`llm_call`, `tool_call`) and
+//!    call id key (`gen_ai.tool.call_id`) are its own. Tried before
+//!    [`GEN_AI`], which would detect them too and classify them as context.
+//! 4. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
 //!    1.26 (`gen_ai.system`, prompt and completion events) through 1.37+
 //!    (`gen_ai.provider.name`, `gen_ai.input.messages`) and the standalone
 //!    `semantic-conventions-genai` releases, plus the flattened
@@ -88,6 +92,8 @@ pub struct Table {
     pub classify: fn(&Attrs<'_>) -> Option<Class>,
     /// `provider`.
     pub provider: &'static [&'static str],
+    /// `provider` when the span has none of [`Self::provider`].
+    pub default_provider: &'static str,
     /// `model` (the model that answered, else the one requested).
     pub model: &'static [&'static str],
     /// `request_model`, kept when it differs from `model`.
@@ -124,6 +130,14 @@ pub struct Table {
     pub args: Content,
     /// Hashed into `result_sha256`.
     pub result: Content,
+    /// Hashed into `args_sha256` of a tool call whose span has none of
+    /// [`Self::args`] (an older release of a framework that reports the
+    /// call only as messages): never consulted when [`Self::args`] matches,
+    /// so the hashes of spans that carry it never change.
+    pub args_fallback: Content,
+    /// Hashed into `result_sha256` of such a tool call when its span has
+    /// none of [`Self::result`] either.
+    pub result_fallback: Content,
     /// Attributes marking a model-call span that is one failed attempt of a
     /// call, recorded beside the span of that call (Pydantic AI's fallback
     /// attempts): it is recorded on its own and never makes its parent a
@@ -165,7 +179,7 @@ pub fn scope_agent_name(scope: Option<&str>, a: &Attrs<'_>) -> Option<String> {
 }
 
 /// Tables in the order they are tried.
-pub const TABLES: &[&Table] = &[&VERCEL_AI, &OPENINFERENCE, &GEN_AI];
+pub const TABLES: &[&Table] = &[&VERCEL_AI, &OPENINFERENCE, &GEMINI_CLI, &GEN_AI];
 
 /// The table that applies to a span, if any.
 pub fn table_for(attrs: &Attrs<'_>) -> Option<&'static Table> {
@@ -225,6 +239,7 @@ pub const GEN_AI: Table = Table {
     detect: gen_ai_detect,
     classify: gen_ai_classify,
     provider: &["gen_ai.provider.name", "gen_ai.system"],
+    default_provider: "unknown",
     model: &["gen_ai.response.model", "gen_ai.request.model"],
     request_model: &["gen_ai.request.model"],
     tokens_in: &["gen_ai.usage.input_tokens", "gen_ai.usage.prompt_tokens"],
@@ -290,6 +305,19 @@ pub const GEN_AI: Table = Table {
     // provider, no operation name). Pydantic AI opens it only once the
     // attempt has failed; the `chat` span describes the attempt that
     // answered.
+    // Strands Agents (Python before 1.51) with `gen_ai_latest_experimental`
+    // reports a tool's input and output only as messages, in
+    // `gen_ai.client.inference.operation.details` events of the
+    // `execute_tool` span (matched by attribute key, so the event is hashed
+    // with only that attribute).
+    args_fallback: Content {
+        attrs: &[Pattern::Exact("gen_ai.input.messages")],
+        events: &[],
+    },
+    result_fallback: Content {
+        attrs: &[Pattern::Exact("gen_ai.output.messages")],
+        events: &[],
+    },
     attempt_markers: &["pydantic_ai.model_request.attempt"],
     tool_server: no_tool_server,
     tool_outcome: no_tool_outcome,
@@ -330,6 +358,7 @@ pub const OPENINFERENCE: Table = Table {
     detect: oi_detect,
     classify: oi_classify,
     provider: &["llm.provider", "llm.system"],
+    default_provider: "unknown",
     model: &["llm.model_name", "embedding.model_name"],
     request_model: &[],
     tokens_in: &["llm.token_count.prompt"],
@@ -375,6 +404,14 @@ pub const OPENINFERENCE: Table = Table {
         attrs: &[Pattern::Exact("output.value")],
         events: &[],
     },
+    args_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
+    result_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
     attempt_markers: &[],
     tool_server: no_tool_server,
     tool_outcome: no_tool_outcome,
@@ -406,6 +443,7 @@ pub const VERCEL_AI: Table = Table {
     detect: vercel_detect,
     classify: vercel_classify,
     provider: &["ai.model.provider", "gen_ai.system", "gen_ai.provider.name"],
+    default_provider: "unknown",
     model: &["ai.response.model", "gen_ai.response.model", "ai.model.id"],
     request_model: &["ai.model.id", "gen_ai.request.model"],
     tokens_in: &[
@@ -463,8 +501,109 @@ pub const VERCEL_AI: Table = Table {
         ],
         events: &[],
     },
+    args_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
+    result_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
     attempt_markers: &[],
     tool_server: no_tool_server,
+    tool_outcome: no_tool_outcome,
+    content_in_logs: false,
+};
+
+// --- Gemini CLI ----------------------------------------------------------------
+
+/// `gen_ai.agent.name` of every span Gemini CLI opens (its `service.name`).
+/// A constant outside `gemini_detect`: `integrations/otel-collector` reads
+/// the attribute keys from the bodies of the `*_detect` functions.
+pub const GEMINI_CLI_AGENT: &str = "gemini-cli";
+
+/// Prefix of the tools of an MCP server in Gemini CLI (`mcp_<server>_<tool>`).
+const GEMINI_MCP_PREFIX: &str = "mcp_";
+
+fn gemini_detect(a: &Attrs<'_>) -> bool {
+    a.label(&["gen_ai.agent.name"]).as_deref() == Some(GEMINI_CLI_AGENT)
+}
+
+/// `llm_call` is a model call and `tool_call` a tool call, provided the span
+/// names the model or the tool (Gemini CLI writes them only with
+/// `telemetry.traces = true`). MCP tools (`mcp_<server>_<tool>`) give no
+/// event: their calls go through the gateway, which observes them.
+fn gemini_classify(a: &Attrs<'_>) -> Option<Class> {
+    match a.label(&["gen_ai.operation.name"]).as_deref() {
+        Some("llm_call") if a.has("gen_ai.request.model") => {
+            Some(Class::Llm("generate_content".into()))
+        }
+        Some("tool_call") => match a.label(&["gen_ai.tool.name"]) {
+            Some(t) if !t.starts_with(GEMINI_MCP_PREFIX) => Some(Class::Tool),
+            _ => Some(Class::Context),
+        },
+        _ => Some(Class::Context),
+    }
+}
+
+fn gemini_tool_server(_: &Attrs<'_>) -> Option<String> {
+    Some(format!("{GEMINI_CLI_AGENT}:local"))
+}
+
+/// Gemini CLI (`@google/gemini-cli`) spans. Content attributes are set only
+/// with `telemetry.logPrompts` on: the request (`args`) and the completed
+/// call (`result`) of a tool call, the contents sent and the candidates of a
+/// model call; `gen_ai.system_instructions` and `gen_ai.tool.definitions`
+/// are on every `llm_call` span.
+pub const GEMINI_CLI: Table = Table {
+    convention: "gemini_cli",
+    detect: gemini_detect,
+    classify: gemini_classify,
+    provider: &["gen_ai.provider.name", "gen_ai.system"],
+    default_provider: "gemini",
+    model: &["gen_ai.response.model", "gen_ai.request.model"],
+    request_model: &["gen_ai.request.model"],
+    tokens_in: &["gen_ai.usage.input_tokens"],
+    tokens_out: &["gen_ai.usage.output_tokens"],
+    response_id: &["gen_ai.response.id"],
+    finish_reasons: &["gen_ai.response.finish_reasons"],
+    conversation_id: &["gen_ai.conversation.id"],
+    agent_id: &["gen_ai.agent.id"],
+    agent_name: &["gen_ai.agent.name"],
+    agent_fallback: no_agent_fallback,
+    tool_name: &["gen_ai.tool.name"],
+    tool_call_id: &["gen_ai.tool.call_id", "gen_ai.tool.call.id"],
+    tool_type: &["gen_ai.tool.type"],
+    request: Content {
+        attrs: &[
+            Pattern::Exact("gen_ai.input.messages"),
+            Pattern::Exact("gen_ai.system_instructions"),
+            Pattern::Exact("gen_ai.tool.definitions"),
+        ],
+        events: &[],
+    },
+    response: Content {
+        attrs: &[Pattern::Exact("gen_ai.output.messages")],
+        events: &[],
+    },
+    args: Content {
+        attrs: &[Pattern::Exact("gen_ai.input.messages")],
+        events: &[],
+    },
+    result: Content {
+        attrs: &[Pattern::Exact("gen_ai.output.messages")],
+        events: &[],
+    },
+    args_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
+    result_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
+    attempt_markers: &[],
+    tool_server: gemini_tool_server,
     tool_outcome: no_tool_outcome,
     content_in_logs: false,
 };
@@ -530,6 +669,7 @@ pub const CODEX: Table = Table {
     detect: codex_is_tool_result,
     classify: codex_classify,
     provider: &[],
+    default_provider: "unknown",
     model: &[],
     request_model: &[],
     tokens_in: &[],
@@ -561,6 +701,14 @@ pub const CODEX: Table = Table {
         attrs: &[Pattern::Exact("output")],
         events: &[],
     },
+    args_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
+    result_fallback: Content {
+        attrs: &[],
+        events: &[],
+    },
     attempt_markers: &[],
     tool_server: codex_tool_server,
     tool_outcome: codex_tool_outcome,
@@ -574,6 +722,7 @@ pub fn is_content_key(key: &str) -> bool {
     TABLES.iter().any(|t| {
         [t.request, t.response, t.args, t.result]
             .iter()
+            .chain([&t.args_fallback, &t.result_fallback])
             .any(|c| c.matches(key))
     })
 }
@@ -583,6 +732,7 @@ pub fn is_content_event(name: &str) -> bool {
     TABLES.iter().any(|t| {
         [t.request, t.response, t.args, t.result]
             .iter()
+            .chain([&t.args_fallback, &t.result_fallback])
             .any(|c| c.events.contains(&name))
     })
 }

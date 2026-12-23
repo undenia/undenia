@@ -467,3 +467,132 @@ async fn reject_policy_and_disabled_receiver() {
     let (report, _) = gw.stop_and_verify().await;
     assert_eq!(report.status, Status::Intact);
 }
+
+/// A Gemini CLI trace as its OTLP/HTTP exporter sends it (JSON), with
+/// `telemetry.traces` on and `logPrompts` off: names, ids and counts only.
+fn gemini_cli_request() -> Value {
+    let attr = |k: &str, v: &str| json!({"key": k, "value": {"stringValue": v}});
+    let trace = "6a8efff798038103d269b633813fc60c";
+    let span = |id: &str, parent: &str, op: &str, extra: Vec<Value>| {
+        let mut attributes = vec![
+            attr("gen_ai.operation.name", op),
+            attr("gen_ai.agent.name", "gemini-cli"),
+            attr("gen_ai.conversation.id", "session-7"),
+        ];
+        attributes.extend(extra);
+        json!({"traceId": trace, "spanId": id, "parentSpanId": parent, "name": op, "kind": 1,
+               "startTimeUnixNano": "1765000000000000000", "endTimeUnixNano": "1765000001000000000",
+               "attributes": attributes, "status": {"code": 1}})
+    };
+    let tool = |id: &str, name: &str, call: &str| {
+        span(
+            id,
+            "aaa19b7ec3c1b100",
+            "tool_call",
+            vec![
+                attr("gen_ai.tool.name", name),
+                attr("gen_ai.tool.call_id", call),
+                attr("gen_ai.tool.description", "GEMINI-DESCRIPTION-SECRET"),
+            ],
+        )
+    };
+    json!({"resourceSpans": [{
+        "resource": {"attributes": [
+            attr("service.name", "gemini-cli"),
+            attr("service.version", "v22.19.0"),
+            attr("process.command_args", "GEMINI-PROMPT-SECRET")]},
+        "scopeSpans": [{
+            "scope": {"name": "gemini-cli", "version": "v1"},
+            "spans": [
+                span("aaa19b7ec3c1b100", "", "schedule_tool_calls", vec![]),
+                tool("aaa19b7ec3c1b101", "run_shell_command", "call-1"),
+                tool("aaa19b7ec3c1b102", "write_file", "call-2"),
+                tool("aaa19b7ec3c1b103", "mcp_records_lookup", "call-3"),
+                span("aaa19b7ec3c1b104", "", "llm_call", vec![
+                    attr("gen_ai.request.model", "gemini-2.5-pro"),
+                    attr("gen_ai.system_instructions", "GEMINI-SYSTEM-SECRET"),
+                    json!({"key": "gen_ai.usage.input_tokens", "value": {"intValue": "41"}}),
+                    json!({"key": "gen_ai.usage.output_tokens", "value": {"intValue": "5"}}),
+                ]),
+            ]
+        }]
+    }]})
+}
+
+#[tokio::test]
+async fn base_path_layout_metrics_and_gemini_cli() {
+    let gw = start_gateway(GatewayOptions::default()).await;
+    let token = gw.token("gemini-alice", 600);
+    let c = client();
+    let post = |path: &'static str, ct: &'static str, body: Vec<u8>, auth: bool| {
+        let mut r = c.post(gw.url(path)).header("content-type", ct);
+        if auth {
+            r = r.bearer_auth(&token);
+        }
+        r.body(body).send()
+    };
+    let json_ct = "application/json";
+    let pb = "application/x-protobuf";
+    // `<base>/v1/traces` with `/v1/otlp` as the base (Gemini CLI over HTTP).
+    let body = serde_json::to_vec(&gemini_cli_request()).unwrap();
+    let r = post("/v1/otlp/v1/traces", json_ct, body.clone(), true)
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    assert_eq!(r.json::<Value>().await.unwrap(), json!({}));
+    let r = post("/v1/otlp/v1/logs", json_ct, b"{}".to_vec(), true)
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    // Metrics: accepted and dropped, never decoded; still behind the token
+    // and the content type (and the size limit, shared with the other routes).
+    for path in ["/v1/otlp/metrics", "/v1/otlp/v1/metrics"] {
+        let r = post(path, json_ct, b"{\"resourceMetrics\":[]}".to_vec(), true)
+            .await
+            .unwrap();
+        assert_eq!(r.status(), 200, "{path}");
+        assert_eq!(r.json::<Value>().await.unwrap(), json!({}));
+        let r = post(path, pb, vec![0xff, 0xff], true).await.unwrap();
+        assert_eq!(r.status(), 200, "{path}");
+        assert!(r.bytes().await.unwrap().is_empty());
+        let r = post(path, pb, vec![], false).await.unwrap();
+        assert_eq!(r.status(), 401, "{path}");
+        let r = post(path, "text/plain", vec![], true).await.unwrap();
+        assert_eq!(r.status(), 415, "{path}");
+    }
+    // A retry through the other path layout is recorded once.
+    let r = post("/v1/otlp/traces", json_ct, body, true).await.unwrap();
+    assert_eq!(r.status(), 200);
+
+    let (report, events) = gw.stop_and_verify().await;
+    assert_eq!(report.status, Status::Intact);
+    let mine = declared(&events, "gemini-alice");
+    assert_eq!(kinds(&mine), counts(1, 2));
+    let tools: Vec<_> = mine
+        .iter()
+        .filter(|e| e.kind == Kind::McpCall)
+        .map(|e| (e.data["tool"].clone(), e.data["call_id"].clone()))
+        .collect();
+    assert_eq!(
+        tools,
+        vec![
+            (json!("run_shell_command"), json!("call-1")),
+            (json!("write_file"), json!("call-2"))
+        ]
+    );
+    for e in &mine {
+        assert_eq!(e.data["via"]["name"], "gemini-cli");
+        assert_eq!(e.data["convention"], "gemini_cli");
+        assert_eq!(e.data["declared_agent_id"], "gemini-cli");
+        if e.kind.as_str().starts_with("mcp.") {
+            assert_eq!(e.data["server"], "gemini-cli:local");
+        }
+    }
+    let resp = mine.iter().find(|e| e.kind == Kind::LlmResponse).unwrap();
+    assert_eq!(resp.data["model"], "gemini-2.5-pro");
+    assert_eq!(resp.data["provider"], "gemini");
+    assert_eq!(resp.data["tokens_in"], 41);
+    assert_eq!(resp.data["tokens_out"], 5);
+    let text = serde_json::to_string(&mine.iter().map(|e| &e.data).collect::<Vec<_>>()).unwrap();
+    assert!(!text.contains("SECRET"));
+}

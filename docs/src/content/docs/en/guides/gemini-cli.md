@@ -83,7 +83,9 @@ Gemini CLI reads a system settings file that overrides user and project settings
 
 Gemini CLI exports traces, logs and metrics. With `telemetry.logPrompts` off, as the setup writes it, they hold names, tool names, call ids, durations, token counts and models, but no prompt, answer, command, argument or result. With `logPrompts` on, which is Gemini CLI's default once telemetry is enabled, spans and log records carry the prompt, the answer and the tool arguments and results in clear. In both cases the resource attributes hold the command line (and so a prompt given with `-p`), the user name and the host name: send this telemetry only to a collector you trust.
 
-`install --otel` sends traces and logs to the gateway's OTLP/gRPC listener (`otlp.grpc_listen` in the gateway configuration, port 4317 on the gateway's host by default, `--otlp-endpoint` for another address), authenticated with `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP does not work with the gateway: Gemini CLI appends `/v1/traces` and `/v1/logs` to the endpoint, and the receiver listens on `/v1/otlp/traces` and `/v1/otlp/logs`. Today the receiver accepts this telemetry but records nothing from it: Gemini CLI's spans use operation names (`llm_call`, `tool_call`) outside the conventions the receiver maps yet. The gRPC listener does not serve metrics, so Gemini CLI prints an `UNIMPLEMENTED` error for its metrics export when it exits; nothing else changes.
+`install --otel` sends traces and logs to the gateway's OTLP/gRPC listener (`otlp.grpc_listen` in the gateway configuration, port 4317 on the gateway's host by default, `--otlp-endpoint` for another address), authenticated with `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP works too: set `"otlpProtocol": "http"` and `"otlpEndpoint": "https://<gateway>/v1/otlp"` (Gemini CLI appends `/v1/traces`, `/v1/logs` and `/v1/metrics`, which the receiver serves). Metrics are accepted and dropped.
+
+The receiver turns each built-in tool call (`tool_call` span: shell command, file write or edit, file read...) into a declared `mcp.call` + `mcp.result` with `server` = `gemini-cli:local`, the tool name and Gemini CLI's call id, and each model call (`llm_call` span) into a declared `llm.request` + `llm.response` with the model and the token counts. With `logPrompts` off, the tool events carry names only (`args_missing`, `result_missing`); with it on, the receiver hashes the arguments and results on arrival and keeps only the hashes (the content still crosses the network in clear up to the gateway, which is why the setup keeps `logPrompts` off and `check` reports it on). MCP tools (`mcp_<server>_<tool>`) give no declared event: the gateway already observes them. These events are declared by Gemini CLI, chained and signed by the gateway, and attributed to the agent of the token that sent them.
 
 ## What is recorded
 
@@ -94,9 +96,9 @@ Gemini CLI exports traces, logs and metrics. With `telemetry.logPrompts` off, as
 | an MCP tool call | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | a tool call denied by the gateway policy | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | a tool call that needs a human | `approval.requested`, `approval.decided` |
-| a built-in tool (shell command, file write or edit) | no event of its own: its arguments and result are part of the next model request, recorded by hash |
+| a built-in tool (shell command, file write or edit), with `--otel` | `mcp.call`, `mcp.result` declared from Gemini CLI's telemetry (`server: gemini-cli:local`, `tool`, `call_id`; argument and result hashes only with `logPrompts` on); without telemetry, its arguments and result are part of the next model request, recorded by hash |
 
-Each event is attributed to the agent of the gateway token. The Gemini API names the model in the URL and reports token usage in its own format: the gateway records the model in `endpoint`, and leaves `model` empty and the token counts at 0.
+Each event is attributed to the agent of the gateway token. The Gemini API names the model in the URL and reports token usage as `usageMetadata`: the gateway reads both for a `generic` upstream, so model calls carry `model` (the requested model, then the model version that answered), `stream` and `tokens_in` / `tokens_out` (output tokens include thinking tokens).
 
 ## Trust model, in plain words
 
@@ -108,8 +110,7 @@ Built-in tools (the shell, file writes and edits, `web_fetch`) run inside Gemini
 
 ## Limits
 
-- Built-in tools are not recorded as individual events; their content is covered only by the hash of the next model request.
-- The gateway does not read the model, the token usage or the streaming flag of Gemini API calls.
+- Built-in tools are recorded only with telemetry on (`--otel`, with `telemetry.traces`), as declared events; their arguments and results are hashed only with `logPrompts` on. A failed shell command (non-zero exit) is not marked as failed: Gemini CLI reports it in the tool output, not in the span status.
 - Gemini CLI's own local history keeps prompts and answers in clear on the machine.
 - Vertex AI and Google sign-in are not covered: only the Gemini API key authentication goes through the gateway.
 - Gemini CLI 0.65 to 0.69 route model calls and stdio MCP servers, but their MCP client fails on the gateway's Streamable HTTP endpoint; releases before 0.65 cannot authenticate their telemetry.

@@ -30,7 +30,7 @@ import fake_provider
 import harness
 from conftest import ROOT, Switch
 from spans import CAPTURES, EMPTY, FIXTURES, load, resource
-from test_fixtures import lang, tool_content_missing
+from test_fixtures import lang
 
 pytestmark = pytest.mark.gateway
 
@@ -120,7 +120,7 @@ def test_tool_calls(replayed: Replayed, capture: str) -> None:
         assert call["declared_agent_id"] == "invoice-agent-1"
         assert call["args_sha256"] == span.hash("args")
         assert result["result_sha256"] == span.hash("result")
-        assert ("args_missing" in call) == tool_content_missing(capture)
+        assert "args_missing" not in call  # #150: messages as the fallback
         assert ("result_missing" in result) == (span.content("result") is None)
         failed = call["tool"] == "charge_card"
         assert ("error" in result) == failed

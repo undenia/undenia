@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -65,6 +66,25 @@ def is_kind(kind: str, model: str | None = None, **match: Any) -> Callable[[dict
     return pred
 
 
+def declared(kind: str | None = None, **match: Any) -> Callable[[dict[str, Any]], bool]:
+    def pred(e: dict[str, Any]) -> bool:
+        return (
+            e["data"].get("source") == "declared"
+            and (kind is None or e["kind"] == kind)
+            and all(e["data"].get(k) == v for k, v in match.items())
+        )
+
+    return pred
+
+
+def test_without_telemetry_the_declared_checks_are_skipped(
+    events: Events, export_of: Export
+) -> None:
+    out = drop(events, declared())
+    done = check_export(export_of(out), replace(EXPECT, telemetry=False))
+    assert not any("declared" in line for line in done)
+
+
 STREAM = "/v1beta/models/gemini-test:generateContent"
 
 
@@ -90,10 +110,28 @@ STREAM = "/v1beta/models/gemini-test:generateContent"
         (lambda ev: edit(ev, is_kind("mcp.call", tool="drop_table"), policy="allow"), "denied"),
         (
             lambda ev: edit(
-                ev, is_kind("llm.request", "gemini-managed"), endpoint="/v1beta/models/x:y"
+                ev,
+                is_kind("llm.request", "gemini-managed"),
+                endpoint="/v1beta/models/x:y",
+                model="x",
             ),
             "managed",
         ),
+        # Gemini dialect of the generic upstream.
+        (lambda ev: edit(ev, is_kind("llm.request", "gemini-test"), model=""), "from the path"),
+        (lambda ev: edit(ev, is_kind("llm.request", "gemini-test"), stream=False), "stream"),
+        (lambda ev: edit(ev, is_kind("llm.response", status=200), tokens_out=0), "usageMetadata"),
+        # Gemini CLI's telemetry, mapped by the receiver.
+        (lambda ev: drop(ev, declared("mcp.call", tool="write_file")), "once"),
+        (lambda ev: edit(ev, declared("mcp.call"), call_id="same"), "once"),
+        (lambda ev: edit(ev, declared("mcp.call"), server="other:local"), "once"),
+        (lambda ev: edit(ev, declared("mcp.call"), tool="mcp_records_lookup"), "MCP tools"),
+        (lambda ev: edit(ev, declared("llm.request"), model="unknown"), "declared model"),
+        (lambda ev: edit(ev, declared("llm.response"), tokens_in=0), "declared model"),
+        (lambda ev: edit(ev, declared("mcp.call"), args_missing=True), "hashed"),
+        (lambda ev: edit(ev, declared("mcp.result"), result_missing=None), "absent"),
+        (lambda ev: edit(ev, declared("mcp.call"), convention="gen_ai"), "telemetry mapped"),
+        (lambda ev: drop(ev, declared()), "telemetry mapped"),
     ],
 )
 def test_broken_exports_fail(

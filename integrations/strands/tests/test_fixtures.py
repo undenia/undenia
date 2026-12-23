@@ -36,16 +36,18 @@ def release(capture: str) -> tuple[int, ...]:
     return tuple(int(x) for x in capture.split("-")[1].split("."))
 
 
-# Gaps, in terms of the receiver's tables (design 0022, "Gaps").
-def tool_content_missing(capture: str) -> bool:
+# Differences between captures, in terms of the receiver's tables (design 0022).
+def tool_content_as_messages(capture: str) -> bool:
     """Latest conventions before 1.51 (Python): tool input and output only in
-    ``gen_ai.client.inference.operation.details`` events, as messages."""
+    ``gen_ai.client.inference.operation.details`` events, as messages, which the
+    receiver hashes as the call's arguments and result (fallback, #150)."""
     return lang(capture) == "py" and mode(capture) == "latest" and release(capture) < (1, 51)
 
 
 def failed_tool_has_result(capture: str) -> bool:
-    """Latest conventions leave ``gen_ai.tool.call.result`` out of a failed tool call."""
-    return mode(capture) == "default" and not tool_content_missing(capture)
+    """Latest conventions leave ``gen_ai.tool.call.result`` out of a failed tool
+    call; the messages of the fallback still hold its output."""
+    return mode(capture) == "default" or tool_content_as_messages(capture)
 
 
 def calls(capture: str) -> tuple[list[SpanData], list[SpanData]]:
@@ -139,11 +141,16 @@ def test_tool_calls(capture: str) -> None:
     for s in tools:
         assert s.attrs["gen_ai.tool.call.id"] == CALL_ID
         failed = s.attrs["gen_ai.tool.name"] == "charge_card"
-        if tool_content_missing(capture):
-            assert s.content("args") is None
-            assert s.content("result") is None
-            continue
+        messages = tool_content_as_messages(capture)
+        assert (s.own_content("args") is None) == messages, s.file
         assert s.content("args") is not None, s.file
+        if messages:
+            for part in ("args", "result"):
+                value = s.content(part)
+                assert value is not None, s.file
+                assert [e["name"] for e in value["events"]] == [
+                    "gen_ai.client.inference.operation.details"
+                ]
         if failed and not failed_tool_has_result(capture):
             assert s.content("result") is None
         else:

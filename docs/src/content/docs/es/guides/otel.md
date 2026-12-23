@@ -42,6 +42,8 @@ export OTEL_EXPORTER_OTLP_HEADERS="authorization=Bearer%20<token de pasarela>"
 
 Como el receptor HTTP, el receptor gRPC habla en claro (HTTP/2 sin TLS): ponga TLS delante (un balanceador o un proxy que reenvíe gRPC) o manténgalo en una red privada. Los exportadores reciben `UNAUTHENTICATED` sin un token válido, `INVALID_ARGUMENT` ante una petición mal formada o demasiado grande (sin reintento) y `UNAVAILABLE` cuando el presupuesto de spans o el registrador la rechazan (con reintento).
 
+Un exportador que solo recibe una dirección base (`OTEL_EXPORTER_OTLP_ENDPOINT`, o una herramienta como Gemini CLI que añade ella misma `/v1/traces`, `/v1/logs` y `/v1/metrics`) puede usar `https://gateway.example.com/v1/otlp`: el receptor también sirve `/v1/otlp/v1/traces` y `/v1/otlp/v1/logs`. Las métricas se aceptan y se descartan, por HTTP y por gRPC, para que un exportador de todas las señales no muestre ningún error.
+
 Si sus spans ya pasan por un OpenTelemetry Collector, añada la pasarela como un exportador más (también para los logs, cuando sus instrumentaciones envían el contenido como eventos de logs):
 
 ```yaml
@@ -153,7 +155,7 @@ Cada framework de la tabla ejecutó un agente con una herramienta frente a un pr
 | Strands Agents 1.70 | nativo: `StrandsTelemetry().setup_otlp_exporter()` | GenAI `invoke_agent`, `execute_event_loop_cycle`, `chat`, `execute_tool`; contenido en eventos de los spans (por defecto) o en los spans (`OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`) | llamadas a modelos y herramientas con hashes, identificadores de llamadas a herramientas, agente tomado de `gen_ai.agent.name` | `provider` es `strands-agents`, no el proveedor del modelo; sin identificador ni modelo de respuesta; el `agent_id` que se pasa a `Agent` no se exporta |
 | Microsoft Agent Framework 1.29 | nativo: `configure_otel_providers(enable_sensitive_data=True)` | GenAI `invoke_agent`, `chat`, `execute_tool` (semconv 1.37+) | llamadas a modelos y herramientas con hashes, identificadores de llamadas a herramientas y de respuestas, agente tomado de `gen_ai.agent.id` y `gen_ai.agent.name` | ninguna detectada |
 
-Codex CLI no sigue ninguna de estas convenciones: el receptor tiene una tabla propia para las llamadas a herramientas de Codex, leídas en sus trazas y sus eventos de log (capturados con Codex 0.170.0 y 0.179.0, `gateway/tests/otlp_codex.rs`); vea la [guía de Codex CLI](/es/guides/codex/#opentelemetry). Gemini CLI todavía no tiene ninguna captura.
+Codex CLI no sigue ninguna de estas convenciones: el receptor tiene una tabla propia para las llamadas a herramientas de Codex, leídas en sus trazas y sus eventos de log (capturados con Codex 0.170.0 y 0.179.0, `gateway/tests/otlp_codex.rs`); vea la [guía de Codex CLI](/es/guides/codex/#opentelemetry). Gemini CLI también tiene una tabla propia, para sus spans `llm_call` y `tool_call` de herramientas integradas; vea la [guía de Gemini CLI](/es/guides/gemini-cli/#opentelemetry).
 
 `opentelemetry-instrumentation-openai-v2` 2.4b0 necesita `opentelemetry-util-genai` en una versión anterior a la 1.0: las versiones posteriores eliminaron un módulo que importa.
 

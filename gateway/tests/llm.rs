@@ -448,3 +448,117 @@ async fn sdk_declared_events_are_chained_and_attributed() {
     assert_eq!(e.data["source"], "declared");
     assert_eq!(e.data["declared_agent_id"], "someone-else");
 }
+
+/// A fake Gemini API: `generateContent` answers one JSON object,
+/// `streamGenerateContent?alt=sse` two SSE events, without `alt=sse` one
+/// JSON array (cumulative `usageMetadata`, as the Gemini API sends it).
+async fn start_fake_gemini() -> std::net::SocketAddr {
+    use axum::extract::{Path, RawQuery};
+    use axum::response::IntoResponse;
+    async fn models(Path(call): Path<String>, RawQuery(q): RawQuery) -> axum::response::Response {
+        let chunk = |out: u64| {
+            json!({"candidates": [{"content": {"parts": [{"text": "GEMINI-ANSWER-SECRET"}], "role": "model"}}],
+                   "usageMetadata": {"promptTokenCount": 21, "candidatesTokenCount": out, "thoughtsTokenCount": 4},
+                   "modelVersion": "gemini-2.5-flash-001", "responseId": "gresp-1"})
+        };
+        if call.ends_with(":streamGenerateContent") {
+            if q.as_deref() == Some("alt=sse") {
+                let body = format!("data: {}\r\n\r\ndata: {}\r\n\r\n", chunk(2), chunk(6));
+                return ([("content-type", "text/event-stream")], body).into_response();
+            }
+            return axum::Json(json!([chunk(2), chunk(6)])).into_response();
+        }
+        axum::Json(chunk(3)).into_response()
+    }
+    let app = axum::Router::new().route("/v1beta/models/{call}", axum::routing::post(models));
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = l.local_addr().unwrap();
+    tokio::spawn(async move { axum::serve(l, app).await.unwrap() });
+    addr
+}
+
+#[tokio::test]
+async fn generic_upstream_reads_the_gemini_dialect() {
+    let gemini = start_fake_gemini().await;
+    let upstreams = format!(
+        "  - name: gemini\n    kind: generic\n    provider: google\n    base_url: http://{gemini}\n  - name: other\n    kind: generic\n    base_url: http://{gemini}\n"
+    );
+    let gw = start_gateway(GatewayOptions {
+        upstreams: &upstreams,
+        ..GatewayOptions::default()
+    })
+    .await;
+    let token = gw.token("gemini-cli-1", 600);
+    let body = json!({"contents": [{"role": "user", "parts": [{"text": "GEMINI-PROMPT-SECRET"}]}]});
+    for path in [
+        "/gemini/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse",
+        "/gemini/v1beta/models/gemini-2.5-flash:streamGenerateContent",
+        "/gemini/v1beta/models/gemini-2.5-pro:generateContent",
+    ] {
+        let resp = client()
+            .post(gw.url(path))
+            .header("x-goog-api-key", &token)
+            .json(&body)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(resp.status(), 200, "{path}");
+        assert!(resp.text().await.unwrap().contains("GEMINI-ANSWER-SECRET"));
+    }
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    let (report, events) = gw.stop_and_verify().await;
+    assert_eq!(report.status, Status::Intact, "{report:?}");
+    // Responses are recorded when their stream ends, in any order: pair them
+    // with their request by request id.
+    let requests: Vec<_> = events
+        .iter()
+        .filter(|e| e.kind == Kind::LlmRequest)
+        .collect();
+    assert_eq!(
+        requests
+            .iter()
+            .map(|e| (e.data["model"].clone(), e.data["stream"].clone()))
+            .collect::<Vec<_>>(),
+        vec![
+            (json!("gemini-2.5-flash"), json!(true)),
+            (json!("gemini-2.5-flash"), json!(true)),
+            (json!("gemini-2.5-pro"), json!(false)),
+        ]
+    );
+    let responses: Vec<_> = events
+        .iter()
+        .filter(|e| e.kind == Kind::LlmResponse)
+        .collect();
+    assert_eq!(responses.len(), 3);
+    let out: Vec<_> = requests
+        .iter()
+        .map(|q| {
+            let e = responses
+                .iter()
+                .find(|r| r.data["request_id"] == q.data["request_id"])
+                .unwrap();
+            (
+                e.data["tokens_in"].clone(),
+                e.data["tokens_out"].clone(),
+                e.data["model"].clone(),
+                e.data["provider"].clone(),
+            )
+        })
+        .collect();
+    let m = json!("gemini-2.5-flash-001");
+    let g = json!("google");
+    assert_eq!(
+        out,
+        vec![
+            (json!(21), json!(10), m.clone(), g.clone()),
+            (json!(21), json!(10), m.clone(), g.clone()),
+            (json!(21), json!(7), m, g),
+        ]
+    );
+    assert!(responses
+        .iter()
+        .all(|e| e.data["upstream_response_id"] == "gresp-1"));
+    let text = serde_json::to_string(&events).unwrap();
+    assert!(!text.contains("SECRET"));
+    assert!(!text.contains(&token));
+}

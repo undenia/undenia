@@ -4180,6 +4180,1357 @@
   }
  },
  {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "write_file",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "write_file",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "write_file",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "write_file",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_records_lookup",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_records_lookup",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "write_file",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "write_file",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_records_lookup",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_records_lookup",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_docs_search",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_docs_search",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
+  "path": "/v1beta/models/gemini-http:streamGenerateContent?alt=sse",
+  "body": {
+   "contents": [
+    {
+     "role": "user",
+     "parts": [
+      {
+       "text": "<content>"
+      },
+      {
+       "text": "<content>"
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "run_shell_command",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "run_shell_command",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "write_file",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "write_file",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_records_lookup",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_records_lookup",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_docs_search",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_docs_search",
+        "response": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "model",
+     "parts": [
+      {
+       "functionCall": {
+        "name": "mcp_records_drop_table",
+        "args": "<content>"
+       }
+      }
+     ]
+    },
+    {
+     "role": "user",
+     "parts": [
+      {
+       "functionResponse": {
+        "name": "mcp_records_drop_table",
+        "response": "<content>"
+       }
+      }
+     ]
+    }
+   ],
+   "systemInstruction": "<content>",
+   "tools": [
+    {
+     "functionDeclarations": [
+      {
+       "name": "update_topic",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_directory",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "grep_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "glob",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "replace",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "write_file",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "web_fetch",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "run_shell_command",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "list_background_processes",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "read_background_output",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "google_web_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "enter_plan_mode",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "invoke_agent",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_docs_search",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_lookup",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "mcp_records_drop_table",
+       "description": "<content>",
+       "parameters": "<content>"
+      },
+      {
+       "name": "activate_skill",
+       "description": "<content>",
+       "parameters": "<content>"
+      }
+     ]
+    }
+   ],
+   "generationConfig": {
+    "temperature": 1,
+    "thinkingConfig": "<content>",
+    "topK": 64,
+    "topP": 0.95
+   },
+   "keys": [
+    "contents",
+    "generationConfig",
+    "systemInstruction",
+    "tools"
+   ]
+  }
+ },
+ {
   "path": "/v1beta/models/gemini-short:streamGenerateContent?alt=sse",
   "body": {
    "contents": [
