@@ -216,7 +216,9 @@ jobs:
             dotnet restore --locked-mode
             dotnet build -c Release --no-restore
           else
-            dotnet build -c Release -p:RestorePackagesWithLockFile=false "-p:AgentFrameworkVersion=*"
+            # Newest Microsoft.Agents.AI on NuGet: the lock file pins the old one.
+            rm packages.lock.json
+            dotnet build -c Release "-p:AgentFrameworkVersion=*"
           fi
           dotnet list package | grep -E 'Microsoft.Agents.AI|OpenTelemetry'
       - name: Set up uv

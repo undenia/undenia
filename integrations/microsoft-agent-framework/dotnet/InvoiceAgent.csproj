@@ -7,7 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <NoWarn>$(NoWarn);OPENAI001;MEAI001</NoWarn>
-    <!-- The weekly canary builds with -p:AgentFrameworkVersion=* (lock file off). -->
+    <!-- The weekly canary removes the lock file and builds with -p:AgentFrameworkVersion=*. -->
     <AgentFrameworkVersion Condition="'$(AgentFrameworkVersion)' == ''">1.29.0</AgentFrameworkVersion>
   </PropertyGroup>
   <ItemGroup>
