@@ -64,14 +64,27 @@ Par défaut, une panne d'Undenia ne bloque ni ne ralentit jamais vos agents. Les
 
 ## Mode strict
 
-En Python, le mode strict refuse un appel de modèle ou d'outil quand Undenia ne peut pas l'enregistrer, au lieu de le laisser s'exécuter sans preuve. Activez-le avec `UNDENIA_OPENAI_AGENTS_STRICT=true` (ou `install(strict=True)`) et passez les hooks du connecteur à chaque exécution :
+Le mode strict refuse un appel de modèle ou d'outil quand Undenia ne peut pas l'enregistrer, au lieu de le laisser s'exécuter sans preuve. En Python, activez-le avec `UNDENIA_OPENAI_AGENTS_STRICT=true` (ou `install(strict=True)`) et passez les hooks du connecteur à chaque exécution :
 
 ```python
 processor = openai_agents_undenia.install()  # strict si UNDENIA_OPENAI_AGENTS_STRICT=true
 result = await Runner.run(agent, "...", hooks=processor.run_hooks())
 ```
 
-Avant chaque appel de modèle et chaque appel d'outil, les hooks déclarent la requête à Undenia et attendent qu'elle soit acceptée, au plus `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` secondes (2 par défaut). Si Undenia ne l'accepte pas, l'exécution s'arrête avec `UndeniaStrictModeError` et l'appel n'a jamais lieu. Chaque appel reste enregistré une seule fois : la requête avant l'appel, la réponse quand son span se termine. Si vous avez vos propres hooks, passez-les ainsi : `processor.run_hooks(mes_hooks)`. Sans mode strict, les hooks laissent simplement passer les appels : vous pouvez donc toujours les passer. Les agents utilisés comme outils sont couverts si vous passez les hooks à `as_tool(..., hooks=...)`. Le mode strict du connecteur JavaScript arrive bientôt.
+Avant chaque appel de modèle et chaque appel d'outil, les hooks déclarent la requête à Undenia et attendent qu'elle soit acceptée, au plus `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` secondes (2 par défaut). Si Undenia ne l'accepte pas, l'exécution s'arrête avec `UndeniaStrictModeError` et l'appel n'a jamais lieu. Chaque appel reste enregistré une seule fois : la requête avant l'appel, la réponse quand son span se termine. Si vous avez vos propres hooks, passez-les ainsi : `processor.run_hooks(mes_hooks)`. Sans mode strict, les hooks laissent simplement passer les appels : vous pouvez donc toujours les passer. Les agents utilisés comme outils sont couverts si vous passez les hooks à `as_tool(..., hooks=...)`.
+
+En JavaScript, activez-le de la même façon (`UNDENIA_OPENAI_AGENTS_STRICT=true` ou `strict: true`) et enveloppez les modèles de vos agents, car le SDK JavaScript n'attend pas ses hooks d'exécution :
+
+```ts
+const processor = new UndeniaTracingProcessor(); // strict si UNDENIA_OPENAI_AGENTS_STRICT=true
+setTraceProcessors([processor]);
+// Agents dont le modèle est un nom :
+const runner = new Runner({ modelProvider: processor.modelProvider(new OpenAIProvider()) });
+// Agents dont le modèle est un objet Model :
+const agent = new Agent({ name: "Analyst", model: processor.wrapModel(myModel), tools: [lookup] });
+```
+
+L'enveloppe déclare chaque requête au modèle avant son envoi, et chaque appel d'outil de la réponse du modèle avant que le runner ne la voie. Si Undenia n'accepte pas une déclaration dans les `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` secondes, l'exécution s'arrête avec `UndeniaStrictModeError` : la requête n'est jamais envoyée, ou aucun des appels d'outil ne s'exécute. Un modèle non enveloppé n'est pas contrôlé : le processeur compte ces appels dans `stats.strictUnmatched` et signale le premier via `onError`. Les détails sont dans le [README du paquet](https://github.com/undenia/undenia/tree/main/integrations/openai-agents/js#strict-mode).
 
 ## Configuration la plus solide
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Span, Trace, TracingProcessor } from "@openai/agents";
-import { Agent, OpenAIChatCompletionsModel, OpenAIResponsesModel, Runner, tool, type InputGuardrail } from "@openai/agents";
-import { Client, type Transport } from "@undenia/sdk";
+import { Agent, OpenAIChatCompletionsModel, OpenAIResponsesModel, Runner, tool, type InputGuardrail, type Model } from "@openai/agents";
+import { Client, type Transport, TransportError } from "@undenia/sdk";
 import OpenAI from "openai";
 import { z } from "zod";
 
@@ -24,6 +24,30 @@ export class MemoryTransport implements Transport {
     return this.lines.map((l) => new TextDecoder().decode(l)).join("\n");
   }
 }
+
+/**
+ * Like {@link MemoryTransport}, but `sendNow` (the only caller that passes a
+ * signal) fails for the events `refuse` picks: Undenia unreachable.
+ */
+export class GatedTransport extends MemoryTransport {
+  readonly refusedLines: string[] = [];
+  constructor(private readonly refuse: (event: any) => boolean) {
+    super();
+  }
+  override send(batch: Uint8Array[], options?: { signal?: AbortSignal }): Promise<void> {
+    if (options?.signal) {
+      const event = JSON.parse(new TextDecoder().decode(batch[0]));
+      if (this.refuse(event)) {
+        this.refusedLines.push(event.kind);
+        return Promise.reject(new TransportError("down", true));
+      }
+    }
+    return super.send(batch);
+  }
+}
+
+/** Counts the runs of {@link lookup}. */
+export const toolRuns = { lookup: 0 };
 
 export function memoryFactory(transport: Transport) {
   return (agentId: string, agentName: string): Client => new Client({ agentId, agentName, transport, flushIntervalMs: 5 });
@@ -67,7 +91,10 @@ export const lookup = tool({
   name: "lookup",
   description: "Look the weather up.",
   parameters: z.object({ query: z.string() }),
-  execute: ({ query }) => `${RESULT} sunny for ${query}`,
+  execute: ({ query }) => {
+    toolRuns.lookup++;
+    return `${RESULT} sunny for ${query}`;
+  },
 });
 
 export const broken = tool({
@@ -91,11 +118,14 @@ export interface ScenarioOptions {
   sensitive?: boolean;
   fail?: boolean;
   guardrails?: InputGuardrail[];
+  /** Wraps each agent's model (strict mode). */
+  wrap?: (model: Model) => Model;
 }
 
 /** A triage agent handing off to a specialist with one tool; returns the final output or the error name. */
 export async function runScenario(url: string, o: ScenarioOptions): Promise<string> {
-  const llm = model(url, o.api, o.fail ? FAIL_MODEL : "gpt-test");
+  const raw = model(url, o.api, o.fail ? FAIL_MODEL : "gpt-test");
+  const llm = o.wrap ? o.wrap(raw) : raw;
   const tools = { lookup: [lookup], broken: [broken], none: [] }[o.tool ?? "lookup"];
   const specialist = new Agent({ name: "Weather specialist", model: llm, tools });
   const triage = Agent.create({

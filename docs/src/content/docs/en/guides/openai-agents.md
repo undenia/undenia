@@ -64,14 +64,27 @@ By default, a failure of Undenia never blocks or slows your agents. Events go in
 
 ## Strict mode
 
-In Python, strict mode refuses a model call or a tool call when Undenia cannot record it, instead of letting it run without evidence. Turn it on with `UNDENIA_OPENAI_AGENTS_STRICT=true` (or `install(strict=True)`) and pass the connector's run hooks to each run:
+Strict mode refuses a model call or a tool call when Undenia cannot record it, instead of letting it run without evidence. In Python, turn it on with `UNDENIA_OPENAI_AGENTS_STRICT=true` (or `install(strict=True)`) and pass the connector's run hooks to each run:
 
 ```python
 processor = openai_agents_undenia.install()  # strict when UNDENIA_OPENAI_AGENTS_STRICT=true
 result = await Runner.run(agent, "...", hooks=processor.run_hooks())
 ```
 
-Before each model call and each tool call, the hooks declare the request to Undenia and wait for it to be accepted, for at most `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` seconds (default 2). If Undenia does not accept it, the run stops with `UndeniaStrictModeError` and the call never runs. Each call is still recorded once: the request before the call, the response when its span ends. If you have your own run hooks, pass them as `processor.run_hooks(my_hooks)`. Without strict mode the hooks only pass calls on, so you can always pass them. Agents used as tools are covered when you pass the hooks to `as_tool(..., hooks=...)`. Strict mode for the JavaScript connector is coming.
+Before each model call and each tool call, the hooks declare the request to Undenia and wait for it to be accepted, for at most `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` seconds (default 2). If Undenia does not accept it, the run stops with `UndeniaStrictModeError` and the call never runs. Each call is still recorded once: the request before the call, the response when its span ends. If you have your own run hooks, pass them as `processor.run_hooks(my_hooks)`. Without strict mode the hooks only pass calls on, so you can always pass them. Agents used as tools are covered when you pass the hooks to `as_tool(..., hooks=...)`.
+
+In JavaScript, turn it on the same way (`UNDENIA_OPENAI_AGENTS_STRICT=true` or `strict: true`) and wrap your agents' models, since the JavaScript SDK does not wait for its run hooks:
+
+```ts
+const processor = new UndeniaTracingProcessor(); // strict when UNDENIA_OPENAI_AGENTS_STRICT=true
+setTraceProcessors([processor]);
+// Agents whose model is a name:
+const runner = new Runner({ modelProvider: processor.modelProvider(new OpenAIProvider()) });
+// Agents whose model is a Model object:
+const agent = new Agent({ name: "Analyst", model: processor.wrapModel(myModel), tools: [lookup] });
+```
+
+The wrapper declares each model request before it is sent, and every tool call of the model's answer before the runner sees it. If Undenia does not accept a declaration within `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` seconds, the run stops with `UndeniaStrictModeError`: the request is never sent, or none of the tool calls run. A model that is not wrapped is not gated: the processor counts such calls in `stats.strictUnmatched` and reports the first one through `onError`. See the [package README](https://github.com/undenia/undenia/tree/main/integrations/openai-agents/js#strict-mode) for the details.
 
 ## Strongest setup
 

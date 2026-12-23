@@ -7,21 +7,28 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
-import type { Trace, TracingProcessor } from "@openai/agents-core";
-import type { Client, ClientStats } from "@undenia/sdk";
+import { getCurrentSpan, getCurrentTrace } from "@openai/agents-core";
+import type { Model, ModelProvider, ModelRequest, Trace, TracingProcessor } from "@openai/agents-core";
+import { type Client, type ClientStats, DEFAULT_SEND_NOW_TIMEOUT_MS, uuid7 } from "@undenia/sdk";
 import { createClient } from "@undenia/sdk/node";
 
 import {
   buildEvents,
+  contentHash,
   cut,
   type DeclaredEvent,
   DEFAULT_AGENT_ID,
   guardrailApproval,
+  llmRequestBefore,
   MAX_AGENT_ID_BYTES,
   MAX_AGENT_NAME_BYTES,
   MAX_LABEL_BYTES,
+  requestedToolCalls,
+  responseOnly,
   type SpanInfo,
+  toolCallBefore,
 } from "./mapping.js";
+import { Pending, REFUSAL_MESSAGE, type StrictGate, StrictModelProvider, strictModel, UndeniaStrictModeError } from "./strict.js";
 
 type AnySpan = Parameters<TracingProcessor["onSpanEnd"]>[0];
 
@@ -48,6 +55,23 @@ export interface UndeniaTracingProcessorOptions {
   clientFactory?: ClientFactory;
   /** Called with a short message on each internal error. */
   onError?: (message: string) => void;
+  /**
+   * Strict mode: models wrapped by {@link UndeniaTracingProcessor.wrapModel} or
+   * {@link UndeniaTracingProcessor.modelProvider} declare each model call and
+   * each tool call before it runs, and refuse it with
+   * {@link UndeniaStrictModeError} when Undenia does not accept the
+   * declaration. Defaults to `UNDENIA_OPENAI_AGENTS_STRICT` (`true`, `1`,
+   * `yes`, `on`), else false.
+   */
+  strict?: boolean;
+  /**
+   * Strict mode: how long to wait for Undenia, in milliseconds (at most
+   * 60,000). Defaults to `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT` (seconds),
+   * else 2,000.
+   */
+  strictTimeoutMs?: number;
+  /** Environment read for the strict-mode defaults (default `process.env`). */
+  env?: Record<string, string | undefined>;
   /** Passed to each SDK client (queue size, timeouts…). */
   clientOptions?: { queueSize?: number; batchSize?: number; flushIntervalMs?: number; maxRetries?: number; timeoutMs?: number };
 }
@@ -57,6 +81,12 @@ export interface ConnectorStats {
   spansRecorded: number;
   spansIgnored: number;
   guardrailsDenied: number;
+  /** Strict mode: calls declared before they ran. */
+  strictDeclared: number;
+  /** Strict mode: calls refused because Undenia did not accept their declaration. */
+  strictRefused: number;
+  /** Strict mode: finished calls with no declaration to link to (a model not wrapped, or a link not found). */
+  strictUnmatched: number;
   errors: number;
   clients: number;
   queued: number;
@@ -80,6 +110,17 @@ interface TraceState {
 const MAX_SPANS = 100_000;
 const MAX_TRACES = 10_000;
 const AGENT_SOURCES: ReadonlySet<string> = new Set(["agent", "workflow"]);
+const MAX_TOOL_SERVERS = 4096;
+const MAX_STRICT_TIMEOUT_MS = 60_000;
+const LLM_SPANS: ReadonlySet<unknown> = new Set(["generation", "response"]);
+const TRUE = new Set(["1", "true", "yes", "on"]);
+
+function strictTimeoutFromEnv(value: string | undefined): number | undefined {
+  if (value === undefined || !value.trim()) return undefined;
+  const seconds = Number(value);
+  if (!Number.isFinite(seconds)) throw new RangeError("UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT must be a number of seconds");
+  return seconds * 1000;
+}
 
 /** Version of the installed `@openai/agents-core`, or undefined when it cannot be read. */
 export function agentsSdkVersion(): string | undefined {
@@ -118,7 +159,7 @@ function errorName(e: unknown): string {
  * Only hashes of prompts, responses, tool arguments and results leave the
  * process. A failure inside the processor never reaches the agent.
  */
-export class UndeniaTracingProcessor implements TracingProcessor {
+export class UndeniaTracingProcessor implements TracingProcessor, StrictGate {
   private readonly options: UndeniaTracingProcessorOptions;
   private readonly agentFrom: readonly AgentSource[];
   private readonly defaultAgentId: string;
@@ -130,7 +171,25 @@ export class UndeniaTracingProcessor implements TracingProcessor {
   private readonly traces = new Map<string, TraceState>();
   private readonly retired: ClientStats = { queued: 0, sent: 0, droppedQueueFull: 0, droppedAfterRetries: 0, rejected: 0, lastError: null };
   private readonly retiring = new Set<Promise<unknown>>();
-  private readonly counters = { spansRecorded: 0, spansIgnored: 0, guardrailsDenied: 0, errors: 0, lastError: null as string | null };
+  private readonly counters = {
+    spansRecorded: 0,
+    spansIgnored: 0,
+    guardrailsDenied: 0,
+    strictDeclared: 0,
+    strictRefused: 0,
+    strictUnmatched: 0,
+    errors: 0,
+    lastError: null as string | null,
+  };
+  private readonly strictMode: boolean;
+  private readonly strictTimeoutMs: number;
+  // Calls declared before they ran: model calls by (trace, parent span), tool
+  // calls by the model's call id, then by (trace, name, arguments), (trace, name).
+  private readonly pendingLlm = new Pending();
+  private readonly pendingTools = new Pending();
+  // MCP tool name -> server label, learned from listing and call spans.
+  private readonly toolServers = new Map<string, string>();
+  private warnedUnmatched = false;
 
   constructor(options: UndeniaTracingProcessorOptions = {}) {
     const agentFrom = options.agentFrom ?? ["agent", "workflow"];
@@ -146,6 +205,11 @@ export class UndeniaTracingProcessor implements TracingProcessor {
     this.maxClients = maxClients;
     this.factory = options.clientFactory ?? ((id, name) => this.defaultFactory(id, name));
     this.sdkVersion = options.sdkVersion ?? agentsSdkVersion() ?? null;
+    const env = options.env ?? process.env;
+    this.strictMode = options.strict ?? TRUE.has((env.UNDENIA_OPENAI_AGENTS_STRICT ?? "").trim().toLowerCase());
+    const timeout = options.strictTimeoutMs ?? strictTimeoutFromEnv(env.UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT) ?? DEFAULT_SEND_NOW_TIMEOUT_MS;
+    if (!(timeout > 0 && timeout <= MAX_STRICT_TIMEOUT_MS)) throw new RangeError("strictTimeoutMs out of range");
+    this.strictTimeoutMs = timeout;
   }
 
   // -- TracingProcessor ---------------------------------------------------------
@@ -226,6 +290,183 @@ export class UndeniaTracingProcessor implements TracingProcessor {
     await Promise.all([...this.retiring]);
     for (const c of clients) this.absorb(c.stats);
     return results.every(Boolean);
+  }
+
+  // -- strict mode --------------------------------------------------------------------
+
+  /** Whether wrapped models gate calls on Undenia. */
+  get strict(): boolean {
+    return this.strictMode;
+  }
+
+  /**
+   * Wrap a `Model` for strict mode: pass it as an agent's `model`, or as the
+   * run's `model`. When the processor is not strict, the wrapper only passes
+   * calls on, so an application can always wrap and switch strict mode with
+   * the environment. `modelName` names the model in declarations when the
+   * model object does not expose it (the Chat Completions model keeps it
+   * private).
+   */
+  wrapModel(model: Model, modelName?: string): Model {
+    return strictModel(this, model, modelName);
+  }
+
+  /**
+   * Wrap a `ModelProvider` for strict mode, for agents whose model is a name:
+   * `new Runner({ modelProvider: processor.modelProvider(new OpenAIProvider()) })`.
+   * Agents whose model is a `Model` object need {@link wrapModel}.
+   */
+  modelProvider(inner: ModelProvider): ModelProvider {
+    return new StrictModelProvider(this, inner);
+  }
+
+  /** @internal Declare a model request before it is sent (called by the strict model). */
+  async gateRequest(model: Model, request: ModelRequest, modelName?: string): Promise<void> {
+    const where = this.here();
+    const token = uuid7();
+    const event = llmRequestBefore(token, model, request.systemInstructions, request.input, { ...where.info, modelName: modelName ?? null });
+    await this.declare([event], where.agent);
+    if (where.info.traceId) this.pendingLlm.push([`l|${where.info.traceId}|${where.info.parentId ?? ""}`], token);
+  }
+
+  /** @internal Declare the tool calls of a model output before the runner sees them. */
+  async gateTools(request: ModelRequest, output: readonly unknown[]): Promise<void> {
+    const calls = requestedToolCalls(output, request.tools, request.handoffs);
+    if (!calls.length) return;
+    const where = this.here();
+    const traceId = where.info.traceId ?? "";
+    const tokens: string[] = [];
+    const events = calls.map((call) => {
+      const token = uuid7();
+      tokens.push(token);
+      const event = toolCallBefore(token, call.tool, this.toolServers.get(call.tool), call.args, where.info);
+      const keys = [`n|${traceId}|${event.data.tool as string}`];
+      keys.unshift(`a|${traceId}|${event.data.tool as string}|${event.data.args_sha256 as string}`);
+      if (call.callId) keys.unshift(`c|${call.callId}`);
+      if (traceId || call.callId) this.pendingTools.push(keys, token);
+      return event;
+    });
+    try {
+      await this.declare(events, where.agent);
+    } catch (e) {
+      for (const token of tokens) this.pendingTools.discard(token);
+      throw e;
+    }
+  }
+
+  /** Links a function span to the model's call id (SDKs that report it, before the tool runs). */
+  onFunctionToolCallId(span: { spanId: string }, callId: string): void {
+    this.guard(() => {
+      const token = this.pendingTools.pop([`c|${callId}`]);
+      if (token !== undefined) this.pendingTools.push([`s|${span.spanId}`], token);
+    });
+  }
+
+  /** The trace, parent span, workflow and agent of the model call running now. */
+  private here(): { info: { traceId?: string; parentId?: string; workflow?: string; sdkVersion: string | null }; agent: string } {
+    const trace = getCurrentTrace();
+    const span = getCurrentSpan();
+    const workflow = trace && typeof trace.name === "string" && trace.name ? trace.name : undefined;
+    const info: { traceId?: string; parentId?: string; workflow?: string; sdkVersion: string | null } = { sdkVersion: this.sdkVersion };
+    if (trace) info.traceId = trace.traceId;
+    if (span) info.parentId = span.spanId;
+    if (workflow) info.workflow = workflow;
+    let agent: string | undefined;
+    if (span && this.agentFrom[0] === "agent") {
+      const data = span.spanData as { type?: unknown; name?: unknown; agent_name?: unknown };
+      const own = data.type === "agent" ? data.name : data.type === "turn" ? data.agent_name : undefined;
+      if (typeof own === "string" && own) agent = own;
+    }
+    agent ??= this.agentOf(span ? span.spanId : null, workflow);
+    return { info, agent: cut(agent, MAX_AGENT_NAME_BYTES) };
+  }
+
+  /** Send `events` now; reject with {@link UndeniaStrictModeError} unless Undenia took them all. */
+  private async declare(events: DeclaredEvent[], agent: string): Promise<void> {
+    let accepted = true;
+    try {
+      const client = this.client(cut(agent, MAX_AGENT_ID_BYTES), agent);
+      const dropped = this.droppedSoFar();
+      const results = await Promise.allSettled(
+        events.map((event) => {
+          if (dropped) event.data.connector_dropped = dropped;
+          return client.sendNow(event.kind, event.data, { timeoutMs: this.strictTimeoutMs });
+        }),
+      );
+      for (const r of results) {
+        if (r.status === "rejected") {
+          accepted = false;
+          this.error(`@undenia/openai-agents: strict: ${errorName(r.reason)}`);
+        }
+      }
+    } catch (e) {
+      accepted = false;
+      this.error(`@undenia/openai-agents: strict: ${errorName(e)}`);
+    }
+    if (accepted) {
+      this.counters.strictDeclared += events.length;
+      return;
+    }
+    this.counters.strictRefused += events.length;
+    this.error(`@undenia/openai-agents: ${REFUSAL_MESSAGE}`);
+    throw new UndeniaStrictModeError();
+  }
+
+  private droppedSoFar(): number {
+    const stats = this.stats;
+    return stats.droppedQueueFull + stats.droppedAfterRetries + stats.rejected;
+  }
+
+  /** The declared request of a finished call span, if strict mode declared one. */
+  private predeclared(type: unknown, info: SpanInfo, data: Record<string, unknown>): string | undefined {
+    if (!this.strictMode) return undefined;
+    let token: string | undefined;
+    if (LLM_SPANS.has(type)) {
+      token = this.pendingLlm.pop([`l|${info.traceId}|${info.parentId ?? ""}`]);
+    } else if (type === "function") {
+      const name = cut(typeof data.name === "string" && data.name.trim() ? data.name.trim() : "unknown", MAX_LABEL_BYTES);
+      const keys = [`s|${info.spanId}`, `n|${info.traceId}|${name}`];
+      if (typeof data.input === "string" && data.input) keys.splice(1, 0, `a|${info.traceId}|${name}|${contentHash(data.input)}`);
+      token = this.pendingTools.pop(keys);
+    } else {
+      return undefined;
+    }
+    if (token === undefined) {
+      this.counters.strictUnmatched++;
+      if (!this.warnedUnmatched) {
+        this.warnedUnmatched = true;
+        try {
+          this.options.onError?.("@undenia/openai-agents: strict: a call ran without a strict-mode declaration (is its model wrapped?)");
+        } catch {
+          // a broken callback must not break the agent
+        }
+      }
+    }
+    return token;
+  }
+
+  private learnServers(type: unknown, data: Record<string, unknown>): void {
+    const remember = (tool: unknown, server: unknown): void => {
+      if (typeof tool !== "string" || !tool || typeof server !== "string" || !server) return;
+      this.toolServers.delete(tool);
+      this.toolServers.set(tool, cut(server, MAX_LABEL_BYTES));
+      while (this.toolServers.size > MAX_TOOL_SERVERS) this.toolServers.delete(this.toolServers.keys().next().value!);
+    };
+    if (type === "mcp_tools" && Array.isArray(data.result)) {
+      for (const tool of data.result.slice(0, 1024)) remember(tool, data.server);
+    } else if (type === "function" && data.mcp_data !== undefined) {
+      const mcp = data.mcp_data;
+      let server: unknown = typeof mcp === "object" && mcp !== null ? (mcp as Record<string, unknown>).server : mcp;
+      if (typeof server === "string") {
+        try {
+          const parsed = JSON.parse(server) as unknown;
+          if (typeof parsed === "object" && parsed !== null) server = (parsed as Record<string, unknown>).server;
+        } catch {
+          // a plain label
+        }
+      }
+      remember(data.name, server);
+    }
   }
 
   // -- internals ----------------------------------------------------------------------
@@ -310,7 +551,7 @@ export class UndeniaTracingProcessor implements TracingProcessor {
   }
 
   private record(span: AnySpan): void {
-    const data = span.spanData as { type?: unknown };
+    const data = span.spanData as Record<string, unknown> & { type?: unknown };
     const type = data.type;
     const traceId = span.traceId;
     const spanId = span.spanId;
@@ -343,6 +584,9 @@ export class UndeniaTracingProcessor implements TracingProcessor {
       }
     } else {
       events = buildEvents(data, info);
+      if (this.strictMode) this.learnServers(type, data);
+      const token = events.length ? this.predeclared(type, info, data) : undefined;
+      if (token !== undefined) events = responseOnly(events, token);
       if (events.length && state) {
         const pending = state.pending;
         state.pending = {};
@@ -354,8 +598,7 @@ export class UndeniaTracingProcessor implements TracingProcessor {
       return;
     }
     const agent = cut(this.agentOf(parentId, state?.workflow), MAX_AGENT_NAME_BYTES);
-    const stats = this.stats;
-    const dropped = stats.droppedQueueFull + stats.droppedAfterRetries + stats.rejected;
+    const dropped = this.droppedSoFar();
     const client = this.client(cut(agent, MAX_AGENT_ID_BYTES), agent);
     for (const event of events) {
       // Chained with the event: a reader sees that earlier events never reached Undenia.

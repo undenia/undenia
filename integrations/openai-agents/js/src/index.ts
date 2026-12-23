@@ -8,6 +8,10 @@
  *
  * addTraceProcessor(new UndeniaTracingProcessor());
  * ```
+ *
+ * Strict mode (`strict: true` or `UNDENIA_OPENAI_AGENTS_STRICT=true`): wrap
+ * each agent's model with `processor.wrapModel(model)`, or the run's model
+ * provider with `processor.modelProvider(provider)`.
  * @module
  */
 export {
@@ -17,10 +21,16 @@ export {
   type DeclaredEvent,
   DEFAULT_AGENT_ID,
   guardrailApproval,
+  llmRequestBefore,
   LOCAL_SERVER,
+  type RequestedToolCall,
+  requestedToolCalls,
+  responseOnly,
   type SpanInfo,
   toJsonable,
+  toolCallBefore,
 } from "./mapping.js";
+export { isStrictModel, REFUSAL_MESSAGE, StrictModelProvider, strictModel, UndeniaStrictModeError } from "./strict.js";
 export {
   type AgentSource,
   agentsSdkVersion,
