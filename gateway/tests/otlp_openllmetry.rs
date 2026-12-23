@@ -13,7 +13,7 @@
 //! `traceloop.entity.input` / `traceloop.entity.output`, which the GenAI
 //! table does not read (`args_missing` / `result_missing`), and the MCP
 //! instrumentation's tool spans are not recognized. A receiver change that
-//! closes a gap updates `TOOLS_HASHED` / `mcp_tools` here.
+//! closes a gap updates `tool_calls` / `tool_content` in `CAPTURES` here.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
