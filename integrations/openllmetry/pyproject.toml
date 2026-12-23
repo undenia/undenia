@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenLLMetry (Traceloop) setup for undenia-gateway's OpenTelemetry receiver (#77).
+# Nothing here is published: OpenLLMetry already emits GenAI spans, the
+# receiver ships inside undenia-gateway, and the setup is a few lines of
+# configuration (design 0029). This project pins what the example, the tests
+# and the end-to-end check run with. The fixtures of the other instrumented
+# libraries (Anthropic, LangChain, MCP) are captured by the receiver's harness
+# (gateway/tests/otlp/capture), which installs them in throw-away environments.
+[project]
+name = "undenia-openllmetry-setup"
+version = "0.0.0"
+description = "Verified setup of OpenLLMetry (Traceloop) for the OTLP receiver of undenia-gateway"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+# 0.56.1 is the first release whose @tool spans carry gen_ai.tool.name (older
+# tool spans are not recognized as tool calls). Releases before 0.64.1 import
+# a class removed in opentelemetry-sdk 1.46: they need opentelemetry-sdk<1.46.
+dependencies = [
+  "traceloop-sdk>=0.56.1,<1",
+  "opentelemetry-instrumentation-openai>=0.56.1,<1",
+  "openai>=1.60,<4",
+  "opentelemetry-sdk>=1.38,<2",
+  "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  # Hashes in the tests and the verifier of the end-to-end check.
+  "undenia>=0.1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov --cov-fail-under=90"
+markers = ["gateway: needs the undenia-gateway and undenia-verify binaries (UNDENIA_BIN_DIR)"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+# The connector code is the example and the app the tests run in-process.
+[tool.coverage.run]
+source = ["examples", "e2e"]
+omit = ["e2e/run.py", "e2e/harness.py", "e2e/fake_provider.py"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["tests", "e2e", "examples"]
+mypy_path = ["tests", "e2e", "examples"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["traceloop.*", "opentelemetry.instrumentation.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tests", "e2e", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLC0415"]
+# The end-to-end scripts start local processes and use fixed test values.
+"e2e/**" = ["S101", "S105", "S106", "S310", "S603", "S607", "PLC0415"]
+"examples/**" = ["S105"]
