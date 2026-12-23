@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# Dify DSL of the failure-isolation app: a chat app whose model is called
+# directly (not through the gateway), with its traces exported to the gateway.
+# drive.py stops the gateway and checks that the app still answers at once.
+app:
+  description: Undenia CI direct app
+  icon: "🧪"
+  icon_background: "#FFEAD5"
+  mode: chat
+  name: Undenia CI direct
+  use_icon_as_answer_icon: false
+kind: app
+version: 0.5.0
+model_config:
+  model:
+    completion_params:
+      stop: []
+    mode: chat
+    name: direct-ci
+    provider: langgenius/openai_api_compatible/openai_api_compatible
+  pre_prompt: Answer briefly.
+  prompt_type: simple
+  opening_statement: ""
+  suggested_questions: []
+  suggested_questions_after_answer:
+    enabled: false
+  user_input_form: []
+  dataset_configs:
+    datasets:
+      datasets: []
+    retrieval_model: multiple

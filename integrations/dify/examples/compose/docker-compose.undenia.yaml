@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Adds undenia-gateway to Dify's own Docker Compose deployment (`docker/` of the
+# Dify repository). Use it as an override file, from Dify's `docker/` folder:
+#
+#   export UNDENIA_DIR=/path/to/undenia/integrations/dify/examples/compose
+#   docker compose -f docker-compose.yaml -f "$UNDENIA_DIR/docker-compose.undenia.yaml" up -d
+#
+# or set COMPOSE_FILE and UNDENIA_DIR in Dify's .env (see README.md). Dify's
+# containers then reach the gateway as http://undenia-gateway:8787 on Dify's
+# default network: model calls (OpenAI-API-compatible provider), MCP tool calls
+# and, optionally, Dify's OpenTelemetry traces.
+services:
+  undenia-gateway:
+    build:
+      context: ${UNDENIA_DIR:?set UNDENIA_DIR to integrations/dify/examples/compose of an undenia checkout}/../../../..
+      dockerfile: gateway/Dockerfile
+    image: ${UNDENIA_GATEWAY_IMAGE:-undenia-gateway:dify-example}
+    restart: always
+    env_file:
+      # Gateway keys and the provider key, written by setup.sh (never commit it).
+      - path: ${UNDENIA_DIR}/undenia.env
+        required: true
+    volumes:
+      - ${UNDENIA_GATEWAY_CONFIG:-${UNDENIA_DIR}/gateway.yaml}:/etc/undenia/gateway.yaml:ro
+      - undenia-gateway-data:/var/lib/undenia-gateway
+    # Published on loopback only, for checks from the host. Dify reaches the
+    # gateway on its Compose network; every request needs a gateway token.
+    ports:
+      - "127.0.0.1:${UNDENIA_GATEWAY_PORT:-8787}:8787"
+    read_only: true
+
+  # Dify sends MCP calls and trace exports through its SSRF proxy, which refuses
+  # private addresses since Dify 1.15: allow the gateway's name only. (Older
+  # releases allow private addresses and ignore the variable.)
+  ssrf_proxy:
+    environment:
+      SSRF_PROXY_ALLOW_PRIVATE_DOMAINS: ${SSRF_PROXY_ALLOW_PRIVATE_DOMAINS:-undenia-gateway}
+
+volumes:
+  undenia-gateway-data:

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+# Development project for the Dify setup (#72): the configuration script, the
+# Docker Compose example, their tests and the end-to-end checks. Nothing here
+# is published: Dify needs no package, only configuration (see README.md).
+[project]
+name = "undenia-dify-setup"
+version = "0.1.0"
+description = "Route Dify through undenia-gateway: configuration script, Docker Compose example and tests."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "undenia>=0.1.0",
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  "pyyaml>=6",
+  "types-PyYAML>=6",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+# The end-to-end check verifies exports with the Python SDK next to it.
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --cov=configure_dify --cov=checks --cov-fail-under=90"
+pythonpath = [".", "e2e"]
+
+[tool.coverage.run]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["configure_dify.py", "e2e/checks.py", "e2e/run.py", "examples/compose/ci/drive.py", "tests"]
+mypy_path = ["e2e"]
+explicit_package_bases = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = [".", "e2e", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "PLC0415", "PT018", "S603"]
+# Scripts that drive local processes, Dify's code and a CI Dify, with test secrets.
+"e2e/**" = ["S105", "S106", "S310", "S603", "S607", "BLE001", "E402"]
+"examples/compose/ci/**" = ["S101", "S105", "S106", "S310", "S603", "S607", "E402", "T201"]
+"configure_dify.py" = ["S310"]
