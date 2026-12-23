@@ -1,0 +1,1990 @@
+[
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "component": "gateway",
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a2a038-dbde-7f8b-aa9b-1c446fffc857",
+  "kind": "sensor.started",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 0,
+  "time": "2026-12-23T00:06:50.590322802Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43562,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-f508-778e-8a66-6f7a28e1d25f",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f52a-7878-985a-188a0294ea2f",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 1,
+  "time": "2026-12-23T00:06:57.066337449Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 480,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 38,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-f508-778e-8a66-6f7a28e1d25f",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f532-7832-8278-3a1f94dbb82e",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 2,
+  "time": "2026-12-23T00:06:57.074928576Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44108,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-f856-7732-a3aa-6e206ee9e551",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f882-7863-bb63-8fddbc500a07",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 3,
+  "time": "2026-12-23T00:06:57.922269661Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 369,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 78,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-f856-7732-a3aa-6e206ee9e551",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f8a5-70d4-8e7c-2bc860d58176",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 4,
+  "time": "2026-12-23T00:06:57.957165825Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44533,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-f942-7fa9-bdae-3c5710f4e48f",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f972-774b-80be-211d578dacdd",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 5,
+  "time": "2026-12-23T00:06:58.162649472Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 383,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 59,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-f942-7fa9-bdae-3c5710f4e48f",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-f97e-7306-bced-e8a35fbe3ef0",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 6,
+  "time": "2026-12-23T00:06:58.174035318Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45007,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-fa00-7211-8ceb-4b8b3ef79408",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fa3c-73cf-8294-d1e8e1e57b4c",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 7,
+  "time": "2026-12-23T00:06:58.364321955Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 356,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 67,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-fa00-7211-8ceb-4b8b3ef79408",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fa44-7d2b-8b83-758933fec16e",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 8,
+  "time": "2026-12-23T00:06:58.372450877Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a038-fa67-75b0-a684-abf295fe71b3",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a2a038-fa71-7617-ac66-097b48f201aa",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 9,
+  "time": "2026-12-23T00:06:58.417561094Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a038-fa67-75b0-a684-abf295fe71b3",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a2a038-fa7b-7398-95b4-cccf607309ff",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 10,
+  "time": "2026-12-23T00:06:58.427186557Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45376,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-fa9d-7232-8eb6-885e96e3c2aa",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fad4-7f53-b727-bc9c9afe4d9e",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 11,
+  "time": "2026-12-23T00:06:58.516357026Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 354,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 79,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-fa9d-7232-8eb6-885e96e3c2aa",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-faed-7b6a-831d-2ef5e0ce96dc",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 12,
+  "time": "2026-12-23T00:06:58.541484068Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 37,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a038-fb2b-767f-8939-dcb6ef15874c",
+   "policy": "allow",
+   "server": "docs",
+   "tool": "search"
+  },
+  "id": "01a2a038-fb31-72dd-b8cb-230eb9633927",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 13,
+  "time": "2026-12-23T00:06:58.609538776Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a038-fb2b-767f-8939-dcb6ef15874c",
+   "duration_ms": 8,
+   "result_bytes": 76,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "docs",
+   "status": "ok",
+   "tool": "search"
+  },
+  "id": "01a2a038-fb4d-7de3-8fec-1d1314b548f7",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 14,
+  "time": "2026-12-23T00:06:58.637662122Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45733,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-fb7a-790e-9c2d-2dd9e6bdc5f3",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fbbe-7bfd-bf0a-ff030595eacc",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 15,
+  "time": "2026-12-23T00:06:58.750886245Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 343,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 83,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-fb7a-790e-9c2d-2dd9e6bdc5f3",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fbce-73c0-a2f2-781a7db86594",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 16,
+  "time": "2026-12-23T00:06:58.766012021Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 19,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a038-fbf9-72ab-a2d0-f096e14102f0",
+   "policy": "deny",
+   "server": "records",
+   "tool": "drop_table"
+  },
+  "id": "01a2a038-fbf9-7e72-92a8-0395d7274aef",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 17,
+  "time": "2026-12-23T00:06:58.809642069Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a038-fbf9-72ab-a2d0-f096e14102f0",
+   "reason": "blocked by policy",
+   "result_sha256": "",
+   "server": "records",
+   "status": "blocked",
+   "tool": "drop_table"
+  },
+  "id": "01a2a038-fbf9-7687-a818-172796e635bb",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 18,
+  "time": "2026-12-23T00:06:58.809851846Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 46365,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a038-fc45-7e37-b1a6-ed6b2e816d18",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fc86-71e8-9ec6-7ce443925568",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 19,
+  "time": "2026-12-23T00:06:58.950309013Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 469,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 79,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a038-fc45-7e37-b1a6-ed6b2e816d18",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a038-fc95-7e78-8df3-d2a22b9e63ef",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 20,
+  "time": "2026-12-23T00:06:58.965121458Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 50755,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/always-fails:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-0e5d-70fe-b2a7-9d0f6dbd4b16",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-0e71-7a28-83b4-85beb3f5a7f2",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 21,
+  "time": "2026-12-23T00:07:03.537978752Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 84,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/always-fails:streamGenerateContent",
+   "latency_ms": 27,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-0e5d-70fe-b2a7-9d0f6dbd4b16",
+   "status": 400,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-0e78-73a2-aec9-03554948dad8",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 22,
+  "time": "2026-12-23T00:07:03.544522787Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43602,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-1f06-7b87-82f4-bc43011a40c9",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-1f13-746c-aec1-7c4d534109c5",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 23,
+  "time": "2026-12-23T00:07:07.795589371Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 480,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 15,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-1f06-7b87-82f4-bc43011a40c9",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-1f16-748f-a63b-e4882d7855d8",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 24,
+  "time": "2026-12-23T00:07:07.798491468Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44148,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-1fe0-78a5-84ac-4b9b46059251",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-1ff2-7c2d-a958-daba02dab348",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 25,
+  "time": "2026-12-23T00:07:08.018212662Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 369,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 25,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-1fe0-78a5-84ac-4b9b46059251",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-1ff9-7ea6-bb8c-3e969c2b3da1",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 26,
+  "time": "2026-12-23T00:07:08.025409877Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44573,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-205d-7f40-a392-edab01034eda",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2076-7ed6-9520-c438bc8ce548",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 27,
+  "time": "2026-12-23T00:07:08.150751669Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 383,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 38,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-205d-7f40-a392-edab01034eda",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2083-79ed-9ad1-14c9a6cccf17",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 28,
+  "time": "2026-12-23T00:07:08.163406855Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45057,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-20a5-7ede-9df7-b3df17326d9e",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-20b4-7f26-8acb-02ee7af57a33",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 29,
+  "time": "2026-12-23T00:07:08.212621127Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 356,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 20,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-20a5-7ede-9df7-b3df17326d9e",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-20b9-7094-a739-1e5685a2626f",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 30,
+  "time": "2026-12-23T00:07:08.217632179Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-20c3-7f03-8a8f-2f6d4413db10",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-20c3-728f-905f-d249f1bb173d",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 31,
+  "time": "2026-12-23T00:07:08.227711868Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-20c3-7f03-8a8f-2f6d4413db10",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-20c6-7fa3-955a-20396830a572",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 32,
+  "time": "2026-12-23T00:07:08.230541972Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45426,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-20cd-7f6a-be9b-1d705d426224",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-20d7-7af1-95e1-7b9840f4f2ca",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 33,
+  "time": "2026-12-23T00:07:08.247704682Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 354,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 55,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-20cd-7f6a-be9b-1d705d426224",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2105-78ec-86a3-e090cfc3c5e8",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 34,
+  "time": "2026-12-23T00:07:08.293601661Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 37,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-210e-7963-a0c5-b0222da27ee6",
+   "policy": "allow",
+   "server": "docs",
+   "tool": "search"
+  },
+  "id": "01a2a039-210e-76fd-8d53-a2afbce0398d",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 35,
+  "time": "2026-12-23T00:07:08.302177445Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-210e-7963-a0c5-b0222da27ee6",
+   "duration_ms": 5,
+   "result_bytes": 76,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "docs",
+   "status": "ok",
+   "tool": "search"
+  },
+  "id": "01a2a039-2114-723c-b1c0-cdca8517dfde",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 36,
+  "time": "2026-12-23T00:07:08.308107897Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45783,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-2122-73e3-be4c-fe058ef48b49",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-212f-7104-828e-34cb963eb725",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 37,
+  "time": "2026-12-23T00:07:08.335268423Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 343,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 14,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-2122-73e3-be4c-fe058ef48b49",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2131-76b9-bd1a-2a57da9f0e71",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 38,
+  "time": "2026-12-23T00:07:08.337750579Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 19,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-2140-7388-97b3-35c9b9ec2581",
+   "policy": "deny",
+   "server": "records",
+   "tool": "drop_table"
+  },
+  "id": "01a2a039-2140-7393-aadb-fa3ef33d8571",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 39,
+  "time": "2026-12-23T00:07:08.352355804Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-2140-7388-97b3-35c9b9ec2581",
+   "reason": "blocked by policy",
+   "result_sha256": "",
+   "server": "records",
+   "status": "blocked",
+   "tool": "drop_table"
+  },
+  "id": "01a2a039-2140-7001-9630-f0ad2eff7ab3",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 40,
+  "time": "2026-12-23T00:07:08.352561529Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 46415,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-214a-75c1-a9d0-d2724a651e22",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2156-7420-bf42-c51ad5b471ea",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 41,
+  "time": "2026-12-23T00:07:08.374743650Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 469,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 55,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-214a-75c1-a9d0-d2724a651e22",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-2181-7c1f-85ca-01127b829520",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 42,
+  "time": "2026-12-23T00:07:08.417767317Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43602,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-3152-7b29-aa9e-2e33e44faab2",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3170-7bfe-b03c-bfdff2da6840",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 43,
+  "time": "2026-12-23T00:07:12.496302478Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 480,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 37,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-3152-7b29-aa9e-2e33e44faab2",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3177-77db-acaf-b21e2707fab1",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 44,
+  "time": "2026-12-23T00:07:12.503851255Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44148,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-330d-7d72-8ea6-6c574a6916d5",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3347-78b5-bc5a-790c187708b4",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 45,
+  "time": "2026-12-23T00:07:12.967845610Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 369,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 79,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-330d-7d72-8ea6-6c574a6916d5",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-335d-7468-aba0-bdcd1bc99d34",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 46,
+  "time": "2026-12-23T00:07:12.989280292Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 44573,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-33e9-72e7-8ef4-dbd52a9fccf6",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3403-7f3a-83c6-10a77d0da61d",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 47,
+  "time": "2026-12-23T00:07:13.155453071Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 383,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 30,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-33e9-72e7-8ef4-dbd52a9fccf6",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3408-7aeb-a9d1-4fdc5fb9e756",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 48,
+  "time": "2026-12-23T00:07:13.160341136Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45057,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-3426-7282-841a-69078276f84d",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3437-7c54-938b-983c14d74015",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 49,
+  "time": "2026-12-23T00:07:13.207941729Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 356,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 24,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-3426-7282-841a-69078276f84d",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-343e-7fbd-9a60-c0c5d2d1f17e",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 50,
+  "time": "2026-12-23T00:07:13.214521979Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-3451-75e4-9b36-e9839064c34e",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-3451-7bf5-978e-4ea0943a681b",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 51,
+  "time": "2026-12-23T00:07:13.233741594Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-3451-75e4-9b36-e9839064c34e",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-3456-7984-b8d5-71cc7a970568",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 52,
+  "time": "2026-12-23T00:07:13.238115930Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45426,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-3462-7767-b56c-fbce1584a447",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-347f-7107-b87d-7fd1c6e96876",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 53,
+  "time": "2026-12-23T00:07:13.279689867Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 354,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 31,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-3462-7767-b56c-fbce1584a447",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3482-7375-aa44-f96a8e5c5e17",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 54,
+  "time": "2026-12-23T00:07:13.282618289Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 37,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-349c-7f2a-81ee-79295f388681",
+   "policy": "allow",
+   "server": "docs",
+   "tool": "search"
+  },
+  "id": "01a2a039-349d-75ce-9f5e-63333ce0059c",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 55,
+  "time": "2026-12-23T00:07:13.309194973Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-349c-7f2a-81ee-79295f388681",
+   "duration_ms": 6,
+   "result_bytes": 76,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "docs",
+   "status": "ok",
+   "tool": "search"
+  },
+  "id": "01a2a039-34a3-79da-95e7-d896f5a84c87",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 56,
+  "time": "2026-12-23T00:07:13.315723101Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 45783,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-34ba-79bd-be8e-04e3646eb0d3",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-34d2-7b49-8faa-04baaae5cf03",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 57,
+  "time": "2026-12-23T00:07:13.362476859Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 343,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 31,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-34ba-79bd-be8e-04e3646eb0d3",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-34d9-71c1-a7e2-40529db40f08",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 58,
+  "time": "2026-12-23T00:07:13.369479360Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 19,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-34e6-79b4-b7a0-9980cf3833e1",
+   "policy": "deny",
+   "server": "records",
+   "tool": "drop_table"
+  },
+  "id": "01a2a039-34e6-72d9-a85c-f260388be005",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 59,
+  "time": "2026-12-23T00:07:13.382916594Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-34e6-79b4-b7a0-9980cf3833e1",
+   "reason": "blocked by policy",
+   "result_sha256": "",
+   "server": "records",
+   "status": "blocked",
+   "tool": "drop_table"
+  },
+  "id": "01a2a039-34e7-7d6e-a31e-1219b6ccbb93",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 60,
+  "time": "2026-12-23T00:07:13.383103300Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 46415,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-34f6-7c73-ac77-c49f311d98b0",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3501-728d-aec0-f46f19e023bf",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 61,
+  "time": "2026-12-23T00:07:13.409590072Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 469,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-test:streamGenerateContent",
+   "latency_ms": 18,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-34f6-7c73-ac77-c49f311d98b0",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-3508-7b55-b5f2-44119121efb9",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 62,
+  "time": "2026-12-23T00:07:13.416348739Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43570,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-short:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-4609-7a9f-abc3-3a1745d573a0",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-4612-7915-bebb-6c760082f6c3",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 63,
+  "time": "2026-12-23T00:07:17.778205516Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 356,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-short:streamGenerateContent",
+   "latency_ms": 10,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-4609-7a9f-abc3-3a1745d573a0",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-4614-76dc-a9e0-078cb9be988f",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 64,
+  "time": "2026-12-23T00:07:17.780220879Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-4655-7ddf-a8b9-80dca4b216ec",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-4655-7c9a-a87a-45d432fd8972",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 65,
+  "time": "2026-12-23T00:07:17.845808520Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-4655-7ddf-a8b9-80dca4b216ec",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-4658-76ee-8d06-e0332fda3079",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 66,
+  "time": "2026-12-23T00:07:17.848853844Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43939,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-short:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-4662-7561-a8e1-101996487964",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-466b-79cc-9b7e-416617263ad2",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 67,
+  "time": "2026-12-23T00:07:17.867617513Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 469,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-short:streamGenerateContent",
+   "latency_ms": 12,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-4662-7561-a8e1-101996487964",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-466e-700d-a1ed-daf1d3148a6c",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 68,
+  "time": "2026-12-23T00:07:17.870838684Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43558,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-managed:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-4fe8-7544-a63a-f7412a228c22",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-4ffc-7135-a20b-957c513ffd07",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 69,
+  "time": "2026-12-23T00:07:20.316579075Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 356,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-managed:streamGenerateContent",
+   "latency_ms": 23,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-4fe8-7544-a63a-f7412a228c22",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-4fff-737e-a940-2995e0e0dc99",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 70,
+  "time": "2026-12-23T00:07:20.319794899Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_bytes": 36,
+   "args_sha256": "<digest>",
+   "args_stored": false,
+   "call_id": "01a2a039-5048-7745-a813-9c00de8dc511",
+   "policy": "allow",
+   "server": "records",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-5048-7db3-a46d-32f20cd86d4e",
+  "kind": "mcp.call",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 71,
+  "time": "2026-12-23T00:07:20.392278538Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "args_sha256": "<digest>",
+   "call_id": "01a2a039-5048-7745-a813-9c00de8dc511",
+   "result_bytes": 77,
+   "result_sha256": "<digest>",
+   "result_stored": false,
+   "server": "records",
+   "status": "ok",
+   "tool": "lookup"
+  },
+  "id": "01a2a039-504b-7982-b588-afa7a298640d",
+  "kind": "mcp.result",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 72,
+  "time": "2026-12-23T00:07:20.395267269Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 43927,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-managed:streamGenerateContent",
+   "method": "POST",
+   "model": "",
+   "provider": "google",
+   "request_id": "01a2a039-5056-7ed8-8788-2f8b2d1be0f5",
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-5060-7239-9c84-989abc54bdd4",
+  "kind": "llm.request",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 73,
+  "time": "2026-12-23T00:07:20.416553479Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "gemini-cli-e2e",
+   "name": "Gemini CLI (e2e)"
+  },
+  "data": {
+   "body_bytes": 469,
+   "body_sha256": "<digest>",
+   "body_stored": false,
+   "endpoint": "/v1beta/models/gemini-managed:streamGenerateContent",
+   "latency_ms": 13,
+   "model": "",
+   "outcome": "complete",
+   "provider": "google",
+   "request_id": "01a2a039-5056-7ed8-8788-2f8b2d1be0f5",
+   "status": 200,
+   "stream": false,
+   "tokens_in": 0,
+   "tokens_out": 0,
+   "upstream": "gemini"
+  },
+  "id": "01a2a039-5063-779e-927f-d91489a593a4",
+  "kind": "llm.response",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 74,
+  "time": "2026-12-23T00:07:20.419365714Z",
+  "v": 1
+ },
+ {
+  "agent": {
+   "id": "undenia-gateway",
+   "name": "Undenia gateway"
+  },
+  "data": {
+   "host": "vm",
+   "os": "linux",
+   "version": "0.1.0"
+  },
+  "id": "01a2a039-68c1-7ea0-b52e-ed03942f95aa",
+  "kind": "sensor.stopped",
+  "prev": "<digest>",
+  "sensor": "<sensor>",
+  "seq": 75,
+  "time": "2026-12-23T00:07:26.657104066Z",
+  "v": 1
+ }
+]
