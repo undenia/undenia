@@ -1,0 +1,5 @@
+{
+  "Microsoft.Agents.AI": "1.29.0",
+  "Microsoft.Extensions.AI": "11.0.1",
+  "OpenTelemetry": "1.22.0"
+}
