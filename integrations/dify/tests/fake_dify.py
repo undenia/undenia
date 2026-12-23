@@ -36,6 +36,7 @@ class State:
     default_model: dict[str, Any] | None = None
     mcp: dict[str, dict[str, Any]] = field(default_factory=dict)
     mcp_tools: list[str] = field(default_factory=lambda: ["echo", "explode"])
+    mcp_auth: dict[str, Any] = field(default_factory=lambda: {"result": "success"})
     trace_configs: dict[str, dict[str, Any]] = field(default_factory=dict)
     trace: dict[str, dict[str, Any]] = field(default_factory=dict)
     trace_supported: bool = True
@@ -218,10 +219,18 @@ class Handler(BaseHTTPRequestHandler):
             s.mcp[pid] = {**body, "id": pid}
             self._send(200, self._mcp_view(s.mcp[pid]))
         elif path == f"{ws}/tool-provider/mcp" and method == "PUT":
-            s.mcp[body["provider_id"]] = {**body, "id": body["provider_id"]}
+            s.mcp[body["provider_id"]] = {**body, "id": body["provider_id"], "authed": False}
             self._send(200, {"result": "success"})
+        elif path == f"{ws}/tool-provider/mcp/auth":
+            pid = body["provider_id"]
+            if s.mcp_auth.get("result") == "success":
+                s.mcp[pid]["authed"] = True
+            self._send(200, s.mcp_auth)
         elif path.startswith(f"{ws}/tool-provider/mcp/update/"):
             pid = path.rsplit("/", 1)[1]
+            if not s.mcp[pid].get("authed"):
+                self._error(400, "invalid_param", "Please auth the tool first")
+                return
             view = self._mcp_view(s.mcp[pid])
             view["tools"] = [{"name": t} for t in s.mcp_tools]
             self._send(200, view)

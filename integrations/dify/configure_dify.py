@@ -348,9 +348,18 @@ def configure_mcp(
         created = console.request("POST", "/workspaces/current/tool-provider/mcp", body) or {}
         provider_id = str(created.get("id") or "")
         out(f"MCP server {identifier}: added, calls {body['server_url']}")
-    # Fetch the tool list through the gateway (also checks the token).
+    # Connect through the gateway (Dify marks the server as authorized; Dify
+    # 1.10 does not connect when the server is added), then list its tools.
     tools: list[str] = []
     if provider_id:
+        answer = console.request(
+            "POST", "/workspaces/current/tool-provider/mcp/auth", {"provider_id": provider_id}
+        )
+        if (answer or {}).get("result") != "success":
+            raise DifyError(
+                f"MCP server {identifier}: Dify could not connect through the gateway "
+                "without an OAuth authorization (check the token and mcp.servers)"
+            )
         listed = console.request(
             "GET", f"/workspaces/current/tool-provider/mcp/update/{provider_id}"
         )

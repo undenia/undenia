@@ -101,6 +101,14 @@ def test_mcp_adds_then_updates(dify: str, state: State) -> None:
     assert "updated" in out[0]
 
 
+def test_mcp_that_needs_oauth_is_reported(
+    dify: str, state: State, capsys: pytest.CaptureFixture[str]
+) -> None:
+    state.mcp_auth = {"authorization_url": "https://auth.example.com/authorize"}
+    assert run(dify, "mcp", "--gateway", GW, "--server", "notes")[0] == 2
+    assert "OAuth" in capsys.readouterr().err
+
+
 def test_trace_adds_then_updates(dify: str, state: State) -> None:
     code, out = run(dify, "trace", "--gateway", GW, "--app", "app-1")
     assert code == 0, out
