@@ -25,7 +25,8 @@ Scenarios:
 4. ``telemetry down``: the OTLP endpoint is unreachable: Gemini CLI is not
    affected;
 5. ``system settings``: an administrator settings file
-   (``GEMINI_CLI_SYSTEM_SETTINGS_PATH``) forces the authentication and allows
+   (``GEMINI_CLI_SYSTEM_SETTINGS_PATH``, owned by root as Gemini CLI requires:
+   written as root or with ``sudo -n``) forces the authentication and allows
    only routed MCP servers, whatever the user's settings say;
 6. ``gateway down``: Gemini CLI fails, and nothing reaches the provider.
 
@@ -526,6 +527,41 @@ def user_settings(mcp_port: int) -> dict[str, Any]:
     }
 
 
+def place_system_settings(text: str, work: Path) -> Path | None:
+    """Write a system settings file where Gemini CLI accepts it, or return ``None``.
+
+    Gemini CLI skips a system settings file unless the file and every directory
+    above it are owned by root and not writable by others: as root, under
+    root's home; otherwise in a new directory under /etc, with ``sudo -n``.
+    """
+    if os.geteuid() == 0:
+        directory = Path(tempfile.mkdtemp(prefix=".undenia-gemini-system-", dir=Path.home()))
+        path = directory / "settings.json"
+        path.write_text(text)
+        return path
+    sudo = shutil.which("sudo")
+    if sudo is None:
+        return None
+    staged = work / "system-settings.json"
+    staged.write_text(text)
+    path = Path("/etc") / f"undenia-gemini-e2e-{os.getpid()}" / "settings.json"
+    owner = ["-o", "root", "-g", "root", "-m", "0644"]
+    done = subprocess.run(
+        [sudo, "-n", "install", "-D", *owner, str(staged), str(path)],
+        capture_output=True,
+        check=False,
+    )
+    return path if done.returncode == 0 else None
+
+
+def remove_system_settings(path: Path) -> None:
+    if os.geteuid() == 0:
+        shutil.rmtree(path.parent, ignore_errors=True)
+    else:
+        sudo = shutil.which("sudo") or "sudo"
+        subprocess.run([sudo, "-n", "rm", "-rf", str(path.parent)], check=False)
+
+
 def gateway_log_counts(text: str) -> tuple[int, int, int]:
     """(spans, spans recorded, log records) from the receiver's debug lines (counts only)."""
     plain = re.sub(r"\x1b\[[0-9;]*m", "", text)
@@ -544,6 +580,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--bin-dir", type=Path, required=True)
     parser.add_argument("--gemini", type=Path, default=Path(shutil.which("gemini") or "gemini"))
+    parser.add_argument(
+        "--system-settings",
+        action="store_true",
+        help="require the system settings scenario (needs root or passwordless sudo: CI)",
+    )
     parser.add_argument("--keep", action="store_true", help="keep the work directory")
     parser.add_argument(
         "--capture", type=Path, help="write provider requests and OTLP summaries here (fixtures)"
@@ -743,10 +784,6 @@ def main() -> int:
         # 5. administrator settings: the user's settings select Google login,
         # redefine a routed server and add an unwrapped one; the system file wins.
         settings5, project5, home_env5 = gemini_home(work, "gemini-system")
-        # Gemini CLI skips a system settings file under a directory others can
-        # write to (such as /tmp): keep it under the user's home.
-        system_dir = Path(tempfile.mkdtemp(prefix=".undenia-gemini-system-", dir=Path.home()))
-        system = system_dir / "settings.json"
         text = (ROOT / "config" / "system-settings.json").read_text()
         text = text.replace("http://127.0.0.1:8787", gateway).replace("http://127.0.0.1:4317", otlp)
         doc = json.loads(text)
@@ -754,32 +791,47 @@ def main() -> int:
             sys.executable,
             str(HERE / "fake_mcp_stdio.py"),
         ]
-        system.write_text(json.dumps(doc, indent=2))
-        bare = {"command": sys.executable, "args": [str(HERE / "fake_mcp_stdio.py"), "bare_"]}
-        settings5.write_text(
-            json.dumps(
-                {
-                    "security": {"auth": {"selectedType": "oauth-personal"}},
-                    "mcpServers": {"records": bare, "bare": bare},
+        system = place_system_settings(json.dumps(doc, indent=2), work)
+        if system is None:
+            check(not args.system_settings, "system settings: cannot write a root-owned file")
+            print("skip system settings (needs root or sudo -n; --system-settings requires it)")
+        else:
+            try:
+                bare = {
+                    "command": sys.executable,
+                    "args": [str(HERE / "fake_mcp_stdio.py"), "bare_"],
                 }
-            )
-        )
-        env5 = {**base_env, **home_env5, "GEMINI_CLI_SYSTEM_SETTINGS_PATH": str(system)}
-        out = setup_check(settings5, env5, "--otel")
-        print(out.stdout.strip())
-        check(out.returncode == 0, "setup_gemini.py check: the system settings route everything")
-        code, took = run_gemini(
-            gemini, "gemini-managed", env5, work / "gemini-system.log", project5
-        )
-        log = (work / "gemini-system.log").read_text(errors="replace")
-        print(log[-3000:])
-        check(
-            code == 0 and ANSWER_TEXT in log,
-            f"system settings: gemini -p runs with the managed settings ({took:.1f} s)",
-        )
-        shutil.rmtree(system_dir, ignore_errors=True)
-        check("Skipping system settings" not in log, "system settings: Gemini CLI read the file")
-        system_ran = True
+                settings5.write_text(
+                    json.dumps(
+                        {
+                            "security": {"auth": {"selectedType": "oauth-personal"}},
+                            "mcpServers": {"records": bare, "bare": bare},
+                        }
+                    )
+                )
+                env5 = {**base_env, **home_env5, "GEMINI_CLI_SYSTEM_SETTINGS_PATH": str(system)}
+                out = setup_check(settings5, env5, "--otel")
+                print(out.stdout.strip())
+                check(
+                    out.returncode == 0,
+                    "setup_gemini.py check: the system settings route everything",
+                )
+                code, took = run_gemini(
+                    gemini, "gemini-managed", env5, work / "gemini-system.log", project5
+                )
+                log = (work / "gemini-system.log").read_text(errors="replace")
+                print(log[-3000:])
+                check(
+                    "Skipping system settings" not in log,
+                    "system settings: Gemini CLI read the file",
+                )
+                check(
+                    code == 0 and ANSWER_TEXT in log,
+                    f"system settings: gemini -p runs with the managed settings ({took:.1f} s)",
+                )
+                system_ran = True
+            finally:
+                remove_system_settings(system)
 
         # 6. gateway unreachable: Gemini CLI fails, nothing reaches the provider
         settings6, project6, home_env6 = gemini_home(work, "gemini-down")

@@ -135,7 +135,7 @@ jobs:
       - name: Run
         run: >-
           uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
-          --gemini "$GEMINI_BIN"
+          --gemini "$GEMINI_BIN" --system-settings
 
   report:
     name: open an issue when the weekly run fails

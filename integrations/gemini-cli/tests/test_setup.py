@@ -196,9 +196,9 @@ def test_install_without_settings(tmp_path: Path) -> None:
 
 def test_install_keeps_file_mode_and_backup(settings: Path) -> None:
     original = settings.read_text()
-    os.chmod(settings, 0o640)
+    os.chmod(settings, 0o700)
     assert install(settings, http=["github", "legacy"]) == 0
-    assert stat.S_IMODE(settings.stat().st_mode) == 0o640
+    assert stat.S_IMODE(settings.stat().st_mode) == 0o700
     assert settings.with_name("settings.json.undenia-backup").read_text() == original
 
 

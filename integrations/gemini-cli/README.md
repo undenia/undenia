@@ -290,7 +290,9 @@ uv run --no-sync python e2e/run.py --bin-dir ../../target/debug \
   --gemini /tmp/gemini/node_modules/.bin/gemini
 ```
 
-The system settings scenario writes its file under `$HOME` (Gemini CLI skips
-it under `/tmp`) and removes it at the end. `--capture DIR` keeps what Gemini
+Gemini CLI reads a system settings file only if it and every directory above
+it are owned by root: the system settings scenario writes its file as root, or
+with `sudo -n` under `/etc` (removed at the end), and is skipped otherwise
+(`--system-settings` makes it mandatory, as in CI). `--capture DIR` keeps what Gemini
 CLI sent; `e2e/fixtures.py` turns it into the fixtures under
 `tests/fixtures/`, content replaced.
