@@ -30,8 +30,8 @@ OTEL_TOKEN_AGENT = "agentgateway-prod"
 CHAIN_MCP_AGENT = "agw-billing-mcp"
 CHAIN_MODELS_AGENT = "agw-models"
 DECLARED_AGENT = "billing-bot"
-# The agents' API key for agentgateway (a test value, not a secret).
-AGENT_API_KEY = "agw-test-key-billing-bot"
+# The billing bot's API key value for agentgateway (a test value, not a secret).
+BILLING_BOT_ID = "agw-test-id-billing-bot"
 PROVIDER_KEY = "fake-provider-key-for-tests"
 SETUPS = ("otel", "otel-content", "chain")
 SPAN_FLUSH_SECS = 6.5
@@ -163,7 +163,7 @@ class Setup:
                 "BILLING_MCP_URL": f"http://127.0.0.1:{self.up.mcp.server_port}/mcp",
                 "PLANNER_A2A_HOST": f"127.0.0.1:{self.up.a2a.server_port}",
                 "OPENAI_API_KEY": PROVIDER_KEY,
-                "BILLING_BOT_KEY_SHA256": hashlib.sha256(AGENT_API_KEY.encode()).hexdigest(),
+                "BILLING_BOT_KEY_SHA256": hashlib.sha256(BILLING_BOT_ID.encode()).hexdigest(),
                 **self.tokens,
             }
             cfg = otel_config(self.name, self.agw_port, self.up.openai.server_port)
@@ -174,7 +174,7 @@ class Setup:
         self.agw.start()
 
     def client(self) -> harness.Client:
-        headers = {} if self.name == "chain" else {"authorization": f"Bearer {AGENT_API_KEY}"}
+        headers = {} if self.name == "chain" else {"authorization": f"Bearer {BILLING_BOT_ID}"}
         return harness.Client(f"http://127.0.0.1:{self.agw_port}", headers=headers)
 
     def stop(self) -> None:

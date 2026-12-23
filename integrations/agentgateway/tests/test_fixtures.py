@@ -125,7 +125,7 @@ def test_tool_span_contents(version: str) -> None:
 @pytest.mark.parametrize("version", VERSIONS)
 def test_no_secret_and_content_only_in_known_attributes(version: str) -> None:
     raw = b"".join(p.read_bytes() for p in sorted(SPANS.glob(f"agentgateway-{version}-*.pb")))
-    for secret in (scenario.PROVIDER_KEY, scenario.AGENT_API_KEY, "ugw1."):
+    for secret in (scenario.PROVIDER_KEY, scenario.BILLING_BOT_ID, "ugw1."):
         assert secret.encode() not in raw
     allowed = {*checks.CONTENT_ATTRIBUTES, "mcp.error.message"}
     marks = {**fakes.MARKS, **scenario.CLIENT_MARKS}

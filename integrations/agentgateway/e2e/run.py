@@ -50,7 +50,7 @@ def secrets(setup: scenario.Setup) -> dict[str, str]:
     """Values that must never appear in clear: content, keys and tokens."""
     values = {**fakes.MARKS, **scenario.CLIENT_MARKS}
     values["provider_key"] = scenario.PROVIDER_KEY
-    values["agent_api_key"] = scenario.AGENT_API_KEY
+    values["billing_bot_id"] = scenario.BILLING_BOT_ID
     values.update(setup.tokens)
     return values
 
