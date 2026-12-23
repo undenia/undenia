@@ -1,0 +1,643 @@
+{
+  "cline_version": "3.0.77",
+  "flavor": "sdk",
+  "scenarios": {
+    "post": [
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:00.771Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 1,
+        "tool_call": {
+          "id": "call_0",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:00.790Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 1,
+        "tool_result": {
+          "id": "call_0",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          },
+          "output": [
+            {
+              "query": "<content replaced>",
+              "result": "<content replaced>",
+              "success": true
+            }
+          ],
+          "durationMs": 10,
+          "startedAt": "2026-12-23T00:37:00.779Z",
+          "endedAt": "2026-12-23T00:37:00.789Z"
+        },
+        "postToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 10
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:00.969Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 2,
+        "tool_call": {
+          "id": "call_1",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:00.975Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 2,
+        "tool_result": {
+          "id": "call_1",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          },
+          "output": [
+            {
+              "query": "<content replaced>",
+              "result": "<content replaced>",
+              "error": "Command exited with code 3",
+              "success": false
+            }
+          ],
+          "durationMs": 3,
+          "startedAt": "2026-12-23T00:37:00.972Z",
+          "endedAt": "2026-12-23T00:37:00.975Z"
+        },
+        "postToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 3
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.134Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 3,
+        "tool_call": {
+          "id": "call_2",
+          "name": "editor",
+          "input": {
+            "path": "<content replaced>",
+            "new_text": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "editor",
+          "parameters": {
+            "path": "<content replaced>",
+            "new_text": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.143Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 3,
+        "tool_result": {
+          "id": "call_2",
+          "name": "editor",
+          "input": {
+            "path": "<content replaced>",
+            "new_text": "<content replaced>"
+          },
+          "output": {
+            "query": "<content replaced>",
+            "result": "<content replaced>",
+            "success": true
+          },
+          "durationMs": 2,
+          "startedAt": "2026-12-23T00:37:01.140Z",
+          "endedAt": "2026-12-23T00:37:01.142Z"
+        },
+        "postToolUse": {
+          "toolName": "editor",
+          "parameters": {
+            "path": "<content replaced>",
+            "new_text": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 2
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.321Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 4,
+        "tool_call": {
+          "id": "call_3",
+          "name": "read_files",
+          "input": {
+            "files": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "read_files",
+          "parameters": {
+            "files": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.329Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 4,
+        "tool_result": {
+          "id": "call_3",
+          "name": "read_files",
+          "input": {
+            "files": "<content replaced>"
+          },
+          "output": [
+            {
+              "query": "<content replaced>",
+              "result": "<content replaced>",
+              "error": "<content replaced>",
+              "success": false
+            }
+          ],
+          "durationMs": 3,
+          "startedAt": "2026-12-23T00:37:01.326Z",
+          "endedAt": "2026-12-23T00:37:01.329Z"
+        },
+        "postToolUse": {
+          "toolName": "read_files",
+          "parameters": {
+            "files": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 3
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.474Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 5,
+        "tool_call": {
+          "id": "call_4",
+          "name": "records__lookup",
+          "input": {
+            "query": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "records__lookup",
+          "parameters": {
+            "query": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.492Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 5,
+        "tool_result": {
+          "id": "call_4",
+          "name": "records__lookup",
+          "input": {
+            "query": "<content replaced>"
+          },
+          "output": {
+            "content": [
+              {
+                "type": "text",
+                "text": "<content replaced>"
+              }
+            ]
+          },
+          "durationMs": 13,
+          "startedAt": "2026-12-23T00:37:01.479Z",
+          "endedAt": "2026-12-23T00:37:01.492Z"
+        },
+        "postToolUse": {
+          "toolName": "records__lookup",
+          "parameters": {
+            "query": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 13
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.671Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 6,
+        "tool_call": {
+          "id": "call_5",
+          "name": "submit_and_exit",
+          "input": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "submit_and_exit",
+          "parameters": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:01.680Z",
+        "taskId": "conv_1797986220654_8361zsv",
+        "sessionContext": {
+          "rootSessionId": "1797986220538_pstgr"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_f30a5d90-d30f-4051-8409-97dde9f2444e",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 6,
+        "tool_result": {
+          "id": "call_5",
+          "name": "submit_and_exit",
+          "input": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          },
+          "output": "<content replaced>",
+          "durationMs": 2,
+          "startedAt": "2026-12-23T00:37:01.678Z",
+          "endedAt": "2026-12-23T00:37:01.680Z"
+        },
+        "postToolUse": {
+          "toolName": "submit_and_exit",
+          "parameters": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 2
+        }
+      }
+    ],
+    "pre": [
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:03.306Z",
+        "taskId": "conv_1797986223232_z7oy8kc",
+        "sessionContext": {
+          "rootSessionId": "1797986223108_w1gbz"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_5363a498-b6e3-46f6-96a4-04f130b633ae",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 1,
+        "tool_call": {
+          "id": "call_0",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:03.442Z",
+        "taskId": "conv_1797986223232_z7oy8kc",
+        "sessionContext": {
+          "rootSessionId": "1797986223108_w1gbz"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_5363a498-b6e3-46f6-96a4-04f130b633ae",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 1,
+        "tool_result": {
+          "id": "call_0",
+          "name": "run_commands",
+          "input": {
+            "commands": "<content replaced>"
+          },
+          "output": [
+            {
+              "query": "<content replaced>",
+              "result": "<content replaced>",
+              "success": true
+            }
+          ],
+          "durationMs": 11,
+          "startedAt": "2026-12-23T00:37:03.430Z",
+          "endedAt": "2026-12-23T00:37:03.441Z"
+        },
+        "postToolUse": {
+          "toolName": "run_commands",
+          "parameters": {
+            "commands": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 11
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:03.609Z",
+        "taskId": "conv_1797986223232_z7oy8kc",
+        "sessionContext": {
+          "rootSessionId": "1797986223108_w1gbz"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_5363a498-b6e3-46f6-96a4-04f130b633ae",
+        "parent_agent_id": null,
+        "hookName": "tool_call",
+        "iteration": 2,
+        "tool_call": {
+          "id": "call_1",
+          "name": "submit_and_exit",
+          "input": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          }
+        },
+        "preToolUse": {
+          "toolName": "submit_and_exit",
+          "parameters": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "",
+        "timestamp": "2026-12-23T00:37:03.768Z",
+        "taskId": "conv_1797986223232_z7oy8kc",
+        "sessionContext": {
+          "rootSessionId": "1797986223108_w1gbz"
+        },
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "workspaceInfo": {
+          "rootPath": "/home/user/project",
+          "hint": "project"
+        },
+        "userId": "<user id replaced>",
+        "agent_id": "agent_5363a498-b6e3-46f6-96a4-04f130b633ae",
+        "parent_agent_id": null,
+        "hookName": "tool_result",
+        "iteration": 2,
+        "tool_result": {
+          "id": "call_1",
+          "name": "submit_and_exit",
+          "input": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          },
+          "output": "<content replaced>",
+          "durationMs": 2,
+          "startedAt": "2026-12-23T00:37:03.766Z",
+          "endedAt": "2026-12-23T00:37:03.768Z"
+        },
+        "postToolUse": {
+          "toolName": "submit_and_exit",
+          "parameters": {
+            "summary": "<content replaced>",
+            "verified": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 2
+        }
+      }
+    ]
+  }
+}

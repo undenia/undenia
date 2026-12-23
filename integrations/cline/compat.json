@@ -1,0 +1,74 @@
+{
+  "key": "cline",
+  "title": "Cline",
+  "kind": "connector",
+  "guide": "cline",
+  "workflow": "integrations-cline.yml",
+  "packages": [
+    {
+      "name": "@undenia/cline-hooks",
+      "registry": "npm",
+      "release_tag": "integration-cline-v",
+      "readme": "integrations/cline/README.md",
+      "runtimes": {
+        "node": [
+          "22",
+          "24"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.node",
+          "matrix": {
+            "job": "test",
+            "key": "node"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Cline CLI",
+      "package": "cline",
+      "registry": "npm",
+      "lowest": "3.0.3",
+      "locked": "3.0.77",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "env": "CLINE_LOWEST"
+        },
+        {
+          "field": "locked",
+          "env": "CLINE_LOCKED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "cline"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cline CLI 2.x (hook format of Cline for VS Code)",
+      "package": "cline",
+      "registry": "npm",
+      "locked": "2.18.0",
+      "note": {
+        "en": "Cline CLI 2.x bundles the core of Cline for VS Code: it is run in CI to test the hook format of the VS Code extension, which has no headless mode.",
+        "fr": "Cline CLI 2.x embarque le cœur de Cline pour VS Code : il est exécuté en CI pour tester le format des hooks de l'extension VS Code, qui n'a pas de mode sans interface.",
+        "es": "Cline CLI 2.x incluye el núcleo de Cline para VS Code: se ejecuta en la CI para probar el formato de los hooks de la extensión de VS Code, que no tiene modo sin interfaz."
+      },
+      "checks": [
+        {
+          "field": "locked",
+          "env": "CLINE_LEGACY"
+        }
+      ]
+    }
+  ]
+}

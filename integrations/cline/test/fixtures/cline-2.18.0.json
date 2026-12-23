@@ -1,0 +1,280 @@
+{
+  "cline_version": "2.18.0",
+  "flavor": "legacy",
+  "scenarios": {
+    "post": [
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986030389",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "preToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986030535",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "postToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          },
+          "result": "Command executed successfully (exit code 0).",
+          "success": true,
+          "executionTimeMs": 185
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986030877",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "preToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986031000",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "postToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          },
+          "result": "Command failed with exit code 3.",
+          "success": true,
+          "executionTimeMs": 149
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986035053",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "preToolUse": {
+          "toolName": "write_to_file",
+          "parameters": {
+            "path": "<content replaced>",
+            "content": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986035103",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "postToolUse": {
+          "toolName": "write_to_file",
+          "parameters": {
+            "path": "<content replaced>",
+            "content": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 3887
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986035338",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "preToolUse": {
+          "toolName": "read_file",
+          "parameters": {
+            "path": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986035381",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "postToolUse": {
+          "toolName": "read_file",
+          "parameters": {
+            "path": "<content replaced>"
+          },
+          "result": "The tool execution failed with the following error: <content replaced>",
+          "success": true,
+          "executionTimeMs": 63
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986035614",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "preToolUse": {
+          "toolName": "use_mcp_tool",
+          "parameters": {
+            "server_name": "records",
+            "tool_name": "lookup",
+            "arguments": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986035691",
+        "taskId": "1797986029627",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-tools"
+        },
+        "postToolUse": {
+          "toolName": "use_mcp_tool",
+          "parameters": {
+            "server_name": "records",
+            "tool_name": "lookup",
+            "arguments": "<content replaced>"
+          },
+          "result": "<content replaced>",
+          "success": true,
+          "executionTimeMs": 105
+        }
+      }
+    ],
+    "pre": [
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PreToolUse",
+        "timestamp": "1797986054113",
+        "taskId": "1797986053235",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-one"
+        },
+        "preToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          }
+        }
+      },
+      {
+        "clineVersion": "3.82.0",
+        "hookName": "PostToolUse",
+        "timestamp": "1797986054411",
+        "taskId": "1797986053235",
+        "workspaceRoots": [
+          "/home/user/project"
+        ],
+        "userId": "<user id replaced>",
+        "model": {
+          "provider": "openai",
+          "slug": "fake-one"
+        },
+        "postToolUse": {
+          "toolName": "execute_command",
+          "parameters": {
+            "command": "<content replaced>",
+            "requires_approval": "<content replaced>"
+          },
+          "result": "Command executed successfully (exit code 0).",
+          "success": true,
+          "executionTimeMs": 331
+        }
+      }
+    ]
+  }
+}
