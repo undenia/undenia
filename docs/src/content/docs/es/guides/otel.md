@@ -139,7 +139,7 @@ Probado con peticiones OTLP capturadas de cada instrumentación (`gateway/tests/
 | OpenInference, `openinference-instrumentation-openai` 0.1.81 | spans `LLM`, `EMBEDDING`, `TOOL`, `AGENT`, mensajes aplanados | llamadas a modelos y herramientas con hashes |
 | Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | llamadas a modelos y herramientas con hashes; agente tomado de `functionId` |
 | Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | llamadas a modelos y herramientas con hashes |
-| OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | prompts y respuestas aplanados | llamadas a modelos con hashes (solo pruebas unitarias) |
+| OpenLLMetry 0.64 (SDK de Traceloop; instrumentaciones de OpenAI, Anthropic, LangChain, MCP), `Traceloop.init(exporter=OTLPSpanExporter())` | spans de llamada al modelo con `gen_ai.input.messages` / `gen_ai.output.messages`, spans de herramienta `@tool` y de LangChain, spans `@agent` / workflow; antes de 0.55, atributos aplanados `gen_ai.prompt.N.*` y `llm.request.type` | llamadas a modelos con hashes (también 0.53 y 0.56, `gateway/tests/otlp_openllmetry.rs`); llamadas a herramientas sin hash de los argumentos y resultados de `@tool` (`traceloop.entity.*` no se lee); spans de herramienta MCP no reconocidos; vea la [guía de OpenLLMetry](/es/guides/openllmetry/) |
 
 ### Frameworks de agentes
 

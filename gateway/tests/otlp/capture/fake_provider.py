@@ -5,7 +5,11 @@ No network and no real key. It answers what agent frameworks call:
 
 - ``POST /v1/chat/completions``, plain and streamed (Strands always streams);
 - ``POST /v1/responses``, plain and streamed (OpenAI Agents SDK default);
-- ``POST /v1/embeddings``.
+- ``POST /v1/embeddings``;
+- ``POST /v1/messages``, plain and streamed (Anthropic Messages API).
+
+A request for the model ``FAIL_MODEL`` gets an HTTP 400 error in the
+provider's format (a failed model call).
 
 The first request of a conversation that offers tools gets one tool call
 (the first tool, arguments ``{"query": <canary>}``); once a tool result is
@@ -23,12 +27,20 @@ from typing import Any
 
 ANSWER = "CANARY-ANSWER-5521 the invoice total is 42"
 TOOL_ARG = "CANARY-TOOLARG-5522"
+FAIL_MODEL = "gpt-e2e-fail"
+ERROR_MESSAGE = "CANARY-ERROR-5523 model refused"
 CREATED = 1798000000
 
 
 def _has_tool_result(request: dict[str, Any]) -> bool:
     for m in request.get("messages", []) or []:
         if isinstance(m, dict) and m.get("role") == "tool":
+            return True
+        # Anthropic: a user message holding a `tool_result` block.
+        content = m.get("content") if isinstance(m, dict) else None
+        if isinstance(content, list) and any(
+            isinstance(b, dict) and b.get("type") == "tool_result" for b in content
+        ):
             return True
     items = request.get("input")
     if isinstance(items, list):
@@ -85,11 +97,22 @@ class _Handler(BaseHTTPRequestHandler):
                 },
             )
             return
+        anthropic = self.path.endswith("/messages")
+        if model == FAIL_MODEL:
+            error = {"message": ERROR_MESSAGE, "type": "invalid_request_error"}
+            if anthropic:
+                self._json(400, {"type": "error", "error": error})
+            else:
+                self._json(400, {"error": {**error, "param": None, "code": None}})
+            return
         tools = request.get("tools") or []
         call = None
         if tools and not _has_tool_result(request):
-            call = (f"call_fake_{n}", _tool_name(tools[0]), json.dumps({"query": TOOL_ARG}))
-        if self.path.endswith("/responses"):
+            prefix = "toolu_fake_" if anthropic else "call_fake_"
+            call = (f"{prefix}{n}", _tool_name(tools[0]), json.dumps({"query": TOOL_ARG}))
+        if anthropic:
+            self._messages(model, n, call, bool(request.get("stream")))
+        elif self.path.endswith("/responses"):
             self._responses(model, n, call, bool(request.get("stream")))
         else:
             self._chat(model, n, call, bool(request.get("stream")))
@@ -223,6 +246,72 @@ class _Handler(BaseHTTPRequestHandler):
                 "response.completed",
                 {"type": "response.completed", "sequence_number": 3, "response": response},
             ),
+        ]
+        self._sse([f"event: {name}\ndata: {json.dumps(body)}\n\n" for name, body in events])
+
+    # Anthropic Messages ------------------------------------------------
+    def _messages(
+        self, model: str, n: int, call: tuple[str, str, str] | None, stream: bool
+    ) -> None:
+        if call:
+            block: dict[str, Any] = {
+                "type": "tool_use",
+                "id": call[0],
+                "name": call[1],
+                "input": json.loads(call[2]),
+            }
+            stop, tin, tout = "tool_use", 15, 6
+        else:
+            block = {"type": "text", "text": ANSWER}
+            stop, tin, tout = "end_turn", 11, 3
+        message: dict[str, Any] = {
+            "id": f"msg_fake_{n}",
+            "type": "message",
+            "role": "assistant",
+            "model": model,
+            "content": [block],
+            "stop_reason": stop,
+            "stop_sequence": None,
+            "usage": {"input_tokens": tin, "output_tokens": tout},
+        }
+        if not stream:
+            self._json(200, message)
+            return
+        start: dict[str, Any] = {
+            **message,
+            "content": [],
+            "stop_reason": None,
+            "usage": {"input_tokens": tin, "output_tokens": 1},
+        }
+        if call:
+            first = {**block, "input": {}}
+            deltas = [{"type": "input_json_delta", "partial_json": call[2]}]
+        else:
+            first = {"type": "text", "text": ""}
+            deltas = [
+                {"type": "text_delta", "text": ANSWER[:10]},
+                {"type": "text_delta", "text": ANSWER[10:]},
+            ]
+        events: list[tuple[str, dict[str, Any]]] = [
+            ("message_start", {"type": "message_start", "message": start}),
+            (
+                "content_block_start",
+                {"type": "content_block_start", "index": 0, "content_block": first},
+            ),
+            *[
+                ("content_block_delta", {"type": "content_block_delta", "index": 0, "delta": d})
+                for d in deltas
+            ],
+            ("content_block_stop", {"type": "content_block_stop", "index": 0}),
+            (
+                "message_delta",
+                {
+                    "type": "message_delta",
+                    "delta": {"stop_reason": stop, "stop_sequence": None},
+                    "usage": {"output_tokens": tout},
+                },
+            ),
+            ("message_stop", {"type": "message_stop"}),
         ]
         self._sse([f"event: {name}\ndata: {json.dumps(body)}\n\n" for name, body in events])
 

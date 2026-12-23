@@ -139,7 +139,7 @@ Tested with OTLP requests captured from each instrumentation (`gateway/tests/fix
 | OpenInference, `openinference-instrumentation-openai` 0.1.81 | `LLM`, `EMBEDDING`, `TOOL`, `AGENT` spans, flattened messages | model and tool calls with hashes |
 | Vercel AI SDK 7.1, `LegacyOpenTelemetry` | `ai.generateText.doGenerate`, `ai.toolCall`, `ai.generateText` | model and tool calls with hashes; agent from `functionId` |
 | Vercel AI SDK 7.1, `OpenTelemetry` | `chat`, `execute_tool`, `invoke_agent`, `step` | model and tool calls with hashes |
-| OpenLLMetry (`llm.request.type`, `gen_ai.prompt.N.*`) | flattened prompts and completions | model calls with hashes (unit tests only) |
+| OpenLLMetry 0.64 (Traceloop SDK; OpenAI, Anthropic, LangChain, MCP instrumentations), `Traceloop.init(exporter=OTLPSpanExporter())` | model-call spans with `gen_ai.input.messages` / `gen_ai.output.messages`, `@tool` and LangChain tool spans, `@agent` / workflow spans; before 0.55, flattened `gen_ai.prompt.N.*` and `llm.request.type` | model calls with hashes (also 0.53 and 0.56, `gateway/tests/otlp_openllmetry.rs`); tool calls without hashes of `@tool` arguments and results (`traceloop.entity.*` not read); MCP tool spans not recognized; see the [OpenLLMetry guide](/en/guides/openllmetry/) |
 
 ### Agent frameworks
 

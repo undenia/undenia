@@ -1,0 +1,130 @@
+{
+  "opentelemetry.instrumentation.langchain gen_ai:chat": {
+    "attributes": [
+      "error.type",
+      "gen_ai.input.messages",
+      "gen_ai.operation.name",
+      "gen_ai.output.messages",
+      "gen_ai.provider.name",
+      "gen_ai.request.model",
+      "gen_ai.response.finish_reasons",
+      "gen_ai.response.id",
+      "gen_ai.response.model",
+      "gen_ai.system_instructions",
+      "gen_ai.task.status",
+      "gen_ai.tool.definitions",
+      "gen_ai.usage.input_tokens",
+      "gen_ai.usage.output_tokens",
+      "gen_ai.usage.total_tokens",
+      "traceloop.association.properties.checkpoint_ns",
+      "traceloop.association.properties.langgraph_checkpoint_ns",
+      "traceloop.association.properties.langgraph_node",
+      "traceloop.association.properties.langgraph_path",
+      "traceloop.association.properties.langgraph_step",
+      "traceloop.association.properties.langgraph_triggers",
+      "traceloop.association.properties.lc_versions",
+      "traceloop.association.properties.ls_integration",
+      "traceloop.association.properties.ls_model_name",
+      "traceloop.association.properties.ls_model_type",
+      "traceloop.association.properties.ls_provider",
+      "traceloop.entity.path",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "opentelemetry.instrumentation.langchain gen_ai:create_agent": {
+    "attributes": [
+      "gen_ai.agent.name",
+      "gen_ai.operation.name",
+      "gen_ai.provider.name",
+      "gen_ai.system_instructions",
+      "gen_ai.tool.definitions"
+    ],
+    "events": []
+  },
+  "opentelemetry.instrumentation.langchain gen_ai:execute_task": {
+    "attributes": [
+      "error.type",
+      "gen_ai.operation.name",
+      "gen_ai.provider.name",
+      "gen_ai.task.id",
+      "gen_ai.task.input",
+      "gen_ai.task.name",
+      "gen_ai.task.output",
+      "gen_ai.task.parent.id",
+      "gen_ai.task.status",
+      "traceloop.association.properties.checkpoint_ns",
+      "traceloop.association.properties.langgraph_checkpoint_ns",
+      "traceloop.association.properties.langgraph_node",
+      "traceloop.association.properties.langgraph_path",
+      "traceloop.association.properties.langgraph_step",
+      "traceloop.association.properties.langgraph_triggers",
+      "traceloop.association.properties.ls_integration",
+      "traceloop.entity.input",
+      "traceloop.entity.name",
+      "traceloop.entity.output",
+      "traceloop.entity.path",
+      "traceloop.span.kind",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "opentelemetry.instrumentation.langchain gen_ai:execute_tool": {
+    "attributes": [
+      "error.type",
+      "gen_ai.operation.name",
+      "gen_ai.provider.name",
+      "gen_ai.task.status",
+      "gen_ai.tool.call.arguments",
+      "gen_ai.tool.call.result",
+      "gen_ai.tool.description",
+      "gen_ai.tool.name",
+      "gen_ai.tool.type",
+      "traceloop.association.properties.checkpoint_ns",
+      "traceloop.association.properties.langgraph_checkpoint_ns",
+      "traceloop.association.properties.langgraph_node",
+      "traceloop.association.properties.langgraph_path",
+      "traceloop.association.properties.langgraph_step",
+      "traceloop.association.properties.langgraph_triggers",
+      "traceloop.association.properties.lc_tool_call_id",
+      "traceloop.association.properties.ls_integration",
+      "traceloop.entity.input",
+      "traceloop.entity.name",
+      "traceloop.entity.output",
+      "traceloop.entity.path",
+      "traceloop.span.kind",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "opentelemetry.instrumentation.langchain gen_ai:invoke_agent": {
+    "attributes": [
+      "error.type",
+      "gen_ai.agent.id",
+      "gen_ai.agent.name",
+      "gen_ai.operation.name",
+      "gen_ai.provider.name",
+      "gen_ai.task.input",
+      "gen_ai.task.output",
+      "gen_ai.task.status",
+      "gen_ai.workflow.edges",
+      "gen_ai.workflow.nodes",
+      "traceloop.association.properties.ls_integration",
+      "traceloop.entity.input",
+      "traceloop.entity.name",
+      "traceloop.entity.output",
+      "traceloop.entity.path",
+      "traceloop.span.kind",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  }
+}
