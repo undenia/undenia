@@ -71,7 +71,7 @@
     "fast-check": "^4.11.0",
     "openai": "^7.79.0",
     "tsup": "^9.0.0",
-    "typescript": "~5.9.3",
+    "typescript": "~7.0.2",
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2",
     "zod": "^4.0.0"
