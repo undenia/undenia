@@ -14,7 +14,7 @@ Part of the [Undenia sensor](../README.md); the platform-independent logic
 
 | | |
 | --- | --- |
-| Kernel | 5.8 or later with BPF ring buffer and tracepoints; tested on 5.15, 6.1, 6.8 (and 6.18). No BTF or CO-RE needed: the programs only use stable tracepoints and read tracepoint layouts from tracefs at load time. |
+| Kernel | 5.8 or later with BPF ring buffer and tracepoints; tested on 5.15, 6.1, 6.8, 6.18 and 7.0. No BTF or CO-RE needed: the programs only use stable tracepoints and read tracepoint layouts from tracefs at load time. |
 | tracefs | Mounted on `/sys/kernel/tracing` (systemd does it) |
 | Privileges at start | root, or `CAP_BPF` + `CAP_PERFMON` (+ `CAP_SYS_RESOURCE` before 5.11, `CAP_DAC_READ_SEARCH` when not root). Dropped after loading. |
 | Architectures | x86_64, aarch64 |
@@ -164,6 +164,9 @@ Limits of this version:
   network events in between (under a millisecond on an idle machine, more
   under load) are not captured, and no `sensor.gap` declares them. Its
   descendants are covered from their fork;
+- on Linux 6.19 or later, file operations and exec arguments on a CPU brought
+  online after the sensor started are not captured until it restarts; it logs a
+  warning (see `src/perf.rs`);
 - processes reusing the pid of a tracked process whose exit was lost could
   be misattributed until they exec.
 

@@ -34,6 +34,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Linux sensor: on Linux 6.19 and later (Ubuntu's 7.0 kernels, for instance), file operations and exec arguments were recorded on one CPU only and lost without a `sensor.gap` on the others. The sensor now opens the perf events that these kernels need on every CPU.
 - Releases: the Linux sensor of `v0.1.0` was built without its eBPF programs and stopped at start (`eBPF object /usr/lib/undenia/undenia-sensor.bpf.o: No such file or directory`). They are now embedded, built with a pinned toolchain, and covered by the reproducibility check.
 - Linux service: the systemd unit set `NoNewPrivileges=yes`, which left the sensor without `CAP_SETUID`, so it stopped at start with `setresuid: Operation not permitted`. The sensor sets `no_new_privs` itself when it drops its privileges.
 - Releases: `undenia-server` embeds the dashboard. In `v0.1.0`, it served a page saying that the interface was not built.

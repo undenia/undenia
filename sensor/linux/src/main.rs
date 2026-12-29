@@ -323,12 +323,13 @@ mod app {
         )
         .map_err(e)?;
         drop(object);
-        tracing::info!(attached = probes.attached.len(), skipped = ?probes.skipped, "eBPF programs attached");
+        tracing::info!(attached = probes.attached.len(), per_cpu_events = probes.companions.len(), skipped = ?probes.skipped, "eBPF programs attached");
         let loader::Probes {
             ebpf,
             ring,
             mut tracked,
             drops,
+            companions,
             ..
         } = probes;
 
@@ -385,7 +386,9 @@ mod app {
             }
             let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
             let asm = Assembler::new(rules, procfs);
-            let src = tokio::spawn(source::run(ring, tracked, drops, asm, sender, stop_rx));
+            let src = tokio::spawn(source::run(
+                ring, tracked, drops, companions, asm, sender, stop_rx,
+            ));
             let reason = wait_for_stop(&running).await;
             tracing::info!(%reason, "stopping");
             // Let the ring buffer deliver what the kernel already queued

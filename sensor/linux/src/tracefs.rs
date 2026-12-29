@@ -118,6 +118,24 @@ impl Tracefs {
             .map_err(|_| TracefsError::Missing(format!("{category}/{name}")))?;
         Ok(parse_format(&text))
     }
+
+    /// The tracepoint's id, for `perf_event_open`.
+    pub fn id(&self, category: &str, name: &str) -> Option<u64> {
+        let p = self.root.join("events").join(category).join(name);
+        std::fs::read_to_string(p.join("id"))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
+    }
+
+    /// Whether the kernel copies user memory (a path, arguments) into the
+    /// record of this tracepoint, as system call tracepoints do since Linux
+    /// 6.19. See [`crate::perf`] for what follows.
+    pub fn copies_user_memory(&self, category: &str, name: &str) -> bool {
+        self.format(category, name)
+            .is_ok_and(|f| f.keys().any(|k| k.starts_with("__") && k.ends_with("_val")))
+    }
 }
 
 fn need(
@@ -290,5 +308,32 @@ mod tests {
                 assert!(l.offsets[layout::EXEC_FILENAME] >= 8);
             }
         }
+    }
+
+    #[test]
+    fn system_call_tracepoints_that_copy_user_memory() {
+        let dir = tempfile::tempdir().unwrap();
+        let t = Tracefs::at(dir.path());
+        let write = |name: &str, last: &str| {
+            let tp = dir.path().join("events/syscalls").join(name);
+            std::fs::create_dir_all(&tp).unwrap();
+            let format = format!(
+                "format:\n\tfield:int dfd;\toffset:16;\tsize:8;\tsigned:0;\n\
+                 \tfield:const char * filename;\toffset:24;\tsize:8;\tsigned:0;\n{last}"
+            );
+            std::fs::write(tp.join("format"), format).unwrap();
+            std::fs::write(tp.join("id"), "756\n").unwrap();
+        };
+        write("old", "");
+        // As in Linux 7.0.
+        write(
+            "new",
+            "\tfield:__data_loc char[] __filename_val;\toffset:48;\tsize:4;\tsigned:0;\n",
+        );
+        assert!(!t.copies_user_memory("syscalls", "old"));
+        assert!(t.copies_user_memory("syscalls", "new"));
+        assert!(!t.copies_user_memory("syscalls", "absent"));
+        assert_eq!(t.id("syscalls", "new"), Some(756));
+        assert_eq!(t.id("syscalls", "absent"), None);
     }
 }

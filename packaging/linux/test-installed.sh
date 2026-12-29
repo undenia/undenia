@@ -41,6 +41,10 @@ cat > "${work}/claude" <<'AGENT'
 # sensor/linux/README.md.
 sleep 0.5
 echo hello > "$1"
+# Every CPU: Linux 7.0 needs perf events on each of them (src/perf.rs).
+for cpu in $(seq 0 $(($(nproc) - 1))); do
+  taskset -c "${cpu}" bash -c 'echo hello > "$1"' _ "$1.cpu${cpu}"
+done
 exit 7
 AGENT
 chmod 755 "${work}/claude"
@@ -53,5 +57,8 @@ export_file="$(find /var/lib/undenia/export -name '*.jsonl' | head -1)"
 "${verify}" "${export_file}" | tee "${work}/verify.txt"
 grep -q '^INTACT' "${work}/verify.txt" || fail "export not intact"
 grep -F "${marker}" "${export_file}" | grep -q '"file.write"' || { cut -c1-400 "${export_file}" >&2; fail "the agent's file is not recorded"; }
+for cpu in $(seq 0 $(($(nproc) - 1))); do
+  grep -F "${marker}.cpu${cpu}\"" "${export_file}" | grep -q '"file.write"' || fail "file written on CPU ${cpu} not recorded"
+done
 grep -q '"sensor.stopped"' "${export_file}" || fail "the stop is not recorded"
 echo "PASS: $(basename "${deb}") on $(uname -r)"
