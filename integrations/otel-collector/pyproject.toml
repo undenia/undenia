@@ -19,7 +19,7 @@ dependencies = [
   "opentelemetry-proto>=1.30,<2",
   "opentelemetry-instrumentation-openai-v2>=2.2b0",
   # openai-v2 2.4b0 imports a module removed in opentelemetry-util-genai 1.0b0.
-  "opentelemetry-util-genai>=0.2b0,<1.0",
+  "opentelemetry-util-genai>=0.2b0,<2.0",
   "openai>=1.60,<3",
 ]
 
