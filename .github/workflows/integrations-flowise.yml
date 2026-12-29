@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: Apache-2.0
+# Flowise (integrations/flowise): the documented configuration that sends its
+# model calls and MCP servers through undenia-gateway (#87, design 0043). Lint,
+# configuration tests, and the official image on the lowest, tested and latest
+# releases: end to end to a verified export, and a no-leak property test. Runs
+# weekly too.
+name: Flowise setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/flowise/**"
+      - "docs/src/content/docs/*/guides/flowise.md"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-flowise.yml"
+  pull_request:
+    paths:
+      - "integrations/flowise/**"
+      - "docs/src/content/docs/*/guides/flowise.md"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-flowise.yml"
+  schedule:
+    - cron: "27 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/flowise
+
+jobs:
+  test:
+    name: lint and configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest -m "not gateway"
+
+  e2e:
+    name: end to end (Flowise ${{ matrix.flowise }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest and tested: e2e/flowise-versions.txt; latest: the newest image
+        # (weekly canary).
+        flowise: [lowest, tested, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: No-leak property test
+        env:
+          FLOWISE_VERSION: ${{ matrix.flowise }}
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway
+      - name: End to end
+        env:
+          FLOWISE_VERSION: ${{ matrix.flowise }}
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --version "$FLOWISE_VERSION"
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Flowise setup: weekly run failed"
+          gh label create "connector: flowise" -R "$REPO" --color 1d76db 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "connector: flowise" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: flowise" --label bug \
+              --body "The weekly run against the latest Flowise release failed: $RUN_URL"
+          fi
