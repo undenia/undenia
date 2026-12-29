@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - OpenTelemetry receiver: Codex CLI tool calls from its spans and logs; Pydantic AI fallback attempts no longer hide the answering call; Pydantic AI 1.0 `agent_name` (#139, #140).
 - Connectors and setups: LlamaIndex, Google ADK, Vercel AI SDK, Mastra, Pydantic AI, Codex CLI, OpenTelemetry Collector, and `undenia-goose-hooks` for Goose's built-in tools (designs 0014 to 0020, #62, #66, #67, #68, #64, #69, #61, #115).
 - Strict modes (a call is refused when its evidence is not accepted): CrewAI, OpenAI Agents SDK (Python), OpenHands (tool actions), LangChain JS, Google ADK; OpenClaw and OpenCode now use the SDK (#109, #110, #108).
+- `undenia` (Python SDK) 0.2.0: first release with `Client.send_now()`. The Python connectors now require `undenia>=0.2.0`: with 0.1.0 their strict modes refused every call.
 - `@undenia/sdk` 0.2.0: `Client.sendNow()`, the TypeScript counterpart of Python's `send_now()` (#108).
 - OpenHands: real MCP server names, ACP tool calls, and the GUI app through `undenia-gateway` (#110).
 - `undenia-gateway` OpenTelemetry receiver: fixtures captured from LangGraph, CrewAI, OpenAI Agents SDK, Strands and Microsoft Agent Framework, with a weekly re-capture canary; optional OTLP/gRPC listener (`otlp.grpc_listen`) and `/v1/otlp/logs`, GenAI log events hashed into the matching events (#111, #112).

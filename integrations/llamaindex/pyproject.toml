@@ -32,7 +32,7 @@ classifiers = [
 # without a fixed release; dirtyjson: AFL / MIT). CI installs LlamaIndex next to
 # the locked environment, at the lowest supported, the tested and the latest
 # version. See design/0014-llamaindex-connector.md.
-dependencies = ["undenia>=0.1.0"]
+dependencies = ["undenia>=0.2.0"]
 
 [project.urls]
 Homepage = "https://undenia.com"

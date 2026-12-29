@@ -29,7 +29,7 @@ classifiers = [
 ]
 # Hermes itself is not a dependency: the plugin runs inside Hermes' own environment,
 # whose packages Hermes pins exactly. The plugin needs Hermes Agent 0.16 or newer.
-dependencies = ["undenia>=0.1.0"]
+dependencies = ["undenia>=0.2.0"]
 
 [project.entry-points."hermes_agent.plugins"]
 undenia = "hermes_undenia"

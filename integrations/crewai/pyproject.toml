@@ -29,7 +29,7 @@ classifiers = [
 ]
 # 1.10.0 is the first CrewAI release whose LLM events carry a call id and
 # whose end events name their start event (see the design document).
-dependencies = ["undenia>=0.1.0", "crewai>=1.10,<2"]
+dependencies = ["undenia>=0.2.0", "crewai>=1.10,<2"]
 
 [project.urls]
 Homepage = "https://undenia.com"
