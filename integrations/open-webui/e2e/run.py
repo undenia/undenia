@@ -92,8 +92,10 @@ def main() -> int:
 
     raw = export.read_bytes()
     secrets = [*TEXTS.values(), "CANARY", fakes.TOOL_ERROR, key, token, ui.session, ui.user_id]
-    for value in [*secrets, openwebui.EMAIL, openwebui.PASSWORD, "Alice"]:
-        check(value.encode() not in raw, f"export does not contain {value[:18]}…")
+    found = [i for i, v in enumerate([*secrets, "Alice"]) if v.encode() in raw]
+    check(not found, "the export holds no text, name or secret of the run")
+    check(openwebui.EMAIL.encode() not in raw, "nor the user's address")
+    check(openwebui.PASSWORD.encode() not in raw, "nor their password")
 
     mine = harness.declared(harness.events(export), "open-webui")
     data = {k: [e["data"] for e in mine if e["kind"] == k] for k in {e["kind"] for e in mine}}

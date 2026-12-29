@@ -100,8 +100,10 @@ def main() -> int:
 
     raw = export.read_bytes()
     texts = [*PROMPTS.values(), *NOTES.values(), fakes.PROVIDER_ERROR, "CANARY"]
-    for value in [*texts, provider_key, virtual_key, token]:
-        check(value.encode() not in raw, f"export does not contain {value[:18]}…")
+    found = [
+        i for i, v in enumerate([*texts, provider_key, virtual_key, token]) if v.encode() in raw
+    ]
+    check(not found, "the export holds no text or secret of the run")
 
     evts = harness.events(export)
     mine = harness.declared(evts, "bifrost")
