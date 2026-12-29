@@ -19,7 +19,7 @@
     "@undenia/ui": "file:../../ui",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-intl": "^12.2.3"
+    "react-intl": "^13.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

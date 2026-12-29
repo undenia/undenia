@@ -36,6 +36,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- `@undenia/ui` depends on `react-intl` 13 (was 12). An application that calls `react-intl` itself next to the package must move to 13 too, so that both share one context.
 - Dependencies: RustCrypto generation (hmac 0.13, aes-gcm 0.11, sha2 0.11), getrandom 0.4, toml 0.9, base64 0.23, utoipa 6, tower-http 0.7, yaml-rust2 0.13, aya 0.16, TypeScript 7; no test vector changed.
 - The macOS package installs the user-space sensor only. The Endpoint Security extension stays in the repository and is still compiled by CI, but is no longer packaged until Apple grants the entitlement; `packaging/pkg/check-no-extension.sh` fails a build or a release that contains a system extension.
 - The Windows MSI and the release workflow contain user-mode files only: the minifilter driver is no longer packaged (no EV certificate yet). It is still built, analyzed and test-signed in CI, and can be installed on test machines with `sensor/windows-driver/dev/install-test-driver.ps1`.
