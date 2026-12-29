@@ -577,7 +577,12 @@ fn error_data(it: &Item<'_>) -> Map<String, Value> {
 }
 
 fn hash_into(d: &mut Map<String, Value>, span: &Span, c: &Content, prefix: &str) {
-    match content_hash(span, c) {
+    hash_first_into(d, span, &[c], prefix);
+}
+
+/// Like [`hash_into`] with the first of `cs` that the span carries.
+fn hash_first_into(d: &mut Map<String, Value>, span: &Span, cs: &[&Content], prefix: &str) {
+    match cs.iter().find_map(|c| content_hash(span, c)) {
         Some(h) => {
             d.insert(format!("{prefix}_sha256"), json!(h));
         }
@@ -604,7 +609,9 @@ fn llm_events(
     base.insert("operation".into(), json!(cut(op, 64)));
     base.insert(
         "provider".into(),
-        json!(a.label(t.provider).unwrap_or_else(|| "unknown".into())),
+        json!(a
+            .label(t.provider)
+            .unwrap_or_else(|| t.default_provider.into())),
     );
     base.insert("model".into(), json!(model));
     base.insert(
@@ -665,10 +672,21 @@ fn tool_events(
     if let Some(tt) = a.label(t.tool_type) {
         base.insert("tool_type".into(), json!(cut(&tt, 64)));
     }
-    hash_into(&mut base, it.span, &t.args, "args");
+    // The fallback content counts only on a span that carries none of the
+    // table's own arguments: hashes of other spans never change.
+    let fallback = content_value(it.span, &t.args).is_none();
+    let (args, result_parts): (Vec<&Content>, Vec<&Content>) = if fallback {
+        (
+            vec![&t.args, &t.args_fallback],
+            vec![&t.result, &t.result_fallback],
+        )
+    } else {
+        (vec![&t.args], vec![&t.result])
+    };
+    hash_first_into(&mut base, it.span, &args, "args");
     let call = base.clone();
     let mut result = base;
-    hash_into(&mut result, it.span, &t.result, "result");
+    hash_first_into(&mut result, it.span, &result_parts, "result");
     result.extend(error_data(it));
     if let Some(ok) = (t.tool_outcome)(a) {
         let failed = !ok || result.contains_key("error");

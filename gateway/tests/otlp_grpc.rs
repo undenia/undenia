@@ -19,7 +19,7 @@ use tonic::codec::CompressionEncoding;
 use tonic::metadata::MetadataValue;
 use tonic::Code;
 use undenia_format::{Event, Kind, Status};
-use undenia_gateway::otlp::grpc::{RawCodec, LOGS_METHOD, TRACES_METHOD};
+use undenia_gateway::otlp::grpc::{RawCodec, LOGS_METHOD, METRICS_METHOD, TRACES_METHOD};
 use undenia_gateway::otlp::proto::{
     ExportLogsServiceRequest, ExportLogsServiceResponse, ExportTraceServiceRequest,
     ExportTraceServiceResponse,
@@ -119,6 +119,11 @@ async fn raw(
     )
     .await
     .map(tonic::Response::into_inner)
+}
+
+/// Bytes of a metrics request, under the message size limit (never decoded).
+fn big_metrics() -> Vec<u8> {
+    vec![0x0a; 2048]
 }
 
 fn mine<'a>(events: &'a [Event], agent: &str) -> Vec<&'a Event> {
@@ -245,12 +250,19 @@ async fn grpc_refusals_follow_otlp() {
     let e = raw(
         &gw,
         &token,
-        "/opentelemetry.proto.collector.metrics.v1.MetricsService/Export",
+        "/opentelemetry.proto.collector.profiles.v1development.ProfilesService/Export",
         vec![],
     )
     .await
     .unwrap_err();
     assert_eq!(e.code(), Code::Unimplemented);
+    // Metrics: authenticated, then accepted and dropped undecoded (#151).
+    let e = raw(&gw, "", METRICS_METHOD, vec![]).await.unwrap_err();
+    assert_eq!(e.code(), Code::Unauthenticated);
+    for body in [vec![], vec![0xff, 0xff], big_metrics()] {
+        let ok = raw(&gw, &token, METRICS_METHOD, body).await.unwrap();
+        assert!(ok.is_empty());
+    }
     // An empty request is fine.
     let ok = raw(&gw, &token, TRACES_METHOD, vec![]).await.unwrap();
     assert!(ok.is_empty());

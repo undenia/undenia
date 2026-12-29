@@ -177,17 +177,27 @@ authenticated with the token read from the environment:
 }
 ```
 
-OTLP/HTTP does not work with the gateway: Gemini CLI appends `/v1/traces`
-and `/v1/logs` to the endpoint, and the receiver listens on
-`/v1/otlp/traces` and `/v1/otlp/logs`.
+OTLP/HTTP works too: `"otlpProtocol": "http"` with `"otlpEndpoint":
+"https://<gateway>/v1/otlp"` (Gemini CLI appends `/v1/traces`, `/v1/logs` and
+`/v1/metrics`, which the receiver serves). Metrics are accepted and dropped,
+over both protocols.
 
-**Today the receiver records nothing from this telemetry**: Gemini CLI's
-spans use `gen_ai.operation.name` values (`llm_call`, `tool_call`...) outside
-the GenAI conventions the receiver maps, so it accepts them and drops them
-(tested end to end). A mapping for Gemini CLI is proposed for the receiver;
-until then `--otel` only prepares the channel. The gRPC listener does not
-serve the metrics service: Gemini CLI prints an `UNIMPLEMENTED` error for its
-metrics export at exit, and nothing else changes.
+The receiver maps Gemini CLI's spans (`gen_ai.agent.name = "gemini-cli"`):
+
+| Span | Declared events | Notes |
+| --- | --- | --- |
+| `tool_call` of a built-in tool | `mcp.call`, `mcp.result` | `server` = `gemini-cli:local`, `tool`, `call_id` (Gemini CLI's), `conversation_id` (session id); `args_sha256` / `result_sha256` of `gen_ai.input.messages` / `gen_ai.output.messages` with `logPrompts` on, else `args_missing` / `result_missing`; `error` when the span status is an error |
+| `tool_call` of an MCP tool (`mcp_<server>_<tool>`) | none | the gateway observes the call itself |
+| `llm_call` | `llm.request`, `llm.response` | `provider` = `gemini`, `model`, `tokens_in`, `tokens_out`, `operation` = `generate_content`; `body_sha256` of the system instructions and tool definitions (and of the messages with `logPrompts` on) |
+| other spans (`schedule_tool_calls`, `agent_call`, `user_prompt`...) | none | |
+
+Tool and model names are on the spans only with `telemetry.traces = true`
+(which `install --otel` sets); without them the spans give no event. These
+events are **declared**: Gemini CLI reports them, the gateway chains and signs
+them and attributes them to the token's agent (`declared_agent_id` =
+`gemini-cli`, `via.name` = `gemini-cli`). A failed shell command (non-zero
+exit) is not marked as failed: Gemini CLI reports it in the tool output, not
+in the span status.
 
 ## What is recorded
 
@@ -201,12 +211,14 @@ agent is the identity in the gateway token.
 | an MCP tool call | `mcp.call`, `mcp.result` | `server`, `tool`, `call_id`, `args_sha256`, `result_sha256`, `status`, `policy` |
 | a tool call the policy denies | `mcp.call` (`policy: deny`), `mcp.result` (`status: blocked`) | the server never sees the call |
 | a tool call that needs approval | `approval.requested`, `approval.decided` | see [MCP policy and approvals](../../gateway/README.md#mcp-policy-and-approvals) |
-| a built-in tool (shell command, file write or edit, file read) | no event of its own | its arguments and result travel in the next model request, recorded by hash |
+| a built-in tool (shell command, file write or edit, file read) | `mcp.call`, `mcp.result` **declared** from the telemetry (with `--otel`, see above) | without telemetry, its arguments and result travel in the next model request, recorded by hash |
 
 The Gemini API names the model in the URL, not in the body, and reports
-token usage as `usageMetadata`: through a generic upstream the gateway
-records `model` empty, `tokens_in` and `tokens_out` as 0 and `stream` as
-false; the model is in `endpoint`.
+token usage as `usageMetadata`: the gateway reads both for a generic upstream
+(`model` from `/models/<model>:<method>`, then the `modelVersion` that
+answered; `stream` from `streamGenerateContent`; `tokens_in` =
+`promptTokenCount`, `tokens_out` = `candidatesTokenCount` +
+`thoughtsTokenCount`).
 
 Only hashes of prompts, answers, tool arguments and results are chained
 (`recording.store_bodies: false`, or bodies encrypted apart with secrets
@@ -265,11 +277,10 @@ session (the stdio wrapper reads a `--token-file` before each call).
 
 ## Limits
 
-- Built-in tools are not recorded as individual events (see
-  [OpenTelemetry](#opentelemetry)); their content is covered only by the hash
-  of the next model request.
-- The gateway does not read the model, token usage or streaming flag of
-  Gemini API calls (see [What is recorded](#what-is-recorded)).
+- Built-in tools are recorded only with telemetry on (`--otel`, see
+  [OpenTelemetry](#opentelemetry)), as declared events; their arguments and
+  results are hashed only with `logPrompts` on. A failed shell command is not
+  marked as failed (Gemini CLI keeps the span status OK).
 - Gemini CLI keeps its own local history (`~/.gemini/tmp/`, chats, logs) with
   prompts in clear on the machine.
 - Vertex AI and Google sign-in are not covered: only the Gemini API key

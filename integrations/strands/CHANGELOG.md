@@ -4,6 +4,10 @@ All notable changes to the Strands Agents setup are documented here. Nothing her
 
 ## [Unreleased]
 
+### Changed
+
+- Latest conventions with Strands for Python before 1.51: tool arguments and results are now hashed from the messages of the tool span (receiver fallback, #150); the fixture checks, the gateway replay and the end-to-end check assert it.
+
 ### Added
 
 - Verified setup of Strands Agents (Python 1.36+, TypeScript 1.20+) for undenia-gateway's OTLP receiver: Strands' own exporter with the gateway token in a header, and `trace_attributes` / `traceAttributes` naming the agent on every span (#65, design 0022).

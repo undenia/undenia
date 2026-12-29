@@ -19,7 +19,8 @@
 //! request (not retried; tonic's `OUT_OF_RANGE` for an oversized message is
 //! rewritten), `UNAVAILABLE` when the span budget or the
 //! recorder refuses (retried by exporters), `UNIMPLEMENTED` for any other
-//! method.
+//! method. `MetricsService/Export` is authenticated like the others, then
+//! answered with an empty success: metrics are dropped undecoded.
 
 use std::convert::Infallible;
 use std::future::Future;
@@ -40,6 +41,9 @@ use crate::token::{extract_token, TokenError};
 pub const TRACES_METHOD: &str = "/opentelemetry.proto.collector.trace.v1.TraceService/Export";
 /// Path of `LogsService/Export`.
 pub const LOGS_METHOD: &str = "/opentelemetry.proto.collector.logs.v1.LogsService/Export";
+/// Path of `MetricsService/Export` (authenticated, then accepted and
+/// dropped: clients that export every signal get no `UNIMPLEMENTED`).
+pub const METRICS_METHOD: &str = "/opentelemetry.proto.collector.metrics.v1.MetricsService/Export";
 
 /// A codec that passes protobuf messages through as bytes.
 #[derive(Clone, Copy, Debug, Default)]
@@ -199,5 +203,6 @@ pub fn router(st: Arc<AppState>) -> Router {
     Router::new()
         .route_service(TRACES_METHOD, method(Signal::Traces))
         .route_service(LOGS_METHOD, method(Signal::Logs))
+        .route_service(METRICS_METHOD, method(Signal::Metrics))
         .fallback(unimplemented)
 }

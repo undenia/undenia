@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
-//! OTLP receiver (`POST /v1/otlp/traces`, `POST /v1/otlp/logs`, and the
-//! same two services over OTLP/gRPC on `otlp.grpc_listen`): turns
+//! OTLP receiver (`POST /v1/otlp/traces`, `POST /v1/otlp/logs`, also under
+//! `/v1/otlp/v1/`, and the same two services over OTLP/gRPC on
+//! `otlp.grpc_listen`; metrics are accepted and dropped on both): turns
 //! OpenTelemetry GenAI spans, and the GenAI log events that carry their
 //! content, into declared Undenia evidence.
 //!
@@ -50,6 +51,17 @@ use crate::token::AgentIdentity;
 pub const PATH: &str = "/v1/otlp/traces";
 /// Route of the logs receiver on the agent listener.
 pub const LOGS_PATH: &str = "/v1/otlp/logs";
+/// Route of the metrics sink on the agent listener: metrics are accepted
+/// and dropped, so that clients exporting every signal to one endpoint
+/// (Gemini CLI) get no error.
+pub const METRICS_PATH: &str = "/v1/otlp/metrics";
+/// The same three routes in the layout of an OTLP/HTTP exporter given only
+/// a base endpoint (`<base>/v1/traces`...), with `/v1/otlp` as the base.
+pub const PATH_V1: &str = "/v1/otlp/v1/traces";
+/// See [`PATH_V1`].
+pub const LOGS_PATH_V1: &str = "/v1/otlp/v1/logs";
+/// See [`PATH_V1`].
+pub const METRICS_PATH_V1: &str = "/v1/otlp/v1/metrics";
 
 /// An OTLP signal the receiver accepts.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -58,6 +70,9 @@ pub enum Signal {
     Traces,
     /// `ExportLogsServiceRequest`.
     Logs,
+    /// `ExportMetricsServiceRequest`: authenticated, then dropped without
+    /// being decoded (metrics hold no evidence).
+    Metrics,
 }
 
 /// What to do with spans that carry content (prompts, messages, tool
@@ -218,6 +233,8 @@ pub struct Stats {
     pub log_records_attached: AtomicU64,
     /// Spans held while waiting for their log records.
     pub held_spans: AtomicU64,
+    /// Metrics requests accepted and dropped.
+    pub metric_requests: AtomicU64,
 }
 
 fn add(c: &AtomicU64, n: usize) {
@@ -441,6 +458,8 @@ pub fn success_protobuf(signal: Signal, rejected: usize, message: &str) -> Vec<u
             }),
         }
         .encode_to_vec(),
+        // An `ExportMetricsServiceResponse` without `partial_success`.
+        Signal::Metrics => Vec::new(),
     }
 }
 
@@ -463,6 +482,7 @@ pub fn signal_success_response(
             let field = match signal {
                 Signal::Traces => "rejectedSpans",
                 Signal::Logs => "rejectedLogRecords",
+                Signal::Metrics => "rejectedDataPoints",
             };
             let v = if rejected > 0 {
                 json!({"partialSuccess": {field: rejected.to_string(), "errorMessage": message}})
@@ -521,6 +541,17 @@ pub async fn handle(
     handle_signal(Signal::Traces, st, agent, headers, body).await
 }
 
+/// Handler of `POST /v1/otlp/metrics` (behind the gateway token): accepts
+/// and drops.
+pub async fn handle_metrics(
+    State(st): State<Arc<AppState>>,
+    axum::Extension(agent): axum::Extension<AgentIdentity>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    handle_signal(Signal::Metrics, st, agent, headers, body).await
+}
+
 /// Handler of `POST /v1/otlp/logs` (behind the gateway token).
 pub async fn handle_logs(
     State(st): State<Arc<AppState>>,
@@ -577,6 +608,14 @@ pub async fn export(
     content_encoding: Option<String>,
 ) -> Result<(usize, String), Refusal> {
     let rx = st.otlp.clone();
+    if signal == Signal::Metrics {
+        // Never decoded, never recorded, nothing to refuse.
+        let bytes = body.len();
+        drop(body);
+        add(&rx.stats.metric_requests, 1);
+        tracing::debug!(bytes, "OTLP metrics received and dropped");
+        return Ok((0, String::new()));
+    }
     let Ok(_permit) = st.concurrency.clone().try_acquire_owned() else {
         add(&rx.stats.refused, 1);
         return Err(Refusal::Unavailable);
@@ -586,6 +625,7 @@ pub async fn export(
     let res = tokio::task::spawn_blocking(move || match signal {
         Signal::Traces => process(&rx2, &rec, &agent, &body, enc, content_encoding.as_deref()),
         Signal::Logs => process_logs(&rx2, &rec, &agent, &body, enc, content_encoding.as_deref()),
+        Signal::Metrics => Ok((0, String::new())),
     })
     .await;
     match res {

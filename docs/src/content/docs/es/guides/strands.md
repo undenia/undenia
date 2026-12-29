@@ -110,7 +110,7 @@ content_sha256({"attributes": {}, "events": [
 
 ### Qué convenciones
 
-Mantenga las convenciones por defecto de Strands. Con `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, Strands para Python anterior a 1.51 solo pone los argumentos y resultados de las herramientas en una forma que el receptor todavía no lee para las llamadas a herramientas: esas llamadas se registran con `args_missing` / `result_missing`. Ambos modos funcionan en TypeScript y en Python a partir de 1.51.
+Ambos modos funcionan. Las convenciones por defecto de Strands son la opción más sencilla. Con `OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental`, Strands para Python anterior a 1.51 solo envía los argumentos y el resultado de una herramienta como mensajes (`gen_ai.input.messages` / `gen_ai.output.messages` en los eventos `gen_ai.client.inference.operation.details` del span de la herramienta): el receptor los resume como `args_sha256` y `result_sha256` de la llamada (con el evento, como en la fórmula anterior). Python a partir de 1.51 y TypeScript los ponen en `gen_ai.tool.call.arguments` / `gen_ai.tool.call.result`, que se resumen en su lugar.
 
 ## Qué se registra
 

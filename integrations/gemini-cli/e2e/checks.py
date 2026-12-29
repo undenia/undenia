@@ -30,6 +30,12 @@ class Expectations:
     managed_model: str = "gemini-managed"
     stdio_server: str = "records"
     http_server: str = "docs"
+    # Session whose telemetry went to the receiver over OTLP/HTTP (`/v1/otlp`)
+    # with logPrompts on; the `model` session sent it over gRPC, logPrompts off.
+    http_model: str = "gemini-http"
+    # Built-in tools each full session runs (the fake model's plan).
+    builtin_tools: tuple[str, ...] = ("run_shell_command", "run_shell_command", "write_file")
+    telemetry: bool = True
 
 
 _B64URL = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_")
@@ -248,6 +254,9 @@ def check_export(raw: bytes, expect: Expectations) -> list[str]:
         "tool denied by the gateway policy recorded as blocked",
         done,
     )
+    _check_dialect(requests, responses, expect, done)
+    if expect.telemetry:
+        _check_declared(events, expect, done)
     if expect.system_settings:
         managed = model_calls(requests, expect.managed_model)
         _require(
@@ -256,3 +265,97 @@ def check_export(raw: bytes, expect: Expectations) -> list[str]:
             done,
         )
     return done
+
+
+def _check_dialect(
+    requests: list[dict[str, Any]],
+    responses: list[dict[str, Any]],
+    expect: Expectations,
+    done: list[str],
+) -> None:
+    """The gateway's Gemini dialect: model from the path, streaming, usageMetadata."""
+    _require(
+        all(
+            e["data"].get("model") == (gemini_call(e) or ("", ""))[0]
+            and e["data"].get("stream") is True
+            for e in requests
+        ),
+        "model calls carry the model (from the path) and stream = true (streamGenerateContent)",
+        done,
+    )
+    ok = [e for e in responses if e["data"].get("status") == 200]
+    _require(
+        bool(ok)
+        and all(
+            e["data"].get("model")
+            and int(e["data"].get("tokens_in", 0)) > 0
+            and int(e["data"].get("tokens_out", 0)) > 0
+            for e in ok
+        ),
+        "model answers carry the model version and token counts (usageMetadata)",
+        done,
+    )
+
+
+def _check_declared(events: list[dict[str, Any]], expect: Expectations, done: list[str]) -> None:
+    """Events the receiver mapped from Gemini CLI's own telemetry."""
+    declared = [e for e in events if e["data"].get("source") == "declared"]
+    _require(
+        bool(declared)
+        and all(
+            e["agent"]["id"] == expect.agent
+            and e["data"].get("via", {}).get("name") == "gemini-cli"
+            and e["data"].get("convention") == "gemini_cli"
+            for e in declared
+        ),
+        f"Gemini CLI's telemetry mapped to declared events, attributed to {expect.agent}",
+        done,
+    )
+    llm = [e for e in declared if e["kind"] in {"llm.request", "llm.response"}]
+    answered = [e for e in llm if e["kind"] == "llm.response" and not e["data"].get("error")]
+    _require(
+        bool(answered)
+        and all(e["data"].get("model") not in {None, "", "unknown"} for e in llm)
+        and all(int(e["data"].get("tokens_in", 0)) > 0 for e in answered)
+        and all(int(e["data"].get("tokens_out", 0)) > 0 for e in answered),
+        "declared model calls (llm_call spans) carry model and token counts",
+        done,
+    )
+    tools = [e for e in declared if e["kind"] in {"mcp.call", "mcp.result"}]
+    _require(
+        not any(str(e["data"].get("tool", "")).startswith("mcp_") for e in tools),
+        "MCP tools are not declared twice (the gateway observes them)",
+        done,
+    )
+    for model, prompts in ((expect.model, False), (expect.http_model, True)):
+        sessions = {
+            e["data"].get("conversation_id")
+            for e in llm
+            if e["data"].get("model") == model and e["data"].get("conversation_id")
+        }
+        mine = [e for e in tools if e["data"].get("conversation_id") in sessions]
+        calls = [e["data"] for e in mine if e["kind"] == "mcp.call"]
+        results = [e["data"] for e in mine if e["kind"] == "mcp.result"]
+        ids = [c.get("call_id") for c in calls]
+        _require(
+            len(sessions) == 1
+            and sorted(c.get("tool") for c in calls) == sorted(expect.builtin_tools)
+            and len(set(ids)) == len(ids)
+            and sorted(ids) == sorted(r.get("call_id") for r in results)
+            and all(e["data"].get("server") == "gemini-cli:local" for e in mine),
+            f"{model}: each built-in tool call recorded once (mcp.call/mcp.result, "
+            "server gemini-cli:local, Gemini CLI's call id)",
+            done,
+        )
+        hashed = all(is_digest(c.get("args_sha256")) for c in calls) and all(
+            is_digest(r.get("result_sha256")) for r in results
+        )
+        flags = [c.get("args_missing") is True for c in calls] + [
+            r.get("result_missing") is True for r in results
+        ]
+        _require(
+            hashed and (not any(flags) if prompts else all(flags)),
+            f"{model}: tool arguments and results "
+            + ("hashed (logPrompts on)" if prompts else "absent (logPrompts off), names only"),
+            done,
+        )

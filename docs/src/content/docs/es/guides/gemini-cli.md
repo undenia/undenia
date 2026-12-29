@@ -83,7 +83,9 @@ Gemini CLI lee un archivo de ajustes de sistema que prevalece sobre los ajustes 
 
 Gemini CLI exporta trazas, registros y métricas. Con `telemetry.logPrompts` desactivado, como lo escribe el script, contienen nombres, nombres de herramientas, identificadores de llamada, duraciones, recuentos de tokens y modelos, pero ningún prompt, respuesta, comando, argumento ni resultado. Con `logPrompts` activado, el valor por defecto de Gemini CLI en cuanto se activa la telemetría, los spans y los registros llevan el prompt, la respuesta y los argumentos y resultados de las herramientas en claro. En ambos casos, los atributos del recurso contienen la línea de comandos (y por tanto un prompt pasado con `-p`), el nombre del usuario y el nombre del equipo: envíe esta telemetría solo a un recolector de confianza.
 
-`install --otel` envía las trazas y los registros al receptor OTLP/gRPC de la pasarela (`otlp.grpc_listen` en su configuración, puerto 4317 en el equipo de la pasarela por defecto, `--otlp-endpoint` para otra dirección), autenticados con `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP no funciona con la pasarela: Gemini CLI añade `/v1/traces` y `/v1/logs` a la dirección, y el receptor escucha en `/v1/otlp/traces` y `/v1/otlp/logs`. Hoy el receptor acepta esta telemetría pero no registra nada de ella: los spans de Gemini CLI usan nombres de operación (`llm_call`, `tool_call`) fuera de las convenciones que el receptor ya sabe traducir. El receptor gRPC no sirve métricas, así que Gemini CLI muestra un error `UNIMPLEMENTED` para su exportación de métricas al salir; no cambia nada más.
+`install --otel` envía las trazas y los registros al receptor OTLP/gRPC de la pasarela (`otlp.grpc_listen` en su configuración, puerto 4317 en el equipo de la pasarela por defecto, `--otlp-endpoint` para otra dirección), autenticados con `"otlpHeaders": {"Authorization": "Bearer ${UNDENIA_GATEWAY_TOKEN}"}`. OTLP/HTTP también funciona: indique `"otlpProtocol": "http"` y `"otlpEndpoint": "https://<pasarela>/v1/otlp"` (Gemini CLI añade `/v1/traces`, `/v1/logs` y `/v1/metrics`, que el receptor sirve). Las métricas se aceptan y se descartan.
+
+El receptor convierte cada llamada a una herramienta integrada (span `tool_call`: comando de shell, escritura o edición de archivos, lectura de archivos...) en `mcp.call` + `mcp.result` declarados, con `server` = `gemini-cli:local`, el nombre de la herramienta y el identificador de llamada de Gemini CLI, y cada llamada al modelo (span `llm_call`) en `llm.request` + `llm.response` declarados, con el modelo y los recuentos de tokens. Con `logPrompts` desactivado, los eventos de herramienta solo llevan nombres (`args_missing`, `result_missing`); activado, el receptor calcula el hash de los argumentos y resultados al recibirlos y solo conserva los hashes (el contenido viaja igualmente en claro por la red hasta la pasarela: por eso el script deja `logPrompts` desactivado y `check` lo señala si está activado). Las herramientas MCP (`mcp_<servidor>_<herramienta>`) no dan ningún evento declarado: la pasarela ya las observa. Estos eventos los declara Gemini CLI, la pasarela los encadena y los firma, y se atribuyen al agente del token que los envió.
 
 ## Qué se registra
 
@@ -94,9 +96,9 @@ Gemini CLI exporta trazas, registros y métricas. Con `telemetry.logPrompts` des
 | una llamada a una herramienta MCP | `mcp.call`, `mcp.result` (`args_sha256`, `result_sha256`, `status`) |
 | una llamada a herramienta denegada por la política de la pasarela | `mcp.call` (`policy: deny`), `mcp.result` (`blocked`) |
 | una llamada a herramienta que necesita una persona | `approval.requested`, `approval.decided` |
-| una herramienta integrada (comando de shell, escritura o edición de archivos) | ningún evento propio: sus argumentos y su resultado forman parte de la siguiente petición al modelo, registrada por hash |
+| una herramienta integrada (comando de shell, escritura o edición de archivos), con `--otel` | `mcp.call`, `mcp.result` declarados a partir de la telemetría de Gemini CLI (`server: gemini-cli:local`, `tool`, `call_id`; hashes de argumentos y resultado solo con `logPrompts` activado); sin telemetría, sus argumentos y su resultado forman parte de la siguiente petición al modelo, registrada por hash |
 
-Cada evento se atribuye al agente del token de la pasarela. La API de Gemini indica el modelo en la URL y describe el uso de tokens en su propio formato: la pasarela registra el modelo en `endpoint` y deja `model` vacío y los recuentos de tokens a 0.
+Cada evento se atribuye al agente del token de la pasarela. La API de Gemini indica el modelo en la URL y describe el uso de tokens en `usageMetadata`: la pasarela lee ambos para un upstream `generic`, de modo que las llamadas al modelo llevan `model` (el modelo pedido y después la versión que respondió), `stream` y `tokens_in` / `tokens_out` (los tokens de salida incluyen los de razonamiento).
 
 ## Modelo de confianza, en pocas palabras
 
@@ -108,8 +110,7 @@ Las herramientas integradas (el shell, la escritura y edición de archivos, `web
 
 ## Límites
 
-- Las herramientas integradas no se registran como eventos propios; su contenido solo queda cubierto por el hash de la siguiente petición al modelo.
-- La pasarela no lee el modelo, el uso de tokens ni el indicador de streaming de las llamadas a la API de Gemini.
+- Las herramientas integradas solo se registran con la telemetría activada (`--otel`, con `telemetry.traces`), como eventos declarados; sus argumentos y resultados solo se resumen con hash con `logPrompts` activado. Un comando de shell fallido (código de salida distinto de cero) no se marca como fallido: Gemini CLI lo indica en la salida de la herramienta, no en el estado del span.
 - El historial local de Gemini CLI guarda los prompts y las respuestas en claro en el equipo.
 - Vertex AI y el inicio de sesión con Google no están cubiertos: solo la autenticación con clave de la API de Gemini pasa por la pasarela.
 - Gemini CLI 0.65 a 0.69 hacen pasar las llamadas al modelo y los servidores MCP stdio, pero su cliente MCP falla con el punto de acceso Streamable HTTP de la pasarela; las versiones anteriores a 0.65 no pueden autenticar su telemetría.

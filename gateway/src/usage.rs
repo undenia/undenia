@@ -9,7 +9,12 @@
 //! - OpenAI Responses: `usage.input_tokens`, `usage.output_tokens`, nested in
 //!   `response` for `response.completed` stream events;
 //! - Anthropic Messages: `usage.input_tokens`, `usage.output_tokens`, nested
-//!   in `message` for `message_start` and at top level for `message_delta`.
+//!   in `message` for `message_start` and at top level for `message_delta`;
+//! - Gemini API (`generateContent`, `streamGenerateContent`, as SSE with
+//!   `alt=sse` or as one JSON array): `usageMetadata.promptTokenCount`, and
+//!   `candidatesTokenCount` + `thoughtsTokenCount` (the output tokens
+//!   billed), `modelVersion`, `responseId`. The Gemini API names the model
+//!   in the path, not in the body: see [`gemini_path_info`].
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -51,6 +56,37 @@ pub fn request_info(body: &[u8]) -> RequestInfo {
     }
 }
 
+/// Model and streaming of a Gemini API call, read from its path:
+/// `.../models/<model>:<method>` (Gemini API, `v1beta/models/...`, and
+/// Vertex AI, `.../publishers/google/models/...`). `stream` is true for the
+/// streaming methods (`streamGenerateContent`). `None` when the path is not
+/// of that shape.
+pub fn gemini_path_info(path: &str) -> Option<RequestInfo> {
+    let path = path.split(['?', '#']).next().unwrap_or_default();
+    let last = path.rsplit('/').next()?;
+    let parent = path
+        .strip_suffix(last)?
+        .trim_end_matches('/')
+        .rsplit('/')
+        .next()?;
+    if parent != "models" && parent != "tunedModels" {
+        return None;
+    }
+    let (model, method) = last.split_once(':')?;
+    let ok = |s: &str| {
+        !s.is_empty()
+            && s.bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'@'))
+    };
+    if !ok(model) || !ok(method) {
+        return None;
+    }
+    Some(RequestInfo {
+        model: clean_model(model),
+        stream: method.starts_with("stream"),
+    })
+}
+
 fn clean_model(s: &str) -> String {
     crate::util::sanitize(
         crate::util::truncate_utf8(s, MAX_MODEL_BYTES),
@@ -72,9 +108,19 @@ pub struct Usage {
 }
 
 impl Usage {
-    /// Updates from one JSON object (a full response or one stream event).
+    /// Updates from one JSON object (a full response or one stream event),
+    /// or from each object of an array (a Gemini stream without `alt=sse`).
     pub fn absorb(&mut self, v: &Value) {
+        if let Some(items) = v.as_array() {
+            for item in items {
+                if item.is_object() {
+                    self.absorb(item);
+                }
+            }
+            return;
+        }
         let Some(obj) = v.as_object() else { return };
+        self.absorb_gemini(obj);
         for container in [Some(v), obj.get("message"), obj.get("response")]
             .into_iter()
             .flatten()
@@ -98,6 +144,37 @@ impl Usage {
                 if let Some(id) = container.get("id").and_then(Value::as_str) {
                     self.response_id = crate::util::sanitize(id, 128);
                 }
+            }
+        }
+    }
+}
+
+impl Usage {
+    /// Gemini API: `usageMetadata` (cumulative in a stream), `modelVersion`,
+    /// `responseId`.
+    fn absorb_gemini(&mut self, obj: &serde_json::Map<String, Value>) {
+        if let Some(u) = obj.get("usageMetadata") {
+            if let Some(i) = num(u, "promptTokenCount") {
+                self.tokens_in = self.tokens_in.max(i);
+            }
+            let out = num(u, "candidatesTokenCount");
+            let thoughts = num(u, "thoughtsTokenCount");
+            if out.is_some() || thoughts.is_some() {
+                let o = out
+                    .unwrap_or(0)
+                    .saturating_add(thoughts.unwrap_or(0))
+                    .min(undenia_format::MAX_SAFE_INTEGER);
+                self.tokens_out = self.tokens_out.max(o);
+            }
+        }
+        if self.model.is_empty() {
+            if let Some(m) = obj.get("modelVersion").and_then(Value::as_str) {
+                self.model = clean_model(m);
+            }
+        }
+        if self.response_id.is_empty() {
+            if let Some(id) = obj.get("responseId").and_then(Value::as_str) {
+                self.response_id = crate::util::sanitize(id, 128);
             }
         }
     }
@@ -272,6 +349,65 @@ data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"model\"
         assert_eq!(request_info(long.as_bytes()).model.len(), MAX_MODEL_BYTES);
     }
 
+    const GEMINI_SSE: &str = "data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \"Hi\"}],\"role\": \"model\"},\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 31,\"candidatesTokenCount\": 1,\"totalTokenCount\": 32},\"modelVersion\": \"gemini-2.5-flash\",\"responseId\": \"resp-g1\"}\r\n\r\n\
+data: {\"candidates\": [{\"content\": {\"parts\": [{\"text\": \" there\"}],\"role\": \"model\"},\"finishReason\": \"STOP\",\"index\": 0}],\"usageMetadata\": {\"promptTokenCount\": 31,\"candidatesTokenCount\": 9,\"thoughtsTokenCount\": 20,\"totalTokenCount\": 60},\"modelVersion\": \"gemini-2.5-flash\",\"responseId\": \"resp-g1\"}\r\n\r\n";
+
+    #[test]
+    fn gemini_stream() {
+        let u = parse_all(GEMINI_SSE);
+        assert_eq!((u.tokens_in, u.tokens_out), (31, 29));
+        assert_eq!(u.model, "gemini-2.5-flash");
+        assert_eq!(u.response_id, "resp-g1");
+    }
+
+    #[test]
+    fn gemini_full_and_array_responses() {
+        let u = response_usage(br#"{"candidates":[],"usageMetadata":{"promptTokenCount":7,"candidatesTokenCount":3},"modelVersion":"gemini-2.5-pro"}"#);
+        assert_eq!(
+            (u.tokens_in, u.tokens_out, u.model.as_str()),
+            (7, 3, "gemini-2.5-pro")
+        );
+        // streamGenerateContent without alt=sse: one JSON array.
+        let u = response_usage(br#"[{"usageMetadata":{"promptTokenCount":7,"candidatesTokenCount":1}},{"usageMetadata":{"promptTokenCount":7,"candidatesTokenCount":4}},3]"#);
+        assert_eq!((u.tokens_in, u.tokens_out), (7, 4));
+        let u =
+            response_usage(br#"{"usageMetadata":{"promptTokenCount":"x","thoughtsTokenCount":5}}"#);
+        assert_eq!((u.tokens_in, u.tokens_out), (0, 5));
+    }
+
+    #[test]
+    fn gemini_paths() {
+        let info = |p: &str| gemini_path_info(p).map(|i| (i.model, i.stream));
+        assert_eq!(
+            info("/v1beta/models/gemini-2.5-pro:streamGenerateContent"),
+            Some(("gemini-2.5-pro".into(), true))
+        );
+        assert_eq!(
+            info("/v1beta/models/gemini-2.5-flash:generateContent?alt=json"),
+            Some(("gemini-2.5-flash".into(), false))
+        );
+        assert_eq!(
+            info("/v1/projects/p/locations/us-central1/publishers/google/models/gemini-2.0-flash-001:streamGenerateContent"),
+            Some(("gemini-2.0-flash-001".into(), true))
+        );
+        assert_eq!(
+            info("/v1beta/tunedModels/my-model-7:generateContent"),
+            Some(("my-model-7".into(), false))
+        );
+        assert_eq!(info("models/m:countTokens"), Some(("m".into(), false)));
+        for bad in [
+            "/v1/chat/completions",
+            "/v1beta/models/gemini-2.5-pro",
+            "/v1beta/models/:generateContent",
+            "/v1beta/models/m:",
+            "/v1beta/other/m:generateContent",
+            "/v1beta/models/a b:generateContent",
+            "",
+        ] {
+            assert_eq!(gemini_path_info(bad), None, "{bad}");
+        }
+    }
+
     #[test]
     fn overlong_line_is_skipped() {
         let mut p = SseUsage::default();
@@ -284,7 +420,7 @@ data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"model\"
     proptest! {
         #[test]
         fn chunking_does_not_change_result(splits in proptest::collection::vec(0usize..2000, 0..20)) {
-            for stream in [OPENAI_CHAT_SSE, ANTHROPIC_SSE, RESPONSES_SSE] {
+            for stream in [OPENAI_CHAT_SSE, ANTHROPIC_SSE, RESPONSES_SSE, GEMINI_SSE] {
                 let bytes = stream.as_bytes();
                 let mut cuts: Vec<usize> = splits.iter().map(|s| s % (bytes.len() + 1)).collect();
                 cuts.sort_unstable();
@@ -307,6 +443,7 @@ data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"model\"
             p.finish();
             let _ = response_usage(&chunks.concat());
             let _ = request_info(&chunks.concat());
+            let _ = gemini_path_info(&String::from_utf8_lossy(&chunks.concat()));
         }
 
         #[test]
@@ -314,6 +451,10 @@ data: {\"type\":\"response.completed\",\"response\":{\"id\":\"resp_1\",\"model\"
             let body = format!(r#"{{"usage":{{"input_tokens":{n},"output_tokens":{n}}}}}"#);
             let u = response_usage(body.as_bytes());
             prop_assert!(u.tokens_in <= undenia_format::MAX_SAFE_INTEGER);
+            let body = format!(r#"{{"usageMetadata":{{"promptTokenCount":{n},"candidatesTokenCount":{n},"thoughtsTokenCount":{n}}}}}"#);
+            let u = response_usage(body.as_bytes());
+            prop_assert!(u.tokens_in <= undenia_format::MAX_SAFE_INTEGER);
+            prop_assert!(u.tokens_out <= undenia_format::MAX_SAFE_INTEGER);
         }
     }
 }

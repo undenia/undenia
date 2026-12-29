@@ -108,16 +108,18 @@ def test_resource_holds_the_command_line_and_user(otel: dict[str, Any]) -> None:
     assert {"service.name", "service.version", "session.id"} <= resource
 
 
-def test_receiver_maps_none_of_gemini_cli_spans(otel: dict[str, Any]) -> None:
+def test_receiver_maps_gemini_cli_spans(otel: dict[str, Any]) -> None:
     # Gemini CLI's spans carry gen_ai.operation.name = llm_call / tool_call /
-    # agent_call..., values outside the GenAI conventions the receiver maps
-    # (chat, generate_content, execute_tool...): it accepts them and records
-    # nothing (checked end to end through otlp.grpc_listen).
+    # agent_call... and gen_ai.tool.call_id: the receiver's Gemini CLI table
+    # maps llm_call and built-in tool_call spans (#151; checked end to end
+    # through otlp.grpc_listen and /v1/otlp over HTTP).
     spans = otel["log_prompts_off"]["spans"]
     assert {"llm_call", "tool_call"} <= set(spans)
-    assert "gen_ai.tool.call.id" not in spans["tool_call"]  # Gemini CLI writes call_id
+    assert "gen_ai.tool.call_id" in spans["tool_call"]
+    assert "gen_ai.agent.name" in spans["tool_call"]
     receiver = otel["receiver"]
     assert receiver["spans"] > 0
     assert receiver["log_records"] > 0
-    assert receiver["spans_recorded"] == 0
-    assert receiver["declared_events"] == 0
+    assert receiver["metrics_requests"] > 0
+    assert 0 < receiver["spans_recorded"] < receiver["spans"]
+    assert receiver["declared_events"] == 2 * receiver["spans_recorded"]

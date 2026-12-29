@@ -28,7 +28,7 @@ use crate::recorder::{BodyRef, Recorder};
 use crate::secret::Secret;
 use crate::server::{error_response, AppState};
 use crate::token::AgentIdentity;
-use crate::usage::{request_info, response_usage, SseUsage};
+use crate::usage::{gemini_path_info, request_info, response_usage, SseUsage};
 use crate::util::{new_uuid7, sanitize};
 
 /// Longest endpoint path recorded.
@@ -288,7 +288,14 @@ pub async fn handle(State(st): State<Arc<AppState>>, req: Request) -> Response {
         Err(_) => return error_response(StatusCode::PAYLOAD_TOO_LARGE, "request body too large"),
     };
 
-    let info = request_info(&body);
+    let mut info = request_info(&body);
+    // Gemini dialect: the Gemini API names the model in the path
+    // (`/models/<model>:streamGenerateContent`), not in the body.
+    if up.cfg.kind == ProviderKind::Generic && info.model.is_empty() {
+        if let Some(g) = gemini_path_info(rest) {
+            info = g;
+        }
+    }
     let meta = ReqMeta {
         agent: agent_of(&agent),
         provider: up.provider.clone(),

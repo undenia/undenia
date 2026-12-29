@@ -96,7 +96,6 @@ def main() -> int:
     args = parser.parse_args()
     for dist in ("strands-agents", "opentelemetry-sdk"):
         print(f"     {dist} {importlib.metadata.version(dist)}")
-    strands = tuple(int(x) for x in importlib.metadata.version("strands-agents").split(".")[:2])
 
     provider_port = harness.free_port()
     fake_provider.start(provider_port, PROVIDER_KEY)
@@ -236,13 +235,12 @@ def main() -> int:
             f"{service}: the failed tool call carries an error ({failed[0].get('error')})",
         )
         lookups = [r for r in results if r["tool"] == "lookup_invoice"]
-        if service == "py-latest" and strands < (1, 51):
-            print(f"note {service}: Strands < 1.51 latest conventions: tool content not hashed")
-        else:
-            check(
-                all("result_missing" not in r and "args_missing" not in r for r in lookups),
-                f"{service}: tool arguments and results are hashed",
-            )
+        # Strands < 1.51 with the latest conventions: hashed from the messages
+        # of the tool span's details events (receiver fallback, #150).
+        check(
+            all("result_missing" not in r and "args_missing" not in r for r in lookups),
+            f"{service}: tool arguments and results are hashed",
+        )
         if service == "py-default":
             # Strands' default conventions: the result is the `gen_ai.choice` event
             # of the tool span, `message` = the tool result's content blocks.

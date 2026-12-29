@@ -237,7 +237,14 @@ impl Gateway {
             .route(RESULT_PATH, post(mcp_result))
             .route("/v1/declared", post(declared_events))
             .route(crate::otlp::PATH, post(crate::otlp::handle))
-            .route(crate::otlp::LOGS_PATH, post(crate::otlp::handle_logs));
+            .route(crate::otlp::LOGS_PATH, post(crate::otlp::handle_logs))
+            .route(crate::otlp::METRICS_PATH, post(crate::otlp::handle_metrics))
+            .route(crate::otlp::PATH_V1, post(crate::otlp::handle))
+            .route(crate::otlp::LOGS_PATH_V1, post(crate::otlp::handle_logs))
+            .route(
+                crate::otlp::METRICS_PATH_V1,
+                post(crate::otlp::handle_metrics),
+            );
         let allowed_hosts = if cfg.mcp.allowed_hosts.is_empty() {
             vec![
                 "localhost".to_owned(),
