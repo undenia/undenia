@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-core"
-version = "0.1.1"
+version = "0.1.2"
 description = "Platform-independent core of the Undenia sensor: agent attribution, hash chain, encrypted local buffer and upload"
 readme = "README.md"
 keywords = ["audit", "evidence", "sensor", "ai-agents"]

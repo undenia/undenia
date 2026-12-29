@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-ebpf-common"
-version = "0.1.1"
+version = "0.1.2"
 description = "Record layouts shared by the Undenia eBPF programs and the Linux sensor"
 edition = "2021"
 license = "Apache-2.0"

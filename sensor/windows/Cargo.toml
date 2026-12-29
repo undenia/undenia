@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-windows"
-version = "0.1.1"
+version = "0.1.2"
 description = "Windows capture layer of the Undenia sensor: ETW consumer, Windows service, DPAPI/TPM key protection and SDK named pipe"
 readme = "README.md"
 keywords = ["audit", "evidence", "sensor", "etw", "ai-agents"]
@@ -21,7 +21,7 @@ name = "undenia_sensor_windows"
 path = "src/lib.rs"
 
 [dependencies]
-undenia-sensor-core = { path = "../core", version = "0.1.1" }
+undenia-sensor-core = { path = "../core", version = "0.1.2" }
 ed25519-dalek.workspace = true
 getrandom = { version = "0.4", features = ["std"] }
 serde.workspace = true

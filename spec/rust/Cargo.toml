@@ -1,6 +1,6 @@
 [package]
 name = "undenia-format"
-version = "0.1.1"
+version = "0.1.2"
 description = "Reference implementation of the Undenia evidence format v1: events, hash chain, checkpoints, verification and Merkle anchoring"
 readme = "../README.md"
 keywords = ["audit", "evidence", "hash-chain", "ed25519", "jcs"]

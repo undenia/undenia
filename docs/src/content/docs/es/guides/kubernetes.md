@@ -26,9 +26,9 @@ Con un servidor comunitario autoalojado, indique `upload.mode=community`, las di
 Las imágenes (`ghcr.io/undenia/sensor`, `gateway` y `community-server`) se publican para x86-64 y ARM64 a partir de la versión 0.1.1. Están firmadas con Cosign:
 
 ```bash
-cosign verify ghcr.io/undenia/sensor:0.1.1 \
+cosign verify ghcr.io/undenia/sensor:0.1.2 \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity https://github.com/undenia/undenia/.github/workflows/release.yml@refs/tags/v0.1.1
+  --certificate-identity https://github.com/undenia/undenia/.github/workflows/release.yml@refs/tags/v0.1.2
 ```
 
 Los eventos se enriquecen con el pod, el espacio de nombres, las etiquetas y la cuenta de servicio.

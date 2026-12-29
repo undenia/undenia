@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-ebpf"
-version = "0.1.1"
+version = "0.1.2"
 description = "eBPF programs of the Undenia Linux sensor"
 edition = "2021"
 # The programs call GPL-only kernel helpers (bpf_probe_read_*_str), so the
