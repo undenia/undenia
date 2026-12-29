@@ -160,6 +160,10 @@ Limits of this version:
   paths through LSM/fentry hooks with `bpf_d_path` are planned for kernels
   with BTF;
 - UDP and DNS names are not captured yet (`dst_host` is absent);
+- an agent is recognized in user space, just after its exec: its file and
+  network events in between (under a millisecond on an idle machine, more
+  under load) are not captured, and no `sensor.gap` declares them. Its
+  descendants are covered from their fork;
 - processes reusing the pid of a tracked process whose exit was lost could
   be misattributed until they exec.
 

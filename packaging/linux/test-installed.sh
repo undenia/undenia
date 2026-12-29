@@ -37,6 +37,9 @@ trap 'rm -rf "${work}"' EXIT
 marker="${work}/written-by-the-agent.txt"
 cat > "${work}/claude" <<'AGENT'
 #!/bin/bash
+# The sensor recognizes an agent just after it starts: see the limits in
+# sensor/linux/README.md.
+sleep 0.5
 echo hello > "$1"
 exit 7
 AGENT
@@ -49,6 +52,6 @@ export_file="$(find /var/lib/undenia/export -name '*.jsonl' | head -1)"
 [ -n "${export_file}" ] || fail "no export"
 "${verify}" "${export_file}" | tee "${work}/verify.txt"
 grep -q '^INTACT' "${work}/verify.txt" || fail "export not intact"
-grep -F "${marker}" "${export_file}" | grep -q '"file.write"' || fail "the agent's file is not recorded"
+grep -F "${marker}" "${export_file}" | grep -q '"file.write"' || { cut -c1-400 "${export_file}" >&2; fail "the agent's file is not recorded"; }
 grep -q '"sensor.stopped"' "${export_file}" || fail "the stop is not recorded"
 echo "PASS: $(basename "${deb}") on $(uname -r)"
