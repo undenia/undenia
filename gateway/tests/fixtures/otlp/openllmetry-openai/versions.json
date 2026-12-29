@@ -1,0 +1,6 @@
+{
+  "openai": "3.75.0",
+  "opentelemetry-instrumentation-openai": "0.64.2",
+  "opentelemetry-sdk": "1.46.2",
+  "traceloop-sdk": "0.64.2"
+}

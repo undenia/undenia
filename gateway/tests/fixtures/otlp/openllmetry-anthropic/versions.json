@@ -1,0 +1,6 @@
+{
+  "anthropic": "2.25.0",
+  "opentelemetry-instrumentation-anthropic": "0.64.2",
+  "opentelemetry-sdk": "1.46.2",
+  "traceloop-sdk": "0.64.2"
+}

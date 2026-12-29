@@ -1,0 +1,108 @@
+{
+  "key": "openllmetry",
+  "title": "OpenLLMetry",
+  "kind": "setup",
+  "guide": "openllmetry",
+  "workflow": "integrations-openllmetry.yml",
+  "readme": "integrations/openllmetry/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: OpenLLMetry's spans go to the receiver of undenia-gateway. The OpenAI, Anthropic, LangChain and MCP instrumentations are captured and replayed by the receiver's tests.",
+    "fr": "Aucun paquet Undenia : les spans d'OpenLLMetry vont au récepteur d'undenia-gateway. Les instrumentations OpenAI, Anthropic, LangChain et MCP sont capturées et rejouées par les tests du récepteur.",
+    "es": "Ningún paquete de Undenia: los spans de OpenLLMetry van al receptor de undenia-gateway. Las instrumentaciones de OpenAI, Anthropic, LangChain y MCP se capturan y se reproducen en las pruebas del receptor."
+  },
+  "tools": [
+    {
+      "name": "Traceloop SDK",
+      "package": "traceloop-sdk",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/openllmetry/pyproject.toml"
+      },
+      "lowest": "0.56.1",
+      "locked": {
+        "uv_lock": "integrations/openllmetry/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "0.56.1 is the first release whose @tool spans name the tool. Releases before 0.64.1 need opentelemetry-sdk below 1.46.",
+        "fr": "0.56.1 est la première version dont les spans @tool nomment l'outil. Les versions antérieures à 0.64.1 demandent opentelemetry-sdk inférieur à 1.46.",
+        "es": "0.56.1 es la primera versión cuyos spans @tool nombran la herramienta. Las versiones anteriores a 0.64.1 necesitan opentelemetry-sdk inferior a 1.46."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-openllmetry.yml",
+            "pattern": "^\\s+traceloop\\-sdk==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "openllmetry"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenLLMetry OpenAI instrumentation",
+      "package": "opentelemetry-instrumentation-openai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/openllmetry/pyproject.toml"
+      },
+      "lowest": "0.56.1",
+      "locked": {
+        "uv_lock": "integrations/openllmetry/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-openllmetry.yml",
+            "pattern": "^\\s+opentelemetry\\-instrumentation\\-openai==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "openllmetry"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenAI Python library",
+      "package": "openai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/openllmetry/pyproject.toml"
+      },
+      "lowest": "1.60.0",
+      "locked": {
+        "uv_lock": "integrations/openllmetry/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-openllmetry.yml",
+            "pattern": "^\\s+openai==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "openllmetry"
+          }
+        }
+      ]
+    }
+  ]
+}

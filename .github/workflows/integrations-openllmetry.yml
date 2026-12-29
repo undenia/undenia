@@ -1,0 +1,252 @@
+# SPDX-License-Identifier: Apache-2.0
+# OpenLLMetry / Traceloop SDK (integrations/openllmetry): the documented setup
+# that sends OpenLLMetry's spans to undenia-gateway's OTLP receiver (#77,
+# design 0029). Lint, mapping checks on the captured spans of the OpenAI,
+# Anthropic, LangChain and MCP instrumentations, in-process and
+# failure-isolation tests on the lowest, locked and latest OpenLLMetry
+# releases, and the end-to-end chain OpenLLMetry → undenia-gateway (LLM proxy
+# + OTLP receiver) → verified export. The captured fixtures are replayed by
+# the gateway's Rust tests (gateway/tests/otlp_openllmetry.rs, Rust
+# workflow). Runs weekly too: re-captures every instrumentation with its
+# latest releases and fails when the attributes they send change.
+name: OpenLLMetry setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/openllmetry/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openllmetry.yml"
+  pull_request:
+    paths:
+      - "integrations/openllmetry/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-openllmetry.yml"
+  schedule:
+    - cron: "29 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Lowest supported releases. traceloop-sdk 0.56.1 is the first whose @tool
+  # spans carry gen_ai.tool.name. Releases before 0.64.1 import a class that
+  # opentelemetry-sdk 1.46 removed, and import httpx without depending on it.
+  LOWEST: >-
+    traceloop-sdk==0.56.1
+    opentelemetry-instrumentation-openai==0.56.1
+    openai==1.60.0
+    opentelemetry-sdk==1.45.1
+    opentelemetry-exporter-otlp-proto-http==1.45.1
+    httpx==0.29.0
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/openllmetry
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, openllmetry ${{ matrix.openllmetry }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            openllmetry: lowest
+          # Versions in uv.lock, oldest and newest supported Python.
+          - python: "3.11"
+            openllmetry: locked
+          - python: "3.13"
+            openllmetry: locked
+          # Newest releases (weekly canary).
+          - python: "3.13"
+            openllmetry: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          OPENLLMETRY: ${{ matrix.openllmetry }}
+        run: |
+          uv sync --locked
+          case "$OPENLLMETRY" in
+            locked) ;;
+            lowest)
+              read -ra pins <<< "$LOWEST"
+              uv pip install "${pins[@]}" ;;
+            latest)
+              uv pip install --upgrade traceloop-sdk opentelemetry-instrumentation-openai openai \
+                opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show traceloop-sdk opentelemetry-instrumentation-openai opentelemetry-sdk openai \
+            | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the locked releases; other releases are covered by the tests.
+        if: matrix.openllmetry == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  fixtures:
+    name: captured spans${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && ', latest releases' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: gateway/tests/otlp/capture
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Committed fixtures hold no content
+        run: uv run --no-sync python scrub.py check ../../fixtures/otlp/openllmetry-*/
+      - name: Re-capture with the latest releases and compare
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          OUT: ${{ runner.temp }}/latest
+        run: |
+          set -o pipefail
+          status=0
+          uv run --no-sync python capture.py --group openllmetry --latest --out-root "$OUT" \
+            --compare | tee "$RUNNER_TEMP/compare.txt" || status=$?
+          {
+            echo "## OpenLLMetry instrumentations, latest releases"
+            echo '```diff'
+            grep -E '^(## |[-+@])' "$RUNNER_TEMP/compare.txt" || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+  e2e:
+    name: end to end (openllmetry ${{ matrix.openllmetry }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        openllmetry: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        env:
+          OPENLLMETRY: ${{ matrix.openllmetry }}
+        run: |
+          uv sync --locked
+          case "$OPENLLMETRY" in
+            locked) ;;
+            lowest)
+              read -ra pins <<< "$LOWEST"
+              uv pip install "${pins[@]}" ;;
+            latest)
+              uv pip install --upgrade traceloop-sdk opentelemetry-instrumentation-openai openai \
+                opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show traceloop-sdk opentelemetry-instrumentation-openai opentelemetry-sdk openai \
+            | grep -i -E '^(name|version)'
+      - name: Gateway tests (fixtures replay, live run, no-leak property)
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway --no-cov
+      - name: End to end (app and example)
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, fixtures, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="OpenLLMetry setup: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: openllmetry" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: openllmetry" --label bug \
+              --body "The weekly run against the latest OpenLLMetry releases failed: $RUN_URL"
+          fi

@@ -1,0 +1,54 @@
+{
+  "opentelemetry.instrumentation.openai.v1 gen_ai:(no operation)": {
+    "attributes": [
+      "error.type",
+      "gen_ai.agent.name",
+      "gen_ai.completion.N.content",
+      "gen_ai.completion.N.finish_reason",
+      "gen_ai.completion.N.role",
+      "gen_ai.completion.N.tool_calls.N.arguments",
+      "gen_ai.completion.N.tool_calls.N.id",
+      "gen_ai.completion.N.tool_calls.N.name",
+      "gen_ai.openai.api_base",
+      "gen_ai.prompt.N.content",
+      "gen_ai.prompt.N.role",
+      "gen_ai.prompt.N.tool_call_id",
+      "gen_ai.prompt.N.tool_calls.N.arguments",
+      "gen_ai.prompt.N.tool_calls.N.id",
+      "gen_ai.prompt.N.tool_calls.N.name",
+      "gen_ai.request.model",
+      "gen_ai.response.id",
+      "gen_ai.response.model",
+      "gen_ai.system",
+      "gen_ai.usage.input_tokens",
+      "gen_ai.usage.output_tokens",
+      "llm.headers",
+      "llm.is_streaming",
+      "llm.request.functions.N.description",
+      "llm.request.functions.N.name",
+      "llm.request.functions.N.parameters",
+      "llm.request.reasoning_effort",
+      "llm.request.type",
+      "llm.usage.reasoning_tokens",
+      "llm.usage.total_tokens",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception",
+      "llm.content.completion.chunk"
+    ]
+  },
+  "traceloop.tracer other": {
+    "attributes": [
+      "gen_ai.agent.name",
+      "traceloop.entity.input",
+      "traceloop.entity.name",
+      "traceloop.entity.output",
+      "traceloop.span.kind",
+      "traceloop.workflow.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  }
+}

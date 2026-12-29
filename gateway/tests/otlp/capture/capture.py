@@ -20,8 +20,9 @@ No network beyond the package index, no real model provider, no real key.
 Usage (from this directory)::
 
     uv run --locked python capture.py langgraph            # pinned versions
-    uv run --locked python capture.py --all                # every framework
+    uv run --locked python capture.py --all                # every agent framework
     uv run --locked python capture.py --all --latest --out-root /tmp/canary
+    uv run --locked python capture.py --group openllmetry  # OpenLLMetry instrumentations
 """
 
 from __future__ import annotations
@@ -191,7 +192,8 @@ def capture(fw: Framework, out: Path, latest: bool) -> list[Path]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0] if __doc__ else None)
     parser.add_argument("framework", nargs="*", help=", ".join(FRAMEWORKS))
-    parser.add_argument("--all", action="store_true", help="capture every framework")
+    parser.add_argument("--all", action="store_true", help="capture every agent framework")
+    parser.add_argument("--group", help="capture every framework of this group (openllmetry)")
     parser.add_argument("--latest", action="store_true", help="latest releases, not the pins")
     parser.add_argument("--out-root", type=Path, default=DEFAULT_ROOT)
     parser.add_argument(
@@ -200,9 +202,14 @@ def main() -> int:
         help="then diff each attributes.json with the committed one (exit 1 on change)",
     )
     args = parser.parse_args()
-    names = list(FRAMEWORKS) if args.all else args.framework
+    group = "frameworks" if args.all else args.group
+    by_group = [n for n, f in FRAMEWORKS.items() if f.group == group]
+    names = by_group if group else args.framework
+    if args.latest:
+        # Captures of a fixed old release have no latest form.
+        names = [n for n in names if FRAMEWORKS[n].canary]
     if not names:
-        parser.error("name a framework or pass --all")
+        parser.error("name a framework or pass --all or --group")
     if unknown := [n for n in names if n not in FRAMEWORKS]:
         parser.error(f"unknown framework(s): {unknown}")
     for name in names:
