@@ -4,7 +4,7 @@ description: Install the Undenia sensor on Windows, macOS, Linux or Kubernetes.
 ---
 
 :::caution[Early release]
-Download the files from [GitHub Releases](https://github.com/undenia/undenia/releases/latest) and [check their signature](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). The Windows and macOS packages are not signed with a publisher certificate yet, so the system shows a warning. On Linux, use version 0.1.1 or later: the 0.1.0 sensor does not start, because its eBPF program is missing from the archive.
+Download the files from [GitHub Releases](https://github.com/undenia/undenia/releases/latest) and [check their signature](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). The Windows and macOS packages are not signed with a publisher certificate yet, so the system shows a warning. On Linux, use version 0.1.2 or later: the 0.1.0 sensor does not start, and the 0.1.1 sensor stops right after its start on kernels before 6.4, such as those of Ubuntu 22.04 and Debian 12.
 :::
 
 The sensor runs as a system service. It needs administrator rights to observe the operating system; your agents do not.

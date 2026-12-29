@@ -4,7 +4,7 @@ description: Installer le capteur Undenia sous Windows, macOS, Linux ou Kubernet
 ---
 
 :::caution[Version précoce]
-Téléchargez les fichiers depuis les [versions GitHub](https://github.com/undenia/undenia/releases/latest) et [contrôlez leur signature](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). Les paquets Windows et macOS ne sont pas encore signés avec un certificat d'éditeur : le système affiche un avertissement. Sous Linux, utilisez la version 0.1.1 ou une version ultérieure : le capteur 0.1.0 ne démarre pas, car son programme eBPF manque dans l'archive.
+Téléchargez les fichiers depuis les [versions GitHub](https://github.com/undenia/undenia/releases/latest) et [contrôlez leur signature](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). Les paquets Windows et macOS ne sont pas encore signés avec un certificat d'éditeur : le système affiche un avertissement. Sous Linux, utilisez la version 0.1.2 ou une version ultérieure : le capteur 0.1.0 ne démarre pas, et le capteur 0.1.1 s'arrête juste après son démarrage sur les noyaux antérieurs à 6.4, comme ceux d'Ubuntu 22.04 et de Debian 12.
 :::
 
 Le capteur tourne comme service système. Il a besoin des droits d'administrateur pour observer le système d'exploitation ; vos agents, non.
