@@ -45,3 +45,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0037 | [Continue: setup through undenia-gateway](0037-continue.md) | Draft |
 | 0038 | [Letta: setup through undenia-gateway](0038-letta.md) | Draft |
 | 0039 | [browser-use: setup through the OpenTelemetry receiver](0039-browser-use.md) | Draft |
+| 0040 | [Bifrost: setup through its OpenTelemetry plugin](0040-bifrost.md) | Draft |

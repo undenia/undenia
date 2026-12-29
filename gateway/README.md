@@ -287,7 +287,9 @@ spans (`invoke_agent`...) name the `declared_agent_id` of their descendants.
 Tool-specific tables cover Codex CLI (tool calls read from its
 `codex.tool_result` span event and log record, `server` = `codex:local` or the
 MCP server) and Gemini CLI (`llm_call` and built-in `tool_call` spans,
-`server` = `gemini-cli:local`; its MCP tools are left to the MCP proxy). A
+`server` = `gemini-cli:local`; its MCP tools are left to the MCP proxy) and
+Bifrost (its virtual key is the `declared_agent_id`, its MCP client the
+`server`). A
 failed attempt of a fallback model (Pydantic AI's `model request attempt`) is
 recorded as its own model call beside the call that answered. A tool span
 with no arguments of its own falls back to its messages

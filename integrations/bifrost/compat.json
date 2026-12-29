@@ -1,0 +1,52 @@
+{
+  "key": "bifrost",
+  "title": "Bifrost",
+  "kind": "setup",
+  "guide": "bifrost",
+  "workflow": "integrations-bifrost.yml",
+  "readme": "integrations/bifrost/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Bifrost's OpenTelemetry plugin sends its spans to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : le plugin OpenTelemetry de Bifrost envoie ses spans au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: el plugin OpenTelemetry de Bifrost envía sus spans al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "Bifrost",
+      "package": "maximhq/bifrost",
+      "registry": "github",
+      "lowest": "2.0.0",
+      "locked": "2.10.0",
+      "canary": "latest",
+      "note": {
+        "en": "The official image, pinned by digest. Before 2.2, the name of the MCP server and the failure of a tool are not recorded.",
+        "fr": "L'image officielle, fixée par son empreinte. Avant la 2.2, le nom du serveur MCP et l'échec d'un outil ne sont pas enregistrés.",
+        "es": "La imagen oficial, fijada por su digest. Antes de la 2.2, el nombre del servidor MCP y el fallo de una herramienta no se registran."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/bifrost/e2e/bifrost-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/bifrost/e2e/bifrost-versions.txt",
+            "pattern": "^tested\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "bifrost"
+          }
+        }
+      ]
+    }
+  ]
+}

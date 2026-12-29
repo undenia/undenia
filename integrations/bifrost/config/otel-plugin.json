@@ -1,0 +1,13 @@
+{
+  "name": "otel",
+  "enabled": true,
+  "config": {
+    "service_name": "bifrost",
+    "collector_url": "env.UNDENIA_OTLP_URL",
+    "trace_type": "genai_extension",
+    "protocol": "http",
+    "headers": { "Authorization": "env.UNDENIA_AUTHORIZATION" },
+    "insecure": false,
+    "plugin_span_filter": { "mode": "include", "plugins": [] }
+  }
+}

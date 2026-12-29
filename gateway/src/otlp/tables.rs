@@ -16,7 +16,9 @@
 //!    "gemini-cli"`), whose operation names (`llm_call`, `tool_call`) and
 //!    call id key (`gen_ai.tool.call_id`) are its own. Tried before
 //!    [`GEN_AI`], which would detect them too and classify them as context.
-//! 4. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
+//! 4. [`BIFROST`]: [`GEN_AI`] with the attributes Bifrost adds for the
+//!    virtual key, the MCP server and a failed tool.
+//! 5. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
 //!    1.26 (`gen_ai.system`, prompt and completion events) through 1.37+
 //!    (`gen_ai.provider.name`, `gen_ai.input.messages`) and the standalone
 //!    `semantic-conventions-genai` releases, plus the flattened
@@ -26,7 +28,7 @@
 //! [`CODEX`] (Codex CLI) is not in that list: its tool calls are recognized
 //! by a span event (see [`codex_tool_event`]), not by span attributes.
 
-use super::proto::{Span, SpanEvent};
+use super::proto::{any_value::Value as V, Span, SpanEvent};
 use super::value::Attrs;
 
 /// How a span is used.
@@ -179,7 +181,7 @@ pub fn scope_agent_name(scope: Option<&str>, a: &Attrs<'_>) -> Option<String> {
 }
 
 /// Tables in the order they are tried.
-pub const TABLES: &[&Table] = &[&VERCEL_AI, &OPENINFERENCE, &GEMINI_CLI, &GEN_AI];
+pub const TABLES: &[&Table] = &[&VERCEL_AI, &OPENINFERENCE, &GEMINI_CLI, &BIFROST, &GEN_AI];
 
 /// The table that applies to a span, if any.
 pub fn table_for(attrs: &Attrs<'_>) -> Option<&'static Table> {
@@ -606,6 +608,59 @@ pub const GEMINI_CLI: Table = Table {
     tool_server: gemini_tool_server,
     tool_outcome: no_tool_outcome,
     content_in_logs: false,
+};
+
+// --- Bifrost -------------------------------------------------------------------
+
+/// Attributes that tell Bifrost's spans from other GenAI spans: one of them
+/// is on every HTTP request and model-call span, and on tool-call spans made
+/// with a virtual key. (A constant outside `bifrost_detect`, as
+/// [`GEMINI_CLI_AGENT`].)
+const BIFROST_KEYS: &[&str] = &[
+    "bifrost.provider.name",
+    "bifrost.request.id",
+    "bifrost.virtual_key.id",
+    "bifrost.mcp.client.name",
+    "bifrost.mcp.tool.duration_ms",
+];
+
+fn bifrost_detect(a: &Attrs<'_>) -> bool {
+    gen_ai_detect(a) && BIFROST_KEYS.iter().any(|k| a.has(k))
+}
+
+/// Bifrost's span of the HTTP request it received names the model and the
+/// provider too, without an operation: it is not a model call (a request
+/// refused by a virtual key never reaches a provider).
+fn bifrost_classify(a: &Attrs<'_>) -> Option<Class> {
+    if a.has("gen_ai.operation.name") {
+        gen_ai_classify(a)
+    } else {
+        Some(Class::Context)
+    }
+}
+
+fn bifrost_tool_server(a: &Attrs<'_>) -> Option<String> {
+    a.label(&["bifrost.mcp.client.name"])
+}
+
+/// Bifrost marks a tool that answered `isError`, and says nothing otherwise.
+fn bifrost_tool_outcome(a: &Attrs<'_>) -> Option<bool> {
+    let failed = a.get("bifrost.mcp.tool.is_error")?.value.as_ref()? == &V::BoolValue(true);
+    failed.then_some(false)
+}
+
+/// Bifrost (`maximhq/bifrost`, OpenTelemetry plugin, `genai_extension`): GenAI
+/// conventions, with the virtual key of the caller as the claimed agent. The
+/// key's identifier and name are read, never its value, which Bifrost does not
+/// export.
+pub const BIFROST: Table = Table {
+    detect: bifrost_detect,
+    classify: bifrost_classify,
+    agent_id: &["gen_ai.agent.id", "bifrost.virtual_key.id"],
+    agent_name: &["gen_ai.agent.name", "bifrost.virtual_key.name"],
+    tool_server: bifrost_tool_server,
+    tool_outcome: bifrost_tool_outcome,
+    ..GEN_AI
 };
 
 // --- Codex CLI -----------------------------------------------------------------

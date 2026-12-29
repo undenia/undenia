@@ -89,6 +89,7 @@ updates:
       - /integrations/continue
       - /integrations/letta
       - /integrations/browser-use
+      - /integrations/bifrost
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector
