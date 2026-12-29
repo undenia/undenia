@@ -1,0 +1,1218 @@
+{
+ "haystack": "2.30.0",
+ "scenarios": {
+  "failed_model_call": [
+   {
+    "content": {},
+    "error": "BadRequestError",
+    "id": 0,
+    "operation": "haystack.pipeline.run",
+    "parent": null,
+    "tags": {
+     "haystack.pipeline.metadata": {
+      "name": "payroll-review"
+     }
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "question": "PROMPT-MARK-2290 plan the review of robert",
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.output": {
+      "prompt": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 1,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "question": null,
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.name": "prompt",
+     "haystack.component.output_spec": {
+      "prompt": null
+     },
+     "haystack.component.type": "ChatPromptBuilder"
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "generation_kwargs": null,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     }
+    },
+    "error": "BadRequestError",
+    "id": 2,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "generation_kwargs": null,
+      "messages": null,
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.name": "llm",
+     "haystack.component.output_spec": {
+      "replies": null
+     },
+     "haystack.component.type": "OpenAIChatGenerator"
+    }
+   }
+  ],
+  "model_call": [
+   {
+    "content": {},
+    "error": null,
+    "id": 0,
+    "operation": "haystack.pipeline.run",
+    "parent": null,
+    "tags": {
+     "haystack.pipeline.metadata": {
+      "name": "payroll-review"
+     }
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "question": "PROMPT-MARK-2290 plan the review of robert",
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.output": {
+      "prompt": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 1,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "question": null,
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.name": "prompt",
+     "haystack.component.output_spec": {
+      "prompt": null
+     },
+     "haystack.component.type": "ChatPromptBuilder"
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "generation_kwargs": null,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.output": {
+      "replies": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "ANSWER-MARK-7731 the review is on friday"
+          }
+         ],
+         "meta": {
+          "finish_reason": "stop",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 2,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "generation_kwargs": null,
+      "messages": null,
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.name": "llm",
+     "haystack.component.output_spec": {
+      "replies": null
+     },
+     "haystack.component.type": "OpenAIChatGenerator"
+    }
+   }
+  ],
+  "streamed_model_call": [
+   {
+    "content": {},
+    "error": null,
+    "id": 0,
+    "operation": "haystack.pipeline.run",
+    "parent": null,
+    "tags": {
+     "haystack.pipeline.metadata": {
+      "name": "payroll-review"
+     }
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "question": "PROMPT-MARK-2290 plan the review of robert",
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.output": {
+      "prompt": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 1,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "question": null,
+      "template": null,
+      "template_variables": null
+     },
+     "haystack.component.name": "prompt",
+     "haystack.component.output_spec": {
+      "prompt": null
+     },
+     "haystack.component.type": "ChatPromptBuilder"
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "generation_kwargs": null,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.output": {
+      "replies": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "ANSWER-MARK-7731 the review is on friday "
+          }
+         ],
+         "meta": {
+          "completion_start_time": "2026-12-29T12:59:11.470962",
+          "finish_reason": "stop",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 2,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "generation_kwargs": null,
+      "messages": null,
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.name": "llm",
+     "haystack.component.output_spec": {
+      "replies": null
+     },
+     "haystack.component.type": "OpenAIChatGenerator"
+    }
+   }
+  ],
+  "tool_calls": [
+   {
+    "content": {},
+    "error": null,
+    "id": 0,
+    "operation": "haystack.pipeline.run",
+    "parent": null,
+    "tags": {
+     "haystack.pipeline.metadata": {}
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "break_point": null,
+      "confirmation_strategy_context": null,
+      "generation_kwargs": null,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "snapshot": null,
+      "snapshot_callback": null,
+      "streaming_callback": null,
+      "system_prompt": null,
+      "tools": null,
+      "user_prompt": null
+     },
+     "haystack.component.output": {
+      "last_message": {
+       "$chat_message": {
+        "content": [
+         {
+          "text": "ANSWER-MARK-7731 the review is on friday"
+         }
+        ],
+        "meta": {
+         "finish_reason": "stop",
+         "index": 0,
+         "model": "fake-model-2026",
+         "usage": {
+          "completion_tokens": 7,
+          "completion_tokens_details": null,
+          "prompt_tokens": 11,
+          "prompt_tokens_details": null,
+          "total_tokens": 18
+         }
+        },
+        "name": null,
+        "role": "assistant"
+       }
+      },
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_0",
+            "tool_name": "lookup"
+           }
+          },
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_1",
+            "tool_name": "broken"
+           }
+          }
+         ],
+         "meta": {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": false,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_0",
+             "tool_name": "lookup"
+            },
+            "result": "RESULT-MARK-6157 robert earns plenty"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": true,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_1",
+             "tool_name": "broken"
+            },
+            "result": "Failed to invoke Tool `broken` with parameters {'query': 'ARGUMENT-MARK-5128 robert'}. Error: FAILURE-MARK-9034 robert is not in the database"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "ANSWER-MARK-7731 the review is on friday"
+          }
+         ],
+         "meta": {
+          "finish_reason": "stop",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 1,
+    "operation": "haystack.component.run",
+    "parent": 0,
+    "tags": {
+     "haystack.component.input_spec": {
+      "break_point": null,
+      "confirmation_strategy_context": null,
+      "generation_kwargs": null,
+      "messages": null,
+      "snapshot": null,
+      "snapshot_callback": null,
+      "streaming_callback": null,
+      "system_prompt": null,
+      "tools": null,
+      "user_prompt": null
+     },
+     "haystack.component.name": "desk",
+     "haystack.component.output_spec": {
+      "last_message": null,
+      "messages": null
+     },
+     "haystack.component.type": "Agent"
+    }
+   },
+   {
+    "content": {
+     "haystack.agent.input": {
+      "break_point": null,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "snapshot": null,
+      "streaming_callback": null
+     },
+     "haystack.agent.output": {
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_0",
+            "tool_name": "lookup"
+           }
+          },
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_1",
+            "tool_name": "broken"
+           }
+          }
+         ],
+         "meta": {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": false,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_0",
+             "tool_name": "lookup"
+            },
+            "result": "RESULT-MARK-6157 robert earns plenty"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": true,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_1",
+             "tool_name": "broken"
+            },
+            "result": "Failed to invoke Tool `broken` with parameters {'query': 'ARGUMENT-MARK-5128 robert'}. Error: FAILURE-MARK-9034 robert is not in the database"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "ANSWER-MARK-7731 the review is on friday"
+          }
+         ],
+         "meta": {
+          "finish_reason": "stop",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 2,
+    "operation": "haystack.agent.run",
+    "parent": 1,
+    "tags": {}
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       }
+      ],
+      "tools": [
+       {
+        "$object": "Tool"
+       },
+       {
+        "$object": "Tool"
+       }
+      ]
+     },
+     "haystack.component.output": {
+      "replies": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_0",
+            "tool_name": "lookup"
+           }
+          },
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_1",
+            "tool_name": "broken"
+           }
+          }
+         ],
+         "meta": {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 3,
+    "operation": "haystack.component.run",
+    "parent": 2,
+    "tags": {
+     "haystack.component.input_spec": {
+      "generation_kwargs": null,
+      "messages": null,
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.name": "chat_generator",
+     "haystack.component.output_spec": {
+      "replies": null
+     },
+     "haystack.component.type": "OpenAIChatGenerator"
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "enable_streaming_callback_passthrough": false,
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_0",
+            "tool_name": "lookup"
+           }
+          },
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_1",
+            "tool_name": "broken"
+           }
+          }
+         ],
+         "meta": {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ],
+      "state": {
+       "$object": "State"
+      },
+      "tools": [
+       {
+        "$object": "Tool"
+       },
+       {
+        "$object": "Tool"
+       }
+      ]
+     },
+     "haystack.component.output": {
+      "state": {
+       "$object": "State"
+      },
+      "tool_messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": false,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_0",
+             "tool_name": "lookup"
+            },
+            "result": "RESULT-MARK-6157 robert earns plenty"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": true,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_1",
+             "tool_name": "broken"
+            },
+            "result": "Failed to invoke Tool `broken` with parameters {'query': 'ARGUMENT-MARK-5128 robert'}. Error: FAILURE-MARK-9034 robert is not in the database"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 4,
+    "operation": "haystack.component.run",
+    "parent": 2,
+    "tags": {
+     "haystack.component.input_spec": {
+      "enable_streaming_callback_passthrough": null,
+      "messages": null,
+      "state": null,
+      "streaming_callback": null,
+      "tools": null
+     },
+     "haystack.component.name": "tool_invoker",
+     "haystack.component.output_spec": {
+      "state": null,
+      "tool_messages": null
+     },
+     "haystack.component.type": "ToolInvoker"
+    }
+   },
+   {
+    "content": {
+     "haystack.component.input": {
+      "messages": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "SYSTEM-MARK-4471 you are the payroll desk"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "system"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "PROMPT-MARK-2290 plan the review of robert"
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "user"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_0",
+            "tool_name": "lookup"
+           }
+          },
+          {
+           "tool_call": {
+            "arguments": {
+             "query": "ARGUMENT-MARK-5128 robert"
+            },
+            "extra": null,
+            "id": "call_1",
+            "tool_name": "broken"
+           }
+          }
+         ],
+         "meta": {
+          "finish_reason": "tool_calls",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": false,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_0",
+             "tool_name": "lookup"
+            },
+            "result": "RESULT-MARK-6157 robert earns plenty"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       },
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "tool_call_result": {
+            "error": true,
+            "origin": {
+             "arguments": {
+              "query": "ARGUMENT-MARK-5128 robert"
+             },
+             "extra": null,
+             "id": "call_1",
+             "tool_name": "broken"
+            },
+            "result": "Failed to invoke Tool `broken` with parameters {'query': 'ARGUMENT-MARK-5128 robert'}. Error: FAILURE-MARK-9034 robert is not in the database"
+           }
+          }
+         ],
+         "meta": {},
+         "name": null,
+         "role": "tool"
+        }
+       }
+      ],
+      "tools": [
+       {
+        "$object": "Tool"
+       },
+       {
+        "$object": "Tool"
+       }
+      ]
+     },
+     "haystack.component.output": {
+      "replies": [
+       {
+        "$chat_message": {
+         "content": [
+          {
+           "text": "ANSWER-MARK-7731 the review is on friday"
+          }
+         ],
+         "meta": {
+          "finish_reason": "stop",
+          "index": 0,
+          "model": "fake-model-2026",
+          "usage": {
+           "completion_tokens": 7,
+           "completion_tokens_details": null,
+           "prompt_tokens": 11,
+           "prompt_tokens_details": null,
+           "total_tokens": 18
+          }
+         },
+         "name": null,
+         "role": "assistant"
+        }
+       }
+      ]
+     }
+    },
+    "error": null,
+    "id": 5,
+    "operation": "haystack.component.run",
+    "parent": 2,
+    "tags": {
+     "haystack.component.input_spec": {
+      "generation_kwargs": null,
+      "messages": null,
+      "streaming_callback": null,
+      "tools": null,
+      "tools_strict": null
+     },
+     "haystack.component.name": "chat_generator",
+     "haystack.component.output_spec": {
+      "replies": null
+     },
+     "haystack.component.type": "OpenAIChatGenerator"
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,66 @@
+{
+  "key": "haystack",
+  "title": "Haystack",
+  "kind": "connector",
+  "guide": "haystack",
+  "workflow": "integrations-haystack.yml",
+  "packages": [
+    {
+      "name": "undenia-haystack",
+      "registry": "pypi",
+      "release_tag": "integration-haystack-v",
+      "readme": "integrations/haystack/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "Haystack",
+      "package": "haystack-ai",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/haystack/pyproject.toml"
+      },
+      "lowest": "2.30.0",
+      "locked": {
+        "uv_lock": "integrations/haystack/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The newest 2.x release and 3.0 are tested too: the 2.x line is still maintained.",
+        "fr": "La dernière version 2.x et la 3.0 sont aussi testées : la branche 2.x est toujours maintenue.",
+        "es": "También se prueban la última versión 2.x y la 3.0: la rama 2.x sigue mantenida."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "haystack"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "haystack"
+          }
+        }
+      ]
+    }
+  ]
+}

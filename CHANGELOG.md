@@ -4,6 +4,11 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Connector: ContextForge, IBM's MCP gateway (`contextforge-undenia`), with a strict mode that refuses a tool call whose evidence is not accepted (design 0030, #76).
+- Connector: Haystack pipelines and agents (`undenia-haystack`), a tracer that records generator runs, tool calls and human confirmations, with a strict mode (design 0031, #78).
+
 ## [0.1.1] - 2026-12-29
 
 ### Added

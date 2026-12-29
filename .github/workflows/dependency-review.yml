@@ -52,11 +52,17 @@ jobs:
           # - aiohappyeyeballs (PSF-2.0): its metadata also lists the licenses
           #   quoted in the Python license history it bundles, GPL included;
           # - uri-js (BSD-2-Clause AND BSD-2-Clause-Views, permissive), pulled
-          #   in by eslint through ajv 6, development only.
+          #   in by eslint through ajv 6, development only;
+          # - packages that ContextForge itself installs next to our plugin, not
+          #   distributed by Undenia: pygithub (LGPL-3.0-or-later),
+          #   email-validator (Unlicense) and wcwidth (MIT and HPND).
           allow-dependencies-licenses: >-
             pkg:npm/%40fontsource/geist-mono, pkg:npm/%40fontsource/geist-sans,
             pkg:npm/%40fontsource/instrument-serif,
             pkg:npm/tools/no-sharp,
             pkg:githubactions/Swatinem/rust-cache,
             pkg:pypi/aiohappyeyeballs,
-            pkg:npm/uri-js
+            pkg:npm/uri-js,
+            pkg:pypi/pygithub,
+            pkg:pypi/email-validator,
+            pkg:pypi/wcwidth
