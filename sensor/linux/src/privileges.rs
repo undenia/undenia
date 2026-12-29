@@ -11,6 +11,12 @@
 //! set and sets `no_new_privs`, so that a compromise of the running sensor
 //! does not give its attacker any privilege.
 //!
+//! One exception: before Linux 5.19, a kernel that refuses eBPF to
+//! unprivileged users (the default of most distributions) also refuses them
+//! the maps they already hold. The sensor could then not say which processes
+//! are agents. [`needed_capabilities`] tries, and on those kernels only,
+//! `CAP_BPF` is kept.
+//!
 //! Credentials are per thread at the system-call level: this must run while
 //! the process has a single thread (before the async runtime starts), which
 //! [`drop_privileges`] checks.
@@ -43,6 +49,9 @@ pub enum PrivilegeError {
     /// Capabilities are still present after the drop.
     #[error("capabilities still present after dropping privileges")]
     StillPrivileged,
+    /// This kernel needs `CAP_BPF` to use the maps, and the sensor lacks it.
+    #[error("this kernel only lets a process with CAP_BPF use eBPF maps: start the sensor as root or with CAP_BPF")]
+    MapsNeedBpf,
 }
 
 /// Checks that the loader can run.
@@ -56,6 +65,31 @@ pub fn check_load_capabilities() -> Result<(), PrivilegeError> {
         return Err(PrivilegeError::Missing(missing));
     }
     Ok(())
+}
+
+/// Capabilities the running sensor cannot do without: none, or `CAP_BPF` when
+/// `maps_usable` fails without any capability.
+///
+/// Must run before [`drop_privileges`], in a single-threaded process.
+pub fn needed_capabilities(
+    maps_usable: impl FnOnce() -> bool,
+) -> Result<CapabilitySet, PrivilegeError> {
+    let sys = |what: &'static str| move |e: rustix::io::Errno| PrivilegeError::Sys(what, e.into());
+    let before = rustix::thread::capabilities(None).map_err(sys("capget"))?;
+    let without = CapabilitySets {
+        effective: CapabilitySet::empty(),
+        ..before
+    };
+    rustix::thread::set_capabilities(None, without).map_err(sys("capset"))?;
+    let usable = maps_usable();
+    rustix::thread::set_capabilities(None, before).map_err(sys("capset"))?;
+    if usable {
+        Ok(CapabilitySet::empty())
+    } else if before.permitted.contains(CapabilitySet::BPF) {
+        Ok(CapabilitySet::BPF)
+    } else {
+        Err(PrivilegeError::MapsNeedBpf)
+    }
 }
 
 /// User and group ids from `/etc/passwd`.
@@ -85,12 +119,23 @@ fn thread_count() -> usize {
 
 /// Switches to `user` (uid, gid, supplementary groups) if running as root,
 /// then clears every capability and sets `no_new_privs`.
-pub fn drop_privileges(user: Option<(u32, u32, Vec<u32>)>) -> Result<(), PrivilegeError> {
+pub fn drop_privileges(
+    user: Option<(u32, u32, Vec<u32>)>,
+    keep: CapabilitySet,
+) -> Result<(), PrivilegeError> {
     let n = thread_count();
     if n != 1 {
         return Err(PrivilegeError::Threads(n));
     }
+    // Before Linux 6.4, rustix reads the process parameters in
+    // /proc/self/auxv, which only root can open once the user has changed. It
+    // keeps them after the first read.
+    let _ = rustix::param::page_size();
     let sys = |what: &'static str| move |e: rustix::io::Errno| PrivilegeError::Sys(what, e.into());
+    if !keep.is_empty() {
+        // Otherwise the change of user empties the permitted set.
+        rustix::thread::set_keep_capabilities(true).map_err(sys("keepcaps"))?;
+    }
     if rustix::process::geteuid().is_root() {
         if let Some((uid, gid, groups)) = user {
             let groups: Vec<rustix::process::Gid> = groups
@@ -108,15 +153,16 @@ pub fn drop_privileges(user: Option<(u32, u32, Vec<u32>)>) -> Result<(), Privile
     rustix::thread::set_capabilities(
         None,
         CapabilitySets {
-            effective: CapabilitySet::empty(),
-            permitted: CapabilitySet::empty(),
+            effective: keep,
+            permitted: keep,
             inheritable: CapabilitySet::empty(),
         },
     )
     .map_err(sys("capset"))?;
+    rustix::thread::set_keep_capabilities(false).map_err(sys("keepcaps"))?;
     rustix::thread::set_no_new_privs(true).map_err(sys("no_new_privs"))?;
     let c = rustix::thread::capabilities(None).map_err(sys("capget"))?;
-    if !c.effective.is_empty() || !c.permitted.is_empty() {
+    if c.effective != keep || c.permitted != keep || !c.inheritable.is_empty() {
         return Err(PrivilegeError::StillPrivileged);
     }
     Ok(())

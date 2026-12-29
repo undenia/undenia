@@ -10,6 +10,7 @@ use aya::{Ebpf, EbpfLoader};
 use undenia_sensor_ebpf_common::{LAYOUT_GLOBAL, SENSOR_PID_GLOBAL};
 
 use crate::perf::Companions;
+use crate::source::Processes;
 use crate::tracefs::{read_layout, Tracefs};
 
 /// One program and the tracepoints it attaches to.
@@ -148,8 +149,8 @@ pub struct Probes {
     pub ebpf: Ebpf,
     /// Records.
     pub ring: RingBuf<MapData>,
-    /// Processes tracked by the kernel.
-    pub tracked: BpfHashMap<MapData, u32, u8>,
+    /// Processes the kernel records.
+    pub processes: Processes,
     /// Dropped records per CPU.
     pub drops: PerCpuArray<MapData, u64>,
     /// Perf events that keep the programs running on every CPU.
@@ -281,19 +282,30 @@ pub fn load(
         .map_err(|e| LoadError::Companions(e.to_string()))?;
     let ring = RingBuf::try_from(ebpf.take_map("EVENTS").ok_or(LoadError::Map("EVENTS"))?)
         .map_err(|e| LoadError::Load(e.to_string()))?;
-    let tracked = BpfHashMap::try_from(ebpf.take_map("TRACKED").ok_or(LoadError::Map("TRACKED"))?)
-        .map_err(|e| LoadError::Load(e.to_string()))?;
+    let processes = Processes {
+        tracked: hash_map(&mut ebpf, "TRACKED")?,
+        probation: hash_map(&mut ebpf, "PROBATION")?,
+        cleared: hash_map(&mut ebpf, "CLEARED")?,
+    };
     let drops = PerCpuArray::try_from(ebpf.take_map("DROPS").ok_or(LoadError::Map("DROPS"))?)
         .map_err(|e| LoadError::Load(e.to_string()))?;
     Ok(Probes {
         ebpf,
         ring,
-        tracked,
+        processes,
         drops,
         companions,
         attached,
         skipped,
     })
+}
+
+fn hash_map<K: aya::Pod, V: aya::Pod>(
+    ebpf: &mut Ebpf,
+    name: &'static str,
+) -> Result<BpfHashMap<MapData, K, V>, LoadError> {
+    BpfHashMap::try_from(ebpf.take_map(name).ok_or(LoadError::Map(name))?)
+        .map_err(|e| LoadError::Load(e.to_string()))
 }
 
 /// CPUs that are online now.

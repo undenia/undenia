@@ -23,6 +23,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Fixed
 
+- Linux sensor: it stopped right after its start on kernels before 6.4 (such as 5.15 on Ubuntu 22.04 and 6.1 on Debian 12), and could not follow any agent before 5.19 where eBPF is refused to unprivileged users. On those last kernels it now keeps `CAP_BPF`.
+- Linux sensor: what an agent does in its first instants, before the sensor recognizes it, is recorded, and declared by a `sensor.gap` when it cannot be (design 0045, #189).
 - OpenTelemetry receiver, agentgateway: tool calls keep their argument and result hashes from agentgateway 1.5, name their MCP target as `server`, and failed calls are flagged (#159).
 - OpenTelemetry receiver, OpenLLMetry: `@tool` arguments and results are hashed, MCP tool calls are recorded, LangChain tool calls keep the model's tool call id, and LangGraph's run id is no longer taken for the agent's identity. The Collector filter keeps the new spans: update `undenia.yaml` if you copied it (#159).
 

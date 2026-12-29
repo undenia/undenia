@@ -147,9 +147,14 @@ heuristics can be evaded by renaming a binary.
 
 Only agent processes and their descendants are recorded. The kernel keeps a
 map of tracked processes (agent roots added by userspace when an exec matches
-a rule, descendants added by the kernel at fork) so that file and network
-events of other processes never leave the kernel. Exec events are always
-read, since userspace decides what is an agent.
+a rule, descendants added by the kernel at fork). Exec events are always
+read, since userspace decides what is an agent. Until it has decided (under a
+millisecond on an idle machine), the kernel also passes the file and network
+events of the new process to the sensor, so that an agent is recorded from its
+first instant; the sensor discards those of every other process in memory,
+without storing or sending them. After that, the events of other processes
+never leave the kernel. See
+[design 0045](../../design/0045-linux-agent-first-instant.md).
 
 Limits of this version:
 
@@ -160,10 +165,10 @@ Limits of this version:
   paths through LSM/fentry hooks with `bpf_d_path` are planned for kernels
   with BTF;
 - UDP and DNS names are not captured yet (`dst_host` is absent);
-- an agent is recognized in user space, just after its exec: its file and
-  network events in between (under a millisecond on an idle machine, more
-  under load) are not captured, and no `sensor.gap` declares them. Its
-  descendants are covered from their fork;
+- what an agent does before the sensor recognized it is captured, unless the
+  ring buffer is more than half full (the other half is kept for the agents
+  already known) or the sensor takes more than 10 seconds: a `sensor.gap` then
+  declares how many operations are missing;
 - on Linux 6.19 or later, file operations and exec arguments on a CPU brought
   online after the sensor started are not captured until it restarts; it logs a
   warning (see `src/perf.rs`);
@@ -178,7 +183,9 @@ security component.
 - **Least privilege.** Started as root (or with the capabilities above), it
   reads its keys, binds its local socket, loads and attaches the programs,
   then switches to the `undenia` user, clears every capability set and sets
-  `no_new_privs` before starting any thread. The systemd unit also limits the
+  `no_new_privs` before starting any thread. Before Linux 5.19 only, it keeps
+  `CAP_BPF` when the kernel refuses eBPF to unprivileged users: it could not
+  use its own maps otherwise (`kept` in the log says so). The systemd unit also limits the
   bounding set to `CAP_BPF CAP_PERFMON CAP_SYS_RESOURCE CAP_SETUID CAP_SETGID
   CAP_CHOWN`, makes the file system read-only except its state, and filters
   system calls.
@@ -210,7 +217,7 @@ security component.
 | The agent evades recognition (renamed binary) | Descendants are always followed; cgroup rules and SDK declaration do not rely on names. | Name-only rules can be evaded. |
 | The agent floods to hide activity | Bounded queues and buffer, losses declared with counts. | Declared gaps remain gaps. |
 | Forged SDK events | Kernel peer credentials recorded with each event; allowed kinds only; optional uid allow-list. | A local user in `undenia-sdk` can declare false LLM calls (they are declarations, cross-checked server-side). |
-| Compromise of the running sensor | No capabilities after start, no listening port, `no_new_privs`, systemd sandbox. | The sensor user can read its buffer and in-memory key. |
+| Compromise of the running sensor | No capabilities after start (`CAP_BPF` before Linux 5.19), no listening port, `no_new_privs`, systemd sandbox. | The sensor user can read its buffer and in-memory key. |
 | Tampering with stored evidence | Hash chain and signed checkpoints; journal frames authenticated and bound to their position. | Deletion of the newest, not yet uploaded events is detectable only as a gap or missing heartbeat. |
 
 ## eBPF licensing
@@ -234,3 +241,6 @@ see also [`NOTICE`](../../NOTICE).
   VM or self-hosted runner (root): loads the programs, drives a fake agent,
   checks the recorded events, the privilege drop, tamper detection and that
   `undenia-verify` reports the export INTACT across a restart.
+- [`scripts/vm-test.sh`](scripts/vm-test.sh): boots a given kernel in QEMU with
+  a built sensor (no root needed) and checks what is recorded of agents that
+  act while the sensor cannot run. CI does it on Linux 5.15 and 6.1.

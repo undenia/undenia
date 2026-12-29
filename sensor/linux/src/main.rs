@@ -327,7 +327,7 @@ mod app {
         let loader::Probes {
             ebpf,
             ring,
-            mut tracked,
+            mut processes,
             drops,
             companions,
             ..
@@ -337,7 +337,7 @@ mod app {
         let rules = cfg.rule_set().map_err(e)?;
         let procfs = ProcFs::default();
         let existing = procfs.scan_agents(&rules, me);
-        source::seed_tracked(&mut tracked, existing.iter().map(|x| x.pid));
+        processes.seed(existing.iter().map(|x| x.pid));
         if !existing.is_empty() {
             tracing::info!(
                 processes = existing.len(),
@@ -353,8 +353,9 @@ mod app {
             (Some(_), Some(g)) => vec![g],
             _ => Vec::new(),
         };
-        privileges::drop_privileges(owner.map(|(u, g)| (u, g, groups))).map_err(e)?;
-        tracing::info!(user = %lx.user, "privileges dropped");
+        let keep = privileges::needed_capabilities(|| processes.usable()).map_err(e)?;
+        privileges::drop_privileges(owner.map(|(u, g)| (u, g, groups)), keep).map_err(e)?;
+        tracing::info!(user = %lx.user, kept = ?keep, "privileges dropped");
 
         // 5. Run.
         let rt = tokio::runtime::Builder::new_multi_thread()
@@ -387,7 +388,7 @@ mod app {
             let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
             let asm = Assembler::new(rules, procfs);
             let src = tokio::spawn(source::run(
-                ring, tracked, drops, companions, asm, sender, stop_rx,
+                ring, processes, drops, companions, asm, sender, stop_rx,
             ));
             let reason = wait_for_stop(&running).await;
             tracing::info!(%reason, "stopping");

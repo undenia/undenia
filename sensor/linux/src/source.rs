@@ -5,13 +5,14 @@
 
 use std::time::Duration;
 
-use aya::maps::{HashMap as BpfHashMap, MapData, PerCpuArray, RingBuf};
+use aya::maps::{HashMap as BpfHashMap, MapData, MapError, PerCpuArray, RingBuf};
 use tokio::io::unix::AsyncFd;
 use tokio::sync::watch;
 use undenia_sensor_core::model::Observed;
 use undenia_sensor_core::pipeline::CaptureSender;
+use undenia_sensor_ebpf_common::probation;
 
-use crate::assemble::Assembler;
+use crate::assemble::{Assembler, Output};
 use crate::decode::decode;
 use crate::loader::{online_cpus, total_drops};
 use crate::perf::Companions;
@@ -23,10 +24,63 @@ fn now() -> undenia_sensor_core::undenia_format::Timestamp {
     undenia_sensor_core::ids::now()
 }
 
+/// The kernel's sets of processes.
+pub struct Processes {
+    /// Agent processes.
+    pub tracked: BpfHashMap<MapData, u32, u8>,
+    /// Processes under observation (read only here).
+    pub probation: BpfHashMap<MapData, u32, [u64; 2]>,
+    /// Observations dismissed.
+    pub cleared: BpfHashMap<MapData, u32, u64>,
+}
+
+impl std::fmt::Debug for Processes {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Processes").finish_non_exhaustive()
+    }
+}
+
+impl Processes {
+    /// Whether the kernel lets this process use the maps now.
+    pub fn usable(&self) -> bool {
+        !matches!(self.tracked.get(&0, 0), Err(MapError::SyscallError(_)))
+    }
+
+    /// Applies the decisions taken on one record. Returns how many operations
+    /// of a process just recognized were not recorded.
+    fn apply(&mut self, out: &Output) -> u64 {
+        let mut skipped = 0;
+        if let Some(pid) = out.track {
+            if self.tracked.insert(&pid, &1, 0).is_err() {
+                tracing::warn!(pid, "kernel tracking table full");
+            }
+            skipped = self
+                .probation
+                .get(&pid, 0)
+                .map_or(0, |p| p[probation::SKIPPED]);
+        }
+        if let Some(pid) = out.untrack {
+            let _ = self.tracked.remove(&pid);
+        }
+        if let Some((pid, start)) = out.clear {
+            // Failing only makes the kernel observe the process for longer.
+            let _ = self.cleared.insert(&pid, &start, 0);
+        }
+        skipped
+    }
+
+    /// Adds already-running agent processes to the kernel's tracked set.
+    pub fn seed(&mut self, pids: impl IntoIterator<Item = u32>) {
+        for p in pids {
+            let _ = self.tracked.insert(&p, &1, 0);
+        }
+    }
+}
+
 /// Runs until `shutdown`.
 pub async fn run(
     ring: RingBuf<MapData>,
-    mut tracked: BpfHashMap<MapData, u32, u8>,
+    mut processes: Processes,
     drops: PerCpuArray<MapData, u64>,
     companions: Companions,
     mut assembler: Assembler<ProcFs>,
@@ -52,10 +106,10 @@ pub async fn run(
                     match decode(&item) {
                         Ok(rec) => {
                             let out = assembler.on_record(rec);
-                            if let Some(pid) = out.track {
-                                if tracked.insert(&pid, &1, 0).is_err() {
-                                    tracing::warn!(pid, "kernel tracking table full");
-                                }
+                            let skipped = processes.apply(&out);
+                            if skipped > 0 {
+                                sender.lost(skipped);
+                                tracing::warn!(skipped, "operations of an agent not recorded before it was recognized");
                             }
                             if let Some(c) = out.capture {
                                 if !sender.send(Observed { time: now(), capture: c }) {
@@ -90,15 +144,5 @@ pub async fn run(
             }
             _ = shutdown.changed() => return Ok(()),
         }
-    }
-}
-
-/// Adds already-running agent processes to the kernel's tracked set.
-pub fn seed_tracked(
-    tracked: &mut BpfHashMap<MapData, u32, u8>,
-    pids: impl IntoIterator<Item = u32>,
-) {
-    for p in pids {
-        let _ = tracked.insert(&p, &1, 0);
     }
 }

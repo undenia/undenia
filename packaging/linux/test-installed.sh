@@ -37,9 +37,6 @@ trap 'rm -rf "${work}"' EXIT
 marker="${work}/written-by-the-agent.txt"
 cat > "${work}/claude" <<'AGENT'
 #!/bin/bash
-# The sensor recognizes an agent just after it starts: see the limits in
-# sensor/linux/README.md.
-sleep 0.5
 echo hello > "$1"
 # Every CPU: Linux 7.0 needs perf events on each of them (src/perf.rs).
 for cpu in $(seq 0 $(($(nproc) - 1))); do
