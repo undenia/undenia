@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Aider through undenia-gateway. Copy to ~/.aider.conf.yml (every project) or
+# to .aider.conf.yml at the root of a repository.
+#
+# The key is the gateway token, never a provider key. It stays in the
+# environment: export OPENAI_API_KEY=<gateway token>
+
+# The gateway's OpenAI route: the upstream named "openai" in gateway.yaml.
+openai-api-base: http://127.0.0.1:8787/openai/v1
+
+# Both models take the gateway's route: the "openai/" prefix is what sends
+# them there. The weak model writes the commit messages and the summaries.
+model: openai/gpt-4.1
+weak-model: openai/gpt-4.1-mini
+
+# Aider does not ask for the token counts of a streamed answer. Without
+# streaming the gateway records them; remove this line if you prefer to see
+# the answer as it comes.
+stream: false
+
+# No usage statistics to Aider's analytics provider, no version check.
+analytics-disable: true
+check-update: false

@@ -1,0 +1,43 @@
+{
+  "name": "undenia-voltagent-setup",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Verified setup of VoltAgent for the OTLP receiver of undenia-gateway. Not published.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "node --test --test-force-exit --experimental-test-coverage --test-coverage-include=examples/undenia.ts --test-coverage-lines=90 test/undenia.test.ts"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^3.0.0",
+    "@opentelemetry/exporter-trace-otlp-proto": "^0.219.0",
+    "@opentelemetry/resources": "^2.6.1",
+    "@opentelemetry/sdk-trace-base": "^2.6.1",
+    "@voltagent/core": "^2.0.0",
+    "ai": "^6.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.0",
+    "eslint": "^10.16.0",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.75.0"
+  },
+  "packageManager": "pnpm@10.28.0",
+  "pnpm": {
+    "overrides": {
+      "zod": "^4.6.7",
+      "@opentelemetry/core": "^2.8.0",
+      "uuid": "^11.1.1",
+      "json-schema": "npm:@types/json-schema@7.0.15",
+      "json-schema-typed": "npm:@types/json-schema@7.0.15",
+      "@mymediset/sap-ai-provider": "npm:@types/json-schema@7.0.15"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "key": "voltagent",
+  "title": "VoltAgent",
+  "kind": "setup",
+  "guide": "voltagent",
+  "workflow": "integrations-voltagent.yml",
+  "readme": "integrations/voltagent/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: a file to copy sends the AI SDK spans of VoltAgent agents to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : un fichier à copier envoie les spans AI SDK des agents VoltAgent au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: un archivo para copiar envía los spans AI SDK de los agentes VoltAgent al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "VoltAgent",
+      "package": "@voltagent/core",
+      "registry": "npm",
+      "supported": {
+        "package_json": {
+          "file": "integrations/voltagent/typescript/package.json",
+          "field": "dependencies"
+        }
+      },
+      "lowest": "2.0.0",
+      "locked": "2.11.1",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-voltagent.yml",
+            "pattern": "LOWEST: \"@voltagent/core@(\\S+?)\""
+          }
+        },
+        {
+          "field": "locked",
+          "pnpm_lock": "integrations/voltagent/typescript/pnpm-lock.yaml"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "voltagent"
+          }
+        }
+      ]
+    }
+  ]
+}

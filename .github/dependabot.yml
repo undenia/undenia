@@ -39,6 +39,7 @@ updates:
       - /integrations/mastra
       - /integrations/cline
       - /integrations/strands/typescript
+      - /integrations/voltagent/typescript
     schedule:
       interval: weekly
       day: monday
@@ -83,6 +84,9 @@ updates:
       - /integrations/pydantic-ai
       - /integrations/microsoft-agent-framework
       - /integrations/strands
+      - /integrations/voltagent
+      - /integrations/aider
+      - /integrations/continue
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector

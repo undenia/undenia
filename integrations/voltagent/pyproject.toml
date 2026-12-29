@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+# VoltAgent setup for undenia-gateway's OpenTelemetry receiver (#81).
+# Nothing here is published. The setup is TypeScript (typescript/); this project
+# pins what the tests and the end-to-end check run with (design 0035).
+[project]
+name = "undenia-voltagent-setup"
+version = "0.0.0"
+description = "Tests of the verified VoltAgent setup for the OTLP receiver of undenia-gateway"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+dependencies = ["opentelemetry-proto>=1.38,<2"]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  # Hashes in the tests and the verifier of the end-to-end check.
+  "undenia>=0.1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["gateway: needs the undenia-gateway and undenia-verify binaries (UNDENIA_BIN_DIR)"]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["tests", "e2e", "fixtures"]
+mypy_path = ["tests", "e2e", "../../gateway/tests/otlp/capture"]
+disallow_untyped_decorators = false
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+# The scrubber of the receiver's capture harness, checked with the harness.
+module = ["scrub", "attributes"]
+follow_imports = "silent"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tests", "e2e"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLC0415"]
+# The end-to-end scripts start local processes and use fixed test values.
+"e2e/**" = ["S101", "S105", "S106", "S310", "S603", "S607", "PLC0415"]
+"fixtures/**" = ["E402", "S603", "S607"]
