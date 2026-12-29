@@ -16,14 +16,14 @@
       "name": "smolagents",
       "package": "smolagents",
       "registry": "pypi",
-      "supported": {
-        "pyproject": "integrations/smolagents/pyproject.toml"
-      },
       "lowest": "1.24.0",
-      "locked": {
-        "uv_lock": "integrations/smolagents/uv.lock"
-      },
+      "locked": "1.26.2",
       "canary": "latest",
+      "note": {
+        "en": "smolagents is kept out of uv.lock (it pulls pillow): the tested version is pinned in the workflow.",
+        "fr": "smolagents reste hors d'uv.lock (il installe pillow) : la version testée est fixée dans le workflow.",
+        "es": "smolagents queda fuera de uv.lock (instala pillow): la versión probada se fija en el workflow."
+      },
       "checks": [
         {
           "field": "lowest",
@@ -31,6 +31,10 @@
             "file": ".github/workflows/integrations-smolagents.yml",
             "pattern": "^\\s+smolagents==(\\S+)$"
           }
+        },
+        {
+          "field": "locked",
+          "env": "SMOLAGENTS_TESTED"
         },
         {
           "field": "canary",

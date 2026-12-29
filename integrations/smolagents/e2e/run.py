@@ -25,7 +25,7 @@ result, key or token leaked.
 Usage (from integrations/smolagents, after ``cargo build -p undenia-gateway
 -p undenia-verify`` at the repository root)::
 
-    uv sync --locked
+    uv sync --locked && uv pip install smolagents==1.26.2
     uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
 Exit code 0 when every check passes.

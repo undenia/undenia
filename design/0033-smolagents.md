@@ -18,7 +18,7 @@ Teams building agents with smolagents want to prove afterwards what their agents
 
 | Question | Answer |
 | --- | --- |
-| Releases | smolagents **1.26.2** with instrumentation **0.1.57** (newest, locked); oldest supported **1.24.0** with **0.1.33**, the first release of the instrumentation that records streamed calls |
+| Releases | smolagents **1.26.2** with instrumentation **0.1.57** (newest, tested); oldest supported **1.24.0** with **0.1.33**, the first release of the instrumentation that records streamed calls |
 | Are tool results on the spans? | Yes: `output.value` of the `TOOL` span, with the arguments in `input.value`. Both are hashed |
 | Agent identity | The service name (gap 2) |
 

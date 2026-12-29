@@ -47,7 +47,7 @@ What leaves the process: the spans, content included, over TLS to the gateway, w
 
 ```bash
 cd integrations/smolagents
-uv sync --locked
+uv sync --locked && uv pip install smolagents==1.26.2   # kept out of uv.lock, see pyproject.toml
 uv run --no-sync pytest                      # gateway tests skip without the binaries
 cargo build -p undenia-gateway -p undenia-verify   # from the repository root
 UNDENIA_BIN_DIR=../../target/debug uv run --no-sync pytest -m gateway --no-cov

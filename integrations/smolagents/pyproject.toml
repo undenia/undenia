@@ -10,9 +10,14 @@ version = "0.0.0"
 description = "Verified setup of smolagents for the OTLP receiver of undenia-gateway"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+# smolagents itself (>= 1.24, < 2) is not declared: it pulls pillow, which this
+# repository keeps out of its lock files (MIT-CMU, and an advisory without a
+# fixed release). CI installs smolagents next to the locked environment, at the
+# lowest supported, the tested and the latest version. Same choice as
+# integrations/llamaindex.
 # 0.1.33 is the first instrumentation release that records streamed calls.
 dependencies = [
-  "smolagents[openai]>=1.24,<2",
+  "openai>=1.58",
   "openinference-instrumentation-smolagents>=0.1.33,<1",
   "opentelemetry-sdk>=1.38,<2",
   "opentelemetry-exporter-otlp-proto-http>=1.38,<2",
