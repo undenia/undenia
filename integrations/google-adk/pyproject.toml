@@ -28,7 +28,7 @@ classifiers = [
 ]
 # 1.9.0 is the first ADK release whose plugins get on_model_error_callback and
 # on_tool_error_callback (plugins themselves arrived in 1.7.0).
-dependencies = ["undenia>=0.1.0", "google-adk>=1.9,<3"]
+dependencies = ["undenia>=0.2.0", "google-adk>=1.9,<3"]
 
 [project.urls]
 Homepage = "https://undenia.com"

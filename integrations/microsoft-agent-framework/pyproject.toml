@@ -48,7 +48,7 @@ dev = [
   "mypy>=1.10",
   "agent-framework-openai",
   # Hashes in the tests and the verifier of the end-to-end check.
-  "undenia>=0.1.0",
+  "undenia>=0.2.0",
 ]
 
 [tool.uv.sources]

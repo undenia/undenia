@@ -29,7 +29,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 # Goose itself is a Rust binary, not a dependency: the plugin works with Goose 1.34 or newer.
-dependencies = ["undenia>=0.1.0", "pyyaml>=6"]
+dependencies = ["undenia>=0.2.0", "pyyaml>=6"]
 
 [project.scripts]
 undenia-goose-hooks = "undenia_goose_hooks._cli:main"

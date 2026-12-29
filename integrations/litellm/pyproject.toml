@@ -27,7 +27,7 @@ classifiers = [
   "Typing :: Typed",
 ]
 # 1.107.0 is excluded: it was the compromised LiteLLM release of 21 October 2026.
-dependencies = ["undenia>=0.1.0", "litellm>=1.100,!=1.107.0,<2"]
+dependencies = ["undenia>=0.2.0", "litellm>=1.100,!=1.107.0,<2"]
 
 [project.urls]
 Homepage = "https://undenia.com"
