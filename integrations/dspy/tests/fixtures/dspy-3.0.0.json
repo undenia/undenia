@@ -1,0 +1,488 @@
+{
+ "dspy": "3.0.0",
+ "scenarios": {
+  "agent": [
+   {
+    "attributes": {},
+    "class": "ReAct",
+    "event": "start",
+    "id": "1bf39f787ac34ed89513f358cd8f4e30",
+    "inputs": {},
+    "kind": "module",
+    "parent": null
+   },
+   {
+    "attributes": {},
+    "class": "Predict",
+    "event": "start",
+    "id": "8abfcc73a3c444d8b19157fbc1a46c3b",
+    "inputs": {},
+    "kind": "module",
+    "parent": "1bf39f787ac34ed89513f358cd8f4e30"
+   },
+   {
+    "attributes": {
+     "model": "openai/gpt-4o-mini",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "a743624ffe9b4c6ca570cdb780e6039c",
+    "inputs": {
+     "messages": [
+      {
+       "content": "Your input fields are:\n1. `question` (str): \n2. `trajectory` (str):\nYour output fields are:\n1. `next_thought` (str): \n2. `next_tool_name` (Literal['lookup', 'finish']): \n3. `next_tool_args` (dict[str, Any]):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## trajectory ## ]]\n{trajectory}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## next_tool_name ## ]]\n{next_tool_name}        # note: the value you produce must exactly match (no extra characters) one of: lookup; finish\n\n[[ ## next_tool_args ## ]]\n{next_tool_args}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": true}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        SYSTEM-MARK-4471 you are the payroll desk\n        \n        You are an Agent. In each episode, you will be given the fields `question` as input. And you can see your past trajectory so far.\n        Your goal is to use one or more of the supplied tools to collect any necessary information for producing `answer`.\n        \n        To do this, you will interleave next_thought, next_tool_name, and next_tool_args in each turn, and also when finishing the task.\n        After each tool call, you receive a resulting observation, which gets appended to your trajectory.\n        \n        When writing next_thought, you may reason about the current situation and plan for future steps.\n        When selecting the next_tool_name and its next_tool_args, the tool must be one of:\n        \n        (1) lookup, whose description is <desc>Look up payroll data.</desc>. It takes arguments {'query': {'type': 'string'}}.\n        (2) finish, whose description is <desc>Marks the task as complete. That is, signals that all information for producing the outputs, i.e. `answer`, are now available to be extracted.</desc>. It takes arguments {}.\n        When providing `next_tool_args`, the value inside the field must be in JSON format",
+       "role": "system"
+      },
+      {
+       "content": "[[ ## question ## ]]\nPROMPT-MARK-2290 plan the review of robert\n\n[[ ## trajectory ## ]]\n\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]`, then `[[ ## next_tool_name ## ]]` (must be formatted as a valid Python Literal['lookup', 'finish']), then `[[ ## next_tool_args ## ]]` (must be formatted as a valid Python dict[str, Any]), and then ending with the marker for `[[ ## completed ## ]]`.",
+       "role": "user"
+      }
+     ]
+    },
+    "kind": "lm",
+    "parent": "8abfcc73a3c444d8b19157fbc1a46c3b"
+   },
+   {
+    "cache_hit": null,
+    "error": null,
+    "event": "end",
+    "history": {
+     "response_model": "fake-model-2026",
+     "usage": {
+      "completion_tokens": 7,
+      "completion_tokens_details": null,
+      "prompt_tokens": 11,
+      "prompt_tokens_details": null,
+      "total_tokens": 18
+     }
+    },
+    "id": "a743624ffe9b4c6ca570cdb780e6039c",
+    "kind": "lm",
+    "outputs": [
+     "[[ ## next_thought ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## next_tool_name ## ]]\nlookup\n\n[[ ## next_tool_args ## ]]\n{\"query\": \"ARGUMENT-MARK-5128 robert\"}\n\n[[ ## completed ## ]]"
+    ],
+    "same_object": "outputs"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "8abfcc73a3c444d8b19157fbc1a46c3b",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "attributes": {
+     "name": "lookup"
+    },
+    "class": "Tool",
+    "event": "start",
+    "id": "2f6225b686ee4689acebe2ef39546aa8",
+    "inputs": {
+     "kwargs": {
+      "query": "ARGUMENT-MARK-5128 robert"
+     }
+    },
+    "kind": "tool",
+    "parent": "1bf39f787ac34ed89513f358cd8f4e30"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "2f6225b686ee4689acebe2ef39546aa8",
+    "kind": "tool",
+    "outputs": "RESULT-MARK-6157 robert earns plenty"
+   },
+   {
+    "attributes": {},
+    "class": "Predict",
+    "event": "start",
+    "id": "a2779f0de4a84275ab66338de043bcd0",
+    "inputs": {},
+    "kind": "module",
+    "parent": "1bf39f787ac34ed89513f358cd8f4e30"
+   },
+   {
+    "attributes": {
+     "model": "openai/gpt-4o-mini",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "aae46c9588b74746ad0eff1c5721179d",
+    "inputs": {
+     "messages": [
+      {
+       "content": "Your input fields are:\n1. `question` (str): \n2. `trajectory` (str):\nYour output fields are:\n1. `next_thought` (str): \n2. `next_tool_name` (Literal['lookup', 'finish']): \n3. `next_tool_args` (dict[str, Any]):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## trajectory ## ]]\n{trajectory}\n\n[[ ## next_thought ## ]]\n{next_thought}\n\n[[ ## next_tool_name ## ]]\n{next_tool_name}        # note: the value you produce must exactly match (no extra characters) one of: lookup; finish\n\n[[ ## next_tool_args ## ]]\n{next_tool_args}        # note: the value you produce must adhere to the JSON schema: {\"type\": \"object\", \"additionalProperties\": true}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        SYSTEM-MARK-4471 you are the payroll desk\n        \n        You are an Agent. In each episode, you will be given the fields `question` as input. And you can see your past trajectory so far.\n        Your goal is to use one or more of the supplied tools to collect any necessary information for producing `answer`.\n        \n        To do this, you will interleave next_thought, next_tool_name, and next_tool_args in each turn, and also when finishing the task.\n        After each tool call, you receive a resulting observation, which gets appended to your trajectory.\n        \n        When writing next_thought, you may reason about the current situation and plan for future steps.\n        When selecting the next_tool_name and its next_tool_args, the tool must be one of:\n        \n        (1) lookup, whose description is <desc>Look up payroll data.</desc>. It takes arguments {'query': {'type': 'string'}}.\n        (2) finish, whose description is <desc>Marks the task as complete. That is, signals that all information for producing the outputs, i.e. `answer`, are now available to be extracted.</desc>. It takes arguments {}.\n        When providing `next_tool_args`, the value inside the field must be in JSON format",
+       "role": "system"
+      },
+      {
+       "content": "[[ ## question ## ]]\nPROMPT-MARK-2290 plan the review of robert\n\n[[ ## trajectory ## ]]\n[[ ## thought_0 ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## tool_name_0 ## ]]\nlookup\n\n[[ ## tool_args_0 ## ]]\n{\"query\": \"ARGUMENT-MARK-5128 robert\"}\n\n[[ ## observation_0 ## ]]\nRESULT-MARK-6157 robert earns plenty\n\nRespond with the corresponding output fields, starting with the field `[[ ## next_thought ## ]]`, then `[[ ## next_tool_name ## ]]` (must be formatted as a valid Python Literal['lookup', 'finish']), then `[[ ## next_tool_args ## ]]` (must be formatted as a valid Python dict[str, Any]), and then ending with the marker for `[[ ## completed ## ]]`.",
+       "role": "user"
+      }
+     ]
+    },
+    "kind": "lm",
+    "parent": "a2779f0de4a84275ab66338de043bcd0"
+   },
+   {
+    "cache_hit": null,
+    "error": null,
+    "event": "end",
+    "history": {
+     "response_model": "fake-model-2026",
+     "usage": {
+      "completion_tokens": 7,
+      "completion_tokens_details": null,
+      "prompt_tokens": 11,
+      "prompt_tokens_details": null,
+      "total_tokens": 18
+     }
+    },
+    "id": "aae46c9588b74746ad0eff1c5721179d",
+    "kind": "lm",
+    "outputs": [
+     "[[ ## next_thought ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## next_tool_name ## ]]\nfinish\n\n[[ ## next_tool_args ## ]]\n{}\n\n[[ ## completed ## ]]"
+    ],
+    "same_object": "outputs"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "a2779f0de4a84275ab66338de043bcd0",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "attributes": {
+     "name": "finish"
+    },
+    "class": "Tool",
+    "event": "start",
+    "id": "d25284981f7e4d81a6d46584a55539f0",
+    "inputs": {},
+    "kind": "tool",
+    "parent": "1bf39f787ac34ed89513f358cd8f4e30"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "d25284981f7e4d81a6d46584a55539f0",
+    "kind": "tool",
+    "outputs": "Completed."
+   },
+   {
+    "attributes": {},
+    "class": "ChainOfThought",
+    "event": "start",
+    "id": "e9574063b9ce442892b56196d9aafcd1",
+    "inputs": {},
+    "kind": "module",
+    "parent": "1bf39f787ac34ed89513f358cd8f4e30"
+   },
+   {
+    "attributes": {},
+    "class": "Predict",
+    "event": "start",
+    "id": "50096d94a1de4a2287ccecf6351a1705",
+    "inputs": {},
+    "kind": "module",
+    "parent": "e9574063b9ce442892b56196d9aafcd1"
+   },
+   {
+    "attributes": {
+     "model": "openai/gpt-4o-mini",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "f70c2030ef61442792730980eadea4b6",
+    "inputs": {
+     "messages": [
+      {
+       "content": "Your input fields are:\n1. `question` (str): \n2. `trajectory` (str):\nYour output fields are:\n1. `reasoning` (str): \n2. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## trajectory ## ]]\n{trajectory}\n\n[[ ## reasoning ## ]]\n{reasoning}\n\n[[ ## answer ## ]]\n{answer}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        SYSTEM-MARK-4471 you are the payroll desk",
+       "role": "system"
+      },
+      {
+       "content": "[[ ## question ## ]]\nPROMPT-MARK-2290 plan the review of robert\n\n[[ ## trajectory ## ]]\n[[ ## thought_0 ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## tool_name_0 ## ]]\nlookup\n\n[[ ## tool_args_0 ## ]]\n{\"query\": \"ARGUMENT-MARK-5128 robert\"}\n\n[[ ## observation_0 ## ]]\nRESULT-MARK-6157 robert earns plenty\n\n[[ ## thought_1 ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## tool_name_1 ## ]]\nfinish\n\n[[ ## tool_args_1 ## ]]\n{}\n\n[[ ## observation_1 ## ]]\nCompleted.\n\nRespond with the corresponding output fields, starting with the field `[[ ## reasoning ## ]]`, then `[[ ## answer ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`.",
+       "role": "user"
+      }
+     ]
+    },
+    "kind": "lm",
+    "parent": "50096d94a1de4a2287ccecf6351a1705"
+   },
+   {
+    "cache_hit": null,
+    "error": null,
+    "event": "end",
+    "history": {
+     "response_model": "fake-model-2026",
+     "usage": {
+      "completion_tokens": 7,
+      "completion_tokens_details": null,
+      "prompt_tokens": 11,
+      "prompt_tokens_details": null,
+      "total_tokens": 18
+     }
+    },
+    "id": "f70c2030ef61442792730980eadea4b6",
+    "kind": "lm",
+    "outputs": [
+     "[[ ## reasoning ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## answer ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## completed ## ]]\nANSWER-MARK-7731 the review is on friday"
+    ],
+    "same_object": "outputs"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "50096d94a1de4a2287ccecf6351a1705",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "e9574063b9ce442892b56196d9aafcd1",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "1bf39f787ac34ed89513f358cd8f4e30",
+    "kind": "module",
+    "outputs": null
+   }
+  ],
+  "cached_model_call": [
+   {
+    "attributes": {},
+    "class": "PayrollReview",
+    "event": "start",
+    "id": "9627f86860dd4f889dd6e473d80cc375",
+    "inputs": {},
+    "kind": "module",
+    "parent": null
+   },
+   {
+    "attributes": {},
+    "class": "ChainOfThought",
+    "event": "start",
+    "id": "cb70c10841cc47cf8e64826e23d666e0",
+    "inputs": {},
+    "kind": "module",
+    "parent": "9627f86860dd4f889dd6e473d80cc375"
+   },
+   {
+    "attributes": {},
+    "class": "Predict",
+    "event": "start",
+    "id": "6c0a06d9b9c84189a037fa17168cf53a",
+    "inputs": {},
+    "kind": "module",
+    "parent": "cb70c10841cc47cf8e64826e23d666e0"
+   },
+   {
+    "attributes": {
+     "model": "openai/gpt-4o-mini",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "8aff7c0fc51e4f17be0ca9d4795daea3",
+    "inputs": {
+     "messages": [
+      {
+       "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `reasoning` (str): \n2. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## reasoning ## ]]\n{reasoning}\n\n[[ ## answer ## ]]\n{answer}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        SYSTEM-MARK-4471 you are the payroll desk",
+       "role": "system"
+      },
+      {
+       "content": "[[ ## question ## ]]\nPROMPT-MARK-2290 plan the review of robert\n\nRespond with the corresponding output fields, starting with the field `[[ ## reasoning ## ]]`, then `[[ ## answer ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`.",
+       "role": "user"
+      }
+     ]
+    },
+    "kind": "lm",
+    "parent": "6c0a06d9b9c84189a037fa17168cf53a"
+   },
+   {
+    "cache_hit": null,
+    "error": null,
+    "event": "end",
+    "history": {
+     "response_model": "fake-model-2026",
+     "usage": {}
+    },
+    "id": "8aff7c0fc51e4f17be0ca9d4795daea3",
+    "kind": "lm",
+    "outputs": [
+     "[[ ## reasoning ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## answer ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## completed ## ]]\nANSWER-MARK-7731 the review is on friday"
+    ],
+    "same_object": "outputs"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "6c0a06d9b9c84189a037fa17168cf53a",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "cb70c10841cc47cf8e64826e23d666e0",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "9627f86860dd4f889dd6e473d80cc375",
+    "kind": "module",
+    "outputs": null
+   }
+  ],
+  "failed_model_call": [
+   {
+    "attributes": {
+     "model": "openai/fails",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "02d5de06dde644f5b51a0381b371cb58",
+    "inputs": {
+     "prompt": "hi"
+    },
+    "kind": "lm",
+    "parent": null
+   },
+   {
+    "error": "BadRequestError",
+    "event": "end",
+    "id": "02d5de06dde644f5b51a0381b371cb58",
+    "kind": "lm",
+    "outputs": null
+   }
+  ],
+  "failed_tool_call": [
+   {
+    "attributes": {
+     "name": "broken"
+    },
+    "class": "Tool",
+    "event": "start",
+    "id": "a0dd83b3b5aa476c8d0ed6f4b0216ea8",
+    "inputs": {
+     "kwargs": {
+      "query": "robert"
+     }
+    },
+    "kind": "tool",
+    "parent": null
+   },
+   {
+    "error": "ValueError",
+    "event": "end",
+    "id": "a0dd83b3b5aa476c8d0ed6f4b0216ea8",
+    "kind": "tool",
+    "outputs": null
+   }
+  ],
+  "model_call": [
+   {
+    "attributes": {},
+    "class": "PayrollReview",
+    "event": "start",
+    "id": "d40d55e3349b454d9df542c903022bcc",
+    "inputs": {},
+    "kind": "module",
+    "parent": null
+   },
+   {
+    "attributes": {},
+    "class": "ChainOfThought",
+    "event": "start",
+    "id": "b2740f33979747f3a0e2de664263567e",
+    "inputs": {},
+    "kind": "module",
+    "parent": "d40d55e3349b454d9df542c903022bcc"
+   },
+   {
+    "attributes": {},
+    "class": "Predict",
+    "event": "start",
+    "id": "3db5099471054ad2b055063a1e622cc5",
+    "inputs": {},
+    "kind": "module",
+    "parent": "b2740f33979747f3a0e2de664263567e"
+   },
+   {
+    "attributes": {
+     "model": "openai/gpt-4o-mini",
+     "model_type": "chat"
+    },
+    "class": "LM",
+    "event": "start",
+    "id": "28eac144478d4a4b9d7443cc11859f2b",
+    "inputs": {
+     "messages": [
+      {
+       "content": "Your input fields are:\n1. `question` (str):\nYour output fields are:\n1. `reasoning` (str): \n2. `answer` (str):\nAll interactions will be structured in the following way, with the appropriate values filled in.\n\n[[ ## question ## ]]\n{question}\n\n[[ ## reasoning ## ]]\n{reasoning}\n\n[[ ## answer ## ]]\n{answer}\n\n[[ ## completed ## ]]\nIn adhering to this structure, your objective is: \n        SYSTEM-MARK-4471 you are the payroll desk",
+       "role": "system"
+      },
+      {
+       "content": "[[ ## question ## ]]\nPROMPT-MARK-2290 plan the review of robert\n\nRespond with the corresponding output fields, starting with the field `[[ ## reasoning ## ]]`, then `[[ ## answer ## ]]`, and then ending with the marker for `[[ ## completed ## ]]`.",
+       "role": "user"
+      }
+     ]
+    },
+    "kind": "lm",
+    "parent": "3db5099471054ad2b055063a1e622cc5"
+   },
+   {
+    "cache_hit": null,
+    "error": null,
+    "event": "end",
+    "history": {
+     "response_model": "fake-model-2026",
+     "usage": {
+      "completion_tokens": 7,
+      "completion_tokens_details": null,
+      "prompt_tokens": 11,
+      "prompt_tokens_details": null,
+      "total_tokens": 18
+     }
+    },
+    "id": "28eac144478d4a4b9d7443cc11859f2b",
+    "kind": "lm",
+    "outputs": [
+     "[[ ## reasoning ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## answer ## ]]\nANSWER-MARK-7731 the review is on friday\n\n[[ ## completed ## ]]\nANSWER-MARK-7731 the review is on friday"
+    ],
+    "same_object": "outputs"
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "3db5099471054ad2b055063a1e622cc5",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "b2740f33979747f3a0e2de664263567e",
+    "kind": "module",
+    "outputs": null
+   },
+   {
+    "error": null,
+    "event": "end",
+    "id": "d40d55e3349b454d9df542c903022bcc",
+    "kind": "module",
+    "outputs": null
+   }
+  ]
+ }
+}

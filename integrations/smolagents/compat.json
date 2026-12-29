@@ -1,0 +1,83 @@
+{
+  "key": "smolagents",
+  "title": "smolagents",
+  "kind": "setup",
+  "guide": "smolagents",
+  "workflow": "integrations-smolagents.yml",
+  "readme": "integrations/smolagents/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: the OpenInference spans of smolagents go to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les spans OpenInference de smolagents vont au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: los spans OpenInference de smolagents van al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "smolagents",
+      "package": "smolagents",
+      "registry": "pypi",
+      "lowest": "1.24.0",
+      "locked": "1.26.2",
+      "canary": "latest",
+      "note": {
+        "en": "smolagents is kept out of uv.lock (it pulls pillow): the tested version is pinned in the workflow.",
+        "fr": "smolagents reste hors d'uv.lock (il installe pillow) : la version testée est fixée dans le workflow.",
+        "es": "smolagents queda fuera de uv.lock (instala pillow): la versión probada se fija en el workflow."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-smolagents.yml",
+            "pattern": "^\\s+smolagents==(\\S+)$"
+          }
+        },
+        {
+          "field": "locked",
+          "env": "SMOLAGENTS_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "smolagents"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenInference smolagents instrumentation",
+      "package": "openinference-instrumentation-smolagents",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/smolagents/pyproject.toml"
+      },
+      "lowest": "0.1.33",
+      "locked": {
+        "uv_lock": "integrations/smolagents/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "0.1.33 is the first release that records streamed calls.",
+        "fr": "0.1.33 est la première version qui enregistre les appels en streaming.",
+        "es": "0.1.33 es la primera versión que registra las llamadas en streaming."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-smolagents.yml",
+            "pattern": "^\\s+openinference\\-instrumentation\\-smolagents==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "smolagents"
+          }
+        }
+      ]
+    }
+  ]
+}

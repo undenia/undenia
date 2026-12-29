@@ -1,0 +1,68 @@
+{
+  "openinference.instrumentation.smolagents openinference:AGENT": {
+    "attributes": [
+      "input.value",
+      "llm.token_count.completion",
+      "llm.token_count.prompt",
+      "llm.token_count.total",
+      "openinference.span.kind",
+      "output.value",
+      "smolagents.max_steps",
+      "smolagents.tools_names"
+    ],
+    "events": []
+  },
+  "openinference.instrumentation.smolagents openinference:CHAIN": {
+    "attributes": [
+      "input.value",
+      "openinference.span.kind",
+      "output.value"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "openinference.instrumentation.smolagents openinference:LLM": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "llm.input_messages.N.message.contents.N.message_content.text",
+      "llm.input_messages.N.message.contents.N.message_content.type",
+      "llm.input_messages.N.message.role",
+      "llm.invocation_parameters",
+      "llm.model_name",
+      "llm.output_messages.N.message.contents.N.message_content.text",
+      "llm.output_messages.N.message.contents.N.message_content.type",
+      "llm.output_messages.N.message.role",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.arguments",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.name",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.id",
+      "llm.provider",
+      "llm.system",
+      "llm.token_count.completion",
+      "llm.token_count.prompt",
+      "llm.token_count.total",
+      "llm.tools.N.tool.json_schema",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "openinference.instrumentation.smolagents openinference:TOOL": {
+    "attributes": [
+      "input.value",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value",
+      "tool.description",
+      "tool.name",
+      "tool.parameters"
+    ],
+    "events": [
+      "exception"
+    ]
+  }
+}

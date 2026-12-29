@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: Apache-2.0
+# Agno (integrations/agno): the documented setup that sends the
+# OpenInference spans of Agno to undenia-gateway's OTLP receiver (#80,
+# design 0034). Lint, mapping checks, in-process and failure-isolation tests on
+# the lowest, locked and latest releases, and the end-to-end chain Agno →
+# undenia-gateway → verified export. Runs weekly too: captures the spans of
+# the latest releases and fails when their attributes change.
+name: Agno setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/agno/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-agno.yml"
+  pull_request:
+    paths:
+      - "integrations/agno/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-agno.yml"
+  schedule:
+    - cron: "47 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # Lowest supported releases.
+  LOWEST: >-
+    agno==2.7.2
+    openinference-instrumentation-agno==1.0.14
+    opentelemetry-sdk==1.46.2
+    opentelemetry-exporter-otlp-proto-http==1.46.2
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/agno
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, agno ${{ matrix.agno }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            agno: lowest
+          # Versions in uv.lock, oldest and newest supported Python.
+          - python: "3.11"
+            agno: locked
+          - python: "3.13"
+            agno: locked
+          # Newest releases (weekly canary).
+          - python: "3.13"
+            agno: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          AGNO: ${{ matrix.agno }}
+        run: |
+          uv sync --locked
+          case "$AGNO" in
+            locked) ;;
+            lowest)
+              read -ra pins <<< "$LOWEST"
+              uv pip install "${pins[@]}" ;;
+            latest)
+              uv pip install --upgrade agno openinference-instrumentation-agno openai \
+                opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show agno openinference-instrumentation-agno opentelemetry-sdk openai \
+            | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the locked releases; other releases are covered by the tests.
+        if: matrix.agno == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+
+  fixtures:
+    name: captured spans${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && ', latest releases' || '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Committed fixtures hold no content
+        run: uv run --no-sync python ../../gateway/tests/otlp/capture/scrub.py check tests/fixtures/*/
+      - name: Capture the latest releases and compare
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        env:
+          OUT: ${{ runner.temp }}/latest
+        run: uv run --no-sync python fixtures/capture.py latest --out "$OUT" --compare 3.3.6
+
+  e2e:
+    name: end to end (agno ${{ matrix.agno }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        agno: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        env:
+          AGNO: ${{ matrix.agno }}
+        run: |
+          uv sync --locked
+          case "$AGNO" in
+            locked) ;;
+            lowest)
+              read -ra pins <<< "$LOWEST"
+              uv pip install "${pins[@]}" ;;
+            latest)
+              uv pip install --upgrade agno openinference-instrumentation-agno openai \
+                opentelemetry-sdk opentelemetry-exporter-otlp-proto-http ;;
+          esac
+          uv pip show agno openinference-instrumentation-agno opentelemetry-sdk openai \
+            | grep -i -E '^(name|version)'
+      - name: Gateway tests (fixtures replay, live run, no-leak property)
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway --no-cov
+      - name: End to end (app and example)
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, fixtures, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Agno setup: weekly run failed"
+          gh label create "connector: agno" -R "$REPO" --color 1d76db 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "connector: agno" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: agno" --label bug \
+              --body "The weekly run against the latest Agno releases failed: $RUN_URL"
+          fi

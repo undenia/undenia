@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Connector: ContextForge, IBM's MCP gateway (`contextforge-undenia`), with a strict mode that refuses a tool call whose evidence is not accepted (design 0030, #76).
 - Connector: Haystack pipelines and agents (`undenia-haystack`), a tracer that records generator runs, tool calls and human confirmations, with a strict mode (design 0031, #78).
+- Connector: DSPy programs (`dspy-undenia`), a callback that records language model calls, tool calls and answers taken from DSPy's cache (design 0032, #82).
+- Verified OpenTelemetry setups for smolagents (design 0033, #79) and Agno (design 0034, #80): their OpenInference spans, sent to the gateway's receiver.
 
 ## [0.1.1] - 2026-12-29
 
