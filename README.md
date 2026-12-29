@@ -65,7 +65,7 @@ sed '3d' valid-chain.jsonl > edited.jsonl
 
 Then record your own agent: [installation](https://docs.undenia.com/next/en/getting-started/installation/) and [first run](https://docs.undenia.com/next/en/getting-started/first-run/). What to expect today:
 
-- **Linux**: full capture with eBPF. Use 0.1.1 or later: the 0.1.0 archive lacks the eBPF program and its sensor does not start.
+- **Linux**: full capture with eBPF. Use 0.1.2 or later: the 0.1.0 sensor does not start, and the 0.1.1 sensor stops right after its start on kernels before 6.4 (Ubuntu 22.04, Debian 12).
 - **Windows**: capture with ETW. The installer is not signed yet, so Windows shows a warning.
 - **macOS**: partial capture, marked as such in the evidence. The package is not signed or notarized yet.
 
