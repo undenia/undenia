@@ -13,7 +13,7 @@ Le capteur tourne comme service système. Il a besoin des droits d'administrateu
 | --- | --- | --- |
 | Windows 10 et 11 (x64) | MSI | Lancer `undenia-sensor-<version>-x64.msi` |
 | macOS 13 ou ultérieur | PKG | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
-| Linux (noyau 5.8 ou ultérieur) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` ou `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
+| Linux (noyau 5.8 et glibc 2.34, ou ultérieurs) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` ou `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
 | Kubernetes | Chart Helm | `helm install undenia undenia/sensor` (voir [Kubernetes](/fr/guides/kubernetes/)) |
 
 ## Lancez vos agents sans droits d'administrateur
