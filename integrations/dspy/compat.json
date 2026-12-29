@@ -1,0 +1,66 @@
+{
+  "key": "dspy",
+  "title": "DSPy",
+  "kind": "connector",
+  "guide": "dspy",
+  "workflow": "integrations-dspy.yml",
+  "packages": [
+    {
+      "name": "dspy-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-dspy-v",
+      "readme": "integrations/dspy/README.md",
+      "runtimes": {
+        "python": [
+          "3.11",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "DSPy",
+      "package": "dspy",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/dspy/pyproject.toml"
+      },
+      "lowest": "3.0.0",
+      "locked": {
+        "uv_lock": "integrations/dspy/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "The newest 3.4 release is tested too: it still calls the providers through LiteLLM.",
+        "fr": "La dernière version 3.4 est aussi testée : elle appelle encore les fournisseurs à travers LiteLLM.",
+        "es": "También se prueba la última versión 3.4: todavía llama a los proveedores a través de LiteLLM."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "dspy"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "dspy"
+          }
+        }
+      ]
+    }
+  ]
+}

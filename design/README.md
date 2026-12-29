@@ -37,3 +37,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0024 | [Cline connector](0024-cline-connector.md) | Draft |
 | 0030 | [ContextForge connector](0030-contextforge-connector.md) | Draft |
 | 0031 | [Haystack connector](0031-haystack-connector.md) | Draft |
+| 0032 | [DSPy connector](0032-dspy-connector.md) | Draft |
