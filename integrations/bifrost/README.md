@@ -10,7 +10,7 @@ There is **nothing to install**: one block of configuration. Guide: [docs.undeni
 | --- | --- | --- |
 | Bifrost | 2.0 and later | 2.0.0, 2.10.0, latest |
 
-Needs an `undenia-gateway` later than 0.1.1.
+Needs `undenia-gateway` 0.1.2 or later.
 
 ## Contents
 

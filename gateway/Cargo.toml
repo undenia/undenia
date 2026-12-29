@@ -1,6 +1,6 @@
 [package]
 name = "undenia-gateway"
-version = "0.1.1"
+version = "0.1.2"
 description = "LLM and MCP gateway that records every model and tool call as Undenia evidence and enforces tool policies"
 readme = "README.md"
 keywords = ["audit", "llm", "mcp", "proxy", "evidence"]

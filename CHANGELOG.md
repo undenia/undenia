@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-30
+
 ### Added
 
 - Connector: ContextForge, IBM's MCP gateway (`contextforge-undenia`), with a strict mode that refuses a tool call whose evidence is not accepted (design 0030, #76).

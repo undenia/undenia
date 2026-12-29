@@ -257,7 +257,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor-ebpf"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
  "aya-ebpf",
  "undenia-sensor-ebpf-common",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor-ebpf-common"
-version = "0.1.1"
+version = "0.1.2"
 
 [[package]]
 name = "unicode-ident"

@@ -5,7 +5,7 @@ description: Record every model call and MCP tool call that goes through Bifrost
 
 [Bifrost](https://github.com/maximhq/bifrost) is a gateway in front of model providers and MCP servers. Its OpenTelemetry plugin describes every call it makes. Send those spans to `undenia-gateway`'s [OpenTelemetry receiver](/en/guides/otel/): each model call becomes an `llm.request` and an `llm.response` event, each MCP tool call an `mcp.call` and an `mcp.result` event, chained and signed by the gateway. Prompts, answers, tool arguments and results are reduced to SHA-256 hashes when they reach the gateway.
 
-There is nothing to install, and your agents do not change. Tested with the official image of Bifrost 2.0.0 and 2.10.0, and with the latest release every week. You need an `undenia-gateway` later than 0.1.1.
+There is nothing to install, and your agents do not change. Tested with the official image of Bifrost 2.0.0 and 2.10.0, and with the latest release every week. You need `undenia-gateway` 0.1.2 or later.
 
 ## Setup
 

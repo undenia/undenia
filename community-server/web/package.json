@@ -1,6 +1,6 @@
 {
   "name": "@undenia/community-web",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "private": true,
   "description": "Web interface of the Undenia Community server, embedded in the undenia-server binary.",
   "license": "Apache-2.0",
