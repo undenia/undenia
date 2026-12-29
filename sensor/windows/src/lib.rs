@@ -13,6 +13,7 @@
 //! - [`paths`]: NT device paths to Win32 paths;
 //! - [`cmdline`]: Windows command-line splitting;
 //! - [`config`]: Windows defaults and the `[windows]` section;
+//! - [`control`]: administration requests (`enroll`, `pubkey`) to the service;
 //! - [`keystore`]: protected key file format and the protector abstraction;
 //! - [`security`]: security descriptors of files, pipe and service;
 //! - [`driver_proto`]: messages of the minifilter driver;
@@ -20,7 +21,7 @@
 //!   optional driver at start and supervision when it goes away.
 //!
 //! The [`windows`] module (Windows only) holds the system bindings: ETW
-//! session, DPAPI/TPM protectors, ACLs, SDK named pipe, minifilter port and
+//! session, DPAPI/TPM protectors, ACLs, SDK and control pipes, minifilter port and
 //! the service itself. It is the only place with `unsafe` code; each block
 //! documents why it is sound.
 
@@ -30,6 +31,7 @@
 pub mod capture_mode;
 pub mod cmdline;
 pub mod config;
+pub mod control;
 pub mod decode;
 pub mod driver_proto;
 pub mod error;

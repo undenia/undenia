@@ -7,9 +7,28 @@ sidebar:
 
 Le capteur Linux utilise eBPF, qui s'exécute dans le noyau du nœud. Un capteur par nœud voit tous les conteneurs de ce nœud : le capteur est donc déployé sous forme de DaemonSet.
 
+Chaque nœud a son propre capteur, son identité et sa clé de signature : il lui faut donc son propre jeton d'enrôlement à usage unique. Créez un jeton par nœud, rangez-les dans un Secret dont les clés sont les noms des nœuds, puis installez le chart :
+
 ```bash
-helm repo add undenia https://undenia.github.io/helm-charts
-helm install undenia undenia/sensor -n undenia-system --create-namespace
+kubectl create namespace undenia-sensor
+kubectl -n undenia-sensor create secret generic undenia-enroll-tokens \
+  --from-literal=node-a=und_enr_… --from-literal=node-b=und_enr_…
+
+helm install undenia-sensor oci://ghcr.io/undenia/charts/undenia-sensor \
+  --namespace undenia-sensor \
+  --set upload.mode=platform --set ingest.endpoint=ingest.undenia.com:443 \
+  --set enrollment.enabled=true --set enrollment.url=https://api.undenia.com \
+  --set enrollment.existingSecret=undenia-enroll-tokens
+```
+
+Avec un serveur communautaire auto-hébergé, indiquez `upload.mode=community`, les adresses de votre serveur et son autorité de certification : voir la [documentation du chart](https://github.com/undenia/helm-charts/tree/main/charts/undenia-sensor#enrolment). La passerelle et le serveur communautaire ont [leurs propres charts](https://github.com/undenia/helm-charts).
+
+Les images (`ghcr.io/undenia/sensor`, `gateway` et `community-server`) sont publiées pour x86-64 et ARM64 à partir de la version 0.1.1. Elles sont signées avec Cosign :
+
+```bash
+cosign verify ghcr.io/undenia/sensor:0.1.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/undenia/undenia/.github/workflows/release.yml@refs/tags/v0.1.1
 ```
 
 Les événements sont enrichis avec le pod, l'espace de noms, les labels et le compte de service.

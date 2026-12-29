@@ -13,6 +13,9 @@
 #       LLVM_PREFIX=/path/to/llvm cargo install bpf-linker \
 #         --no-default-features --features llvm-<major>
 #
+# UNDENIA_EBPF_TOOLCHAIN selects another toolchain than "nightly" (releases
+# pin a dated one).
+#
 # Usage: build-ebpf.sh [output path]
 # Prints the path of the object. Pass it to the userspace build with
 #   UNDENIA_EBPF_OBJECT=<path> cargo build --release -p undenia-sensor --features embed-bpf
@@ -27,7 +30,7 @@ command -v bpf-linker >/dev/null || { echo "bpf-linker not found (see the header
 
 (
   cd "${crate}"
-  CARGO_TARGET_DIR="${target_dir}" cargo +nightly build --release --locked
+  CARGO_TARGET_DIR="${target_dir}" cargo "+${UNDENIA_EBPF_TOOLCHAIN:-nightly}" build --release --locked
 )
 mkdir -p "$(dirname "${out}")"
 install -m 0644 "${target_dir}/bpfel-unknown-none/release/undenia-sensor-ebpf" "${out}"

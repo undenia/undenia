@@ -53,7 +53,7 @@ from fake_provider import ANSWER, _Handler  # type: ignore[import-not-found]  # 
 from hermes_runner import HermesHome  # type: ignore[import-not-found]  # noqa: E402
 
 PROMPT_TEXT = "PROMPT-MARK-6620 summarise the payroll of alice"
-FILE_TEXT = "FILE-MARK-3391 salary table of bob"
+FILE_TEXT = "FILE-MARK-3391 salary table of robert"
 PROVIDER_KEY = "provider-key-TEST-0002"
 PROFILE = "e2e-coder"
 
@@ -356,7 +356,7 @@ sink:
         "name from the prompt": "alice",
         "answer": ANSWER,
         "file content": FILE_TEXT,
-        "name from the file": "bob",
+        "name from the file": "robert",
         "file path": str(secret_file),
         "provider key": PROVIDER_KEY,
         "gateway token": token,

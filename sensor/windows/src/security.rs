@@ -11,6 +11,7 @@
 //! | `…\state` (sensor id) | SYSTEM full, Administrators read |
 //! | `…\state\keys`, `…\state\buffer` | SYSTEM only | full |
 //! | SDK pipe | SYSTEM, Administrators, allowed SIDs | read/write data, no instance creation; network logons denied |
+//! | Control pipe | SYSTEM, Administrators | read/write data, no instance creation; network logons denied |
 //! | Service object | SYSTEM full; Administrators query, start, stop, read; Interactive users query status |
 //!
 //! [`dacl_grants_only`] checks an existing descriptor before a secret is
@@ -24,6 +25,11 @@ pub const SDDL_STATE_DIR: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FRFX;;;BA)";
 pub const SDDL_PRIVATE: &str = "D:P(A;OICI;FA;;;SY)";
 /// Export directory (`upload.mode = "file"`): administrators read exports.
 pub const SDDL_EXPORT_DIR: &str = "D:P(A;OICI;FA;;;SY)(A;OICI;FRFX;;;BA)";
+
+/// Control pipe (`enroll`, `pubkey`): SYSTEM serves, Administrators read and
+/// write data without the right to create an instance
+/// ([`PIPE_CLIENT_RIGHTS`]); network logons denied.
+pub const SDDL_CONTROL_PIPE: &str = "D:P(D;;GA;;;NU)(A;;GA;;;SY)(A;;0x00100083;;;BA)";
 
 /// Service object DACL (applied with `sc.exe sdset` or the installer):
 /// SYSTEM full control; Administrators query config/status, start, stop,

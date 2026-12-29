@@ -14,6 +14,7 @@ use undenia_sensor_core::keys::{CheckpointSigner, FileSigner};
 use undenia_sensor_core::runtime::{self, Secrets, StartArgs};
 
 use super::acl;
+use super::control::{self, ControlContext};
 use super::driver::{self, DriverPort, PortProbe};
 use super::etw::EtwSession;
 use super::eventlog::{self, EventLog};
@@ -205,6 +206,17 @@ pub async fn run(
     let sensor = runtime::load_identity(&cfg.core, true)?;
     let secrets = load_secrets(&cfg, &folders)?;
     let public_key = secrets.signer.public_key().to_b64();
+    let control_ctx = ControlContext {
+        sensor,
+        signer: secrets.signer.clone(),
+        host: cfg
+            .core
+            .sensor
+            .host
+            .clone()
+            .unwrap_or_else(runtime::hostname),
+        tls_dir: cfg.core.sensor.state_dir.join("tls"),
+    };
     let transport = runtime::build_transport(&cfg.core, sensor)?;
     let listeners = runtime::bind_listeners(&cfg.core)?;
 
@@ -351,6 +363,22 @@ pub async fn run(
         }
     }
 
+    // Administration pipe. Capture does not depend on it: a name already
+    // taken is reported, and the commands refuse to talk to another process.
+    let mut control_task = None;
+    match control::bind() {
+        Ok(b) => {
+            control_task = Some(tokio::spawn(control::serve(
+                b,
+                control_ctx,
+                pipe_stop.subscribe(),
+            )));
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, "control pipe not available: enroll and pubkey will not work");
+        }
+    }
+
     if let Some(l) = &log {
         l.info(
             eventlog::ID_STARTED,
@@ -424,6 +452,9 @@ pub async fn run(
     etw.stop();
     let _ = pipe_stop.send(true);
     if let Some(t) = pipe_task {
+        let _ = tokio::time::timeout(Duration::from_secs(5), t).await;
+    }
+    if let Some(t) = control_task {
         let _ = tokio::time::timeout(Duration::from_secs(5), t).await;
     }
     if let Some(p) = port {

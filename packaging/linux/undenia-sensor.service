@@ -30,7 +30,11 @@ Environment=UNDENIA_LOG=info
 User=root
 CapabilityBoundingSet=CAP_BPF CAP_PERFMON CAP_SYS_RESOURCE CAP_SETUID CAP_SETGID CAP_CHOWN
 AmbientCapabilities=
-NoNewPrivileges=yes
+# Not here: systemd removes CAP_SETUID from the permitted set before it
+# executes a root service, and with no_new_privs the kernel does not give it
+# back, so the sensor could not switch user. The sensor sets no_new_privs
+# itself when it drops its privileges, and refuses to run if that fails.
+NoNewPrivileges=no
 LimitMEMLOCK=infinity
 
 # File system: read-only except the state and runtime directories.

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Images published with each release: ghcr.io/undenia/{sensor,gateway,
+# community-server}. They hold the binaries of the release archives, not a
+# second build, and run nothing while building, so both architectures are
+# assembled on one machine. Use packaging/container/build-images.sh, which
+# prepares the build context.
+#
+# To build an image from source, see Dockerfile.sensor, gateway/Dockerfile
+# and community-server/Dockerfile.
+
+# Pinned by digest (multi-arch index, resolved 2026-12-08); same image as
+# community-server/Dockerfile. glibc 2.41: the release binaries are linked on
+# Ubuntu 24.04 (glibc 2.39).
+# distroless/cc-debian13:nonroot
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS base
+ARG VERSION
+ARG REVISION
+LABEL org.opencontainers.image.source="https://github.com/undenia/undenia" \
+      org.opencontainers.image.version="${VERSION}" \
+      org.opencontainers.image.revision="${REVISION}" \
+      org.opencontainers.image.licenses="Apache-2.0"
+COPY doc/ /usr/share/doc/undenia/
+
+FROM base AS sensor
+ARG TARGETARCH
+LABEL org.opencontainers.image.title="undenia-sensor" \
+      org.opencontainers.image.description="Undenia sensor for Linux (eBPF)" \
+      org.opencontainers.image.licenses="Apache-2.0 AND GPL-2.0-only"
+COPY GPL-2.0-only.txt /usr/share/doc/undenia/
+COPY --chmod=0755 ${TARGETARCH}/undenia-sensor /usr/bin/undenia-sensor
+COPY sensor.toml /etc/undenia/sensor.toml
+# uid 0 is needed only until the programs are loaded: the sensor then
+# switches to 65532 ([platform] user = "nonroot") and drops every capability.
+USER 0:0
+ENTRYPOINT ["/usr/bin/undenia-sensor"]
+CMD ["--config", "/etc/undenia/sensor.toml", "run"]
+
+FROM base AS gateway
+ARG TARGETARCH
+LABEL org.opencontainers.image.title="undenia-gateway" \
+      org.opencontainers.image.description="Undenia gateway for LLM and MCP traffic" \
+      io.modelcontextprotocol.server.name="io.github.undenia/undenia-gateway"
+COPY --chmod=0755 ${TARGETARCH}/undenia-gateway /usr/local/bin/undenia-gateway
+# Owned by the runtime user, so that a fresh named volume is writable.
+COPY --chown=65532:65532 --chmod=0750 empty/ /var/lib/undenia-gateway/
+USER 65532:65532
+# 8787: agents (LLM and MCP proxy). 8788: administration (approvals).
+EXPOSE 8787 8788
+VOLUME ["/var/lib/undenia-gateway"]
+ENTRYPOINT ["/usr/local/bin/undenia-gateway"]
+CMD ["serve", "--config", "/etc/undenia/gateway.yaml"]
+
+FROM base AS community-server
+ARG TARGETARCH
+LABEL org.opencontainers.image.title="undenia-community-server" \
+      org.opencontainers.image.description="Undenia self-hosted server and dashboard"
+COPY --chmod=0755 ${TARGETARCH}/undenia-server /usr/local/bin/undenia-server
+COPY config.toml /etc/undenia/config.toml
+COPY --chown=65532:65532 --chmod=0700 empty/ /var/lib/undenia/
+USER 65532:65532
+VOLUME ["/var/lib/undenia"]
+EXPOSE 8443 7443
+ENTRYPOINT ["/usr/local/bin/undenia-server", "--config", "/etc/undenia/config.toml"]
+CMD ["serve"]

@@ -10,12 +10,12 @@
 mode = "file"
 dir = 'C:\ProgramData\Undenia\export'
 
-# Platform example (certificates issued at enrollment):
+# Platform example (certificates written by `undenia-sensor.exe enroll`):
 # mode = "platform"
 # endpoint = "https://ingest.example.com:443"
-# ca_file = 'C:\ProgramData\Undenia\state\keys\ca.pem'
-# cert_file = 'C:\ProgramData\Undenia\state\keys\client.pem'
-# key_file = 'C:\ProgramData\Undenia\state\keys\client.key'
+# ca_file = 'C:\ProgramData\Undenia\state\tls\ca.crt'
+# cert_file = 'C:\ProgramData\Undenia\state\tls\client.crt'
+# key_file = 'C:\ProgramData\Undenia\state\tls\client.key'
 
 [windows]
 # "auto" (TPM 2.0 when present, else DPAPI), "tpm" or "dpapi".

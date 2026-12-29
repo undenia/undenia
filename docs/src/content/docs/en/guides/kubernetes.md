@@ -7,9 +7,28 @@ sidebar:
 
 The Linux sensor uses eBPF, which runs in the node's kernel. One sensor per node sees every container on it, so the sensor is deployed as a DaemonSet.
 
+Every node has its own sensor, identity and signing key, so each one needs its own single-use enrolment token. Create one token per node, store them in one Secret with the node names as keys, then install the chart:
+
 ```bash
-helm repo add undenia https://undenia.github.io/helm-charts
-helm install undenia undenia/sensor -n undenia-system --create-namespace
+kubectl create namespace undenia-sensor
+kubectl -n undenia-sensor create secret generic undenia-enroll-tokens \
+  --from-literal=node-a=und_enr_… --from-literal=node-b=und_enr_…
+
+helm install undenia-sensor oci://ghcr.io/undenia/charts/undenia-sensor \
+  --namespace undenia-sensor \
+  --set upload.mode=platform --set ingest.endpoint=ingest.undenia.com:443 \
+  --set enrollment.enabled=true --set enrollment.url=https://api.undenia.com \
+  --set enrollment.existingSecret=undenia-enroll-tokens
+```
+
+With a self-hosted community server, set `upload.mode=community`, your server's addresses and its CA: see the [chart's documentation](https://github.com/undenia/helm-charts/tree/main/charts/undenia-sensor#enrolment). The gateway and the community server have [their own charts](https://github.com/undenia/helm-charts).
+
+The images (`ghcr.io/undenia/sensor`, `gateway` and `community-server`) are published for x86-64 and ARM64 from version 0.1.1. They are signed with Cosign:
+
+```bash
+cosign verify ghcr.io/undenia/sensor:0.1.1 \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/undenia/undenia/.github/workflows/release.yml@refs/tags/v0.1.1
 ```
 
 Events are enriched with the pod, namespace, labels and service account.

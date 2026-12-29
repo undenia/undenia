@@ -3979,7 +3979,7 @@ checksum = "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94"
 
 [[package]]
 name = "undenia-format"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.23.1",
  "ed25519-dalek",
@@ -3993,7 +3993,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-gateway"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aes-gcm",
  "axum",
@@ -4036,10 +4036,11 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "aya",
  "clap",
+ "libc",
  "proptest",
  "rustix",
  "serde",
@@ -4056,7 +4057,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor-core"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.23.1",
  "chacha20poly1305",
@@ -4087,11 +4088,11 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor-ebpf-common"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "undenia-sensor-macos"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "core-foundation-sys",
@@ -4113,7 +4114,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-sensor-windows"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "ed25519-dalek",
  "ferrisetw",
@@ -4135,7 +4136,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-server"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "argon2",
  "axum",
@@ -4181,7 +4182,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-verify"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "clap",
  "serde_json",
@@ -4190,7 +4191,7 @@ dependencies = [
 
 [[package]]
 name = "undenia-verify-wasm"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde_json",
  "undenia-format",

@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-macos"
-version = "0.1.0"
+version = "0.1.1"
 description = "macOS sensor: user-space capture daemon (libproc, kqueue, FSEvents; no restricted entitlement) and the sensor core as a static library for the optional Endpoint Security system extension"
 readme = "README.md"
 keywords = ["audit", "evidence", "sensor", "endpoint-security", "ai-agents"]
@@ -24,7 +24,7 @@ name = "undenia-sensor-macos"
 path = "src/main.rs"
 
 [dependencies]
-undenia-sensor-core = { path = "../../core", version = "0.1.0" }
+undenia-sensor-core = { path = "../../core", version = "0.1.1" }
 clap.workspace = true
 ed25519-dalek.workspace = true
 serde.workspace = true

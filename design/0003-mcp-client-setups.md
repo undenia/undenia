@@ -110,7 +110,7 @@ The gateway is fail-closed by design: a call that cannot be checked and recorded
 
 - Docs and `undenia-gateway` releases (the commands ship with the binary). No new package.
 - `gateway/examples/mcp-clients/`: one file per client, generated, tested; `ci/` holds the uv project of the test kit (`uv.lock`; licenses MIT, BSD, Apache-2.0, MPL-2.0, PSF-2.0; the clients installed by the real-client job are not locked in the repository, Claude Code being proprietary).
-- MCP registry: `gateway/server.json` (schema 2025-12-11) as `io.github.undenia/undenia-gateway`, an OCI package `ghcr.io/undenia/undenia-gateway:<version>` with the Streamable HTTP transport, the required secrets as secret environment variables and the bearer token as a secret header. `gateway/Dockerfile` carries the ownership label `io.modelcontextprotocol.server.name`. Publishing needs a maintainer (below).
+- MCP registry: `gateway/server.json` (schema 2025-12-11) as `io.github.undenia/undenia-gateway`, an OCI package `ghcr.io/undenia/gateway:<version>` with the Streamable HTTP transport, the required secrets as secret environment variables and the bearer token as a secret header. `gateway/Dockerfile` carries the ownership label `io.modelcontextprotocol.server.name`. Publishing needs a maintainer (below).
 
 ## Security considerations
 

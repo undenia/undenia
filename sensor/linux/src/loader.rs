@@ -9,6 +9,7 @@ use aya::programs::TracePoint;
 use aya::{Ebpf, EbpfLoader};
 use undenia_sensor_ebpf_common::{LAYOUT_GLOBAL, SENSOR_PID_GLOBAL};
 
+use crate::perf::Companions;
 use crate::tracefs::{read_layout, Tracefs};
 
 /// One program and the tracepoints it attaches to.
@@ -132,6 +133,10 @@ pub enum LoadError {
     /// A map is missing from the object.
     #[error("eBPF object has no map {0}")]
     Map(&'static str),
+    /// The perf events that this kernel needs on every CPU could not be opened:
+    /// file operations would be lost without a trace.
+    #[error("perf events on every CPU: {0}")]
+    Companions(String),
     /// The object file is not trusted.
     #[error("eBPF object {0}: {1}")]
     Object(String, String),
@@ -147,6 +152,8 @@ pub struct Probes {
     pub tracked: BpfHashMap<MapData, u32, u8>,
     /// Dropped records per CPU.
     pub drops: PerCpuArray<MapData, u64>,
+    /// Perf events that keep the programs running on every CPU.
+    pub companions: Companions,
     /// Attached tracepoints.
     pub attached: Vec<String>,
     /// Optional tracepoints that could not be attached.
@@ -221,6 +228,7 @@ pub fn load(
     } else {
         skipped.push("signal/signal_generate (layout)".into());
     }
+    let mut companion_ids = Vec::new();
     for a in PROGRAMS.iter().chain(optional.iter()) {
         let prog: &mut TracePoint = ebpf
             .program_mut(a.program)
@@ -250,6 +258,11 @@ pub fn load(
             match prog.attach(cat, name) {
                 Ok(_) => {
                     any = true;
+                    if tracefs.copies_user_memory(cat, name) {
+                        companion_ids.push(tracefs.id(cat, name).ok_or_else(|| {
+                            LoadError::Companions(format!("{tp} has no id in tracefs"))
+                        })?);
+                    }
                     attached.push(tp);
                 }
                 Err(e) => skipped.push(format!("{tp} ({e})")),
@@ -263,6 +276,9 @@ pub fn load(
             ));
         }
     }
+    let companions = online_cpus()
+        .and_then(|cpus| Companions::open(&companion_ids, &cpus))
+        .map_err(|e| LoadError::Companions(e.to_string()))?;
     let ring = RingBuf::try_from(ebpf.take_map("EVENTS").ok_or(LoadError::Map("EVENTS"))?)
         .map_err(|e| LoadError::Load(e.to_string()))?;
     let tracked = BpfHashMap::try_from(ebpf.take_map("TRACKED").ok_or(LoadError::Map("TRACKED"))?)
@@ -274,9 +290,15 @@ pub fn load(
         ring,
         tracked,
         drops,
+        companions,
         attached,
         skipped,
     })
+}
+
+/// CPUs that are online now.
+pub fn online_cpus() -> std::io::Result<Vec<u32>> {
+    aya::util::online_cpus().map_err(|(_, e)| e)
 }
 
 /// Total dropped records over every CPU.
