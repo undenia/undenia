@@ -1,0 +1,236 @@
+# SPDX-License-Identifier: Apache-2.0
+# Langflow (integrations/langflow): the documented setup for undenia-gateway
+# (OpenAI provider through the LLM proxy, MCP servers through the MCP proxy,
+# Langflow's Phoenix tracer to the OTLP receiver). Lint, mapping checks on the
+# captured spans, failure isolation against a real headless Langflow on the
+# lowest, locked and latest releases, and the end-to-end chain
+# Langflow → undenia-gateway → verified export. Runs weekly too: re-captures
+# the spans of the latest release and fails when their attributes change (#73).
+#
+# Langflow is not in uv.lock (about 460 distributions, some under licenses
+# outside the repository's allow list): each job installs it next to the
+# locked environment.
+name: Langflow setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/langflow/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-langflow.yml"
+  pull_request:
+    paths:
+      - "integrations/langflow/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-langflow.yml"
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+  # 1.13.3 is the first release whose Phoenix tracer keeps the spans of
+  # concurrent flows apart (one LangChain callback per run).
+  LANGFLOW_LOWEST: "1.13.3"
+  # The release the fixtures were captured with and the docs are written for.
+  LANGFLOW_LOCKED: "1.14.1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/langflow
+
+jobs:
+  test:
+    name: python ${{ matrix.python }}, langflow ${{ matrix.langflow }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - python: "3.11"
+            langflow: lowest
+          # The pinned release, oldest and newest Python Langflow supports.
+          - python: "3.11"
+            langflow: locked
+          - python: "3.13"
+            langflow: locked
+          # Newest release (weekly canary).
+          - python: "3.13"
+            langflow: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        env:
+          LANGFLOW: ${{ matrix.langflow }}
+        run: |
+          uv sync --locked
+          case "$LANGFLOW" in
+            lowest) uv pip install "langflow==${LANGFLOW_LOWEST}" ;;
+            locked) uv pip install "langflow==${LANGFLOW_LOCKED}" ;;
+            latest) uv pip install --upgrade langflow ;;
+          esac
+          uv pip show langflow lfx arize-phoenix-otel openinference-instrumentation-langchain \
+            | grep -i -E '^(name|version)'
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        # Typed against the pinned release; other releases are covered by the tests.
+        if: matrix.langflow == 'locked'
+        run: uv run --no-sync mypy
+      - name: pytest (fixtures, examples, failure isolation against a real Langflow)
+        run: uv run --no-sync pytest -m "not gateway"
+
+  fixtures:
+    name: captured spans (re-captured weekly with the latest release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Committed fixtures hold no content
+        run: |
+          for d in tests/fixtures/*/; do
+            uv run --no-sync python ../../gateway/tests/otlp/capture/scrub.py check "$d"
+          done
+      - name: Re-capture with the latest release and compare
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: |
+          set -o pipefail
+          uv pip install --upgrade langflow
+          uv run --no-sync python fixtures/capture.py --out "$RUNNER_TEMP/latest" \
+            --compare "${LANGFLOW_LOCKED}" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    name: end to end (langflow ${{ matrix.langflow }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        langflow: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        env:
+          LANGFLOW: ${{ matrix.langflow }}
+        run: |
+          uv sync --locked
+          case "$LANGFLOW" in
+            lowest) uv pip install "langflow==${LANGFLOW_LOWEST}" ;;
+            locked) uv pip install "langflow==${LANGFLOW_LOCKED}" ;;
+            latest) uv pip install --upgrade langflow ;;
+          esac
+          uv pip show langflow | grep -i -E '^(name|version)'
+      - name: Gateway tests (fixture replay, live Langflow, no-leak property)
+        if: matrix.langflow != 'locked'
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway
+      - name: Every test, with coverage of the setup code
+        if: matrix.langflow == 'locked'
+        env:
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest --cov --cov-fail-under=90
+      - name: End to end
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, fixtures, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Langflow setup: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: langflow" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: langflow" --label bug \
+              --body "The weekly run against the latest Langflow release failed: $RUN_URL"
+          fi

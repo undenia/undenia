@@ -1,0 +1,157 @@
+{
+  "langflow.services.tracing.arize_phoenix openinference:CHAIN": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "llm.input_messages.N.message.content",
+      "llm.input_messages.N.message.role",
+      "metadata",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value"
+    ],
+    "events": []
+  },
+  "langflow.services.tracing.arize_phoenix openinference:LLM": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "langflow.correlation_id",
+      "llm.finish_reason",
+      "llm.input_messages.N.message.content",
+      "llm.input_messages.N.message.name",
+      "llm.input_messages.N.message.role",
+      "llm.input_messages.N.message.tool_call_id",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.function.arguments",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.function.name",
+      "llm.input_messages.N.message.tool_calls.N.tool_call.id",
+      "llm.invocation_parameters",
+      "llm.model_name",
+      "llm.output_messages.N.message.content",
+      "llm.output_messages.N.message.role",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.arguments",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.function.name",
+      "llm.output_messages.N.message.tool_calls.N.tool_call.id",
+      "llm.provider",
+      "llm.system",
+      "llm.token_count.completion",
+      "llm.token_count.prompt",
+      "llm.token_count.total",
+      "llm.tools.N.tool.json_schema",
+      "metadata",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "langflow.services.tracing.arize_phoenix openinference:TOOL": {
+    "attributes": [
+      "input.value",
+      "metadata",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value",
+      "tool.description",
+      "tool.name"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "langflow.services.tracing.arize_phoenix openinference:agent": {
+    "attributes": [
+      "input.mime_type",
+      "input.value",
+      "logs",
+      "metadata.add_calculator_tool",
+      "metadata.add_current_date_tool",
+      "metadata.base_url_ibm_watsonx",
+      "metadata.context_id",
+      "metadata.format_instructions",
+      "metadata.handle_parsing_errors",
+      "metadata.input_value",
+      "metadata.max_iterations",
+      "metadata.max_tokens",
+      "metadata.n_messages",
+      "metadata.output_schema",
+      "metadata.project_id",
+      "metadata.stream",
+      "metadata.system_prompt",
+      "metadata.tools",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value",
+      "vertex_id"
+    ],
+    "events": []
+  },
+  "langflow.services.tracing.arize_phoenix openinference:chain": {
+    "attributes": [
+      "error.message",
+      "input.mime_type",
+      "input.value",
+      "langflow.correlation_id",
+      "langflow.flow_id",
+      "langflow.flow_name",
+      "langflow.project_name",
+      "langflow.session_id",
+      "langflow.trace_id",
+      "langflow.trace_name",
+      "langflow.trace_type",
+      "metadata.clean_data",
+      "metadata.context_id",
+      "metadata.data_template",
+      "metadata.end_time",
+      "metadata.files",
+      "metadata.flow_id",
+      "metadata.flow_name",
+      "metadata.input_value",
+      "metadata.mcp_server",
+      "metadata.sender",
+      "metadata.sender_name",
+      "metadata.session_id",
+      "metadata.should_store_message",
+      "metadata.start_time",
+      "metadata.time_elapsed",
+      "metadata.tool",
+      "metadata.tool_execution_timeout",
+      "metadata.tool_placeholder",
+      "metadata.use_cache",
+      "metadata.verify_ssl",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value",
+      "session.id",
+      "vertex_id"
+    ],
+    "events": [
+      "exception"
+    ]
+  },
+  "langflow.services.tracing.arize_phoenix openinference:llm": {
+    "attributes": [
+      "error.message",
+      "input.mime_type",
+      "input.value",
+      "metadata.base_url_ibm_watsonx",
+      "metadata.input_value",
+      "metadata.max_tokens",
+      "metadata.model_name",
+      "metadata.ollama_base_url",
+      "metadata.project_id",
+      "metadata.provider",
+      "metadata.stream",
+      "metadata.system_message",
+      "openinference.span.kind",
+      "output.mime_type",
+      "output.value",
+      "vertex_id"
+    ],
+    "events": [
+      "exception"
+    ]
+  }
+}

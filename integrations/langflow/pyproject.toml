@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: Apache-2.0
+# Langflow setup for undenia-gateway (#73). Nothing here is published: model
+# calls and MCP calls go through the gateway's proxies, and Langflow's own
+# Arize Phoenix tracer sends OpenInference spans to the gateway's OpenTelemetry
+# receiver (design 0026). This project pins what the example, the tests, the
+# fixture capture and the end-to-end check run with.
+#
+# Langflow itself is not in the lock: it pulls about 460 distributions, some
+# under licenses outside the repository's allow list (GPL-2.0 or EPL-1.0
+# grandalf, UPL-1.0, Unlicense). The tests and CI install it next to the
+# locked environment (`uv pip install langflow==<release>`, see the README);
+# supported releases: langflow>=1.13.3,<2.
+[project]
+name = "undenia-langflow-setup"
+version = "0.0.0"
+description = "Verified setup of Langflow for undenia-gateway (LLM proxy, MCP proxy, OTLP receiver)"
+requires-python = ">=3.11,<3.15"
+license = "Apache-2.0"
+dependencies = []
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-cov>=5",
+  "hypothesis>=6.100",
+  "mypy>=1.10",
+  # Decoding the captured OTLP fixtures without Langflow installed.
+  "opentelemetry-proto>=1.30,<2",
+  "protobuf>=5",
+  # Hashes in the tests and the verifier of the end-to-end check.
+  "undenia>=0.1.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+undenia = { path = "../../sdks/python", editable = true }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+  "gateway: needs the undenia-gateway and undenia-verify binaries (UNDENIA_BIN_DIR)",
+  "langflow: needs Langflow installed in the environment (starts a real server)",
+]
+filterwarnings = ["ignore::DeprecationWarning", "ignore::UserWarning"]
+
+# The setup code is the example and the flows and cases the tests run.
+[tool.coverage.run]
+source = ["examples", "e2e"]
+omit = ["e2e/run.py", "e2e/harness.py", "e2e/fake_mcp.py"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["tests", "e2e", "examples", "fixtures"]
+mypy_path = ["tests", "e2e", "examples"]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["scrub", "attributes", "lfx.*", "mcp.*"]
+ignore_missing_imports = true
+follow_imports = "skip"
+
+# FastMCP comes from Langflow's environment (not type-checked here).
+[[tool.mypy.overrides]]
+module = ["fake_mcp"]
+disallow_untyped_decorators = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["tests", "e2e", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "S", "A", "C4", "SIM", "RUF", "PT", "PL", "TRY"]
+ignore = ["PLR2004", "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917", "TRY003", "PLW0603"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S105", "S106", "S108", "S603", "PLC0415"]
+# The end-to-end and capture scripts start local processes and use fixed test values.
+"e2e/**" = ["S101", "S105", "S106", "S310", "S603", "S607", "PLC0415"]
+"e2e/run.py" = ["S101", "S105", "S106", "S310", "S603", "S607", "PLC0415", "E402"]
+"fixtures/**" = ["S105", "S106", "S310", "S603", "S607", "PLC0415", "E402"]
+"examples/**" = ["S310"]
