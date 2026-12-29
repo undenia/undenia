@@ -1,0 +1,52 @@
+{
+  "key": "autogpt",
+  "title": "AutoGPT",
+  "kind": "setup",
+  "guide": "autogpt",
+  "workflow": "integrations-autogpt.yml",
+  "readme": "integrations/autogpt/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: AutoGPT's AI blocks, chat and MCP servers go through undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les blocs d'IA, le chat et les serveurs MCP d'AutoGPT passent par undenia-gateway.",
+    "es": "Ningún paquete de Undenia: los bloques de IA, el chat y los servidores MCP de AutoGPT pasan por undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "AutoGPT",
+      "package": "significantgravitas/autogpt",
+      "registry": "github",
+      "lowest": "0.12.2",
+      "locked": "0.12.27",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/autogpt/e2e/autogpt-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/autogpt/e2e/autogpt-versions.txt",
+            "pattern": "^tested\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "autogpt"
+          }
+        }
+      ],
+      "note": {
+        "en": "The official all-in-one image, pinned by digest.",
+        "fr": "L'image officielle tout-en-un, fixée par son empreinte.",
+        "es": "La imagen oficial todo en uno, fijada por su digest."
+      }
+    }
+  ]
+}
