@@ -1,0 +1,44 @@
+{
+  "key": "aider",
+  "title": "Aider",
+  "kind": "setup",
+  "guide": "aider",
+  "workflow": "integrations-aider.yml",
+  "readme": "integrations/aider/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Aider's model calls go through undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les appels de modèle d'Aider passent par undenia-gateway.",
+    "es": "Ningún paquete de Undenia: las llamadas al modelo de Aider pasan por undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "Aider",
+      "package": "aider-chat",
+      "registry": "pypi",
+      "lowest": "0.84.0",
+      "locked": "0.86.2",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "e2e",
+            "key": "aider"
+          }
+        },
+        {
+          "field": "locked",
+          "env": "AIDER_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "aider"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -11,6 +11,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Connector: DSPy programs (`dspy-undenia`), a callback that records language model calls, tool calls and answers taken from DSPy's cache (design 0032, #82).
 - Verified OpenTelemetry setups for smolagents (design 0033, #79) and Agno (design 0034, #80): their OpenInference spans, sent to the gateway's receiver.
 - Verified setup for VoltAgent (design 0035, #81): one file to copy sends the AI SDK spans of its agents, sub-agents included, to the gateway's receiver.
+- Verified setup for Aider (design 0036, #85): a configuration file sends its model calls through the gateway.
 
 ## [0.1.1] - 2026-12-29
 

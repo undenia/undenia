@@ -85,6 +85,7 @@ updates:
       - /integrations/microsoft-agent-framework
       - /integrations/strands
       - /integrations/voltagent
+      - /integrations/aider
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector

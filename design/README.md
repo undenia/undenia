@@ -41,3 +41,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0033 | [smolagents: OpenTelemetry setup](0033-smolagents.md) | Draft |
 | 0034 | [Agno: OpenTelemetry setup](0034-agno.md) | Draft |
 | 0035 | [VoltAgent: OpenTelemetry setup](0035-voltagent.md) | Draft |
+| 0036 | [Aider: setup through undenia-gateway](0036-aider.md) | Draft |
