@@ -1,0 +1,98 @@
+# SPDX-License-Identifier: Apache-2.0
+# Publishes n8n-nodes-undenia to npm with trusted publishing and provenance:
+# no token. n8n requires community nodes to be published from a GitHub
+# Action with a provenance statement. Before the first release, a maintainer
+# declares this workflow as a trusted publisher of the `n8n-nodes-undenia`
+# package on npm (environment `npm`). The build job (dependencies, tests,
+# n8n's package scanner, build) runs without OIDC; the publish job only holds
+# id-token: write and only publishes the tarball built above, without
+# installing dependencies or running package scripts.
+name: Release n8n connector
+on:
+  push:
+    tags: ["integration-n8n-v*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/n8n
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/n8n/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Tag matches the package version
+        run: |
+          set -euo pipefail
+          test "integration-n8n-v$(node -p 'require("./package.json").version')" = "${GITHUB_REF_NAME}"
+          grep -q "CONNECTOR_VERSION = \"$(node -p 'require("./package.json").version')\"" nodes/Undenia/evidence.ts
+      - name: Build the TypeScript SDK (dev dependency, used by the tests only)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile --ignore-scripts && pnpm build
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm check
+      - name: No runtime dependency (n8n community node rule)
+        run: node -e 'const p = require("./package.json"); if (Object.keys(p.dependencies || {}).length) process.exit(1)'
+      - name: n8n community package scanner (local scan)
+        run: |
+          set -euo pipefail
+          npx -y @n8n/scan-community-package@1.8.0 ./ --output "${RUNNER_TEMP}/scan.json" || true
+          node -e '
+            const r = require(process.argv[1]);
+            const bad = (r.findings || []).filter((f) => f.rule !== "n8n-nodes-base/community-package-json-license-not-default");
+            if (r.status === "error" || bad.length) { console.log(JSON.stringify(r, null, 1)); process.exit(1); }' "${RUNNER_TEMP}/scan.json"
+      - name: Pack
+        run: |
+          mkdir -p "${RUNNER_TEMP}/pkg"
+          npm pack --ignore-scripts --pack-destination "${RUNNER_TEMP}/pkg"
+          ls -l "${RUNNER_TEMP}/pkg"
+      - name: Check the tarball
+        working-directory: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          files=$(tar -tzf pkg/*.tgz)
+          echo "$files"
+          for f in package/dist/nodes/Undenia/Undenia.node.js package/dist/nodes/Undenia/Undenia.node.json \
+                   package/dist/nodes/Undenia/undenia.svg package/dist/nodes/Undenia/undenia.dark.svg \
+                   package/dist/credentials/UndeniaApi.credentials.js package/LICENSE package/README.md; do
+            grep -qx "$f" <<< "$files"
+          done
+          ! grep -q "test/\|\.ts$" <<< "$files"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-package
+          path: ${{ runner.temp }}/pkg/*.tgz
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write # OIDC for npm trusted publishing and provenance
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: npm-package
+          path: pkg
+      - name: Publish the built tarball
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          files=(pkg/*.tgz)
+          test "${#files[@]}" -eq 1
+          npm publish "./${files[0]}" --provenance --access public --ignore-scripts

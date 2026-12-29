@@ -1,0 +1,11 @@
+{
+  "node": "n8n-nodes-undenia.undenia",
+  "nodeVersion": "1.0",
+  "codexVersion": "1.0",
+  "categories": ["Utility"],
+  "resources": {
+    "credentialDocumentation": [{ "url": "https://docs.undenia.com/guides/n8n/" }],
+    "primaryDocumentation": [{ "url": "https://docs.undenia.com/guides/n8n/" }]
+  },
+  "alias": ["audit", "evidence", "compliance", "approval", "flight recorder"]
+}

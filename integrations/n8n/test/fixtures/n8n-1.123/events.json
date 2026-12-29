@@ -1,0 +1,698 @@
+{
+ "n8n": "1.123.111",
+ "events": [
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 258,
+    "body_sha256": "Suu_Z1Z-XiqeZ9FhtYYPkXCxjjviAk0lXK_Eym_68Yc",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-8369-7d0c-a8b1-9719910414b3",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 506,
+    "body_sha256": "e7yHaH2T_S_N8OAAgnal8vg8f3HvjCNF5eVts7ihWGA",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 6,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-8369-7d0c-a8b1-9719910414b3",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_1"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 257,
+    "body_sha256": "xGG8uisYF9ICcIPlUCc5O9oXUTSBpLw9CakznmKXrZQ",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-841e-79d4-ae98-8cc3e7e09c55",
+    "stream": true,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 2269,
+    "body_sha256": "GtprkT0RH4jF_Xgsy6eroF3aANUIobvAJEkmAbVbBn0",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 6,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-841e-79d4-ae98-8cc3e7e09c55",
+    "status": 200,
+    "stream": true,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_2"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 217,
+    "body_sha256": "Nu4vxMULQqM3x05V260pN4w_DDOsAfzx1v0CE7ymV4c",
+    "body_stored": false,
+    "endpoint": "/v1/chat/completions",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-84b8-7cc2-81b5-e5409c589058",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 295,
+    "body_sha256": "G_hJvcviM5iIyN3yvXo6YSY8EjtJXnKgq8-M-uZEDcE",
+    "body_stored": false,
+    "endpoint": "/v1/chat/completions",
+    "latency_ms": 5,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-84b8-7cc2-81b5-e5409c589058",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "chatcmpl-3"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 527,
+    "body_sha256": "hq4c7upjoyXQDqwRWB8IRT8wtUzoWPe7VNf1cXFLzCg",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-8559-76ed-92c7-f5f9e3df9158",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 740,
+    "body_sha256": "BX06x8j4WlWjcR4MQ7IW5q7eW_QtioaYpTQGDsWFp80",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-8559-76ed-92c7-f5f9e3df9158",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_4"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 936,
+    "body_sha256": "41_G3020LRR_HHJasbPmYQYdaK-mAZ8FLWJi_PUvCaw",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-8589-7cfd-a640-62db8d9c6da5",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 762,
+    "body_sha256": "OE57_-DbFEx8O1YLk7MWR-3RWfgDJr6ZCysce_hoTHs",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 3,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-8589-7cfd-a640-62db8d9c6da5",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_5"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 527,
+    "body_sha256": "rvhhNJQF3Gs2o4alc4lWuwxkDjIvtk8WSQfsfCNBWEQ",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-8605-7dea-97a6-a0491ecf5dac",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 739,
+    "body_sha256": "kz4E1O43MCFaU3KJm9GVzKgPAfUBJS18RMEpKmYNo3U",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-8605-7dea-97a6-a0491ecf5dac",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_6"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 979,
+    "body_sha256": "YWg0v-NR6SM9wAD7p6Ud0C8MSTr-yxCQmPNED8rTFdQ",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-861f-79ea-b410-7049daaefdd0",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 762,
+    "body_sha256": "YgGqTtpxRfC3rdTATeJH23H7HF1JtHymD3Bgpi39da0",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 4,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-861f-79ea-b410-7049daaefdd0",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_7"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 791,
+    "body_sha256": "nG-V8TBE0F5SkNvl0yDiuqOfJmahWbV40hJw6xL6HYI",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-86f3-746b-8e07-77aca92e6d4a",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1017,
+    "body_sha256": "ZtsrmFHXSZEPiE3uzk9jdoNCCQFNRU2nJjMqsCqBwSg",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-86f3-746b-8e07-77aca92e6d4a",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_8"
+   }
+  },
+  {
+   "kind": "mcp.call",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_bytes": 45,
+    "args_sha256": "WMSVP6RrjPNX4ggUMibgbQoRdhq2ZN6HVoShgUiL3Cg",
+    "args_stored": false,
+    "call_id": "01a2a20f-8731-763d-afdd-c022420342e2",
+    "policy": "allow",
+    "server": "notes",
+    "tool": "search_notes"
+   }
+  },
+  {
+   "kind": "mcp.result",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_sha256": "WMSVP6RrjPNX4ggUMibgbQoRdhq2ZN6HVoShgUiL3Cg",
+    "call_id": "01a2a20f-8731-763d-afdd-c022420342e2",
+    "duration_ms": 3,
+    "result_bytes": 107,
+    "result_sha256": "P4iLiS3-mIdUh8893cUfwYpMClR7Wh46PUkQWbbCAdg",
+    "result_stored": false,
+    "server": "notes",
+    "status": "ok",
+    "tool": "search_notes"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1303,
+    "body_sha256": "eu8jLDQE7vTYMci6zKjghmS947LeGcW4jG3X1E8lnn0",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-877a-7031-9867-3d389d13f474",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1029,
+    "body_sha256": "crkv9jkkrQmU2PwC5SsHXj4lokV7Zp4q1dRtqnTXE-E",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-877a-7031-9867-3d389d13f474",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_9"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 797,
+    "body_sha256": "wVgB0bGVi6s_kM0tZywPZfn3sh1HFN6_NI8vBtbc5NA",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-8849-77e7-98cc-6170980fb13e",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1016,
+    "body_sha256": "Yzw8JUTKIUs0LkTs9l-wH3JX7jiU4RsXJMYNorCA7Tc",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 3,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-8849-77e7-98cc-6170980fb13e",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_10"
+   }
+  },
+  {
+   "kind": "mcp.call",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_bytes": 41,
+    "args_sha256": "de1akqWXjracNyE_CYQl4slJrDWgYdFxdRe_kFg7an8",
+    "args_stored": false,
+    "call_id": "01a2a20f-8885-7f29-9982-5ee12a469374",
+    "policy": "allow",
+    "server": "notes",
+    "tool": "delete_notes"
+   }
+  },
+  {
+   "kind": "mcp.result",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_sha256": "de1akqWXjracNyE_CYQl4slJrDWgYdFxdRe_kFg7an8",
+    "call_id": "01a2a20f-8885-7f29-9982-5ee12a469374",
+    "duration_ms": 2,
+    "result_bytes": 99,
+    "result_sha256": "hX2NOJG4bv9BcICV4bInB0tg6Z41DlkBGtk9Q0k-NfU",
+    "result_stored": false,
+    "server": "notes",
+    "status": "tool_error",
+    "tool": "delete_notes"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1298,
+    "body_sha256": "Spqu1u0Sr7H6OzLpquJrdIpK7eenWu0y_bkyIIGJrKo",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "gpt-4.1-mini",
+    "provider": "openai",
+    "request_id": "01a2a20f-88c4-7ad7-8e78-03d3f3698066",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 1031,
+    "body_sha256": "4Gbgz7AeEbIHoPPJOHVRVHi4Q6qSmmE3kgPOmzPtnCo",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "gpt-4.1-mini",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-88c4-7ad7-8e78-03d3f3698066",
+    "status": 200,
+    "stream": false,
+    "tokens_in": 11,
+    "tokens_out": 3,
+    "upstream": "openai",
+    "upstream_response_id": "resp_11"
+   }
+  },
+  {
+   "kind": "llm.request",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 256,
+    "body_sha256": "sYMf23YF_7AWf0DrP_uVJiJR-7oCQuNS-T3zsOJDwLo",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "method": "POST",
+    "model": "fail-model",
+    "provider": "openai",
+    "request_id": "01a2a20f-896b-7ae4-ba01-5f8e7e847857",
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "llm.response",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "body_bytes": 62,
+    "body_sha256": "i9vAJc21yznbc4Ib5_n9hdAGm9jQ7756CKA-qmG8tWE",
+    "body_stored": false,
+    "endpoint": "/v1/responses",
+    "latency_ms": 2,
+    "model": "fail-model",
+    "outcome": "complete",
+    "provider": "openai",
+    "request_id": "01a2a20f-896b-7ae4-ba01-5f8e7e847857",
+    "status": 500,
+    "stream": false,
+    "tokens_in": 0,
+    "tokens_out": 0,
+    "upstream": "openai"
+   }
+  },
+  {
+   "kind": "mcp.call",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_sha256": "HzPKIgqVqEujv19nZ6MKYcepegVM8TvOob0hecJtuZI",
+    "call_id": "01a2a20f-89ed-73f7-9244-238a1028938b",
+    "declared_agent_id": "n8n-workflow-UndWfCommunity01",
+    "declared_id": "01a2a20f-89ed-73f8-8ce4-ed4e87681324",
+    "declared_time": "2026-12-23T08:40:57.059000000Z",
+    "execution_id": "9",
+    "node": "Declare payment",
+    "sdk": {
+     "name": "n8n-nodes-undenia",
+     "version": "0.1.0"
+    },
+    "server": "bank:http",
+    "source": "declared",
+    "tool": "send_payment",
+    "via": {
+     "name": "n8n",
+     "version": "unknown"
+    },
+    "workflow_id": "UndWfCommunity01"
+   }
+  },
+  {
+   "kind": "mcp.result",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "args_sha256": "HzPKIgqVqEujv19nZ6MKYcepegVM8TvOob0hecJtuZI",
+    "call_id": "01a2a20f-89ed-73f7-9244-238a1028938b",
+    "declared_agent_id": "n8n-workflow-UndWfCommunity01",
+    "declared_id": "01a2a20f-89ed-73f9-b992-93ffa93e6682",
+    "declared_time": "2026-12-23T08:40:57.059000000Z",
+    "execution_id": "9",
+    "node": "Declare payment",
+    "result_sha256": "aZ6aW7f28bMVrwCulBWrM9ZMJmeFjddwLgbhQDcwgPA",
+    "sdk": {
+     "name": "n8n-nodes-undenia",
+     "version": "0.1.0"
+    },
+    "server": "bank:http",
+    "source": "declared",
+    "tool": "send_payment",
+    "via": {
+     "name": "n8n",
+     "version": "unknown"
+    },
+    "workflow_id": "UndWfCommunity01"
+   }
+  },
+  {
+   "kind": "approval.decided",
+   "agent": {
+    "id": "n8n-prod-1",
+    "name": "n8n production"
+   },
+   "data": {
+    "action": "send_payment",
+    "approver": "finance-manager",
+    "approver_sha256": "lsgOCV6sMrIWWrTZEDYBBF7F9be8MaqecRSsgaWYe9o",
+    "decision": "approved",
+    "declared_agent_id": "n8n-workflow-UndWfCommunity01",
+    "declared_id": "01a2a20f-8a0a-722c-b359-c3f3339ad384",
+    "declared_time": "2026-12-23T08:40:57.098000000Z",
+    "execution_id": "9",
+    "node": "Declare approval",
+    "request_id": "9",
+    "sdk": {
+     "name": "n8n-nodes-undenia",
+     "version": "0.1.0"
+    },
+    "source": "declared",
+    "via": {
+     "name": "n8n",
+     "version": "unknown"
+    },
+    "workflow_id": "UndWfCommunity01"
+   }
+  }
+ ]
+}

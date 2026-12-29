@@ -1,0 +1,185 @@
+{
+ "n8n": "1.123.111",
+ "mode": "webhook",
+ "status": "success",
+ "workflow": {
+  "id": "UndWfAiScenario1",
+  "name": "Undenia AI scenarios"
+ },
+ "nodes": [
+  {
+   "name": "Webhook stream",
+   "type": "n8n-nodes-base.webhook",
+   "typeVersion": 2.1
+  },
+  {
+   "name": "Agent stream",
+   "type": "@n8n/n8n-nodes-langchain.agent",
+   "typeVersion": 3
+  },
+  {
+   "name": "Model stream",
+   "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+   "typeVersion": 1.3
+  }
+ ],
+ "runData": {
+  "Webhook stream": [
+   {
+    "startTime": 1798015255546,
+    "executionIndex": 0,
+    "source": [],
+    "hints": [],
+    "executionTime": 1,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "headers": {
+          "host": "127.0.0.1:<port>",
+          "connection": "keep-alive",
+          "content-type": "application/json",
+          "accept": "*/*",
+          "accept-language": "*",
+          "sec-fetch-mode": "cors",
+          "user-agent": "node",
+          "accept-encoding": "gzip, deflate",
+          "content-length": "60"
+         },
+         "params": {},
+         "query": {},
+         "body": {
+          "question": "PROMPT-MARK-7731 what is the payroll of carol"
+         },
+         "webhookUrl": "http://127.0.0.1:<port>/webhook/undenia-stream",
+         "executionMode": "production"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ],
+  "Model stream": [
+   {
+    "startTime": 1798015255574,
+    "executionTime": 17,
+    "executionIndex": 2,
+    "executionStatus": "success",
+    "source": [
+     {
+      "previousNode": "Agent stream",
+      "previousNodeRun": 0
+     }
+    ],
+    "data": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "response": {
+          "generations": [
+           [
+            {
+             "text": "ANSWER-MARK-5521 the payroll of carol is 4200",
+             "generationInfo": {}
+            }
+           ]
+          ]
+         },
+         "tokenUsage": {
+          "completionTokens": 3,
+          "promptTokens": 11,
+          "totalTokens": 14
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "inputOverride": {
+     "ai_languageModel": [
+      [
+       {
+        "json": {
+         "messages": [
+          "System: SYSTEM-MARK-7732 you are the payroll assistant\nHuman: SCENARIO:none PROMPT-MARK-7731 what is the payroll of carol"
+         ],
+         "estimatedTokens": 34,
+         "options": {
+          "openai_api_key": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_API_KEY"
+           ]
+          },
+          "model": "gpt-4.1-mini",
+          "timeout": 60000,
+          "max_retries": 0,
+          "configuration": {
+           "organization": "",
+           "project": null,
+           "baseURL": "http://127.0.0.1:<port>/openai/v1",
+           "fetchOptions": {}
+          },
+          "model_kwargs": {},
+          "use_responses_api": true,
+          "organization": {
+           "lc": 1,
+           "type": "secret",
+           "id": [
+            "OPENAI_ORGANIZATION"
+           ]
+          }
+         }
+        }
+       }
+      ]
+     ]
+    },
+    "metadata": {
+     "subRun": [
+      {
+       "node": "Model stream",
+       "runIndex": 0
+      }
+     ]
+    }
+   }
+  ],
+  "Agent stream": [
+   {
+    "startTime": 1798015255547,
+    "executionIndex": 1,
+    "source": [
+     {
+      "previousNode": "Webhook stream"
+     }
+    ],
+    "hints": [],
+    "executionTime": 59,
+    "executionStatus": "success",
+    "data": {
+     "main": [
+      [
+       {
+        "json": {
+         "output": "ANSWER-MARK-5521 the payroll of carol is 4200"
+        },
+        "pairedItem": {
+         "item": 0
+        }
+       }
+      ]
+     ]
+    }
+   }
+  ]
+ }
+}

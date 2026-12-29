@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI variant: the provider is the fake one, on the gateway's loopback.
+listen: 0.0.0.0:8787
+admin_listen: 127.0.0.1:8788
+data_dir: /var/lib/undenia-gateway
+identity:
+  signing_key: { env: UNDENIA_GATEWAY_SIGNING_KEY }
+auth:
+  token_key: { env: UNDENIA_GATEWAY_TOKEN_KEY }
+admin:
+  token: { env: UNDENIA_GATEWAY_ADMIN_TOKEN }
+upstreams:
+  - name: openai
+    kind: openai
+    base_url: http://127.0.0.1:9999
+    api_key: { env: OPENAI_API_KEY }
+recording:
+  store_bodies: false
+  checkpoint_every_secs: 1
+sink:
+  kind: none

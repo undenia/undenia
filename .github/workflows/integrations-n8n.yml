@@ -1,0 +1,246 @@
+# SPDX-License-Identifier: Apache-2.0
+# n8n connector (integrations/n8n): typecheck, lint, n8n's community package
+# scanner, tests (unit, captured fixtures, no-leak property, the built node in
+# a real n8n against fake gateways) on the lowest, the pinned and the latest
+# n8n, and the end-to-end chain n8n (AI Agent, MCP Client Tool, OpenTelemetry
+# traces, Undenia node) → undenia-gateway → verified export. Runs weekly too,
+# to catch an n8n release that breaks the connector (#74).
+#
+# n8n is fair-code (Sustainable Use License), so it is never in a lock file:
+# each job installs the version under test in a scratch folder and points
+# N8N_BIN at it.
+name: n8n connector
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/n8n/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-n8n.yml"
+  pull_request:
+    paths:
+      - "integrations/n8n/**"
+      - "sdks/python/**"
+      - "sdks/typescript/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-n8n.yml"
+  schedule:
+    - cron: "17 4 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/n8n
+
+jobs:
+  test:
+    name: node ${{ matrix.node }}, n8n ${{ matrix.n8n }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Lowest supported: the 1.x line still maintained by n8n (Node.js 20-24).
+          - node: "22"
+            n8n: "1.123.111"
+          # Pinned release the fixtures were captured on (n8n 2.x needs Node.js 24).
+          - node: "24"
+            n8n: "2.50.18"
+          # Newest release on npm (weekly canary).
+          - node: "24"
+            n8n: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/n8n/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK (linked from the repository, tests only)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck and lint
+        if: matrix.n8n == '2.50.18'
+        run: pnpm typecheck && pnpm lint
+      - name: Build
+        run: pnpm build
+      - name: n8n community package scanner (local scan)
+        if: matrix.n8n == '2.50.18'
+        run: |
+          set -euo pipefail
+          npx -y @n8n/scan-community-package@1.8.0 ./ --output "${RUNNER_TEMP}/scan.json" || true
+          # Only the MIT-only license rule may fail: the package is Apache-2.0
+          # like the rest of Undenia (see the design document).
+          node -e '
+            const r = require(process.argv[1]);
+            const bad = (r.findings || []).filter((f) => f.rule !== "n8n-nodes-base/community-package-json-license-not-default");
+            console.log(JSON.stringify({ status: r.status, findings: r.findings, warnings: r.warnings }, null, 1));
+            if (r.status === "error" || bad.length) process.exit(1);' "${RUNNER_TEMP}/scan.json"
+      - name: Install n8n ${{ matrix.n8n }}
+        env:
+          N8N_VERSION: ${{ matrix.n8n }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/n8n"
+          npm install --prefix "${RUNNER_TEMP}/n8n" --no-audit --no-fund --loglevel=error "n8n@${N8N_VERSION}"
+          echo "N8N_BIN=${RUNNER_TEMP}/n8n/node_modules/n8n/bin/n8n" >> "$GITHUB_ENV"
+          node -p "'n8n ' + require(process.env.RUNNER_TEMP + '/n8n/node_modules/n8n/package.json').version"
+      - name: Tests with coverage (integration tests in the real n8n)
+        run: pnpm coverage
+
+  e2e:
+    name: end to end, n8n ${{ matrix.n8n }} → undenia-gateway
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - node: "22"
+            n8n: "1.123.111"
+          - node: "24"
+            n8n: "2.50.18"
+          - node: "24"
+            n8n: latest
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/n8n/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Build the TypeScript SDK and the community node
+        working-directory: .
+        run: |
+          (cd sdks/typescript && pnpm install --frozen-lockfile && pnpm build)
+          (cd integrations/n8n && pnpm install --frozen-lockfile && pnpm build)
+      - name: Install the Python verifier
+        working-directory: sdks/python
+        run: uv sync --locked
+      - name: Install n8n ${{ matrix.n8n }}
+        env:
+          N8N_VERSION: ${{ matrix.n8n }}
+        run: |
+          set -euo pipefail
+          mkdir -p "${RUNNER_TEMP}/n8n"
+          npm install --prefix "${RUNNER_TEMP}/n8n" --no-audit --no-fund --loglevel=error "n8n@${N8N_VERSION}"
+          echo "N8N_BIN=${RUNNER_TEMP}/n8n/node_modules/n8n/bin/n8n" >> "$GITHUB_ENV"
+      - name: Run
+        run: node e2e/run.mjs --bin-dir ../../target/debug
+
+  compose:
+    name: Docker Compose example
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/n8n/package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Set up uv (runs the Python SDK's verifier)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Build the TypeScript SDK (dev dependency of the package)
+        working-directory: sdks/typescript
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: Run the example with a fake provider
+        run: examples/compose/ci/run.sh
+      - name: Logs
+        if: failure()
+        run: cat examples/compose/ci-logs.txt || true
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e, compose]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="n8n connector: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: n8n" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: n8n" --label bug \
+              --body "The weekly run against the latest n8n release failed: $RUN_URL"
+          fi

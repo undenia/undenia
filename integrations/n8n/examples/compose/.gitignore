@@ -1,0 +1,7 @@
+.env
+nodes/
+ci-logs.txt
+export.jsonl
+identity.json
+credentials.json
+*.tgz

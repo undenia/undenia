@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# undenia-gateway for the n8n example. Secrets come from .env (setup.sh).
+listen: 0.0.0.0:8787
+admin_listen: 127.0.0.1:8788
+data_dir: /var/lib/undenia-gateway
+identity:
+  signing_key: { env: UNDENIA_GATEWAY_SIGNING_KEY }
+auth:
+  token_key: { env: UNDENIA_GATEWAY_TOKEN_KEY }
+admin:
+  token: { env: UNDENIA_GATEWAY_ADMIN_TOKEN }
+upstreams:
+  - name: openai
+    kind: openai
+    base_url: https://api.openai.com
+    api_key: { env: OPENAI_API_KEY }
+# Remote MCP servers reached by n8n's MCP Client Tool at http://gateway:8787/mcp/<name>:
+# mcp:
+#   servers:
+#     - name: notes
+#       url: https://mcp.example.com/mcp
+#   allowed_hosts: [gateway]
+recording:
+  store_bodies: false
+sink:
+  kind: none

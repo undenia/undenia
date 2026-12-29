@@ -1,0 +1,75 @@
+{
+  "name": "Refund assistant (Undenia template)",
+  "nodes": [
+    {
+      "id": "8d1b6b8e-0001-4c0e-9a51-6f0f0b5e0001",
+      "name": "Refund request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "webhookId": "undenia-example",
+      "parameters": { "httpMethod": "POST", "path": "undenia-example", "responseMode": "lastNode", "options": {} }
+    },
+    {
+      "id": "8d1b6b8e-0002-4c0e-9a51-6f0f0b5e0002",
+      "name": "Refund agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [240, 0],
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.body.message }}",
+        "options": { "systemMessage": "You review refund requests. Look the order up with the orders tool, then propose a decision.", "maxIterations": 5 }
+      }
+    },
+    {
+      "id": "8d1b6b8e-0003-4c0e-9a51-6f0f0b5e0003",
+      "name": "OpenAI through Undenia",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [160, 220],
+      "parameters": { "model": { "__rl": true, "mode": "id", "value": "gpt-4.1-mini" }, "responsesApiEnabled": true, "options": {} },
+      "credentials": { "openAiApi": { "id": "UndExampleOpenAI", "name": "OpenAI through Undenia gateway" } }
+    },
+    {
+      "id": "8d1b6b8e-0004-4c0e-9a51-6f0f0b5e0004",
+      "name": "orders",
+      "type": "@n8n/n8n-nodes-langchain.toolCode",
+      "typeVersion": 1.3,
+      "position": [360, 220],
+      "parameters": {
+        "name": "orders",
+        "description": "Look an order up by its number.",
+        "language": "javaScript",
+        "jsCode": "return JSON.stringify({ order: query.order, amount: 42, status: 'delivered' });",
+        "specifyInputSchema": true,
+        "schemaType": "manual",
+        "inputSchema": "{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\"}},\"required\":[\"order\"]}"
+      }
+    },
+    {
+      "id": "8d1b6b8e-0005-4c0e-9a51-6f0f0b5e0005",
+      "name": "Ask for approval",
+      "type": "n8n-nodes-undenia.undenia",
+      "typeVersion": 1,
+      "position": [520, 0],
+      "parameters": {
+        "resource": "approval",
+        "operation": "request",
+        "action": "refund",
+        "requestId": "={{ $execution.id }}",
+        "approverRole": "support-lead",
+        "options": { "includeStatus": true }
+      },
+      "credentials": { "undeniaApi": { "id": "UndExampleUndenia", "name": "Undenia gateway" } }
+    }
+  ],
+  "connections": {
+    "Refund request": { "main": [[{ "node": "Refund agent", "type": "main", "index": 0 }]] },
+    "OpenAI through Undenia": { "ai_languageModel": [[{ "node": "Refund agent", "type": "ai_languageModel", "index": 0 }]] },
+    "orders": { "ai_tool": [[{ "node": "Refund agent", "type": "ai_tool", "index": 0 }]] },
+    "Refund agent": { "main": [[{ "node": "Ask for approval", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "pinData": {}
+}
