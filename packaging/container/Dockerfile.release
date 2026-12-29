@@ -13,7 +13,7 @@
 # community-server/Dockerfile. glibc 2.41: the release binaries are linked on
 # Ubuntu 24.04 (glibc 2.39).
 # distroless/cc-debian13:nonroot
-FROM gcr.io/distroless/cc-debian13:nonroot@sha256:46bae1955087b0be4992274c775bbc94896c664fad4a45c0ab0cbbb6d4cf47ea AS base
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd AS base
 ARG VERSION
 ARG REVISION
 LABEL org.opencontainers.image.source="https://github.com/undenia/undenia" \
