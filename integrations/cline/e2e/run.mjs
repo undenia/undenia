@@ -303,7 +303,10 @@ writeFileSync(join(broken.home, ".config", "undenia", "cline-hooks.json"), "{not
 r = await run(broken);
 check(r.code === 0, `[broken] cline still succeeds (${r.took.toFixed(1)} s)`);
 const brokenLog = join(broken.home, ".local", "state", "undenia", "cline-hooks.log");
-check(existsSync(brokenLog) && readFileSync(brokenLog, "utf8").includes("ConfigError"), "[broken] the configuration error is logged");
+// As above: the last hook may still be running when Cline exits.
+const brokenText = () => (existsSync(brokenLog) ? readFileSync(brokenLog, "utf8") : "");
+for (let i = 0; i < 40 && !brokenText().includes("ConfigError"); i++) await new Promise((res) => setTimeout(res, 250));
+check(brokenText().includes("ConfigError"), "[broken] the configuration error is logged");
 
 // 6. failed model call
 const fail = prepare("fail", "fake-fail", "cline-fail");

@@ -3,7 +3,8 @@ name: Reproducible build
 description: >-
   Build every binary of the Cargo workspace for one target with reproducible
   settings and package them with .github/scripts/package.py into
-  dist/undenia-<version>-<target>.tar.gz.
+  dist/undenia-<version>-<target>.tar.gz. The community web interface must
+  be in community-server/web/dist (see the build-web action).
 
 inputs:
   target:
@@ -15,6 +16,12 @@ inputs:
   source-date-epoch:
     description: Unix timestamp of the tagged commit.
     required: true
+  ebpf-object:
+    description: >-
+      eBPF object to embed in the Linux sensor (see the build-ebpf action).
+      Required for Linux targets: the sensor cannot start without it.
+    required: false
+    default: ""
 
 runs:
   using: composite
@@ -29,15 +36,44 @@ runs:
         rustup target add "${TARGET}"
         rustup show active-toolchain
 
+    # Each sensor crate only works on its own system, and two of them name
+    # their binary undenia-sensor: building them all would leave either one
+    # in the archive.
+    - name: Select the packages of the target
+      id: packages
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        set -euo pipefail
+        case "${TARGET}" in
+          *-linux-*) keep=undenia-sensor ;;
+          *-windows-*) keep=undenia-sensor-windows ;;
+          *-apple-*) keep=undenia-sensor-macos ;;
+          *) echo "::error::No sensor for ${TARGET}"; exit 1 ;;
+        esac
+        exclude=""
+        for p in undenia-sensor undenia-sensor-windows undenia-sensor-macos; do
+          [ "${p}" = "${keep}" ] || exclude="${exclude} ${p}"
+        done
+        echo "exclude=${exclude# }" >> "$GITHUB_OUTPUT"
+
     - name: Build
       shell: bash
       env:
         TARGET: ${{ inputs.target }}
+        EXCLUDE: ${{ steps.packages.outputs.exclude }}
+        EBPF_OBJECT: ${{ inputs.ebpf-object }}
         SOURCE_DATE_EPOCH: ${{ inputs.source-date-epoch }}
         # macOS: no timestamps in static archives.
         ZERO_AR_DATE: "1"
       run: |
         set -euo pipefail
+        # Without it, undenia-server builds but serves a placeholder page.
+        if [ ! -s community-server/web/dist/index.html ]; then
+          echo "::error::No web interface in community-server/web/dist."
+          exit 1
+        fi
         cargo_home="${CARGO_HOME:-${HOME}/.cargo}"
         # Remove machine-specific paths from the binaries.
         flags="--remap-path-prefix=${GITHUB_WORKSPACE}=/build --remap-path-prefix=${cargo_home}=/cargo"
@@ -46,13 +82,27 @@ runs:
           *-windows-msvc) flags="${flags} -C link-arg=/Brepro" ;;
         esac
         export RUSTFLAGS="${flags}"
-        cargo build --release --locked --workspace --bins --target "${TARGET}"
+        args=(--workspace)
+        for p in ${EXCLUDE}; do args+=(--exclude "${p}"); done
+        case "${TARGET}" in
+          *-linux-*)
+            if [ ! -s "${EBPF_OBJECT}" ]; then
+              echo "::error::No eBPF object: the Linux sensor would not start."
+              exit 1
+            fi
+            UNDENIA_EBPF_OBJECT="$(realpath "${EBPF_OBJECT}")"
+            export UNDENIA_EBPF_OBJECT
+            args+=(--features undenia-sensor/embed-bpf)
+            ;;
+        esac
+        cargo build --release --locked --bins --target "${TARGET}" "${args[@]}"
 
     - name: Package
       shell: bash
       env:
         TARGET: ${{ inputs.target }}
         VERSION: ${{ inputs.version }}
+        EXCLUDE: ${{ steps.packages.outputs.exclude }}
         SOURCE_DATE_EPOCH: ${{ inputs.source-date-epoch }}
       run: |
         set -euo pipefail
@@ -63,12 +113,17 @@ runs:
           bin="${bin%$'\r'}"
           [ -n "${bin}" ] && files+=(--file "target/${TARGET}/release/${bin}${ext}")
         done < <(cargo metadata --no-deps --format-version 1 --locked \
-          | jq -r '.packages[].targets[] | select(.kind | index("bin")) | .name' | sort -u)
+          | jq -r '(env.EXCLUDE | split(" ")) as $x
+              | .packages[] | select(.name | IN($x[]) | not)
+              | .targets[] | select(.kind | index("bin")) | .name' | sort -u)
         if [ "${#files[@]}" -eq 0 ]; then
           echo "::error::The workspace defines no binary target."
           exit 1
         fi
-        for doc in LICENSE NOTICE README.md; do
+        docs=(LICENSE NOTICE README.md)
+        # License of the eBPF programs embedded in the Linux sensor.
+        case "${TARGET}" in *-linux-*) docs+=(LICENSES/GPL-2.0-only.txt) ;; esac
+        for doc in "${docs[@]}"; do
           [ -f "${doc}" ] && files+=(--file "${doc}")
         done
         python_bin="$(command -v python3 || command -v python)"

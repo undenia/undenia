@@ -32,7 +32,7 @@ classifiers = [
 # this repository keeps out of its lock files (a proprietary package through
 # lmnr, Unlicense, MIT-CMU). CI installs it at the lowest supported, the tested
 # and the latest version. See design/0011-openhands-connector.md.
-dependencies = ["undenia>=0.1.0", "undenia-litellm>=0.1.0.dev0"]
+dependencies = ["undenia>=0.2.0", "undenia-litellm>=0.1.0.dev0"]
 
 [project.urls]
 Homepage = "https://undenia.com"

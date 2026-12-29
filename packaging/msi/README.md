@@ -11,7 +11,7 @@ The MSI installs:
 | `state\`, `export\` | `%ProgramData%\Undenia` | SYSTEM full control, Administrators read; keys and buffer get SYSTEM-only ACLs from the service |
 | Event source `Undenia Sensor` | Application log | |
 
-No secret is embedded in the package. Platform enrollment material (client certificate and key) is provisioned separately, for example by MDM, into `%ProgramData%\Undenia\state\keys`.
+No secret is embedded in the package. After installation, `undenia-sensor.exe enroll` obtains the client certificate with a single-use token (see [`sensor/windows`](../../sensor/windows/README.md#enrollment)); a certificate can also be provisioned separately, for example by MDM. [`test-enroll.ps1`](test-enroll.ps1) installs the MSI in CI and enrols through the running service.
 
 ## Build
 

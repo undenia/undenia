@@ -13,12 +13,14 @@ from hermes_undenia import UndeniaPlugin
 
 from .conftest import MemoryTransport
 
-# Long enough that a coincidental match with a label or an id is impossible.
+# Arbitrary text behind a marker that appears in no label, id or hash, so any
+# occurrence in the output is a leak (Hypothesis also tries the module's own
+# string constants, such as member names, which would otherwise match).
 secrets = st.text(
     alphabet=st.characters(blacklist_categories=("Cs",), blacklist_characters='"\\'),
-    min_size=12,
+    min_size=1,
     max_size=60,
-).filter(lambda s: s.strip() == s and len(set(s)) > 4)
+).map(lambda s: f"SECRET~{s}")
 
 
 @settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])  # type: ignore[untyped-decorator]

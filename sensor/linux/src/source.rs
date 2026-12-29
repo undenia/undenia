@@ -13,7 +13,8 @@ use undenia_sensor_core::pipeline::CaptureSender;
 
 use crate::assemble::Assembler;
 use crate::decode::decode;
-use crate::loader::total_drops;
+use crate::loader::{online_cpus, total_drops};
+use crate::perf::Companions;
 use crate::procfs::ProcFs;
 
 /// Wall-clock time of an observation (the kernel's monotonic timestamp is
@@ -27,6 +28,7 @@ pub async fn run(
     ring: RingBuf<MapData>,
     mut tracked: BpfHashMap<MapData, u32, u8>,
     drops: PerCpuArray<MapData, u64>,
+    companions: Companions,
     mut assembler: Assembler<ProcFs>,
     sender: CaptureSender,
     mut shutdown: watch::Receiver<bool>,
@@ -40,6 +42,7 @@ pub async fn run(
     let mut tick = tokio::time::interval(Duration::from_secs(1));
     let mut last_drops = 0u64;
     let mut malformed = 0u64;
+    let mut uncovered = Vec::new();
     loop {
         tokio::select! {
             guard = fd.readable_mut() => {
@@ -74,6 +77,15 @@ pub async fn run(
                     sender.lost(d - last_drops);
                     tracing::warn!(dropped = d - last_drops, "kernel ring buffer full: records lost");
                     last_drops = d;
+                }
+                // A CPU brought online after the start: the sensor no longer
+                // has the privileges to cover it.
+                if !companions.is_empty() {
+                    let now = companions.uncovered(&online_cpus().unwrap_or_default());
+                    if now != uncovered && !now.is_empty() {
+                        tracing::warn!(cpus = ?now, "file operations on CPUs added after the start are not captured: restart the sensor");
+                    }
+                    uncovered = now;
                 }
             }
             _ = shutdown.changed() => return Ok(()),

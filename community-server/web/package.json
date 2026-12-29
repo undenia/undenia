@@ -1,6 +1,6 @@
 {
   "name": "@undenia/community-web",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Web interface of the Undenia Community server, embedded in the undenia-server binary.",
   "license": "Apache-2.0",
@@ -19,7 +19,7 @@
     "@undenia/ui": "file:../../ui",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-intl": "^12.2.3"
+    "react-intl": "^13.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",

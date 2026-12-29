@@ -283,8 +283,17 @@ mod tests {
         let mut fs = FsEvents::new();
         fs.set_roots(&BTreeSet::from([root.to_string_lossy().into_owned()]));
         assert!(fs.running());
-        assert!(!fs.fired());
-        std::thread::sleep(Duration::from_millis(200));
+        // FSEvents may still report the creation of the directory itself, made
+        // just before the stream started: wait until it is quiet, so that the
+        // notification below can only come from the files written here.
+        let quiet = Instant::now() + Duration::from_secs(10);
+        loop {
+            std::thread::sleep(Duration::from_millis(500));
+            if !fs.fired() {
+                break;
+            }
+            assert!(Instant::now() < quiet, "FSEvents never went quiet");
+        }
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut fired = false;
         let mut i = 0;

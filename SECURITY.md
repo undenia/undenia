@@ -96,7 +96,7 @@ Every release is built by the public [release workflow](.github/workflows/releas
 Verify a downloaded archive before installing it:
 
 ```bash
-VERSION=0.1.0
+VERSION=0.1.1
 FILE=undenia-${VERSION}-x86_64-unknown-linux-gnu.tar.gz
 
 # 1. Signature: produced by the release workflow of undenia/undenia for this tag.
@@ -110,6 +110,17 @@ slsa-verifier verify-artifact "$FILE" \
   --provenance-path "undenia-${VERSION}.intoto.jsonl" \
   --source-uri github.com/undenia/undenia \
   --source-tag "v${VERSION}"
+```
+
+Container images (`ghcr.io/undenia/sensor`, `gateway`, `community-server`, from
+`v0.1.1`) hold the binaries of the archives. They are signed by the same
+workflow, carry their CycloneDX SBOM as an attestation, and their digests are
+subjects of the same provenance file:
+
+```bash
+cosign verify "ghcr.io/undenia/gateway:${VERSION}" \
+  --certificate-identity "https://github.com/undenia/undenia/.github/workflows/release.yml@refs/tags/v${VERSION}" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 Platform installers (MSI, PKG) additionally carry Authenticode and Apple

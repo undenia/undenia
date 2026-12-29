@@ -14,8 +14,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use rcgen::{
-    BasicConstraints, Certificate, CertificateParams, CertificateSigningRequestParams, DnType,
-    ExtendedKeyUsagePurpose, IsCa, KeyPair, KeyUsagePurpose,
+    BasicConstraints, CertificateParams, CertificateSigningRequestParams, DnType,
+    ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair, KeyUsagePurpose,
 };
 use rustls::pki_types::pem::PemObject;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
@@ -89,8 +89,7 @@ fn read(path: &Path) -> Result<Vec<u8>, TlsError> {
 
 /// A CA stored as two PEM files.
 struct StoredCa {
-    cert: Certificate,
-    key: KeyPair,
+    issuer: Issuer<'static, KeyPair>,
     pem: String,
 }
 
@@ -101,10 +100,8 @@ fn load_or_create_ca(dir: &Path, name: &str, cn: &str) -> Result<StoredCa, TlsEr
         let pem = String::from_utf8(read(&cert_path)?).map_err(cert_err)?;
         let key_pem = String::from_utf8(read(&key_path)?).map_err(cert_err)?;
         let key = KeyPair::from_pem(&key_pem).map_err(cert_err)?;
-        let params = CertificateParams::from_ca_cert_pem(&pem).map_err(cert_err)?;
-        // Re-signing yields an issuer object with the same subject and key.
-        let cert = params.self_signed(&key).map_err(cert_err)?;
-        return Ok(StoredCa { cert, key, pem });
+        let issuer = Issuer::from_ca_cert_pem(&pem, key).map_err(cert_err)?;
+        return Ok(StoredCa { issuer, pem });
     }
     let key = KeyPair::generate().map_err(cert_err)?;
     let mut params = CertificateParams::new(Vec::<String>::new()).map_err(cert_err)?;
@@ -121,7 +118,10 @@ fn load_or_create_ca(dir: &Path, name: &str, cn: &str) -> Result<StoredCa, TlsEr
     let pem = cert.pem();
     write_private(&key_path, key.serialize_pem().as_bytes())?;
     write_private(&cert_path, pem.as_bytes())?;
-    Ok(StoredCa { cert, key, pem })
+    Ok(StoredCa {
+        issuer: Issuer::new(params, key),
+        pem,
+    })
 }
 
 /// Server certificate and key, in PEM and DER.
@@ -164,9 +164,7 @@ pub fn server_identity(cfg: &Config) -> Result<Option<ServerIdentity>, TlsError>
                 let now = OffsetDateTime::now_utc();
                 params.not_before = now - Duration::from_secs(3600);
                 params.not_after = now + Duration::from_secs(397 * 86_400);
-                let cert = params
-                    .signed_by(&key, &ca.cert, &ca.key)
-                    .map_err(cert_err)?;
+                let cert = params.signed_by(&key, &ca.issuer).map_err(cert_err)?;
                 write_private(&key_path, key.serialize_pem().as_bytes())?;
                 write_private(&cert_path, format!("{}{}", cert.pem(), ca.pem).as_bytes())?;
             }
@@ -229,8 +227,7 @@ pub fn server_config(
 
 /// The CA issuing sensor client certificates.
 pub struct SensorCa {
-    cert: Certificate,
-    key: KeyPair,
+    issuer: Issuer<'static, KeyPair>,
     /// CA certificate, PEM (returned to sensors at enrolment).
     pub pem: String,
     cert_der: CertificateDer<'static>,
@@ -247,8 +244,7 @@ impl SensorCa {
         let ca = load_or_create_ca(&dir, "sensor-ca", "Undenia local sensor CA")?;
         let cert_der = CertificateDer::from_pem_slice(ca.pem.as_bytes()).map_err(cert_err)?;
         Ok(Self {
-            cert: ca.cert,
-            key: ca.key,
+            issuer: ca.issuer,
             pem: ca.pem,
             cert_der,
         })
@@ -271,7 +267,7 @@ impl SensorCa {
         params.not_before = now - Duration::from_secs(300);
         params.not_after = now + Duration::from_secs(SENSOR_CERT_DAYS * 86_400);
         csr.params = params;
-        let cert = csr.signed_by(&self.cert, &self.key).map_err(cert_err)?;
+        let cert = csr.signed_by(&self.issuer).map_err(cert_err)?;
         Ok((cert.pem(), sha256_hex(cert.der())))
     }
 
@@ -307,6 +303,35 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             let m = fs::metadata(c.tls_dir().join("server.key")).unwrap();
             assert_eq!(m.permissions().mode() & 0o777, 0o600);
+        }
+    }
+
+    /// Certificates issued before and after a restart (CA generated, then
+    /// loaded from its files) both verify against the same CA certificate.
+    #[test]
+    fn reloaded_ca_issues_certs_that_verify() {
+        let d = tempfile::tempdir().unwrap();
+        let c = cfg(d.path());
+        let created = SensorCa::load_or_create(&c).unwrap();
+        let reloaded = SensorCa::load_or_create(&c).unwrap();
+        let mut roots = RootCertStore::empty();
+        roots.add(created.cert_der.clone()).unwrap();
+        let verifier = WebPkiClientVerifier::builder_with_provider(Arc::new(roots), provider())
+            .build()
+            .unwrap();
+        for ca in [&created, &reloaded] {
+            let key = KeyPair::generate().unwrap();
+            let csr = CertificateParams::new(Vec::<String>::new())
+                .unwrap()
+                .serialize_request(&key)
+                .unwrap()
+                .pem()
+                .unwrap();
+            let (pem, _) = ca.issue(&csr, "sensor").unwrap();
+            let der = CertificateDer::from_pem_slice(pem.as_bytes()).unwrap();
+            verifier
+                .verify_client_cert(&der, &[], rustls::pki_types::UnixTime::now())
+                .unwrap();
         }
     }
 

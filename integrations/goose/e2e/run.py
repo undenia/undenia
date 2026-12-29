@@ -58,9 +58,9 @@ sys.path.insert(0, str(HERE))
 
 from checks import Expectations, check_export, count_leaks, parse_events  # noqa: E402
 
-PROMPT_TEXT = "PROMPT-MARK-3318 look up the salary of bob"
+PROMPT_TEXT = "PROMPT-MARK-3318 look up the salary of robert"
 ANSWER_TEXT = "ANSWER-MARK-9024"
-STDIO_ARG = "ARG-MARK-6107 bob salary"
+STDIO_ARG = "ARG-MARK-6107 robert salary"
 HTTP_ARG = "ARG-MARK-2286 vacation policy"
 HTTP_RESULT = "HTTP-RESULT-MARK-7740"
 STDIO_RESULT = "STDIO-RESULT-MARK-5521"  # answered by fake_mcp_stdio.py
@@ -811,7 +811,7 @@ sink:
         "provider key": PROVIDER_KEY,
         "upstream MCP credential": "upstream-credential-TEST",
         "gateway token": token,
-        "name from the prompt": "bob",
+        "name from the prompt": "robert",
         "word from the prompt": "salary",
     }
     env_requests = [

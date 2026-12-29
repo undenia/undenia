@@ -13,12 +13,12 @@ state_dir = "/var/lib/undenia"
 mode = "file"
 dir = "/var/lib/undenia/export"
 
-# Undenia platform (mutual TLS; certificates from enrollment):
+# Undenia platform (mutual TLS; certificates written by `undenia-sensor enroll`):
 # mode = "platform"
 # endpoint = "https://ingest.undenia.com:443"
-# ca_file = "/etc/undenia/tls/ca.pem"
-# cert_file = "/etc/undenia/tls/sensor.pem"
-# key_file = "/etc/undenia/tls/sensor.key"
+# ca_file = "/var/lib/undenia/tls/ca.crt"
+# cert_file = "/var/lib/undenia/tls/client.crt"
+# key_file = "/var/lib/undenia/tls/client.key"
 
 # Self-hosted community server:
 # mode = "community"

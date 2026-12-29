@@ -14,7 +14,7 @@ Part of the [Undenia sensor](../README.md); the platform-independent logic
 
 | | |
 | --- | --- |
-| Kernel | 5.8 or later with BPF ring buffer and tracepoints; tested on 5.15, 6.1, 6.8 (and 6.18). No BTF or CO-RE needed: the programs only use stable tracepoints and read tracepoint layouts from tracefs at load time. |
+| Kernel | 5.8 or later with BPF ring buffer and tracepoints; tested on 5.15, 6.1, 6.8, 6.18 and 7.0. No BTF or CO-RE needed: the programs only use stable tracepoints and read tracepoint layouts from tracefs at load time. |
 | tracefs | Mounted on `/sys/kernel/tracing` (systemd does it) |
 | Privileges at start | root, or `CAP_BPF` + `CAP_PERFMON` (+ `CAP_SYS_RESOURCE` before 5.11, `CAP_DAC_READ_SEARCH` when not root). Dropped after loading. |
 | Architectures | x86_64, aarch64 |
@@ -28,8 +28,8 @@ Packages (not published yet) install the binary, the systemd unit, a default
 configuration and the `undenia` user:
 
 ```sh
-sudo apt install ./undenia-sensor_<version>_amd64.deb     # Debian, Ubuntu
-sudo dnf install ./undenia-sensor-<version>.x86_64.rpm    # Fedora, RHEL
+sudo apt install ./undenia-sensor_<version>-1_amd64.deb     # Debian, Ubuntu
+sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm    # Fedora, RHEL
 sudo undenia-sensor init          # prints the sensor id and public key
 # token from the console (single use), read from a file or stdin, never argv
 sudo undenia-sensor enroll --url https://api.undenia.com --token-file /root/enroll-token
@@ -57,9 +57,11 @@ covers it. Without it (development, `cargo build --all-features` in CI with
 no object) the sensor loads the object from `[platform] bpf_object`, which
 must be owned by root and not writable by anyone else.
 
-Packages: `cargo deb -p undenia-sensor` and `cargo generate-rpm -p sensor/linux`
-after the release build above (metadata in `Cargo.toml`, files in
-[`packaging/linux`](../../packaging/linux/)).
+Packages: `packaging/linux/build.sh target/release/undenia-sensor <version> <directory>`
+after the release build above (`cargo deb` and `cargo generate-rpm`; metadata in
+`Cargo.toml`, files in [`packaging/linux`](../../packaging/linux/)). The script
+refuses a binary that does not embed the eBPF programs. The packages need
+glibc 2.34 or later: Debian 12, Ubuntu 22.04, RHEL 9, Fedora.
 
 ## Usage
 
@@ -158,6 +160,13 @@ Limits of this version:
   paths through LSM/fentry hooks with `bpf_d_path` are planned for kernels
   with BTF;
 - UDP and DNS names are not captured yet (`dst_host` is absent);
+- an agent is recognized in user space, just after its exec: its file and
+  network events in between (under a millisecond on an idle machine, more
+  under load) are not captured, and no `sensor.gap` declares them. Its
+  descendants are covered from their fork;
+- on Linux 6.19 or later, file operations and exec arguments on a CPU brought
+  online after the sensor started are not captured until it restarts; it logs a
+  warning (see `src/perf.rs`);
 - processes reusing the pid of a tracked process whose exit was lost could
   be misattributed until they exec.
 

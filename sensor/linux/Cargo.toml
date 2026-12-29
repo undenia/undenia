@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor"
-version = "0.1.0"
+version = "0.1.1"
 description = "Undenia sensor for Linux: eBPF capture of AI agent activity, signed and chained"
 readme = "README.md"
 keywords = ["audit", "evidence", "ebpf", "ai-agents", "sensor"]
@@ -26,8 +26,8 @@ path = "src/main.rs"
 embed-bpf = []
 
 [dependencies]
-undenia-sensor-core = { path = "../core", version = "0.1.0" }
-undenia-sensor-ebpf-common = { path = "common", version = "0.1.0" }
+undenia-sensor-core = { path = "../core", version = "0.1.1" }
+undenia-sensor-ebpf-common = { path = "common", version = "0.1.1" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -39,14 +39,25 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 
 [target.'cfg(target_os = "linux")'.dependencies]
 aya = "0.16"
+libc = "0.2"
 rustix = { version = "1", features = ["process", "thread", "fs", "system"] }
 
 [dev-dependencies]
 proptest.workspace = true
 tempfile = "3"
 
-[lints]
-workspace = true
+# `perf_event_open` has no safe wrapper: the single `unsafe` block is in
+# src/perf.rs, with its `// SAFETY:` comment. The workspace lints forbid it, so
+# they are repeated here with `deny` instead.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+undocumented_unsafe_blocks = "deny"
 
 [[test]]
 name = "privileges"
@@ -70,11 +81,15 @@ assets = [
     ["../../packaging/linux/undenia-sensor.sysusers", "usr/lib/sysusers.d/undenia-sensor.conf", "644"],
     ["../../packaging/linux/undenia-sensor.tmpfiles", "usr/lib/tmpfiles.d/undenia-sensor.conf", "644"],
     ["README.md", "usr/share/doc/undenia-sensor/README.md", "644"],
+    ["../../NOTICE", "usr/share/doc/undenia-sensor/NOTICE", "644"],
+    # License of the eBPF programs embedded in the binary.
+    ["../../LICENSES/GPL-2.0-only.txt", "usr/share/doc/undenia-sensor/GPL-2.0-only.txt", "644"],
 ]
 
 [package.metadata.generate-rpm]
 name = "undenia-sensor"
-license = "Apache-2.0"
+# The binary embeds the eBPF programs, distributed under GPL-2.0-only.
+license = "Apache-2.0 AND GPL-2.0-only"
 summary = "Undenia sensor for Linux (eBPF)"
 post_install_script = "../../packaging/linux/rpm/postinstall.sh"
 pre_uninstall_script = "../../packaging/linux/rpm/preuninstall.sh"
@@ -84,6 +99,10 @@ assets = [
     { source = "../../packaging/linux/undenia-sensor.service", dest = "/usr/lib/systemd/system/undenia-sensor.service", mode = "644" },
     { source = "../../packaging/linux/undenia-sensor.sysusers", dest = "/usr/lib/sysusers.d/undenia-sensor.conf", mode = "644" },
     { source = "../../packaging/linux/undenia-sensor.tmpfiles", dest = "/usr/lib/tmpfiles.d/undenia-sensor.conf", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/undenia-sensor/README.md", mode = "644", doc = true },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/undenia-sensor/LICENSE", mode = "644" },
+    { source = "../../NOTICE", dest = "/usr/share/licenses/undenia-sensor/NOTICE", mode = "644" },
+    { source = "../../LICENSES/GPL-2.0-only.txt", dest = "/usr/share/licenses/undenia-sensor/GPL-2.0-only.txt", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
 systemd = "*"

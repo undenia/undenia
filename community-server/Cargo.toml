@@ -1,6 +1,6 @@
 [package]
 name = "undenia-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "Undenia Community server: self-hosted ingestion, verification, detection and dashboard for one organization on one machine"
 readme = "README.md"
 keywords = ["audit", "evidence", "ai-agents", "self-hosted"]
@@ -43,7 +43,7 @@ hyper = { version = "1", features = ["server", "http1", "http2"] }
 hyper-util = { version = "0.1", features = ["tokio", "server-auto", "service"] }
 mime_guess = { version = "2", default-features = false }
 prost = "0.14"
-rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring", "pem", "x509-parser"] }
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"], optional = true }
 rust-embed = { version = "8", features = ["interpolate-folder-path"] }

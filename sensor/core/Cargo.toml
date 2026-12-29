@@ -1,6 +1,6 @@
 [package]
 name = "undenia-sensor-core"
-version = "0.1.0"
+version = "0.1.1"
 description = "Platform-independent core of the Undenia sensor: agent attribution, hash chain, encrypted local buffer and upload"
 readme = "README.md"
 keywords = ["audit", "evidence", "sensor", "ai-agents"]
@@ -24,10 +24,10 @@ serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 thiserror.workspace = true
-chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc"] }
 getrandom = { version = "0.4", features = ["std"] }
 prost = "0.14"
-rcgen = { version = "0.13", default-features = false, features = ["crypto", "ring", "pem"] }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring", "pem"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "http2"] }
 tokio = { version = "1.44", features = ["rt", "macros", "net", "time", "sync", "io-util"] }
 tokio-stream = "0.1"
