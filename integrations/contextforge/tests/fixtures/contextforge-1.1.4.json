@@ -1,0 +1,546 @@
+[
+ {
+  "global_context": {
+   "content_type": "application/json",
+   "metadata": {
+    "gateway": {
+     "auth_type": null,
+     "auth_value": null,
+     "capabilities": {
+      "completions": null,
+      "experimental": null,
+      "extensions": null,
+      "logging": null,
+      "prompts": null,
+      "resources": null,
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "created_at": "2026-12-29T12:38:00.394827",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "api",
+     "description": null,
+     "enabled": true,
+     "federation_source": null,
+     "id": "b95cfece371b46ab99b2ce46bba895e1",
+     "import_batch_id": null,
+     "last_seen": "2026-12-29T12:38:00.392712",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll",
+     "owner_email": "erin.example@corp.test",
+     "passthrough_headers": null,
+     "reachable": true,
+     "slug": "payroll",
+     "tags": [],
+     "team_id": null,
+     "transport": "STREAMABLEHTTP",
+     "updated_at": "2026-12-29T12:38:00.394829",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    },
+    "tool": {
+     "annotations": {},
+     "auth_password": null,
+     "auth_token": null,
+     "auth_type": null,
+     "auth_username": null,
+     "created_at": "2026-12-29T12:38:00.399263",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "federation",
+     "custom_name": "payroll_lookup",
+     "custom_name_slug": "payroll-lookup",
+     "description": "Look up payroll data.",
+     "display_name": "Payroll Lookup",
+     "enabled": true,
+     "federation_source": "payroll",
+     "gateway_id": "b95cfece371b46ab99b2ce46bba895e1",
+     "headers": null,
+     "import_batch_id": null,
+     "input_schema": {
+      "properties": {
+       "query": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "integration_type": "MCP",
+     "jsonpath_filter": "",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll-payroll-lookup",
+     "original_name": "payroll_lookup",
+     "output_schema": null,
+     "owner_email": "erin.example@corp.test",
+     "reachable": true,
+     "request_type": "STREAMABLEHTTP",
+     "tags": [],
+     "team_id": null,
+     "updated_at": "2026-12-29T12:38:00.399265",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    }
+   },
+   "request_id": "4ca7859a6499403896b3882a43c83ecf",
+   "server_id": "b95cfece371b46ab99b2ce46bba895e1",
+   "state": {},
+   "tenant_id": null,
+   "user": {
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "is_admin": true
+   },
+   "user_context": {
+    "attributes": {},
+    "auth_method": "jwt",
+    "authenticated_at": "2026-12-29T12:38:00.413950Z",
+    "delegation_chain": [],
+    "department": null,
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "groups": [],
+    "is_admin": true,
+    "roles": [],
+    "service_account": null,
+    "team_id": null,
+    "teams": null,
+    "user_id": "erin.example@corp.test"
+   }
+  },
+  "hook": "tool_pre_invoke",
+  "payload": {
+   "args": {
+    "query": "ARG-MARK-7781"
+   },
+   "name": "payroll-payroll-lookup"
+  }
+ },
+ {
+  "global_context": {
+   "content_type": "application/json",
+   "metadata": {
+    "gateway": {
+     "auth_type": null,
+     "auth_value": null,
+     "capabilities": {
+      "completions": null,
+      "experimental": null,
+      "extensions": null,
+      "logging": null,
+      "prompts": null,
+      "resources": null,
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "created_at": "2026-12-29T12:38:00.394827",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "api",
+     "description": null,
+     "enabled": true,
+     "federation_source": null,
+     "id": "b95cfece371b46ab99b2ce46bba895e1",
+     "import_batch_id": null,
+     "last_seen": "2026-12-29T12:38:00.392712",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll",
+     "owner_email": "erin.example@corp.test",
+     "passthrough_headers": null,
+     "reachable": true,
+     "slug": "payroll",
+     "tags": [],
+     "team_id": null,
+     "transport": "STREAMABLEHTTP",
+     "updated_at": "2026-12-29T12:38:00.394829",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    },
+    "tool": {
+     "annotations": {},
+     "auth_password": null,
+     "auth_token": null,
+     "auth_type": null,
+     "auth_username": null,
+     "created_at": "2026-12-29T12:38:00.399263",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "federation",
+     "custom_name": "payroll_lookup",
+     "custom_name_slug": "payroll-lookup",
+     "description": "Look up payroll data.",
+     "display_name": "Payroll Lookup",
+     "enabled": true,
+     "federation_source": "payroll",
+     "gateway_id": "b95cfece371b46ab99b2ce46bba895e1",
+     "headers": null,
+     "import_batch_id": null,
+     "input_schema": {
+      "properties": {
+       "query": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "integration_type": "MCP",
+     "jsonpath_filter": "",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll-payroll-lookup",
+     "original_name": "payroll_lookup",
+     "output_schema": null,
+     "owner_email": "erin.example@corp.test",
+     "reachable": true,
+     "request_type": "STREAMABLEHTTP",
+     "tags": [],
+     "team_id": null,
+     "updated_at": "2026-12-29T12:38:00.399265",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    }
+   },
+   "request_id": "4ca7859a6499403896b3882a43c83ecf",
+   "server_id": "b95cfece371b46ab99b2ce46bba895e1",
+   "state": {},
+   "tenant_id": null,
+   "user": {
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "is_admin": true
+   },
+   "user_context": {
+    "attributes": {},
+    "auth_method": "jwt",
+    "authenticated_at": "2026-12-29T12:38:00.413950Z",
+    "delegation_chain": [],
+    "department": null,
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "groups": [],
+    "is_admin": true,
+    "roles": [],
+    "service_account": null,
+    "team_id": null,
+    "teams": null,
+    "user_id": "erin.example@corp.test"
+   }
+  },
+  "hook": "tool_post_invoke",
+  "payload": {
+   "name": "payroll-payroll-lookup",
+   "result": {
+    "_meta": null,
+    "content": [
+     {
+      "_meta": null,
+      "annotations": null,
+      "text": "RESULT-MARK-6157 erin earns plenty",
+      "type": "text"
+     }
+    ],
+    "isError": false,
+    "structuredContent": null
+   }
+  }
+ },
+ {
+  "global_context": {
+   "content_type": "application/json",
+   "metadata": {
+    "gateway": {
+     "auth_type": null,
+     "auth_value": null,
+     "capabilities": {
+      "completions": null,
+      "experimental": null,
+      "extensions": null,
+      "logging": null,
+      "prompts": null,
+      "resources": null,
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "created_at": "2026-12-29T12:38:00.394827",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "api",
+     "description": null,
+     "enabled": true,
+     "federation_source": null,
+     "id": "b95cfece371b46ab99b2ce46bba895e1",
+     "import_batch_id": null,
+     "last_seen": "2026-12-29T12:38:00.392712",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll",
+     "owner_email": "erin.example@corp.test",
+     "passthrough_headers": null,
+     "reachable": true,
+     "slug": "payroll",
+     "tags": [],
+     "team_id": null,
+     "transport": "STREAMABLEHTTP",
+     "updated_at": "2026-12-29T12:38:00.394829",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    },
+    "tool": {
+     "annotations": {},
+     "auth_password": null,
+     "auth_token": null,
+     "auth_type": null,
+     "auth_username": null,
+     "created_at": "2026-12-29T12:38:00.399270",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "federation",
+     "custom_name": "broken_tool",
+     "custom_name_slug": "broken-tool",
+     "description": "Always fails.",
+     "display_name": "Broken Tool",
+     "enabled": true,
+     "federation_source": "payroll",
+     "gateway_id": "b95cfece371b46ab99b2ce46bba895e1",
+     "headers": null,
+     "import_batch_id": null,
+     "input_schema": {
+      "properties": {
+       "query": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "integration_type": "MCP",
+     "jsonpath_filter": "",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll-broken-tool",
+     "original_name": "broken_tool",
+     "output_schema": null,
+     "owner_email": "erin.example@corp.test",
+     "reachable": true,
+     "request_type": "STREAMABLEHTTP",
+     "tags": [],
+     "team_id": null,
+     "updated_at": "2026-12-29T12:38:00.399270",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    }
+   },
+   "request_id": "2f21adcf8f3b44bebd38c8c5a5f548e8",
+   "server_id": "b95cfece371b46ab99b2ce46bba895e1",
+   "state": {},
+   "tenant_id": null,
+   "user": {
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "is_admin": true
+   },
+   "user_context": {
+    "attributes": {},
+    "auth_method": "jwt",
+    "authenticated_at": "2026-12-29T12:38:00.539230Z",
+    "delegation_chain": [],
+    "department": null,
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "groups": [],
+    "is_admin": true,
+    "roles": [],
+    "service_account": null,
+    "team_id": null,
+    "teams": null,
+    "user_id": "erin.example@corp.test"
+   }
+  },
+  "hook": "tool_pre_invoke",
+  "payload": {
+   "args": {
+    "query": "ARG-MARK-7781"
+   },
+   "name": "payroll-broken-tool"
+  }
+ },
+ {
+  "global_context": {
+   "content_type": "application/json",
+   "metadata": {
+    "gateway": {
+     "auth_type": null,
+     "auth_value": null,
+     "capabilities": {
+      "completions": null,
+      "experimental": null,
+      "extensions": null,
+      "logging": null,
+      "prompts": null,
+      "resources": null,
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "created_at": "2026-12-29T12:38:00.394827",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "api",
+     "description": null,
+     "enabled": true,
+     "federation_source": null,
+     "id": "b95cfece371b46ab99b2ce46bba895e1",
+     "import_batch_id": null,
+     "last_seen": "2026-12-29T12:38:00.392712",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll",
+     "owner_email": "erin.example@corp.test",
+     "passthrough_headers": null,
+     "reachable": true,
+     "slug": "payroll",
+     "tags": [],
+     "team_id": null,
+     "transport": "STREAMABLEHTTP",
+     "updated_at": "2026-12-29T12:38:00.394829",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    },
+    "tool": {
+     "annotations": {},
+     "auth_password": null,
+     "auth_token": null,
+     "auth_type": null,
+     "auth_username": null,
+     "created_at": "2026-12-29T12:38:00.399270",
+     "created_by": "erin.example@corp.test",
+     "created_from_ip": "127.0.0.1",
+     "created_user_agent": "Python-urllib/3.12",
+     "created_via": "federation",
+     "custom_name": "broken_tool",
+     "custom_name_slug": "broken-tool",
+     "description": "Always fails.",
+     "display_name": "Broken Tool",
+     "enabled": true,
+     "federation_source": "payroll",
+     "gateway_id": "b95cfece371b46ab99b2ce46bba895e1",
+     "headers": null,
+     "import_batch_id": null,
+     "input_schema": {
+      "properties": {
+       "query": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "query"
+      ],
+      "type": "object"
+     },
+     "integration_type": "MCP",
+     "jsonpath_filter": "",
+     "modified_by": null,
+     "modified_from_ip": null,
+     "modified_user_agent": null,
+     "modified_via": null,
+     "name": "payroll-broken-tool",
+     "original_name": "broken_tool",
+     "output_schema": null,
+     "owner_email": "erin.example@corp.test",
+     "reachable": true,
+     "request_type": "STREAMABLEHTTP",
+     "tags": [],
+     "team_id": null,
+     "updated_at": "2026-12-29T12:38:00.399270",
+     "url": "http://localhost:8000/mcp",
+     "version": 1,
+     "visibility": "public"
+    }
+   },
+   "request_id": "2f21adcf8f3b44bebd38c8c5a5f548e8",
+   "server_id": "b95cfece371b46ab99b2ce46bba895e1",
+   "state": {},
+   "tenant_id": null,
+   "user": {
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "is_admin": true
+   },
+   "user_context": {
+    "attributes": {},
+    "auth_method": "jwt",
+    "authenticated_at": "2026-12-29T12:38:00.539230Z",
+    "delegation_chain": [],
+    "department": null,
+    "email": "erin.example@corp.test",
+    "full_name": "Platform Administrator",
+    "groups": [],
+    "is_admin": true,
+    "roles": [],
+    "service_account": null,
+    "team_id": null,
+    "teams": null,
+    "user_id": "erin.example@corp.test"
+   }
+  },
+  "hook": "tool_post_invoke",
+  "payload": {
+   "name": "payroll-broken-tool",
+   "result": {
+    "_meta": null,
+    "content": [
+     {
+      "_meta": null,
+      "annotations": null,
+      "text": "ERROR-MARK-3301 erin is unknown",
+      "type": "text"
+     }
+    ],
+    "isError": true,
+    "structuredContent": null
+   }
+  }
+ }
+]

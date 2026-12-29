@@ -1,0 +1,61 @@
+{
+  "key": "contextforge",
+  "title": "ContextForge",
+  "kind": "connector",
+  "guide": "contextforge",
+  "workflow": "integrations-contextforge.yml",
+  "packages": [
+    {
+      "name": "contextforge-undenia",
+      "registry": "pypi",
+      "release_tag": "integration-contextforge-v",
+      "readme": "integrations/contextforge/README.md",
+      "runtimes": {
+        "python": [
+          "3.12",
+          "3.13"
+        ]
+      },
+      "checks": [
+        {
+          "field": "runtimes.python",
+          "matrix": {
+            "job": "python",
+            "key": "python"
+          }
+        }
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "ContextForge",
+      "package": "mcp-contextforge-gateway",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/contextforge/pyproject.toml"
+      },
+      "lowest": "1.0.7",
+      "locked": {
+        "uv_lock": "integrations/contextforge/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "python",
+            "key": "contextforge"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "python",
+            "key": "contextforge"
+          }
+        }
+      ]
+    }
+  ]
+}

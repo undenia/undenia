@@ -75,6 +75,7 @@ updates:
       - /integrations/otel/e2e
       - /integrations/llamaindex
       - /integrations/google-adk
+      - /integrations/contextforge
       - /integrations/pydantic-ai
       - /integrations/microsoft-agent-framework
       - /integrations/strands

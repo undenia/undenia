@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# ContextForge plugin configuration with Undenia (PLUGINS_CONFIG_FILE).
+# Copy the entry into your own plugins/config.yaml.
+plugins:
+  - name: Undenia
+    kind: contextforge_undenia.UndeniaPlugin
+    description: Records every tool invocation as Undenia evidence
+    hooks: [tool_pre_invoke, tool_post_invoke]
+    # Strict mode needs a mode that can refuse a call.
+    mode: sequential
+    # After the other plugins, so that what is recorded is what is really sent.
+    priority: 1000
+    config:
+      # endpoint and token: UNDENIA_ENDPOINT and UNDENIA_TOKEN when left out.
+      agent_id: contextforge
+      # With strict: true, also set PLUGINS_FAIL_ON_PLUGIN_ERROR=true.
+      strict: false
+
+plugin_dirs: []
+plugin_settings:
+  parallel_execution_within_band: false
+  plugin_timeout: 30
