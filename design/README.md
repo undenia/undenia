@@ -49,3 +49,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0041 | [Open WebUI: a filter function](0041-open-webui.md) | Draft |
 | 0042 | [Docker MCP Gateway: setup through undenia-gateway](0042-docker-mcp-gateway.md) | Draft |
 | 0043 | [Flowise: setup through undenia-gateway](0043-flowise.md) | Draft |
+| 0044 | [AutoGPT: setup through undenia-gateway](0044-autogpt.md) | Draft |

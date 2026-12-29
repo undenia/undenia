@@ -1,0 +1,3 @@
+# Official image (docker.io/significantgravitas/autogpt), pinned by digest.
+tested 0.12.27 sha256:1c9502fb9ecc72b2eeec0f793e6ee9fde9d9426bb22d0ee8247215a6c0b97e6c
+lowest 0.12.2 sha256:14e6ea93fc688fbad55af67b004518bfa5d032adf0002b3185d6e60f314448b4

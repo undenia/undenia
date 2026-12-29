@@ -19,6 +19,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Open WebUI filter function (design 0041, #88): one file that declares each exchange and each tool call, by hash.
 - Verified setup for Docker MCP Gateway (design 0042, #91): `undenia-gateway` in front of it, over HTTP or stdio.
 - Verified setup for Flowise (design 0043, #87): model calls and MCP servers through `undenia-gateway`.
+- Verified setup for AutoGPT (design 0044, #86): AI blocks, chat and MCP Tool block through `undenia-gateway`.
 
 ## [0.1.1] - 2026-12-29
 

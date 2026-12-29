@@ -93,6 +93,7 @@ updates:
       - /integrations/open-webui
       - /integrations/docker-mcp-gateway
       - /integrations/flowise
+      - /integrations/autogpt
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector
