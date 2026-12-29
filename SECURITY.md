@@ -96,7 +96,7 @@ Every release is built by the public [release workflow](.github/workflows/releas
 Verify a downloaded archive before installing it:
 
 ```bash
-VERSION=0.1.0
+VERSION=0.1.1
 FILE=undenia-${VERSION}-x86_64-unknown-linux-gnu.tar.gz
 
 # 1. Signature: produced by the release workflow of undenia/undenia for this tag.

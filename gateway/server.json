@@ -3,7 +3,7 @@
   "name": "io.github.undenia/undenia-gateway",
   "title": "Undenia gateway",
   "description": "MCP proxy that records every tool call as signed evidence and enforces per-tool policies",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "websiteUrl": "https://docs.undenia.com/latest/en/guides/mcp-clients/",
   "repository": {
     "url": "https://github.com/undenia/undenia",
@@ -13,7 +13,7 @@
   "packages": [
     {
       "registryType": "oci",
-      "identifier": "ghcr.io/undenia/undenia-gateway:0.1.0",
+      "identifier": "ghcr.io/undenia/gateway:0.1.1",
       "runtimeHint": "docker",
       "runtimeArguments": [
         {

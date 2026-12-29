@@ -138,6 +138,14 @@ jobs:
             exit 1
           fi
           version="${TAG#v}"
+          # The binaries print the version of their crate.
+          for crate in sensor/linux sensor/windows sensor/macos/core-ffi gateway community-server verifier/cli; do
+            declared="$(sed -n 's/^version = "\(.*\)"$/\1/p' "${crate}/Cargo.toml" | head -1)"
+            if [ "${declared}" != "${version%%-*}" ] && [ "${declared}" != "${version}" ]; then
+              echo "::error::${crate}/Cargo.toml has version ${declared}, the tag is ${TAG}."
+              exit 1
+            fi
+          done
           prerelease=false
           [[ "${version}" == *-* ]] && prerelease=true
           {

@@ -1,6 +1,6 @@
 [package]
 name = "undenia-server"
-version = "0.1.0"
+version = "0.1.1"
 description = "Undenia Community server: self-hosted ingestion, verification, detection and dashboard for one organization on one machine"
 readme = "README.md"
 keywords = ["audit", "evidence", "ai-agents", "self-hosted"]
