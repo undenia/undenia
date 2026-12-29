@@ -515,7 +515,7 @@ impl Journal {
         let ct = self
             .cipher
             .encrypt(
-                XNonce::from_slice(&nonce),
+                &XNonce::from(nonce),
                 Payload {
                     msg: &plain,
                     aad: &aad(index, frame_no),
@@ -816,9 +816,11 @@ fn read_frame(
     if !read_exact_or_eof(r, &mut body)? {
         return Ok(FrameRead::Bad);
     }
-    let (nonce, ct) = body.split_at(NONCE_LEN);
+    let Some((nonce, ct)) = body.split_first_chunk::<NONCE_LEN>() else {
+        return Ok(FrameRead::Bad);
+    };
     match cipher.decrypt(
-        XNonce::from_slice(nonce),
+        &XNonce::from(*nonce),
         Payload {
             msg: ct,
             aad: &aad(segment, frame),
@@ -837,11 +839,11 @@ fn check_key(dir: &Path, cipher: &XChaCha20Poly1305) -> Result<()> {
     let aad = aad(u64::MAX, u64::MAX);
     match fs::read(&p) {
         Ok(b) => {
-            if b.len() < NONCE_LEN + TAG_LEN {
-                return Err(SensorError::Journal("damaged key check file".into()));
-            }
-            let (nonce, ct) = b.split_at(NONCE_LEN);
-            match cipher.decrypt(XNonce::from_slice(nonce), Payload { msg: ct, aad: &aad }) {
+            let (nonce, ct) = match b.split_first_chunk::<NONCE_LEN>() {
+                Some((nonce, ct)) if ct.len() >= TAG_LEN => (nonce, ct),
+                _ => return Err(SensorError::Journal("damaged key check file".into())),
+            };
+            match cipher.decrypt(&XNonce::from(*nonce), Payload { msg: ct, aad: &aad }) {
                 Ok(pt) if pt == KEYCHECK_PLAIN => Ok(()),
                 _ => Err(SensorError::Journal(
                     "buffer key does not match the buffer: refusing to start a new chain over it"
@@ -854,7 +856,7 @@ fn check_key(dir: &Path, cipher: &XChaCha20Poly1305) -> Result<()> {
             getrandom::fill(&mut nonce).map_err(|e| SensorError::Random(e.to_string()))?;
             let ct = cipher
                 .encrypt(
-                    XNonce::from_slice(&nonce),
+                    &XNonce::from(nonce),
                     Payload {
                         msg: KEYCHECK_PLAIN,
                         aad: &aad,

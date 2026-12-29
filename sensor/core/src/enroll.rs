@@ -343,8 +343,9 @@ mod tests {
         assert!(csr.key_pem.contains("PRIVATE KEY"));
         // The public key that rcgen puts in the CSR is the one we hash.
         let key = rcgen::KeyPair::from_pem(&csr.key_pem).unwrap();
+        use rcgen::PublicKeyData as _;
         use sha2::Digest as _;
-        let spki: [u8; 32] = sha2::Sha256::digest(key.public_key_der()).into();
+        let spki: [u8; 32] = sha2::Sha256::digest(key.subject_public_key_info()).into();
         assert_eq!(spki, csr.spki_sha256);
     }
 
