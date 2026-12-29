@@ -43,3 +43,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0035 | [VoltAgent: OpenTelemetry setup](0035-voltagent.md) | Draft |
 | 0036 | [Aider: setup through undenia-gateway](0036-aider.md) | Draft |
 | 0037 | [Continue: setup through undenia-gateway](0037-continue.md) | Draft |
+| 0038 | [Letta: setup through undenia-gateway](0038-letta.md) | Draft |

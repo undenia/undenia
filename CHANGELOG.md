@@ -13,6 +13,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Verified setup for VoltAgent (design 0035, #81): one file to copy sends the AI SDK spans of its agents, sub-agents included, to the gateway's receiver.
 - Verified setup for Aider (design 0036, #85): a configuration file sends its model calls through the gateway.
 - Verified setup for Continue (design 0037, #84): a configuration file sends its model calls and MCP tool calls through the gateway.
+- Verified setup for Letta (design 0038, #83): two commands send the model calls and MCP tool calls of Letta Code agents through the gateway.
 
 ## [0.1.1] - 2026-12-29
 
