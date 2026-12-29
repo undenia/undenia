@@ -41,7 +41,7 @@ Keep the `openai/` prefix in the names of the models: Aider sends the others dir
 | a model call, streamed or not | `llm.request` + `llm.response`: model, status, token counts, hashes of the request and of the answer |
 | a commit message or a summary | the same, with the weak model |
 | a call the provider refuses | the same, with its HTTP status |
-| an edit, a commit, a command run with `/run` | nothing from the gateway: the [Undenia sensor](/en/guides/install/) records processes and files on the machine |
+| an edit, a commit, a command run with `/run` | nothing from the gateway: the [Undenia sensor](/en/getting-started/installation/) records processes and files on the machine |
 
 The events are attributed to the agent of the gateway token.
 

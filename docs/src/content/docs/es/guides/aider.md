@@ -41,7 +41,7 @@ Mantenga el prefijo `openai/` en los nombres de los modelos: Aider envía los de
 | una llamada al modelo, en streaming o no | `llm.request` + `llm.response`: modelo, estado, número de tokens, hashes de la petición y de la respuesta |
 | un mensaje de commit o un resumen | lo mismo, con el modelo secundario |
 | una llamada que el proveedor rechaza | lo mismo, con su estado HTTP |
-| una modificación, un commit, un comando lanzado con `/run` | nada en el gateway: el [sensor de Undenia](/es/guides/install/) registra los procesos y los archivos en la máquina |
+| una modificación, un commit, un comando lanzado con `/run` | nada en el gateway: el [sensor de Undenia](/es/getting-started/installation/) registra los procesos y los archivos en la máquina |
 
 Los eventos se atribuyen al agente del token del gateway.
 

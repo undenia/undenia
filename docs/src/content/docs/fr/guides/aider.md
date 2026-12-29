@@ -41,7 +41,7 @@ Gardez le préfixe `openai/` dans le nom des modèles : Aider envoie les autres 
 | un appel de modèle, en streaming ou non | `llm.request` + `llm.response` : modèle, statut, nombre de tokens, hash de la requête et de la réponse |
 | un message de commit ou un résumé | la même chose, avec le modèle secondaire |
 | un appel refusé par le fournisseur | la même chose, avec son statut HTTP |
-| une modification, un commit, une commande lancée avec `/run` | rien côté gateway : le [capteur Undenia](/fr/guides/install/) enregistre les processus et les fichiers sur la machine |
+| une modification, un commit, une commande lancée avec `/run` | rien côté gateway : le [capteur Undenia](/fr/getting-started/installation/) enregistre les processus et les fichiers sur la machine |
 
 Les événements sont attribués à l'agent du jeton de gateway.
 
