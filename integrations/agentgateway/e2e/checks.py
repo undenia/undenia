@@ -31,13 +31,9 @@ CONTENT_ATTRIBUTES = (
     "gen_ai.tool.call.arguments",
     "gen_ai.tool.call.result",
 )
-# agentgateway releases from which the outbound MCP span also carries
-# `gen_ai.tool.name`: the receiver then records that child span, which has
-# none of the content attributes, instead of the request span (see the design).
-CHILD_TOOL_SPAN_SINCE = (1, 5)
 # agentgateway releases that set an error status (and `error.type`) on the span
-# of a model call the provider failed (5xx). Before, the receiver records the
-# call as answered.
+# of a model call the provider failed (5xx). Before, the receiver reads the HTTP
+# status of the span.
 ERROR_STATUS_SINCE = (1, 6)
 
 _ENV = re.compile(r"\$\{?([A-Za-z_][A-Za-z0-9_]*)")
@@ -141,10 +137,11 @@ def tool_spans(spans: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 def recorded_tool_spans(spans: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """The tool spans the receiver records: a tool span with a tool child is a wrapper."""
-    tools = tool_spans(spans)
-    parents = {(s["trace_id"], s["parent_span_id"]) for s in tools}
-    return [s for s in tools if (s["trace_id"], s["span_id"]) not in parents]
+    """The tool spans the receiver records: the requests agentgateway received.
+
+    From 1.5 its outbound span to the MCP server names the tool too, without the content.
+    """
+    return [s for s in tool_spans(spans) if "agentgateway.outbound.kind" not in s["attributes"]]
 
 
 # --- exported Undenia journal ------------------------------------------------------
@@ -224,15 +221,8 @@ def check_otel(
     if {r.get("operation") for r in responses} != {"chat"}:
         problems.append("unexpected operations")
     failed = [r for r in responses if r.get("error")]
-    if version_tuple(agw_version) >= ERROR_STATUS_SINCE:
-        if (
-            len(failed) != 1
-            or failed[0].get("error") != "500"
-            or failed[0].get("model") != ("broken-model")
-        ):
-            problems.append(f"expected one failed model call (error 500), got {failed}")
-    elif failed:
-        problems.append(f"agentgateway {agw_version} does not flag failed calls, got {failed}")
+    if [(r.get("error"), r.get("model")) for r in failed] != [("500", "broken-model")]:
+        problems.append(f"expected one failed model call (error 500), got {failed}")
     if sorted(r.get("tokens_out", 0) for r in responses) != [0, 7, 7]:
         problems.append("token counts of the streamed and plain calls lost")
     if any(r.get("provider") != "openai" for r in responses):
@@ -251,18 +241,22 @@ def check_otel(
         return [*problems, f"tool names {sorted(tool_calls)}"]
     if any(d.get("mcp_method") != "tools/call" for d in tool_calls.values()):
         problems.append("mcp_method is not tools/call")
-    hashed = content and version_tuple(agw_version) < CHILD_TOOL_SPAN_SINCE
+    if any(d.get("server") != "billing" for d in tool_calls.values()):
+        problems.append("server is not agentgateway's MCP target")
+    # A failed tool is known by its result, so only when the content is exported.
+    want_failed = {"nonexistent", "charge_card"} if content else {"nonexistent"}
+    tool_errors = {t: d["error"] for t, d in tool_results.items() if d.get("error")}
+    if tool_errors != dict.fromkeys(want_failed, "tool_failed"):
+        problems.append(f"failed tool calls {tool_errors}, expected {sorted(want_failed)}")
     lookup_call, lookup_result = tool_calls["lookup_invoice"], tool_results["lookup_invoice"]
-    if hashed:
+    if content:
         want_args = attr_hash("gen_ai.tool.call.arguments", compact(dict(tool_args)))
         if lookup_call.get("args_sha256") != want_args:
             problems.append("args_sha256 is not the hash of the arguments attribute")
         if lookup_result.get("result_missing"):
             problems.append("result_sha256 missing")
     elif not (lookup_call.get("args_missing") and lookup_result.get("result_missing")):
-        problems.append(
-            "tool content hashes found where the receiver records agentgateway's outbound span"
-        )
+        problems.append("metadata-only setup recorded a tool hash")
     if len({e["data"].get("trace_id") for e in mine}) != 7:
         problems.append("trace ids not kept (one trace per request)")
     return problems

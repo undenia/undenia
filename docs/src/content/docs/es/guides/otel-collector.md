@@ -42,6 +42,7 @@ processors:
         span.attributes["gen_ai.agent.id"] == nil and
         span.attributes["gen_ai.agent.name"] == nil and
         span.attributes["gen_ai.tool.name"] == nil and
+        span.attributes["traceloop.span.kind"] == nil and
         span.attributes["openinference.span.kind"] == nil and
         span.attributes["ai.operationId"] == nil
   batch/undenia:
@@ -98,6 +99,7 @@ Si hace tail sampling en su propio pipeline, añada una política que conserve t
       - span.attributes["gen_ai.agent.id"] != nil
       - span.attributes["gen_ai.agent.name"] != nil
       - span.attributes["gen_ai.tool.name"] != nil
+      - span.attributes["traceloop.span.kind"] != nil
       - span.attributes["openinference.span.kind"] != nil
       - span.attributes["ai.operationId"] != nil
 ```

@@ -77,11 +77,8 @@ def test_captured_fixtures_become_verified_evidence(gateway: harness.Gateway) ->
         assert kinds == {
             "llm.request": exp.model_calls,
             "llm.response": exp.model_calls,
-            **(
-                {"mcp.call": exp.mapped_tools, "mcp.result": exp.mapped_tools}
-                if exp.mapped_tools
-                else {}
-            ),
+            "mcp.call": exp.mapped_tools,
+            "mcp.result": exp.mapped_tools,
         }, capture
         source = {s.span_id.hex(): s for s in spans.load(capture)}
         service = spans.resource(capture)["service.name"]
@@ -100,9 +97,13 @@ def test_captured_fixtures_become_verified_evidence(gateway: harness.Gateway) ->
                 assert "error_message" not in d
             elif e["kind"] == "mcp.call":
                 assert d["tool"] == "lookup_invoice"
-                assert d["server"] == f"{service}:local"
-                # No tool call id on OpenLLMetry's tool spans: the span id.
-                assert d["call_id"] == d["span_id"]
+                bare = capture == "openllmetry-mcp2"
+                assert d["server"] == ("mcp" if bare else f"{service}:local")
+                # Only LangChain knows the model's tool call id: else the span id.
+                if capture == "openllmetry-langchain":
+                    assert d["call_id"].startswith("call_fake_")
+                else:
+                    assert d["call_id"] == d["span_id"]
                 assert d["args_sha256"] == span.hash("args")
                 assert ("args_missing" in d) == (span.content("args") is None)
             else:
@@ -111,9 +112,8 @@ def test_captured_fixtures_become_verified_evidence(gateway: harness.Gateway) ->
         # The claimed agent.
         claimed = Counter(e["data"].get("declared_agent_id") for e in mine)
         if capture == "openllmetry-langchain":
-            # Gap: LangGraph's run id; the failed bare model call has no agent.
-            assert claimed[service] == 2
-            assert len(claimed) == 4
+            # Known by its name; the failed bare model call has no agent.
+            assert claimed == {service: 2, "invoice_agent": len(mine) - 2}
             names = {e["data"].get("declared_agent_name") for e in mine}
             assert names == {"invoice_agent", None}
         else:

@@ -20,3 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   (locked) and the latest one: validation, both setups end to end with the
   export verified by both verifiers, no content in clear (property test),
   failure isolation, spans captured from the real binary.
+
+### Changed
+
+- Tool calls keep their hashes from agentgateway 1.5, name the MCP target as `server`, and failed tools and model calls are flagged by the gateway's receiver (#159).

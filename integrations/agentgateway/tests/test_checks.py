@@ -44,15 +44,19 @@ def otel_events(version: str = "1.8.1", content: bool = True) -> list[dict[str, 
             "trace_id": f"t{i}",
             **common,
         }
-        if error and checks.version_tuple(version) >= checks.ERROR_STATUS_SINCE:
+        if error:
             resp["error"] = error
         if not content or error:
             resp["body_missing"] = True
         out.append(ev("llm.response", "tok", **resp))
-    hashed = content and checks.version_tuple(version) < checks.CHILD_TOOL_SPAN_SINCE
     for i, tool in enumerate(TOOLS):
-        call: dict[str, Any] = {"tool": tool, "mcp_method": "tools/call", "trace_id": f"x{i}"}
-        if hashed:
+        call: dict[str, Any] = {
+            "tool": tool,
+            "server": "billing",
+            "mcp_method": "tools/call",
+            "trace_id": f"x{i}",
+        }
+        if content:
             call["args_sha256"] = checks.attr_hash(
                 "gen_ai.tool.call.arguments", checks.compact(ARGS)
             )
@@ -60,6 +64,8 @@ def otel_events(version: str = "1.8.1", content: bool = True) -> list[dict[str, 
         else:
             call["args_missing"] = True
             result = {**call, "result_missing": True}
+        if tool == "nonexistent" or (content and tool == "charge_card"):
+            result["error"] = "tool_failed"
         out.append(ev("mcp.call", "tok", **common, **call))
         out.append(ev("mcp.result", "tok", **common, **result))
     return out
@@ -118,6 +124,8 @@ def _rename_tool(events: list[dict[str, Any]]) -> None:
     ("mutate", "message"),
     [
         (_drop_kind("mcp.call"), "unexpected kinds"),
+        (_set("mcp.call", "server", "mcp"), "MCP target"),
+        (_set("mcp.result", "error", "tool_failed"), "failed tool calls"),
         (_set("llm.request", "source", "observed"), "declared"),
         (_agent, "token's agent"),
         (_set("mcp.call", "declared_agent_id", "x"), "declared_agent_id"),
@@ -129,7 +137,8 @@ def _rename_tool(events: list[dict[str, Any]]) -> None:
         (_set("llm.request", "body_sha256", "x"), "prompt attribute"),
         (_set("llm.response", "body_missing", True), "answered calls"),
         (_set("mcp.call", "mcp_method", "x"), "mcp_method"),
-        (_set("mcp.call", "args_missing", False), "outbound span"),
+        (_set("mcp.call", "args_sha256", "x"), "arguments attribute"),
+        (_set("mcp.result", "result_missing", True), "result_sha256 missing"),
         (_same_trace, "trace ids"),
         (_rename_tool, "tool names"),
     ],
@@ -141,18 +150,13 @@ def test_otel_problems(mutate: Callable[[list[dict[str, Any]]], None], message: 
     assert any(message in p for p in problems), problems
 
 
-def test_otel_problems_old_releases() -> None:
-    events = otel_events("1.4.1")
-    _set("mcp.call", "args_sha256", "x")(events)
-    _set("mcp.result", "result_missing", True)(events)
-    _set("llm.response", "error", "500", 2)(events)
-    problems = run_otel(events, "1.4.1")
-    assert any("arguments attribute" in p for p in problems)
-    assert any("result_sha256 missing" in p for p in problems)
-    assert any("does not flag failed calls" in p for p in problems)
+def test_otel_problems_metadata_only() -> None:
     events = otel_events("1.8.1", content=False)
     _set("llm.request", "body_missing", False)(events)
-    assert any("metadata-only" in p for p in run_otel(events, content=False))
+    _set("mcp.call", "args_missing", False)(events)
+    problems = run_otel(events, content=False)
+    assert any("metadata-only setup recorded a tool hash" in p for p in problems), problems
+    assert sum("metadata-only" in p for p in problems) == 2, problems
 
 
 def chain_events() -> list[dict[str, Any]]:
@@ -257,11 +261,11 @@ def test_span_helpers() -> None:
 
     spans = [
         span("a", **{"gen_ai.tool.name": "x"}),
-        span("b", "a", **{"gen_ai.tool.name": "x"}),
+        span("b", "a", **{"gen_ai.tool.name": "x", "agentgateway.outbound.kind": "Primary"}),
         span("c", **{"gen_ai.tool.name": "y"}),
         span("d", **{"http.path": "/"}),
     ]
-    assert [s["span_id"] for s in checks.recorded_tool_spans(spans)] == ["b", "c"]
+    assert [s["span_id"] for s in checks.recorded_tool_spans(spans)] == ["a", "c"]
     assert [s["span_id"] for s in checks.detected(spans, ["gen_ai.tool.name"])] == ["a", "b", "c"]
 
 

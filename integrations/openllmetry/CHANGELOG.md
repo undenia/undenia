@@ -11,3 +11,7 @@ All notable changes to the OpenLLMetry setup are documented here. Nothing here i
 - Fixtures captured from OpenLLMetry's OpenAI (0.64.2, 0.56.1 and the pre-0.55 flattened attributes of 0.53.4), Anthropic, LangChain / LangGraph and MCP (mcp 1.x and 2.x) instrumentations with the receiver's capture harness (tool call, streamed call, failed model call, failed tool call), with mapping checks, a Python replay recomputing every hash and a Rust replay (`gateway/tests/otlp_openllmetry.rs`).
 - In-process, failure-isolation, live gateway and no-leak property tests; end-to-end check through the gateway's LLM proxy and OTLP receiver, verified with both verifiers.
 - CI workflow on the lowest, locked and latest releases, with a weekly re-capture of every instrumentation that fails when the spans change and opens an issue.
+
+### Changed
+
+- The gateway's receiver hashes `@tool` arguments and results, records MCP tool calls, keeps LangChain's tool call id and ignores LangGraph's run id (#159).

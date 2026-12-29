@@ -40,7 +40,7 @@ def answer(question: str) -> str:
     ...  # OpenAI, Anthropic, LangChain... calls, traced by OpenLLMetry
 ```
 
-Pass `exporter=` rather than `api_endpoint=`. Traceloop appends `/v1/traces` to `api_endpoint`, which is not the receiver's path (`/v1/otlp/traces`), and with an explicit exporter Traceloop keeps its metrics and logs exporters off: the receiver takes traces only. `Traceloop.init()` exports from a batch processor in the background (keep the default `disable_batch=False`) and sends what is still queued when the process exits.
+Pass `exporter=` rather than `api_endpoint=`. With an explicit exporter, Traceloop keeps its metrics and logs exporters off: the gateway records traces and drops metrics. (Traceloop appends `/v1/traces` to `api_endpoint`: `https://<gateway>/v1/otlp` is the value that reaches the receiver.) `Traceloop.init()` exports from a batch processor in the background (keep the default `disable_batch=False`) and sends what is still queued when the process exits.
 
 A complete example is in [`integrations/openllmetry/examples/invoice_agent.py`](https://github.com/undenia/undenia/blob/main/integrations/openllmetry/examples/invoice_agent.py).
 
@@ -58,7 +58,7 @@ or `anthropic.Anthropic(open_telemetry=False)`.
 
 `@agent(name="invoice_agent")` copies `gen_ai.agent.name` onto every span created inside the decorated function, model and tool calls included. The receiver keeps it as `declared_agent_id` and `declared_agent_name`. Without it, the calls are named after `service.name` (`app_name`).
 
-LangGraph agents are named by OpenLLMetry's LangChain instrumentation (the graph's `name`), but the `gen_ai.agent.id` it writes is the id of the run, a new value every time: `declared_agent_name` is stable, `declared_agent_id` is not. The events are attributed to the gateway token in any case.
+LangGraph agents are named by OpenLLMetry's LangChain instrumentation (the graph's `name`). The `gen_ai.agent.id` it writes is the id of the run, a new value every time: the receiver ignores it and keeps the name as `declared_agent_id`. The events are attributed to the gateway token in any case.
 
 ## Content capture
 
@@ -75,8 +75,9 @@ The content travels in clear to the gateway, over TLS: use `https`, put the toke
 | OpenLLMetry span | Undenia events | Notes |
 | --- | --- | --- |
 | model call (`openai.chat`, `anthropic.chat`, `ChatOpenAI.chat`...) | `llm.request` + `llm.response` | `provider`, `model`, `response_id`, `tokens_in`, `tokens_out`, `finish_reasons`; `body_sha256` of the request messages, system prompt and tool definitions (request) and of the answer (response). Streamed calls are recorded the same way. Releases before 0.55 (flattened `gen_ai.prompt.N.*` attributes) are read too. |
-| `@tool` span (`<name>.tool`) | `mcp.call` + `mcp.result` | `tool`, `call_id` (the span id), `server` = `<service.name>:local`; see the limits for the hashes |
-| LangChain / LangGraph tool (`execute_tool <tool>`) | `mcp.call` + `mcp.result` | as above, with `args_sha256` and `result_sha256` |
+| `@tool` span (`<name>.tool`) | `mcp.call` + `mcp.result` | `tool`, `call_id` (the span id), `server` = `<service.name>:local`, `args_sha256` and `result_sha256` |
+| LangChain / LangGraph tool (`execute_tool <tool>`) | `mcp.call` + `mcp.result` | as above; `call_id` is the model's tool call id |
+| MCP tool call (`<tool>.tool` with `mcp` 1.x, `tools/call <tool>` with `mcp` 2.x) | `mcp.call` + `mcp.result` | as above, `call_id` = the span id; no hashes with `mcp` 2.x (see the limits) |
 | `@agent`, `@workflow`, `@task`, LangGraph nodes | none | context; they name the agent of the calls below them |
 | failed model or tool call | `error` | the exception type (`BadRequestError`, `RuntimeError`...) and `error_message_sha256`. The message itself is not recorded. |
 
@@ -92,10 +93,9 @@ Spans leave from Traceloop's batch processor in a background thread. A gateway t
 
 ## Limits
 
-- **Tool arguments and results of `@tool` spans are not hashed yet.** OpenLLMetry keeps them in `traceloop.entity.input` / `traceloop.entity.output`, which the receiver does not read today: the tool call is recorded (name, outcome, timing, agent) with `args_missing` and `result_missing`. LangChain tool calls are hashed.
-- **MCP tool calls are not recorded from OpenLLMetry's spans.** Its MCP instrumentation does not name the tool in a form the receiver recognizes, and on `mcp` 2.x it does not start. The model calls around them are recorded. Route MCP servers through the gateway's MCP proxy to record their calls.
-- No tool span carries the model's tool call id: `call_id` is the span id.
-- Traceloop SDK releases before 0.56.1 do not name the tool on `@tool` spans (those calls are not recorded), and releases before 0.64.1 need `opentelemetry-sdk` below 1.46.
+- **MCP tool calls with `mcp` 2.x have no hashes.** OpenLLMetry's MCP instrumentation does not start there; only the MCP SDK's own spans remain, without arguments or results. They are recorded inside an `@agent` function, which names the agent on them, with `args_missing` and `result_missing`. No span names the MCP server. Route MCP servers through the gateway's MCP proxy for complete evidence of their calls.
+- `@tool` and MCP spans do not carry the model's tool call id: `call_id` is the span id.
+- Traceloop SDK releases before 0.56.1 are not supported, and releases before 0.64.1 need `opentelemetry-sdk` below 1.46.
 - OpenLLMetry's Anthropic instrumentation counts one output token too many on streamed calls.
 - Spans arrive when they end; the application can leave spans out. Sampling gives incomplete evidence: keep the default always-on sampler.
 - A failed model call has no answer: `body_missing: true` on its `llm.response`.

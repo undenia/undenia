@@ -87,19 +87,13 @@ def test_which_tool_span_the_receiver_records(version: str) -> None:
         "nonexistent",
         "refund_payment",
     ]
-    if checks.version_tuple(version) >= checks.CHILD_TOOL_SPAN_SINCE:
-        # The outbound span to the MCP target: no content attributes, no agent.
-        for s in recorded:
-            assert s["parent_span_id"]
-            assert s["attributes"]["agentgateway.outbound.subtype"] == "Mcp"
-            assert s["attributes"]["mcp.target"] == "billing"
-            assert not set(checks.CONTENT_ATTRIBUTES) & set(s["attributes"])
-    else:
-        # The request span itself, with the content attributes.
-        for s in recorded:
-            assert not s["parent_span_id"]
-            assert "gen_ai.tool.call.arguments" in s["attributes"]
-            assert s["attributes"]["gen_ai.agent.id"] == scenario.DECLARED_AGENT
+    # The request span itself, with the content attributes, and not the outbound
+    # span to the MCP target.
+    for s in recorded:
+        assert not s["parent_span_id"]
+        assert s["attributes"]["mcp.target"] == "billing"
+        assert "gen_ai.tool.call.arguments" in s["attributes"]
+        assert s["attributes"]["gen_ai.agent.id"] == scenario.DECLARED_AGENT
 
 
 @pytest.mark.parametrize("version", VERSIONS)
@@ -118,7 +112,7 @@ def test_tool_span_contents(version: str) -> None:
     unknown = by_tool["nonexistent"]
     assert unknown["mcp.error.code"] == -32602
     assert "gen_ai.tool.call.result" not in unknown
-    # No span status for a tool that failed: the receiver cannot tell (design).
+    # No span status for a tool that failed: the receiver reads the two above.
     assert all(s["status"]["code"] == 0 for s in requests)
 
 
