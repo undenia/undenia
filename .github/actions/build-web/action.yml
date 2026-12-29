@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+name: Build the community web interface
+description: >-
+  Build the interface embedded in undenia-server into community-server/web/dist.
+  The files are the same for every target and byte-for-byte reproducible.
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: "22"
+        package-manager-cache: false
+    - name: Build
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run build -w ui
+        cd community-server/web
+        npm ci --ignore-scripts --no-audit --no-fund
+        npm run i18n:check
+        npm run build
+        test -s dist/index.html

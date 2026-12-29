@@ -3,7 +3,8 @@ name: Reproducible build
 description: >-
   Build every binary of the Cargo workspace for one target with reproducible
   settings and package them with .github/scripts/package.py into
-  dist/undenia-<version>-<target>.tar.gz.
+  dist/undenia-<version>-<target>.tar.gz. The community web interface must
+  be in community-server/web/dist (see the build-web action).
 
 inputs:
   target:
@@ -68,6 +69,11 @@ runs:
         ZERO_AR_DATE: "1"
       run: |
         set -euo pipefail
+        # Without it, undenia-server builds but serves a placeholder page.
+        if [ ! -s community-server/web/dist/index.html ]; then
+          echo "::error::No web interface in community-server/web/dist."
+          exit 1
+        fi
         cargo_home="${CARGO_HOME:-${HOME}/.cargo}"
         # Remove machine-specific paths from the binaries.
         flags="--remap-path-prefix=${GITHUB_WORKSPACE}=/build --remap-path-prefix=${cargo_home}=/cargo"

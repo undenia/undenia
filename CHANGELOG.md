@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - DEB and RPM packages of the Linux sensor in the releases (x86_64 and arm64; Debian 12, Ubuntu 22.04, RHEL 9, Fedora and later), built from the same binary as the archive, installed on six distributions and tested with a live capture in CI (`packaging/linux/build.sh`).
+- Container images `ghcr.io/undenia/sensor`, `gateway` and `community-server` in the releases (x86-64 and ARM64), assembled from the binaries of the archives, reproducible, signed with Cosign, with their SBOM and covered by the SLSA provenance (`packaging/container/`).
 - Windows sensor: `undenia-sensor.exe enroll`, with the same options as on Linux and macOS. An administrator's command asks the running service, which holds the signing key, over a pipe reserved to SYSTEM and Administrators.
 - Connectors and setups: Microsoft Agent Framework (Python helper and .NET), Strands Agents (Python and TypeScript), Gemini CLI, and Cline hooks (`@undenia/cline-hooks`) (designs 0021 to 0024, #63, #65, #70, #71).
 - OpenAI Agents SDK JavaScript strict mode, through a model wrapper (#109).
@@ -45,5 +46,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Fixed
 
 - Releases: the Linux sensor of `v0.1.0` was built without its eBPF programs and stopped at start (`eBPF object /usr/lib/undenia/undenia-sensor.bpf.o: No such file or directory`). They are now embedded, built with a pinned toolchain, and covered by the reproducibility check.
+- Linux service: the systemd unit set `NoNewPrivileges=yes`, which left the sensor without `CAP_SETUID`, so it stopped at start with `setresuid: Operation not permitted`. The sensor sets `no_new_privs` itself when it drops its privileges.
+- Releases: `undenia-server` embeds the dashboard. In `v0.1.0`, it served a page saying that the interface was not built.
 - Releases: each archive contains the sensor of its own system only. The Linux and Windows sensors have the same file name, and building both could put the wrong one in an archive.
 - Windows sensor: `pubkey` works for an administrator while the service runs (the key file is readable by SYSTEM only).
