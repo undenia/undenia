@@ -35,6 +35,10 @@ updates:
       - /integrations/openai-agents/js
       - /integrations/openclaw
       - /integrations/opencode
+      - /integrations/vercel-ai
+      - /integrations/mastra
+      - /integrations/cline
+      - /integrations/strands/typescript
     schedule:
       interval: weekly
       day: monday
@@ -62,7 +66,16 @@ updates:
       - /integrations/hermes
       - /integrations/openhands
       - /integrations/goose
+      - /integrations/goose-hooks
       - /integrations/otel/e2e
+      - /integrations/llamaindex
+      - /integrations/google-adk
+      - /integrations/pydantic-ai
+      - /integrations/microsoft-agent-framework
+      - /integrations/strands
+      - /integrations/codex
+      - /integrations/gemini-cli
+      - /integrations/otel-collector
     schedule:
       interval: weekly
       day: monday

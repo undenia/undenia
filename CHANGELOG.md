@@ -6,6 +6,9 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- Connectors and setups: Microsoft Agent Framework (Python helper and .NET), Strands Agents (Python and TypeScript), Gemini CLI, and Cline hooks (`@undenia/cline-hooks`) (designs 0021 to 0024, #63, #65, #70, #71).
+- OpenAI Agents SDK JavaScript strict mode, through a model wrapper (#109).
+- OpenTelemetry receiver: Codex CLI tool calls from its spans and logs; Pydantic AI fallback attempts no longer hide the answering call; Pydantic AI 1.0 `agent_name` (#139, #140).
 - Connectors and setups: LlamaIndex, Google ADK, Vercel AI SDK, Mastra, Pydantic AI, Codex CLI, OpenTelemetry Collector, and `undenia-goose-hooks` for Goose's built-in tools (designs 0014 to 0020, #62, #66, #67, #68, #64, #69, #61, #115).
 - Strict modes (a call is refused when its evidence is not accepted): CrewAI, OpenAI Agents SDK (Python), OpenHands (tool actions), LangChain JS, Google ADK; OpenClaw and OpenCode now use the SDK (#109, #110, #108).
 - `@undenia/sdk` 0.2.0: `Client.sendNow()`, the TypeScript counterpart of Python's `send_now()` (#108).
