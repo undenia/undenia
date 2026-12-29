@@ -48,7 +48,7 @@ def run_app(
     """Run a TypeScript app; ``(exit code, its own time, total time, output)``."""
     node = shutil.which("node")
     if node is None or not (TS / "node_modules").is_dir():
-        pytest.skip("app not installed (npm ci in typescript/)")
+        pytest.skip("app not installed (pnpm install in typescript/)")
     env = harness.node_env(
         OPENAI_BASE_URL=f"http://127.0.0.1:{provider.server_address[1]}/v1",
         OPENAI_API_KEY="fixture-key",

@@ -35,10 +35,7 @@
         },
         {
           "field": "locked",
-          "regex": {
-            "file": "integrations/voltagent/typescript/package-lock.json",
-            "pattern": "\"node_modules/@voltagent/core\": \\{\\s*\"version\": \"([^\"]+)\""
-          }
+          "pnpm_lock": "integrations/voltagent/typescript/pnpm-lock.yaml"
         },
         {
           "field": "canary",

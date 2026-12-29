@@ -81,6 +81,10 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/voltagent/typescript/package.json
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -91,13 +95,13 @@ jobs:
         run: |
           uv sync --locked
           cd typescript
-          npm ci --no-audit --no-fund
+          pnpm install --frozen-lockfile
           case "$VOLTAGENT" in
             locked) ;;
-            lowest) npm install --no-save --no-audit --no-fund "$LOWEST" ;;
-            latest) npm install --no-save --no-audit --no-fund @voltagent/core@latest ;;
+            lowest) pnpm add "$LOWEST" ;;
+            latest) pnpm add @voltagent/core@latest ;;
           esac
-          npm ls @voltagent/core ai
+          pnpm list @voltagent/core ai
       - name: ruff
         run: |
           uvx "ruff@${RUFF_VERSION}" check --output-format=github .
@@ -109,11 +113,11 @@ jobs:
         if: matrix.voltagent == 'locked'
         working-directory: integrations/voltagent/typescript
         run: |
-          npm run typecheck
-          npm run lint
+          pnpm run typecheck
+          pnpm run lint
       - name: node --test
         working-directory: integrations/voltagent/typescript
-        run: npm test
+        run: pnpm test
       - name: pytest
         run: uv run --no-sync pytest
 
@@ -137,6 +141,10 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/voltagent/typescript/package.json
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -185,6 +193,10 @@ jobs:
         with:
           python-version: "3.13"
           enable-cache: false
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: integrations/voltagent/typescript/package.json
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -195,13 +207,13 @@ jobs:
         run: |
           uv sync --locked
           cd typescript
-          npm ci --no-audit --no-fund
+          pnpm install --frozen-lockfile
           case "$VOLTAGENT" in
             locked) ;;
-            lowest) npm install --no-save --no-audit --no-fund "$LOWEST" ;;
-            latest) npm install --no-save --no-audit --no-fund @voltagent/core@latest ;;
+            lowest) pnpm add "$LOWEST" ;;
+            latest) pnpm add @voltagent/core@latest ;;
           esac
-          npm ls @voltagent/core ai
+          pnpm list @voltagent/core ai
       - name: Gateway tests (fixtures replay, live run, no-leak property)
         env:
           UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug

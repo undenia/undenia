@@ -24,7 +24,7 @@ result, key or token leaked.
 Usage (from integrations/voltagent, after ``cargo build -p undenia-gateway
 -p undenia-verify`` at the repository root)::
 
-    uv sync --locked && (cd typescript && npm ci)
+    uv sync --locked && (cd typescript && pnpm install --frozen-lockfile)
     uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
 Exit code 0 when every check passes.

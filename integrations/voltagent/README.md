@@ -46,8 +46,8 @@ What leaves the process: the spans, content included, over TLS to the gateway, w
 
 ```bash
 cd integrations/voltagent
-uv sync --locked && (cd typescript && npm ci)
-(cd typescript && npm run typecheck && npm run lint && npm test)
+uv sync --locked && (cd typescript && pnpm install --frozen-lockfile)
+(cd typescript && pnpm typecheck && pnpm lint && pnpm test)
 uv run --no-sync pytest                      # gateway tests skip without the binaries
 cargo build -p undenia-gateway -p undenia-verify   # from the repository root
 UNDENIA_BIN_DIR=../../target/debug uv run --no-sync pytest -m gateway
