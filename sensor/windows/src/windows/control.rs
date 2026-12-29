@@ -14,19 +14,21 @@
 //! - one request per connection, one connection at a time, bounded in size
 //!   and time.
 
-use std::os::windows::io::AsRawHandle;
+use std::os::windows::fs::OpenOptionsExt;
+use std::os::windows::io::{AsRawHandle, IntoRawHandle};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader};
-use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeServer, PipeMode, ServerOptions};
+use tokio::net::windows::named_pipe::{NamedPipeClient, NamedPipeServer, PipeMode, ServerOptions};
 use tokio::sync::watch;
 use undenia_sensor_core::enroll::{self as en, EnrollRequest};
 use undenia_sensor_core::keys::CheckpointSigner;
 use undenia_sensor_core::undenia_format::Uuid7;
 use windows_service::service::ServiceAccess;
 use windows_service::service_manager::{ServiceManager, ServiceManagerAccess};
+use windows_sys::Win32::Storage::FileSystem::{FILE_FLAG_OVERLAPPED, SECURITY_IDENTIFICATION};
 use windows_sys::Win32::System::Pipes::GetNamedPipeServerProcessId;
 use zeroize::Zeroizing;
 
@@ -241,10 +243,25 @@ pub fn service_pid() -> Result<u32> {
         })
 }
 
+/// Opens the control pipe with exactly the rights its DACL grants to
+/// administrators. `ClientOptions` asks for `GENERIC_WRITE`, which includes
+/// the right to create pipe instances and is refused.
+fn connect() -> std::io::Result<NamedPipeClient> {
+    let file = std::fs::OpenOptions::new()
+        .access_mode(security::PIPE_CLIENT_RIGHTS)
+        .custom_flags(FILE_FLAG_OVERLAPPED)
+        // The service may identify the caller, not act on its behalf.
+        .security_qos_flags(SECURITY_IDENTIFICATION)
+        .open(CONTROL_PIPE_NAME)?;
+    // SAFETY: the handle is an overlapped pipe handle whose ownership moves
+    // from `file` to the client.
+    unsafe { NamedPipeClient::from_raw_handle(file.into_raw_handle()) }
+}
+
 /// Sends one request to the service and returns its answer.
 pub async fn call(req: &Request) -> Result<Response> {
     let expected = service_pid()?;
-    let mut pipe = ClientOptions::new().open(CONTROL_PIPE_NAME).map_err(|e| {
+    let mut pipe = connect().map_err(|e| {
         WinError::io(
             "connecting to the sensor service (run this command as an administrator)",
             e,

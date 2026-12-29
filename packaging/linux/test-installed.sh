@@ -29,6 +29,8 @@ done
 undenia-sensor health || fail "the service is not healthy after the installation"
 pid="$(systemctl show -p MainPID --value undenia-sensor)"
 [ "$(stat -c %U "/proc/${pid}")" = undenia ] || fail "privileges not dropped"
+grep -Eq '^CapPrm:\s0+$' "/proc/${pid}/status" || fail "capabilities not dropped"
+grep -Eq '^NoNewPrivs:\s1$' "/proc/${pid}/status" || fail "no_new_privs not set"
 
 work="$(mktemp -d /tmp/undenia-installed.XXXXXX)"
 trap 'rm -rf "${work}"' EXIT
