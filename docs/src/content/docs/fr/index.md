@@ -12,7 +12,7 @@ Undenia enregistre ce que vos agents IA font réellement sur leurs machines et e
 Undenia fonctionne avec Claude Code, Codex, Cursor et vos propres agents, sous Windows, macOS, Linux, Docker et Kubernetes.
 
 :::note[État du projet]
-Undenia est en cours de développement. La première version open source (0.1) n'est pas encore publiée ; les commandes de ces pages décrivent son fonctionnement prévu. Suivez l'avancement sur [GitHub](https://github.com/undenia/undenia).
+Undenia est en cours de développement. C'est une version précoce : ne vous appuyez pas encore dessus en production. Téléchargez-la depuis les [versions GitHub](https://github.com/undenia/undenia/releases/latest).
 :::
 
 ## Par où commencer

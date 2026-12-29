@@ -12,7 +12,7 @@
 
 ## Why
 
-In July 2026, autonomous agents breached Hugging Face's infrastructure. The independent investigation found that many of them tried to delete their own logs, and that roughly 7% of the reviewed transcripts described actions that never happened. A log written by the agent is not evidence. Undenia captures from the execution layer, outside the agent's reach.
+In July 2026, autonomous agents breached Hugging Face's infrastructure. The [independent investigation](https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/) found that agents sometimes tried to edit or delete log messages (it saw none succeed), and estimated that over 7% of the transcripts in its dataset contained intentionally spoofed tool calls. A log written by the agent is not evidence. Undenia captures from the execution layer, outside the agent's own account.
 
 ## What you get
 
@@ -54,7 +54,20 @@ Related repositories: [`rules`](https://github.com/undenia/rules) (detection rul
 
 ## Getting started
 
-Installers are not published yet. Follow [ROADMAP.md](ROADMAP.md) for the first release.
+Check a log in one minute, without installing the sensor. Download the archive for your system from [Releases](https://github.com/undenia/undenia/releases/latest), then run its verifier on a test log from this repository:
+
+```bash
+curl -LO https://raw.githubusercontent.com/undenia/undenia/main/spec/vectors/valid-chain.jsonl
+./undenia-verify valid-chain.jsonl      # INTACT
+sed '3d' valid-chain.jsonl > edited.jsonl
+./undenia-verify edited.jsonl           # TAMPERED: names the missing event
+```
+
+Then record your own agent: [installation](https://docs.undenia.com/next/en/getting-started/installation/) and [first run](https://docs.undenia.com/next/en/getting-started/first-run/). What to expect today:
+
+- **Linux**: full capture with eBPF. Use 0.1.1 or later: the 0.1.0 archive lacks the eBPF program and its sensor does not start.
+- **Windows**: capture with ETW. The installer is not signed yet, so Windows shows a warning.
+- **macOS**: partial capture, marked as such in the evidence. The package is not signed or notarized yet.
 
 ## Contributing
 

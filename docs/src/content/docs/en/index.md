@@ -12,7 +12,7 @@ Undenia records what your AI agents really do on their machines and turns it int
 Undenia works with Claude Code, Codex, Cursor and your own agents, on Windows, macOS, Linux, Docker and Kubernetes.
 
 :::note[Project status]
-Undenia is in development. The first open source release (0.1) is not published yet; commands on these pages describe how it will work. Follow progress on [GitHub](https://github.com/undenia/undenia).
+Undenia is in development. It is an early release: do not rely on it in production yet. Download it from [GitHub Releases](https://github.com/undenia/undenia/releases/latest).
 :::
 
 ## Where to start

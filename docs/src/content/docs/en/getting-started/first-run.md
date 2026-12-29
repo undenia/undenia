@@ -4,19 +4,26 @@ description: Record and verify your first agent session.
 ---
 
 1. [Install Undenia](/en/getting-started/installation/).
-2. Start your usual agent, for example Claude Code. Known agents (Claude Code, Codex, Cursor, Copilot, Aider, OpenHands) are detected automatically.
-3. Open the Undenia tray icon: the agent appears and its actions are listed live.
-4. Verify your log:
+2. Start your usual agent, for example Claude Code. Known agents (Claude Code, Codex, Cursor, Gemini CLI, Aider, OpenHands) are detected automatically.
+3. Let the agent work for a minute. By default the sensor writes a local file, one JSON line per event, in its export folder:
+
+   | System | Folder |
+   | --- | --- |
+   | Linux | `/var/lib/undenia/export/` |
+   | Windows | `C:\ProgramData\Undenia\export\` |
+   | macOS | `/Library/Application Support/Undenia/export/` |
+
+4. Verify that file with `undenia-verify`, from the release archive. Administrator rights are needed to read the folder:
 
    ```bash
-   undenia verify
+   sudo undenia-verify /var/lib/undenia/export/<sensor>.jsonl
    ```
 
-   Expected result: `intact`.
+   Expected result: `INTACT`.
 
 ## What you are seeing
 
-Each line in the live view is an event observed by the sensor: a process started, a file written, a network connection, a request to a model. None of them comes from the agent itself. See [how it works](/en/concepts/how-it-works/).
+Each line of the file is an event observed by the sensor: a process started, a file written, a network connection, a request to a model. None of them comes from the agent itself. See [how it works](/en/concepts/how-it-works/).
 
 ## If the result is not `intact`
 
