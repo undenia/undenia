@@ -11,8 +11,10 @@ from hypothesis import strategies as st
 
 from crewai_undenia import Context, llm_events, tool_events
 
-# Long enough not to appear by chance in a hash, an id or a label.
-content = st.text(min_size=12, max_size=200).filter(lambda s: s.strip() == s and len(set(s)) > 4)
+# Arbitrary text behind a marker that appears in no label, id or hash, so any
+# occurrence in the output is a leak (Hypothesis also tries the module's own
+# string constants, such as member names, which would otherwise match).
+content = st.text(min_size=1, max_size=200).map(lambda s: f"SECRET~{s}")
 CTX = Context("crew/Role", "Role", "agent-1", "task-1", "named-task")
 
 

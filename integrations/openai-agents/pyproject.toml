@@ -26,7 +26,7 @@ classifiers = [
   "Topic :: System :: Logging",
   "Typing :: Typed",
 ]
-dependencies = ["undenia>=0.1.0", "openai-agents>=0.17,<1"]
+dependencies = ["undenia>=0.2.0", "openai-agents>=0.17,<1"]
 
 [project.urls]
 Homepage = "https://undenia.com"

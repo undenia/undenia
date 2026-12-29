@@ -161,5 +161,8 @@ async fn enrols_and_writes_tls_material() {
 }
 
 fn rcgen_spki(key_pem: &str) -> Vec<u8> {
-    rcgen::KeyPair::from_pem(key_pem).unwrap().public_key_der()
+    use rcgen::PublicKeyData as _;
+    rcgen::KeyPair::from_pem(key_pem)
+        .unwrap()
+        .subject_public_key_info()
 }

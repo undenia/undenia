@@ -36,7 +36,7 @@ ferrisetw = "1.2"
 tokio = { version = "1.44", features = ["rt-multi-thread", "macros", "net", "time", "sync", "io-util", "signal"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
 windows-service = "0.8"
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",

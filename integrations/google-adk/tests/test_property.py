@@ -90,15 +90,14 @@ def drive(
     return transport.raw.decode("utf-8"), len(transport.events)
 
 
-# Member names, labels and versions: text that is in every event whatever the content.
-SKELETON = drive(*(["<placeholder>"] * 8))[0]
-
-# Long enough that a coincidental match with an id or a hash is impossible.
+# Arbitrary text behind a marker that appears in no label, id or hash, so any
+# occurrence in the output is a leak (Hypothesis also tries the module's own
+# string constants, such as error codes, which would otherwise match).
 secrets = st.text(
     alphabet=st.characters(blacklist_categories=("Cs",), blacklist_characters='"\\'),
-    min_size=12,
+    min_size=1,
     max_size=60,
-).filter(lambda s: s.strip() == s and len(set(s)) > 4 and s not in SKELETON)
+).map(lambda s: f"SECRET~{s}")
 
 
 @settings(max_examples=60, deadline=None, suppress_health_check=[HealthCheck.too_slow])  # type: ignore[untyped-decorator]
