@@ -54,6 +54,7 @@ config:
           span.attributes["gen_ai.agent.id"] == nil and
           span.attributes["gen_ai.agent.name"] == nil and
           span.attributes["gen_ai.tool.name"] == nil and
+          span.attributes["traceloop.span.kind"] == nil and
           span.attributes["openinference.span.kind"] == nil and
           span.attributes["ai.operationId"] == nil
     batch/undenia:

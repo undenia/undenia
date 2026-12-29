@@ -18,12 +18,15 @@
 //!    [`GEN_AI`], which would detect them too and classify them as context.
 //! 4. [`BIFROST`]: [`GEN_AI`] with the attributes Bifrost adds for the
 //!    virtual key, the MCP server and a failed tool.
-//! 5. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
+//! 5. [`AGENTGATEWAY`]: [`GEN_AI`] on the spans of the `agentgateway` scope,
+//!    with its MCP target and its failed calls.
+//! 6. [`GEN_AI`]: OpenTelemetry GenAI semantic conventions, from semconv
 //!    1.26 (`gen_ai.system`, prompt and completion events) through 1.37+
 //!    (`gen_ai.provider.name`, `gen_ai.input.messages`) and the standalone
 //!    `semantic-conventions-genai` releases, plus the flattened
 //!    `gen_ai.prompt.N.*` / `gen_ai.completion.N.*` and `llm.request.type`
-//!    attributes of OpenLLMetry.
+//!    attributes of OpenLLMetry, and its tool spans
+//!    (`traceloop.span.kind = "tool"`).
 //!
 //! [`CODEX`] (Codex CLI) is not in that list: its tool calls are recognized
 //! by a span event (see [`codex_tool_event`]), not by span attributes.
@@ -151,6 +154,8 @@ pub struct Table {
     /// Outcome of a tool call reported without an error span status:
     /// `Some(false)` when it failed.
     pub tool_outcome: fn(&Attrs<'_>) -> Option<bool>,
+    /// `error` of a model call that failed without an error span status.
+    pub llm_error: fn(&Attrs<'_>) -> Option<String>,
     /// The content of its calls only ever comes in log records: a span
     /// without content waits for them (`otlp.logs_wait_ms`) even when its
     /// token has sent no log record yet.
@@ -169,6 +174,10 @@ fn no_tool_outcome(_: &Attrs<'_>) -> Option<bool> {
     None
 }
 
+fn no_llm_error(_: &Attrs<'_>) -> Option<String> {
+    None
+}
+
 /// Name of the agent of a span from scope-specific attributes, for spans
 /// that no table names: Pydantic AI 1.0 names its `agent run` span only with
 /// `agent_name` (read on spans of the `pydantic-ai` scope only, where the
@@ -180,13 +189,49 @@ pub fn scope_agent_name(scope: Option<&str>, a: &Attrs<'_>) -> Option<String> {
     }
 }
 
+/// Whether `gen_ai.agent.id` is the identifier of a run, new each time, in the
+/// spans of this scope (OpenLLMetry's LangChain instrumentation): the agent is
+/// then known by its name only.
+pub fn agent_id_is_a_run(scope: Option<&str>) -> bool {
+    scope == Some("opentelemetry.instrumentation.langchain")
+}
+
 /// Tables in the order they are tried.
 pub const TABLES: &[&Table] = &[&VERCEL_AI, &OPENINFERENCE, &GEMINI_CLI, &BIFROST, &GEN_AI];
 
-/// The table that applies to a span, if any.
-pub fn table_for(attrs: &Attrs<'_>) -> Option<&'static Table> {
-    TABLES.iter().copied().find(|t| (t.detect)(attrs))
+/// The table that applies to a span of `scope`, if any.
+pub fn table_for(scope: Option<&str>, attrs: &Attrs<'_>) -> Option<&'static Table> {
+    let table = TABLES.iter().copied().find(|t| (t.detect)(attrs))?;
+    if scope == Some(AGENTGATEWAY_SCOPE) && std::ptr::eq(table, &GEN_AI) {
+        return Some(&AGENTGATEWAY);
+    }
+    Some(table)
 }
+
+/// Whether a span is a `tools/call` request of the MCP Python SDK (2.x), which
+/// names the tool in the name of the span and carries no content. The span of
+/// a framework that runs the tool says more: it is the one recorded when both
+/// are there (see [`super::mapping`]).
+pub fn is_bare_mcp_call(scope: Option<&str>, span: &Span, a: &Attrs<'_>) -> bool {
+    scope == Some("mcp-python-sdk")
+        && span.kind == SPAN_KIND_CLIENT
+        && !a.has("gen_ai.tool.name")
+        && a.label(&["mcp.method.name"]).as_deref() == Some(MCP_TOOL_CALL)
+}
+
+/// Tool named by a span called `... tools/call <tool>` (MCP semantic
+/// conventions).
+pub fn tool_in_span_name(span: &Span) -> Option<String> {
+    let (_, tool) = span.name.split_once(MCP_TOOL_CALL)?;
+    let tool = tool.trim();
+    (!tool.is_empty()).then(|| super::value::cut(tool, super::value::MAX_LABEL_BYTES).to_owned())
+}
+
+/// MCP method of a tool call.
+const MCP_TOOL_CALL: &str = "tools/call";
+
+/// `SpanKind` of a client span in OTLP.
+const SPAN_KIND_CLIENT: i32 = 3;
 
 // --- OpenTelemetry GenAI semantic conventions ------------------------------
 
@@ -201,6 +246,7 @@ fn gen_ai_detect(a: &Attrs<'_>) -> bool {
         "gen_ai.agent.id",
         "gen_ai.agent.name",
         "gen_ai.tool.name",
+        "traceloop.span.kind",
     ]
     .iter()
     .any(|k| a.has(k))
@@ -226,7 +272,7 @@ fn gen_ai_classify(a: &Attrs<'_>) -> Option<Class> {
         };
         return Some(Class::Llm(op.into()));
     }
-    if a.has("gen_ai.tool.name") {
+    if a.has("gen_ai.tool.name") || a.label(&["traceloop.span.kind"]).as_deref() == Some("tool") {
         return Some(Class::Tool);
     }
     if a.has("gen_ai.request.model") || a.has("gen_ai.response.model") {
@@ -255,8 +301,13 @@ pub const GEN_AI: Table = Table {
     agent_id: &["gen_ai.agent.id"],
     agent_name: &["gen_ai.agent.name"],
     agent_fallback: no_agent_fallback,
-    tool_name: &["gen_ai.tool.name"],
-    tool_call_id: &["gen_ai.tool.call.id"],
+    // `traceloop.*`: OpenLLMetry's `@tool` functions before 0.56, its MCP
+    // instrumentation, and LangChain's tool call id.
+    tool_name: &["gen_ai.tool.name", "traceloop.entity.name"],
+    tool_call_id: &[
+        "gen_ai.tool.call.id",
+        "traceloop.association.properties.lc_tool_call_id",
+    ],
     tool_type: &["gen_ai.tool.type"],
     request: Content {
         attrs: &[
@@ -312,17 +363,26 @@ pub const GEN_AI: Table = Table {
     // `gen_ai.client.inference.operation.details` events of the
     // `execute_tool` span (matched by attribute key, so the event is hashed
     // with only that attribute).
+    // OpenLLMetry's `@tool` functions and MCP instrumentation: the input and
+    // output of the tool in `traceloop.entity.*`.
     args_fallback: Content {
-        attrs: &[Pattern::Exact("gen_ai.input.messages")],
+        attrs: &[
+            Pattern::Exact("gen_ai.input.messages"),
+            Pattern::Exact("traceloop.entity.input"),
+        ],
         events: &[],
     },
     result_fallback: Content {
-        attrs: &[Pattern::Exact("gen_ai.output.messages")],
+        attrs: &[
+            Pattern::Exact("gen_ai.output.messages"),
+            Pattern::Exact("traceloop.entity.output"),
+        ],
         events: &[],
     },
     attempt_markers: &["pydantic_ai.model_request.attempt"],
     tool_server: no_tool_server,
     tool_outcome: no_tool_outcome,
+    llm_error: no_llm_error,
     content_in_logs: false,
 };
 
@@ -417,6 +477,7 @@ pub const OPENINFERENCE: Table = Table {
     attempt_markers: &[],
     tool_server: no_tool_server,
     tool_outcome: no_tool_outcome,
+    llm_error: no_llm_error,
     content_in_logs: false,
 };
 
@@ -514,6 +575,7 @@ pub const VERCEL_AI: Table = Table {
     attempt_markers: &[],
     tool_server: no_tool_server,
     tool_outcome: no_tool_outcome,
+    llm_error: no_llm_error,
     content_in_logs: false,
 };
 
@@ -607,6 +669,7 @@ pub const GEMINI_CLI: Table = Table {
     attempt_markers: &[],
     tool_server: gemini_tool_server,
     tool_outcome: no_tool_outcome,
+    llm_error: no_llm_error,
     content_in_logs: false,
 };
 
@@ -660,6 +723,57 @@ pub const BIFROST: Table = Table {
     agent_name: &["gen_ai.agent.name", "bifrost.virtual_key.name"],
     tool_server: bifrost_tool_server,
     tool_outcome: bifrost_tool_outcome,
+    ..GEN_AI
+};
+
+// --- agentgateway ----------------------------------------------------------------
+
+/// Instrumentation scope of agentgateway's spans.
+const AGENTGATEWAY_SCOPE: &str = "agentgateway";
+
+/// agentgateway opens a client span for each request it makes upstream, under
+/// the span of the request it received. From 1.5 the one of an MCP call names
+/// the tool too, without the content: the received request is the call.
+fn agentgateway_classify(a: &Attrs<'_>) -> Option<Class> {
+    if a.has("agentgateway.outbound.kind") {
+        Some(Class::Context)
+    } else {
+        gen_ai_classify(a)
+    }
+}
+
+fn agentgateway_tool_server(a: &Attrs<'_>) -> Option<String> {
+    a.label(&["mcp.target"])
+}
+
+/// A tool call failed when the MCP server answered a JSON-RPC error or a
+/// result with `isError` (known when the content is exported). agentgateway
+/// says nothing otherwise.
+fn agentgateway_tool_outcome(a: &Attrs<'_>) -> Option<bool> {
+    if a.has("mcp.error.code") {
+        return Some(false);
+    }
+    let Some(V::StringValue(result)) = a.get("gen_ai.tool.call.result")?.value.as_ref() else {
+        return None;
+    };
+    let result: serde_json::Value = serde_json::from_str(result).ok()?;
+    (result.get("isError") == Some(&serde_json::Value::Bool(true))).then_some(false)
+}
+
+/// Before 1.6, a model call that the provider failed has its HTTP status only.
+fn agentgateway_llm_error(a: &Attrs<'_>) -> Option<String> {
+    a.count(&["http.response.status_code", "http.status"])
+        .filter(|status| (500..600).contains(status))
+        .map(|status| status.to_string())
+}
+
+/// agentgateway (Linux Foundation): GenAI conventions, on the spans of its own
+/// scope. Not in [`TABLES`]: chosen by the scope (see [`table_for`]).
+pub const AGENTGATEWAY: Table = Table {
+    classify: agentgateway_classify,
+    tool_server: agentgateway_tool_server,
+    tool_outcome: agentgateway_tool_outcome,
+    llm_error: agentgateway_llm_error,
     ..GEN_AI
 };
 
@@ -767,19 +881,25 @@ pub const CODEX: Table = Table {
     attempt_markers: &[],
     tool_server: codex_tool_server,
     tool_outcome: codex_tool_outcome,
+    llm_error: no_llm_error,
     // Codex's trace export never carries arguments or outputs, and its log
     // export can leave after the spans (exported as soon as 512 are ready).
     content_in_logs: true,
 };
 
+/// Content that no table hashes: the input and output of LangGraph's tasks in
+/// OpenLLMetry.
+const OTHER_CONTENT_KEYS: &[&str] = &["gen_ai.task.input", "gen_ai.task.output"];
+
 /// Every content pattern of every table, used by `content: reject`.
 pub fn is_content_key(key: &str) -> bool {
-    TABLES.iter().any(|t| {
-        [t.request, t.response, t.args, t.result]
-            .iter()
-            .chain([&t.args_fallback, &t.result_fallback])
-            .any(|c| c.matches(key))
-    })
+    OTHER_CONTENT_KEYS.contains(&key)
+        || TABLES.iter().any(|t| {
+            [t.request, t.response, t.args, t.result]
+                .iter()
+                .chain([&t.args_fallback, &t.result_fallback])
+                .any(|c| c.matches(key))
+        })
 }
 
 /// Every content event name of every table.

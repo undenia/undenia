@@ -58,6 +58,11 @@ PARTS: dict[str, tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]] = {
     "args": (("gen_ai.tool.call.arguments", "tool_arguments"), (), ("gen_ai.tool.message",)),
     "result": (("gen_ai.tool.call.result", "tool_response"), (), ("gen_ai.choice",)),
 }
+# Read when the span has no arguments of its own in PARTS (tool spans only).
+FALLBACKS: dict[str, tuple[str, ...]] = {
+    "args": ("gen_ai.input.messages", "traceloop.entity.input"),
+    "result": ("gen_ai.output.messages", "traceloop.entity.output"),
+}
 EMPTY = content_sha256(b"")
 
 
@@ -123,14 +128,31 @@ class SpanData:
 
     @property
     def is_tool_call(self) -> bool:
-        """What the receiver maps to ``mcp.call`` / ``mcp.result`` today."""
+        """What the receiver maps to ``mcp.call`` / ``mcp.result``."""
         if self.operation:
             return self.operation == "execute_tool"
-        return "llm.request.type" not in self.attrs and "gen_ai.tool.name" in self.attrs
+        if "llm.request.type" in self.attrs:
+            return False
+        return (
+            "gen_ai.tool.name" in self.attrs
+            or self.attrs.get("traceloop.span.kind") == "tool"
+            # The MCP SDK's own client spans (mcp 2.x), without content.
+            or (
+                self.scope == "mcp-python-sdk" and self.attrs.get("mcp.method.name") == "tools/call"
+            )
+        )
 
     def content(self, part: str) -> dict[str, Any] | None:
         """The value the receiver hashes for ``part``, or None when there is none."""
-        exact, prefixes, names = PARTS[part]
+        value = self._read(PARTS[part])
+        if value is None and part in FALLBACKS and self._read(PARTS["args"]) is None:
+            return self._read((FALLBACKS[part], (), ()))
+        return value
+
+    def _read(
+        self, where: tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]
+    ) -> dict[str, Any] | None:
+        exact, prefixes, names = where
         attrs = {k: v for k, v in self.attrs.items() if _matches(k, exact, prefixes)}
         events = []
         for name, eattrs in self.events:

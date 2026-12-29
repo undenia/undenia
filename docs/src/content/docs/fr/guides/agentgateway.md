@@ -9,7 +9,7 @@ description: Enregistrer les appels de modèle et d'outils MCP qui passent par a
 | --- | --- | --- |
 | Principe | agentgateway envoie ses spans de requêtes au récepteur OpenTelemetry d'[`undenia-gateway`](https://github.com/undenia/undenia/tree/main/gateway) | agentgateway transmet le trafic MCP et vers les modèles à `undenia-gateway`, qui le relaie aux fournisseurs et aux serveurs MCP |
 | Événements | déclarés, attribués au jeton de passerelle d'agentgateway, avec le nom de l'agent authentifié par agentgateway | observés et signés par la passerelle, attribués au jeton de la route |
-| Empreintes du contenu | appels de modèle seulement, avec la variante « contenu » (voir Limites) | tous les corps de requête et de réponse |
+| Empreintes du contenu | appels de modèle et d'outils, avec la variante « contenu » | tous les corps de requête et de réponse |
 | Undenia indisponible | agentgateway continue de servir ; les appels faits entre-temps ne sont pas enregistrés | les appels sont refusés (échec fermé) |
 | Politique et approbations Undenia sur les outils MCP | non | oui |
 
@@ -62,7 +62,7 @@ Le bloc ci-dessus n'envoie aucun contenu. [`undenia-tracing-content.yaml`](https
       gen_ai.tool.call.result: toJson(mcp.tool.result)
 ```
 
-Le contenu circule alors en clair jusqu'à `undenia-gateway`, qui le réduit à son empreinte dès réception et ne le stocke ni ne le journalise jamais. Depuis agentgateway 1.5, les appels d'outils restent enregistrés sans ces empreintes (voir Limites).
+Le contenu circule alors en clair jusqu'à `undenia-gateway`, qui le réduit à son empreinte dès réception et ne le stocke ni ne le journalise jamais.
 
 ## Configuration en chaîne
 
@@ -103,7 +103,7 @@ La configuration d'agentgateway ne contient aucune clé de fournisseur ni aucun 
 
 ## Ce qui est enregistré
 
-- **OpenTelemetry** : chaque appel de modèle sous forme de `llm.request` + `llm.response` (fournisseur, modèle, identifiant de réponse, raisons de fin, nombre de tokens, échec à partir d'agentgateway 1.6), chaque `tools/call` MCP sous forme de `mcp.call` + `mcp.result` (nom de l'outil, `mcp_method`), avec `trace_id`, `span_id` et `via` = `agentgateway` et sa version. Les requêtes `initialize`, `tools/list` et A2A n'enregistrent rien. Les événements sont attribués au jeton d'agentgateway ; l'agent nommé par `gen_ai.agent.id` est conservé dans `declared_agent_id` (sans politique d'authentification : `agentgateway`).
+- **OpenTelemetry** : chaque appel de modèle sous forme de `llm.request` + `llm.response` (fournisseur, modèle, identifiant de réponse, raisons de fin, nombre de tokens, échec), chaque `tools/call` MCP sous forme de `mcp.call` + `mcp.result` (nom de l'outil, `server` = nom de la cible agentgateway, `mcp_method`, échec), avec `trace_id`, `span_id` et `via` = `agentgateway` et sa version. Les requêtes `initialize`, `tools/list` et A2A n'enregistrent rien. Les événements sont attribués au jeton d'agentgateway ; l'agent nommé par `gen_ai.agent.id` est conservé dans `declared_agent_id` (sans politique d'authentification : `agentgateway`).
 - **Chaîne** : ce que la passerelle enregistre pour tout client de son proxy (voir le [guide de la passerelle](https://github.com/undenia/undenia/tree/main/gateway#evidence)) : empreintes des corps de requête et de réponse, statut, streaming, tokens, décision de la politique MCP et résultat (`ok`, `tool_error`, `upstream_error`, `blocked`), attribués au jeton de la route.
 
 ## Ce qui sort d'agentgateway
@@ -128,8 +128,7 @@ agentgateway ne peut rapporter que les appels qui le traversent, et `undenia-gat
 ## Limites
 
 - Les appels **A2A** ne sont pas encore enregistrés. Ils deviendront des événements `agent.handoff` quand ce type sera ajouté (design 0013) ; A2A n'a pas de type Undenia propre.
-- **Empreintes des outils MCP (OpenTelemetry)** : depuis agentgateway 1.5, le span de l'appel au serveur MCP nomme lui aussi l'outil, et la passerelle enregistre ce span interne, qui n'a pas de contenu : les appels d'outils portent `args_missing` et `result_missing`, même avec la variante « contenu ». agentgateway 1.4 obtient les empreintes. Une évolution du récepteur est prévue. Utilisez la chaîne pour avoir les empreintes des outils.
-- **Appels en échec (OpenTelemetry)** : un outil qui échoue (résultat `isError` ou erreur JSON-RPC) est enregistré comme un appel réussi, de même qu'un appel de modèle refusé par le fournisseur avant agentgateway 1.6. La chaîne enregistre les résultats exacts.
-- Le `server` des outils vaut `mcp`, et non le nom de la cible agentgateway ; les routes et backends ne sont pas enregistrés.
+- **Outils en échec (OpenTelemetry)** : agentgateway ne signale pas un outil qui échoue. La passerelle voit une erreur JSON-RPC dans `mcp.error.code`, mais un résultat `isError` seulement dans le résultat lui-même : sans la variante « contenu », cet appel est enregistré comme réussi. La chaîne enregistre les résultats exacts.
+- Les routes et backends ne sont pas enregistrés. Si le span n'a pas de cible MCP, le `server` de l'outil vaut `mcp`.
 - agentgateway n'exporte vers qu'un seul outil de traces : combinez-le avec le vôtre à l'aide d'un OpenTelemetry Collector.
 - Les jetons de passerelle expirent : redémarrez agentgateway avec une nouvelle valeur avant leur expiration (agentgateway recharge son fichier de configuration, pas son environnement).

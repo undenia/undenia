@@ -638,6 +638,205 @@ fn bifrost_rows() {
     assert_eq!(ev[5].1["error"], "tool_failed");
 }
 
+/// Maps spans of another instrumentation scope.
+fn map_scoped(scope: &str, spans: Vec<Span>) -> Mapped {
+    let mut req = request(spans);
+    if let Some(s) = req.resource_spans[0].scope_spans[0].scope.as_mut() {
+        s.name = scope.into();
+    }
+    map_request(&req, &AG, ContentPolicy::Hash, &mut Memory::new(1000))
+}
+
+/// Spans captured from agentgateway 1.8.1 and 1.4.1, reduced to the
+/// attributes that matter.
+#[test]
+fn agentgateway_rows() {
+    let call = |id, extra: Vec<KeyValue>| {
+        let mut a = vec![
+            kv("mcp.method.name", s("tools/call")),
+            kv("mcp.target", s("billing")),
+            kv("server.address", s("127.0.0.1")),
+            kv("gen_ai.tool.name", s("charge_card")),
+            kv("gen_ai.tool.call.arguments", s("{\"n\":\"ARG-SECRET\"}")),
+        ];
+        a.extend(extra);
+        span(id, None, a)
+    };
+    let outbound = |id, parent| {
+        span(
+            id,
+            Some(parent),
+            vec![
+                kv("agentgateway.outbound.kind", s("Primary")),
+                kv("mcp.method.name", s("tools/call")),
+                kv("gen_ai.tool.name", s("charge_card")),
+            ],
+        )
+    };
+    let result = |r: &str| kv("gen_ai.tool.call.result", s(r));
+    let model = |id, key: &str, status: &str| {
+        let mut a = chat_attrs();
+        a.push(kv(key, s(status)));
+        span(id, None, a)
+    };
+    let spans = vec![
+        outbound(2, 1),
+        call(
+            1,
+            vec![result("{\"content\":[\"SECRET\"],\"isError\":false}")],
+        ),
+        outbound(4, 3),
+        call(3, vec![result("{\"content\":[],\"isError\":true}")]),
+        call(5, vec![kv("mcp.error.code", s("-32602"))]),
+        // A text that only mentions the field, and a cut result.
+        call(6, vec![result("{\"content\":[\"\\\"isError\\\":true\"]}")]),
+        call(7, vec![result("{\"isError\":true,")]),
+        model(8, "http.status", "500"),
+        model(9, "http.response.status_code", "503"),
+        model(10, "http.response.status_code", "200"),
+    ];
+    let m = map_scoped("agentgateway", spans.clone());
+    assert_no_clear(&m, &["SECRET"]);
+    let ev = events(&m);
+    let of = |k: Kind| -> Vec<_> {
+        let mut v = ev.iter().filter(|(x, _)| *x == k).map(|(_, d)| d.clone());
+        v.by_ref().collect()
+    };
+    let calls = of(Kind::McpCall);
+    assert_eq!(calls.len(), 5);
+    for d in &calls {
+        assert_eq!(d["server"], "billing");
+        assert!(!d.contains_key("args_missing"));
+    }
+    let errors: Vec<_> = of(Kind::McpResult)
+        .iter()
+        .map(|d| d.get("error").cloned())
+        .collect();
+    let failed = Some(json!("tool_failed"));
+    assert_eq!(errors, vec![None, failed.clone(), failed, None, None]);
+    let errors: Vec<_> = of(Kind::LlmResponse)
+        .iter()
+        .map(|d| d.get("error").cloned())
+        .collect();
+    assert_eq!(errors, vec![Some(json!("500")), Some(json!("503")), None]);
+
+    // The same attributes from another library are read as before.
+    let m = map_scoped("other", spans);
+    let ev = events(&m);
+    assert!(ev.iter().all(|(_, d)| !d.contains_key("error")));
+    let call = ev.iter().find(|(k, _)| *k == Kind::McpCall);
+    assert_eq!(call.unwrap().1["server"], "mcp");
+}
+
+/// The MCP Python SDK's own span of a tool call: recorded alone, but never
+/// instead of the span of the framework that ran the tool.
+#[test]
+fn bare_mcp_call_yields_to_a_tool_span() {
+    let bare = |id, parent: Option<u8>, name: &str, kind| {
+        let mut sp = span(
+            id,
+            parent,
+            vec![
+                kv("mcp.method.name", s("tools/call")),
+                kv("gen_ai.agent.name", s("invoice_agent")),
+            ],
+        );
+        sp.name = name.into();
+        sp.kind = kind;
+        sp
+    };
+    const NAME: &str = "MCP send tools/call lookup_invoice";
+    let scope = "mcp-python-sdk";
+    let m = map_scoped(scope, vec![bare(1, None, NAME, 3)]);
+    let ev = events(&m);
+    assert_eq!(ev.len(), 2);
+    assert_eq!(ev[0].1["tool"], "lookup_invoice");
+    assert_eq!(ev[0].1["server"], "mcp");
+    assert_eq!(ev[0].1["args_missing"], true);
+    // Without a name in the span, and the server's side of the call.
+    let m = map_scoped(scope, vec![bare(1, None, "tools/call ", 3)]);
+    assert_eq!(events(&m)[0].1["tool"], "unknown");
+    assert!(events(&map_scoped(scope, vec![bare(1, None, NAME, 2)])).is_empty());
+    assert!(events(&map_scoped("other", vec![bare(1, None, NAME, 3)])).is_empty());
+
+    // Under a tool call, directly or through another span: the tool call is
+    // the one recorded, with its hashes.
+    let step = span(2, Some(3), vec![kv("gen_ai.agent.name", s("x"))]);
+    let tool = span(3, None, tool_attrs());
+    for spans in [
+        vec![bare(1, Some(3), NAME, 3), tool.clone()],
+        vec![bare(1, Some(2), NAME, 3), step, tool.clone()],
+    ] {
+        let m = map_scoped(scope, spans);
+        assert_eq!(m.nested, 1);
+        let ev = events(&m);
+        assert_eq!(ev.len(), 2);
+        assert!(!ev[0].1.contains_key("args_missing"));
+        assert_eq!(ev[0].1["span_id"], crate::blob::hex(&sid(3)));
+    }
+}
+
+/// OpenLLMetry: `traceloop.entity.*` is read on tool spans, only without the
+/// GenAI attributes; the LangChain instrumentation's agent id is a run id.
+#[test]
+fn openllmetry_tool_spans() {
+    let entity = |kind: &str| {
+        vec![
+            kv("traceloop.span.kind", s(kind)),
+            kv("traceloop.entity.name", s("lookup_invoice")),
+            kv("traceloop.entity.input", s("ARG-SECRET")),
+            kv("traceloop.entity.output", s("RESULT-SECRET")),
+        ]
+    };
+    let m = map(vec![
+        span(1, None, entity("tool")),
+        span(2, None, entity("workflow")),
+    ]);
+    assert_eq!((m.spans.len(), m.ignored), (1, 1));
+    assert_no_clear(&m, &["SECRET"]);
+    let ev = events(&m);
+    assert_eq!(ev[0].1["tool"], "lookup_invoice");
+    let hash = |k: &str, v: &str| hash_of(json!({"attributes": {k: v}, "events": []}));
+    assert_eq!(
+        ev[0].1["args_sha256"],
+        hash("traceloop.entity.input", "ARG-SECRET")
+    );
+    assert_eq!(
+        ev[1].1["result_sha256"],
+        hash("traceloop.entity.output", "RESULT-SECRET")
+    );
+
+    // GenAI attributes keep the priority: their hashes do not change.
+    let plain = events(&map(vec![span(1, None, tool_attrs())]));
+    let mut both = tool_attrs();
+    both.extend(entity("tool"));
+    let both = events(&map(vec![span(1, None, both)]));
+    assert_eq!(plain[0].1["args_sha256"], both[0].1["args_sha256"]);
+    assert_eq!(plain[1].1["result_sha256"], both[1].1["result_sha256"]);
+    assert_eq!(plain[0].1["tool"], both[0].1["tool"]);
+
+    let run = || {
+        let mut a = entity("tool");
+        a.push(kv("gen_ai.agent.id", s("01a2a1f9-8bb0")));
+        a.push(kv("gen_ai.agent.name", s("invoice_agent")));
+        a.push(kv(
+            "traceloop.association.properties.lc_tool_call_id",
+            s("call_1"),
+        ));
+        vec![span(1, None, a)]
+    };
+    let ev = events(&map_scoped(
+        "opentelemetry.instrumentation.langchain",
+        run(),
+    ));
+    assert_eq!(ev[0].1["declared_agent_id"], "invoice_agent");
+    assert_eq!(ev[0].1["call_id"], "call_1");
+    assert_eq!(
+        events(&map(run()))[0].1["declared_agent_id"],
+        "01a2a1f9-8bb0"
+    );
+}
+
 fn gemini_span(id: u8, parent: Option<u8>, op: &str, extra: Vec<KeyValue>) -> Span {
     let mut attrs = vec![
         kv("gen_ai.operation.name", s(op)),
@@ -809,7 +1008,7 @@ fn gemini_cli_table_needs_its_agent_name() {
     assert!(events(&map(vec![sp])).is_empty());
     let a = vec![kv("gen_ai.agent.name", s("gemini-cli"))];
     assert_eq!(
-        tables::table_for(&super::value::Attrs::new(&a)).map(|t| t.convention),
+        tables::table_for(None, &super::value::Attrs::new(&a)).map(|t| t.convention),
         Some("gemini_cli")
     );
 }
@@ -1338,6 +1537,10 @@ fn patterns_and_content_keys() {
         "llm.output_messages.3.message.content"
     ));
     assert!(tables::is_content_key("ai.toolCall.args"));
+    assert!(tables::is_content_key("traceloop.entity.input"));
+    assert!(tables::is_content_key("traceloop.entity.output"));
+    assert!(tables::is_content_key("gen_ai.task.input"));
+    assert!(!tables::is_content_key("traceloop.entity.name"));
     assert!(!tables::is_content_key("gen_ai.request.model"));
     assert!(tables::is_content_event("gen_ai.choice"));
     assert!(!tables::is_content_event("exception"));
@@ -2360,7 +2563,7 @@ fn codex_events_need_their_name_and_call_id() {
     }
     // The CODEX table is not tried on span attributes.
     let a = vec![kv("event.name", s("codex.tool_result"))];
-    assert!(tables::table_for(&super::value::Attrs::new(&a)).is_none());
+    assert!(tables::table_for(None, &super::value::Attrs::new(&a)).is_none());
     assert!((tables::CODEX.detect)(&super::value::Attrs::new(&a)));
     assert_eq!(
         (tables::CODEX.classify)(&super::value::Attrs::new(&a)),

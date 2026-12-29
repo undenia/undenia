@@ -19,7 +19,7 @@ import spans
 from spans import SpanData
 
 TOOL = "lookup_invoice"
-# Where the content of the tool calls sits (the receiver reads the first two).
+# Where the content of the tool calls sits (the receiver tries them in this order).
 GEN_AI_TOOL_CONTENT = ("gen_ai.tool.call.arguments", "gen_ai.tool.call.result")
 TRACELOOP_CONTENT = ("traceloop.entity.input", "traceloop.entity.output")
 
@@ -28,7 +28,7 @@ TRACELOOP_CONTENT = ("traceloop.entity.input", "traceloop.entity.output")
 class Expect:
     provider: str
     model_calls: int
-    # Tool spans the receiver maps today, and tool spans OpenLLMetry emits.
+    # Tool spans the receiver maps, and tool spans OpenLLMetry emits.
     mapped_tools: int
     tool_spans: int
     # Where the tool's arguments and result are.
@@ -39,12 +39,13 @@ class Expect:
 EXPECT: dict[str, Expect] = {
     "openllmetry-openai": Expect("openai", 7, 3, 3, TRACELOOP_CONTENT),
     "openllmetry-openai-0.56": Expect("openai", 7, 3, 3, TRACELOOP_CONTENT),
-    "openllmetry-openai-legacy": Expect("openai", 7, 0, 3, TRACELOOP_CONTENT, legacy=True),
+    "openllmetry-openai-legacy": Expect("openai", 7, 3, 3, TRACELOOP_CONTENT, legacy=True),
     "openllmetry-anthropic": Expect("anthropic", 7, 3, 3, TRACELOOP_CONTENT),
     # The failed tool call raises out of the LangGraph run: no answer after it.
     "openllmetry-langchain": Expect("openai", 6, 3, 3, GEN_AI_TOOL_CONTENT),
-    "openllmetry-mcp": Expect("openai", 7, 0, 3, TRACELOOP_CONTENT),
-    "openllmetry-mcp2": Expect("openai", 7, 0, 0, TRACELOOP_CONTENT),
+    "openllmetry-mcp": Expect("openai", 7, 3, 3, TRACELOOP_CONTENT),
+    # Only the MCP SDK's own spans, without content.
+    "openllmetry-mcp2": Expect("openai", 7, 3, 0, TRACELOOP_CONTENT),
 }
 
 
@@ -136,8 +137,9 @@ def test_agent_decorator_names_every_span() -> None:
 
 
 def test_langgraph_agent_id_is_the_run_id() -> None:
-    """Gap: LangGraph's workflow span names the agent, but its ``gen_ai.agent.id``
-    is the id of the run (``gen_ai.task.parent.id`` of its tasks), not a stable id."""
+    """LangGraph's workflow span names the agent, but its ``gen_ai.agent.id``
+    is the id of the run (``gen_ai.task.parent.id`` of its tasks), not a stable id: the receiver
+    ignores it and knows the agent by its name."""
     all_spans = spans.load("openllmetry-langchain")
     workflows = [s for s in all_spans if s.attrs.get("traceloop.span.kind") == "workflow"]
     assert len(workflows) == 3
@@ -167,28 +169,31 @@ def test_tool_spans(capture: str) -> None:
             assert result_key in s.attrs, s.name
         # No tool span carries the model's tool call id.
         assert "gen_ai.tool.call.id" not in s.attrs
-    if exp.mapped_tools:
+    if capture not in ("openllmetry-openai-legacy", "openllmetry-mcp"):
         assert all(s.attrs["gen_ai.tool.name"] == TOOL for s in tools)
 
 
-def test_tool_content_the_receiver_does_not_read_yet() -> None:
-    """Gap 1: ``@tool`` and MCP spans hold the tool's input and output in
-    ``traceloop.entity.input`` / ``traceloop.entity.output``, which the GenAI
-    table does not read: the tool call gets ``args_missing`` /
-    ``result_missing``. The LangChain instrumentation also writes
-    ``gen_ai.tool.call.arguments`` / ``result`` (whole callback payloads)."""
-    for capture in ("openllmetry-openai", "openllmetry-anthropic"):
+def test_tool_content() -> None:
+    """``@tool`` and MCP spans hold the tool's input and output in
+    ``traceloop.entity.input`` / ``traceloop.entity.output``. The LangChain
+    instrumentation also writes ``gen_ai.tool.call.arguments`` / ``result``
+    (whole callback payloads), which the receiver reads first."""
+    for capture in ("openllmetry-openai", "openllmetry-anthropic", "openllmetry-mcp"):
         for s in tool_spans(spans.load(capture)):
-            assert s.content("args") is None
-            assert s.content("result") is None
+            args = s.content("args")
+            assert args is not None
+            assert list(args["attributes"]) == ["traceloop.entity.input"]
+            assert (s.content("result") is None) == ("traceloop.entity.output" not in s.attrs)
     for s in tool_spans(spans.load("openllmetry-langchain")):
-        assert s.content("args") is not None
+        args = s.content("args")
+        assert args is not None
+        assert list(args["attributes"]) == ["gen_ai.tool.call.arguments"]
         assert "input_str" in str(s.attrs["gen_ai.tool.call.arguments"])
         assert s.attrs["traceloop.association.properties.lc_tool_call_id"].startswith("call_fake_")
 
 
-def test_mcp_tool_spans_are_not_recognized() -> None:
-    """Gap 2: the MCP instrumentation's ``<tool>.tool`` spans have no
+def test_mcp_tool_spans() -> None:
+    """The MCP instrumentation's ``<tool>.tool`` spans have no
     ``gen_ai.tool.name`` (only ``traceloop.span.kind=tool`` and
     ``traceloop.entity.name``), and on mcp 2.x the instrumentation does not
     start: only the MCP SDK's own client spans remain, with the tool name in

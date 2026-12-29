@@ -40,7 +40,7 @@ def answer(question: str) -> str:
     ...  # llamadas a OpenAI, Anthropic, LangChain..., trazadas por OpenLLMetry
 ```
 
-Pase `exporter=` en lugar de `api_endpoint=`. Traceloop añade `/v1/traces` a `api_endpoint`, que no es la ruta del receptor (`/v1/otlp/traces`), y con un exportador explícito Traceloop deja apagados sus exportadores de métricas y de registros: el receptor solo acepta trazas. `Traceloop.init()` exporta desde un procesador por lotes en segundo plano (mantenga `disable_batch=False`, el valor por defecto) y envía lo que quede en cola al terminar el proceso.
+Pase `exporter=` en lugar de `api_endpoint=`. Con un exportador explícito, Traceloop deja apagados sus exportadores de métricas y de registros: la pasarela registra las trazas y descarta las métricas. (Traceloop añade `/v1/traces` a `api_endpoint`: el valor que llega al receptor es `https://<pasarela>/v1/otlp`.) `Traceloop.init()` exporta desde un procesador por lotes en segundo plano (mantenga `disable_batch=False`, el valor por defecto) y envía lo que quede en cola al terminar el proceso.
 
 Hay un ejemplo completo en [`integrations/openllmetry/examples/invoice_agent.py`](https://github.com/undenia/undenia/blob/main/integrations/openllmetry/examples/invoice_agent.py).
 
@@ -58,7 +58,7 @@ o `anthropic.Anthropic(open_telemetry=False)`.
 
 `@agent(name="invoice_agent")` copia `gen_ai.agent.name` en cada span creado dentro de la función decorada, incluidas las llamadas al modelo y a herramientas. El receptor lo conserva como `declared_agent_id` y `declared_agent_name`. Sin él, las llamadas llevan el nombre de `service.name` (`app_name`).
 
-La instrumentación de LangChain de OpenLLMetry nombra a los agentes de LangGraph (el `name` del grafo), pero el `gen_ai.agent.id` que escribe es el identificador de la ejecución, distinto cada vez: `declared_agent_name` es estable, `declared_agent_id` no. En cualquier caso, los eventos se atribuyen al token de pasarela.
+La instrumentación de LangChain de OpenLLMetry nombra a los agentes de LangGraph (el `name` del grafo). El `gen_ai.agent.id` que escribe es el identificador de la ejecución, distinto cada vez: el receptor lo ignora y conserva el nombre como `declared_agent_id`. En cualquier caso, los eventos se atribuyen al token de pasarela.
 
 ## Captura del contenido
 
@@ -75,8 +75,9 @@ El contenido viaja en claro hasta la pasarela, dentro de TLS: use `https`, ponga
 | Span de OpenLLMetry | Eventos de Undenia | Notas |
 | --- | --- | --- |
 | llamada al modelo (`openai.chat`, `anthropic.chat`, `ChatOpenAI.chat`...) | `llm.request` + `llm.response` | `provider`, `model`, `response_id`, `tokens_in`, `tokens_out`, `finish_reasons`; `body_sha256` de los mensajes de la solicitud, el prompt de sistema y las definiciones de herramientas (solicitud) y de la respuesta (respuesta). Las llamadas en streaming se registran igual. También se leen las versiones anteriores a 0.55 (atributos aplanados `gen_ai.prompt.N.*`). |
-| span `@tool` (`<nombre>.tool`) | `mcp.call` + `mcp.result` | `tool`, `call_id` (el identificador del span), `server` = `<service.name>:local`; vea los límites sobre las huellas |
-| herramienta de LangChain / LangGraph (`execute_tool <herramienta>`) | `mcp.call` + `mcp.result` | como arriba, con `args_sha256` y `result_sha256` |
+| span `@tool` (`<nombre>.tool`) | `mcp.call` + `mcp.result` | `tool`, `call_id` (el identificador del span), `server` = `<service.name>:local`, `args_sha256` y `result_sha256` |
+| herramienta de LangChain / LangGraph (`execute_tool <herramienta>`) | `mcp.call` + `mcp.result` | como arriba; `call_id` es el identificador de llamada a herramienta del modelo |
+| llamada a una herramienta MCP (`<herramienta>.tool` con `mcp` 1.x, `tools/call <herramienta>` con `mcp` 2.x) | `mcp.call` + `mcp.result` | como arriba, `call_id` = el identificador del span; sin huellas con `mcp` 2.x (vea los límites) |
 | `@agent`, `@workflow`, `@task`, nodos de LangGraph | ninguno | contexto; nombran al agente de las llamadas que contienen |
 | llamada al modelo o a una herramienta fallida | `error` | el tipo de excepción (`BadRequestError`, `RuntimeError`...) y `error_message_sha256`. El mensaje en sí no se registra. |
 
@@ -92,10 +93,9 @@ Los spans salen del procesador por lotes de Traceloop, en un hilo en segundo pla
 
 ## Límites
 
-- **Los argumentos y los resultados de los spans `@tool` todavía no se convierten en huellas.** OpenLLMetry los guarda en `traceloop.entity.input` / `traceloop.entity.output`, que el receptor aún no lee: la llamada a la herramienta se registra (nombre, resultado, duración, agente) con `args_missing` y `result_missing`. Las llamadas a herramientas de LangChain sí tienen huella.
-- **Las llamadas a herramientas MCP no se registran a partir de los spans de OpenLLMetry.** Su instrumentación de MCP no nombra la herramienta de una forma que el receptor reconozca, y con `mcp` 2.x no llega a arrancar. Las llamadas al modelo que las rodean sí se registran. Haga pasar los servidores MCP por el proxy MCP de la pasarela para registrar sus llamadas.
-- Ningún span de herramienta lleva el identificador de llamada a herramienta del modelo: `call_id` es el identificador del span.
-- Las versiones del SDK de Traceloop anteriores a 0.56.1 no nombran la herramienta en los spans `@tool` (esas llamadas no se registran), y las anteriores a 0.64.1 necesitan `opentelemetry-sdk` inferior a 1.46.
+- **Las llamadas a herramientas MCP con `mcp` 2.x no tienen huellas.** La instrumentación de MCP de OpenLLMetry no arranca ahí; solo quedan los spans del propio SDK de MCP, sin argumentos ni resultados. Se registran dentro de una función `@agent`, que escribe en ellos el nombre del agente, con `args_missing` y `result_missing`. Ningún span nombra el servidor MCP. Haga pasar los servidores MCP por el proxy MCP de la pasarela para tener una prueba completa de sus llamadas.
+- Los spans `@tool` y MCP no llevan el identificador de llamada a herramienta del modelo: `call_id` es el identificador del span.
+- Las versiones del SDK de Traceloop anteriores a 0.56.1 no son compatibles, y las anteriores a 0.64.1 necesitan `opentelemetry-sdk` inferior a 1.46.
 - La instrumentación de Anthropic de OpenLLMetry cuenta un token de salida de más en las llamadas en streaming.
 - Los spans llegan cuando terminan; la aplicación puede omitir algunos. El muestreo da una prueba incompleta: mantenga el muestreador por defecto, que lo conserva todo.
 - Una llamada al modelo fallida no tiene respuesta: `body_missing: true` en su `llm.response`.

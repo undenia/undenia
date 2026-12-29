@@ -9,7 +9,7 @@ description: Registrar las llamadas a modelos y a herramientas MCP que pasan por
 | --- | --- | --- |
 | Cómo | agentgateway envía sus spans de peticiones al receptor OpenTelemetry de [`undenia-gateway`](https://github.com/undenia/undenia/tree/main/gateway) | agentgateway reenvía el tráfico MCP y hacia los modelos a `undenia-gateway`, que lo pasa a los proveedores y a los servidores MCP |
 | Eventos | declarados, atribuidos al token de pasarela de agentgateway, con el nombre del agente que agentgateway autenticó | observados y firmados por la pasarela, atribuidos al token de la ruta |
-| Hashes del contenido | solo llamadas al modelo, con la variante «contenido» (ver Limitaciones) | todos los cuerpos de petición y de respuesta |
+| Hashes del contenido | llamadas al modelo y a herramientas, con la variante «contenido» | todos los cuerpos de petición y de respuesta |
 | Undenia caído | agentgateway sigue sirviendo; las llamadas de ese intervalo no se registran | las llamadas se rechazan (fallo cerrado) |
 | Política y aprobaciones de Undenia sobre las herramientas MCP | no | sí |
 
@@ -62,7 +62,7 @@ El bloque anterior no envía contenido. [`undenia-tracing-content.yaml`](https:/
       gen_ai.tool.call.result: toJson(mcp.tool.result)
 ```
 
-El contenido viaja entonces en claro hasta `undenia-gateway`, que lo reduce a su hash al recibirlo y nunca lo almacena ni lo escribe en sus registros. Desde agentgateway 1.5, las llamadas a herramientas se siguen registrando sin esos hashes (ver Limitaciones).
+El contenido viaja entonces en claro hasta `undenia-gateway`, que lo reduce a su hash al recibirlo y nunca lo almacena ni lo escribe en sus registros.
 
 ## Configuración en cadena
 
@@ -103,7 +103,7 @@ La configuración de agentgateway no contiene ninguna clave de proveedor ni cred
 
 ## Qué se registra
 
-- **OpenTelemetry**: cada llamada al modelo como `llm.request` + `llm.response` (proveedor, modelo, identificador de respuesta, motivos de fin, número de tokens, fallo a partir de agentgateway 1.6), cada `tools/call` MCP como `mcp.call` + `mcp.result` (nombre de la herramienta, `mcp_method`), con `trace_id`, `span_id` y `via` = `agentgateway` y su versión. Las peticiones `initialize`, `tools/list` y A2A no registran nada. Los eventos se atribuyen al token de agentgateway; el agente nombrado por `gen_ai.agent.id` se conserva en `declared_agent_id` (sin política de autenticación: `agentgateway`).
+- **OpenTelemetry**: cada llamada al modelo como `llm.request` + `llm.response` (proveedor, modelo, identificador de respuesta, motivos de fin, número de tokens, fallo), cada `tools/call` MCP como `mcp.call` + `mcp.result` (nombre de la herramienta, `server` = nombre del destino de agentgateway, `mcp_method`, fallo), con `trace_id`, `span_id` y `via` = `agentgateway` y su versión. Las peticiones `initialize`, `tools/list` y A2A no registran nada. Los eventos se atribuyen al token de agentgateway; el agente nombrado por `gen_ai.agent.id` se conserva en `declared_agent_id` (sin política de autenticación: `agentgateway`).
 - **Cadena**: lo que la pasarela registra para cualquier cliente de su proxy (ver la [guía de la pasarela](https://github.com/undenia/undenia/tree/main/gateway#evidence)): hashes de los cuerpos de petición y respuesta, estado, streaming, tokens, decisión de la política MCP y resultado (`ok`, `tool_error`, `upstream_error`, `blocked`), atribuidos al token de la ruta.
 
 ## Qué sale de agentgateway
@@ -128,8 +128,7 @@ agentgateway solo puede informar de las llamadas que lo atraviesan, y `undenia-g
 ## Limitaciones
 
 - Las llamadas **A2A** aún no se registran. Serán eventos `agent.handoff` cuando se añada ese tipo (diseño 0013); A2A no tiene un tipo propio en Undenia.
-- **Hashes de las herramientas MCP (OpenTelemetry)**: desde agentgateway 1.5, el span de la llamada al servidor MCP también nombra la herramienta, y la pasarela registra ese span interno, que no tiene contenido: las llamadas a herramientas llevan `args_missing` y `result_missing` incluso con la variante «contenido». agentgateway 1.4 obtiene los hashes. Está prevista una mejora del receptor. Use la cadena para tener los hashes de las herramientas.
-- **Llamadas fallidas (OpenTelemetry)**: una herramienta que falla (resultado `isError` o error JSON-RPC) se registra como una llamada correcta, igual que una llamada al modelo rechazada por el proveedor antes de agentgateway 1.6. La cadena registra los resultados exactos.
-- El `server` de las herramientas es `mcp`, no el nombre del destino de agentgateway; las rutas y los backends no se registran.
+- **Herramientas fallidas (OpenTelemetry)**: agentgateway no señala una herramienta que falla. La pasarela ve un error JSON-RPC en `mcp.error.code`, pero un resultado `isError` solo en el propio resultado: sin la variante «contenido», esa llamada se registra como correcta. La cadena registra los resultados exactos.
+- Las rutas y los backends no se registran. Si el span no tiene destino MCP, el `server` de la herramienta es `mcp`.
 - agentgateway exporta a una sola herramienta de trazas: combínelo con la suya mediante un OpenTelemetry Collector.
 - Los tokens de pasarela caducan: reinicie agentgateway con un valor nuevo antes de que caduquen (agentgateway recarga su archivo de configuración, no su entorno).

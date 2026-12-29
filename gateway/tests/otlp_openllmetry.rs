@@ -8,12 +8,9 @@
 //! `lookup_invoice` tool, the tool call and the answer; the same streamed;
 //! a failed model call; a failed tool call.
 //!
-//! The expectations pin today's mapping, gaps included (design 0029,
-//! "Gaps"): OpenLLMetry's `@tool` spans keep the tool's input and output in
-//! `traceloop.entity.input` / `traceloop.entity.output`, which the GenAI
-//! table does not read (`args_missing` / `result_missing`), and the MCP
-//! instrumentation's tool spans are not recognized. A receiver change that
-//! closes a gap updates `tool_calls` / `tool_content` in `CAPTURES` here.
+//! Every tool call is recorded, with the hashes of its content whenever the
+//! span has it: `gen_ai.tool.call.*` (LangChain) or `traceloop.entity.*`
+//! (`@tool` functions and the MCP instrumentation). Only mcp 2.x has none.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -42,8 +39,6 @@ struct Expect {
     tool_calls: usize,
     /// Whether the tool calls' arguments and results are hashed.
     tool_content: bool,
-    /// Whether every event claims `invoice_agent` (else LangGraph's run ids).
-    stable_agent: bool,
 }
 
 const CAPTURES: &[Expect] = &[
@@ -53,8 +48,7 @@ const CAPTURES: &[Expect] = &[
         provider: "openai",
         model_calls: 7,
         tool_calls: 3,
-        tool_content: false,
-        stable_agent: true,
+        tool_content: true,
     },
     // Oldest supported release.
     Expect {
@@ -62,56 +56,51 @@ const CAPTURES: &[Expect] = &[
         provider: "openai",
         model_calls: 7,
         tool_calls: 3,
-        tool_content: false,
-        stable_agent: true,
+        tool_content: true,
     },
     // Before 0.55: flattened `gen_ai.prompt.N.*` attributes (mapped), and
-    // `@tool` spans without `gen_ai.tool.name` (not recognized).
+    // `@tool` spans without `gen_ai.tool.name`.
     Expect {
         dir: "openllmetry-openai-legacy",
         provider: "openai",
         model_calls: 7,
-        tool_calls: 0,
-        tool_content: false,
-        stable_agent: true,
+        tool_calls: 3,
+        tool_content: true,
     },
     Expect {
         dir: "openllmetry-anthropic",
         provider: "anthropic",
         model_calls: 7,
         tool_calls: 3,
-        tool_content: false,
-        stable_agent: true,
+        tool_content: true,
     },
     // LangGraph: `gen_ai.tool.call.arguments` / `result` on tool spans; the
     // failed tool call ends the run (6 model calls); the agent id is the
-    // run's id.
+    // run's id, so the agent is known by its name.
     Expect {
         dir: "openllmetry-langchain",
         provider: "openai",
         model_calls: 6,
         tool_calls: 3,
         tool_content: true,
-        stable_agent: false,
     },
-    // MCP tool spans have no `gen_ai.tool.name`: not recognized.
+    // MCP tool spans: `traceloop.span.kind=tool`, no `gen_ai.tool.name`.
     Expect {
         dir: "openllmetry-mcp",
         provider: "openai",
         model_calls: 7,
-        tool_calls: 0,
-        tool_content: false,
-        stable_agent: true,
+        tool_calls: 3,
+        tool_content: true,
     },
     // mcp 2.x: OpenLLMetry's MCP instrumentation does not start; the MCP
-    // SDK's own client spans name the tool in the span name only.
+    // SDK's own client spans name the tool in the span name only, without
+    // its content.
     Expect {
         dir: "openllmetry-mcp2",
         provider: "openai",
         model_calls: 7,
-        tool_calls: 0,
+        tool_calls: 3,
         tool_content: false,
-        stable_agent: true,
     },
 ];
 
@@ -223,14 +212,12 @@ async fn openllmetry_captures_become_verified_evidence() {
                 .entry(e.data["declared_agent_id"].as_str().unwrap().to_owned())
                 .or_default() += 1;
         }
-        if c.stable_agent {
-            assert_eq!(claimed.len(), 1, "{src}: {claimed:?}");
-            assert_eq!(claimed.get("invoice_agent"), Some(&mine.len()), "{src}");
-        } else {
-            // One run id per LangGraph run, the service name for the bare
-            // failed model call.
-            assert_eq!(claimed.len(), 4, "{src}: {claimed:?}");
+        if c.dir == "openllmetry-langchain" {
+            // The failed model call is outside any agent.
             assert_eq!(claimed.get("openllmetry-langchain-app"), Some(&2), "{src}");
+            assert_eq!(claimed.get("invoice_agent"), Some(&(mine.len() - 2)));
+        } else {
+            assert_eq!(claimed.get("invoice_agent"), Some(&mine.len()), "{src}");
         }
 
         // Model calls: provider, both bodies hashed, the failure recorded.
@@ -268,9 +255,18 @@ async fn openllmetry_captures_become_verified_evidence() {
         for e in calls.iter().chain(results.iter()) {
             assert_eq!(e.data["tool"], "lookup_invoice", "{src}");
             let via = e.data["via"]["name"].as_str().unwrap();
-            assert_eq!(e.data["server"], format!("{via}:local"), "{src}");
-            // No OpenLLMetry tool span carries the model's tool call id.
-            assert_eq!(e.data["call_id"], e.data["span_id"], "{src}");
+            if c.dir == "openllmetry-mcp2" {
+                assert_eq!(e.data["server"], "mcp", "{src}");
+            } else {
+                assert_eq!(e.data["server"], format!("{via}:local"), "{src}");
+            }
+            // Only LangChain knows the model's tool call id.
+            if c.dir == "openllmetry-langchain" {
+                let id = e.data["call_id"].as_str().unwrap();
+                assert!(id.starts_with("call_fake_"), "{src}: {id}");
+            } else {
+                assert_eq!(e.data["call_id"], e.data["span_id"], "{src}");
+            }
         }
         if c.tool_calls > 0 {
             let errors = results

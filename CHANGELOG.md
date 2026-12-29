@@ -21,6 +21,11 @@ All notable changes to this project are documented here. The format follows [Kee
 - Verified setup for Flowise (design 0043, #87): model calls and MCP servers through `undenia-gateway`.
 - Verified setup for AutoGPT (design 0044, #86): AI blocks, chat and MCP Tool block through `undenia-gateway`.
 
+### Fixed
+
+- OpenTelemetry receiver, agentgateway: tool calls keep their argument and result hashes from agentgateway 1.5, name their MCP target as `server`, and failed calls are flagged (#159).
+- OpenTelemetry receiver, OpenLLMetry: `@tool` arguments and results are hashed, MCP tool calls are recorded, LangChain tool calls keep the model's tool call id, and LangGraph's run id is no longer taken for the agent's identity. The Collector filter keeps the new spans: update `undenia.yaml` if you copied it (#159).
+
 ## [0.1.1] - 2026-12-29
 
 ### Added

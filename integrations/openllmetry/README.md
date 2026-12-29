@@ -41,7 +41,7 @@ export OTEL_EXPORTER_OTLP_TRACES_TIMEOUT=5
 export ANTHROPIC_OPEN_TELEMETRY=false   # anthropic 1.14+: or every call is recorded twice
 ```
 
-Pass `exporter=` rather than `api_endpoint=`: Traceloop appends `/v1/traces` to `api_endpoint`, which is not the receiver's path, and the explicit exporter also keeps Traceloop's metrics and logs exporters off (the receiver takes traces). See [`examples/invoice_agent.py`](examples/invoice_agent.py).
+Pass `exporter=` rather than `api_endpoint=`: the explicit exporter keeps Traceloop's metrics and logs exporters off (the gateway records traces and drops metrics). See [`examples/invoice_agent.py`](examples/invoice_agent.py).
 
 What leaves the process: OpenLLMetry's spans, content included unless `TRACELOOP_TRACE_CONTENT=false`, over TLS to the gateway, which keeps only SHA-256 hashes of prompts, answers, tool arguments and results. The events are attributed to the gateway token; the agent named in the spans is kept as `declared_agent_id`. The trust model, what is recorded, the gaps (tool arguments and results of `@tool` spans are not hashed yet, MCP tool spans are not recognized) and the limits are in the guide.
 

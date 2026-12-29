@@ -166,11 +166,10 @@ def main() -> int:
     )
     calls = [e["data"] for e in mine if e["kind"] == "mcp.call"]
     check(all(c["server"] == "oll-app:local" for c in calls), "app: server <service>:local")
-    # Gap 1 of design 0029: the receiver does not read traceloop.entity.*.
-    print(
-        "note tool arguments/results hashed: "
-        f"{sum(1 for c in calls if 'args_missing' not in c)}/{len(calls)} "
-        "(traceloop.entity.input/output, see design 0029)"
+    check(
+        all("args_sha256" in c for c in calls)
+        and all("result_sha256" in r for r in results if not r.get("error")),
+        "app: tool arguments and results are hashed",
     )
     kinds = [e["kind"] for e in harness.declared(evts, "oll-example")]
     check(

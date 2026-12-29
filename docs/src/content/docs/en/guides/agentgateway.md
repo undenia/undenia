@@ -9,7 +9,7 @@ description: Record the model and MCP tool calls that go through agentgateway, f
 | --- | --- | --- |
 | How | agentgateway sends its request spans to [`undenia-gateway`](https://github.com/undenia/undenia/tree/main/gateway)'s OpenTelemetry receiver | agentgateway forwards model and MCP traffic to `undenia-gateway`, which proxies it to providers and MCP servers |
 | Events | declared, attributed to agentgateway's gateway token, naming the agent agentgateway authenticated | observed and signed by the gateway, attributed to the route's gateway token |
-| Content hashes | model calls only, with the content variant (see Limits) | every request and response body |
+| Content hashes | model and tool calls, with the content variant | every request and response body |
 | Undenia down | agentgateway keeps serving; calls in the meantime are not recorded | calls are refused (fail closed) |
 | Undenia policy and approvals on MCP tools | no | yes |
 
@@ -62,7 +62,7 @@ The block above sends no content. [`undenia-tracing-content.yaml`](https://githu
       gen_ai.tool.call.result: toJson(mcp.tool.result)
 ```
 
-The content then travels in clear to `undenia-gateway`, which hashes it on arrival and never stores or logs it. From agentgateway 1.5, tool calls are still recorded without the tool hashes (see Limits).
+The content then travels in clear to `undenia-gateway`, which hashes it on arrival and never stores or logs it.
 
 ## Chain setup
 
@@ -103,7 +103,7 @@ No provider key and no MCP credential is in agentgateway's configuration. A tool
 
 ## What is recorded
 
-- **OpenTelemetry**: each model call as `llm.request` + `llm.response` (provider, model, response id, finish reasons, token counts, failure from agentgateway 1.6), each MCP `tools/call` as `mcp.call` + `mcp.result` (tool name, `mcp_method`), with `trace_id`, `span_id` and `via` = `agentgateway` and its version. `initialize`, `tools/list` and A2A requests record nothing. Events are attributed to agentgateway's token; the agent named by `gen_ai.agent.id` is kept as `declared_agent_id` (without an authentication policy, `agentgateway`).
+- **OpenTelemetry**: each model call as `llm.request` + `llm.response` (provider, model, response id, finish reasons, token counts, failure), each MCP `tools/call` as `mcp.call` + `mcp.result` (tool name, `server` = agentgateway's target name, `mcp_method`, failure), with `trace_id`, `span_id` and `via` = `agentgateway` and its version. `initialize`, `tools/list` and A2A requests record nothing. Events are attributed to agentgateway's token; the agent named by `gen_ai.agent.id` is kept as `declared_agent_id` (without an authentication policy, `agentgateway`).
 - **Chain**: what the gateway records for any client of its proxy (see the [gateway guide](https://github.com/undenia/undenia/tree/main/gateway#evidence)): request and response body hashes, status, streaming, tokens, MCP policy decision and outcome (`ok`, `tool_error`, `upstream_error`, `blocked`), attributed to the route's token.
 
 ## What leaves agentgateway
@@ -128,8 +128,7 @@ agentgateway can only report the calls that go through it, and `undenia-gateway`
 ## Limits
 
 - **A2A** calls are not recorded yet. They will become `agent.handoff` events once that kind lands (design 0013); A2A has no Undenia kind of its own.
-- **MCP tool hashes (OpenTelemetry)**: from agentgateway 1.5, the span of the call to the MCP server also names the tool, and the gateway records that inner span, which has no content: tool calls carry `args_missing` and `result_missing` even with the content variant. agentgateway 1.4 gets the hashes. A receiver change is planned. Use the chain for tool hashes.
-- **Failed calls (OpenTelemetry)**: a tool that fails (`isError` result or JSON-RPC error) is recorded as a successful call, and before agentgateway 1.6 a model call failed by the provider is too. The chain records outcomes exactly.
-- The tool `server` is `mcp`, not agentgateway's target name; routes and backends are not recorded.
+- **Failed tools (OpenTelemetry)**: agentgateway does not flag a tool that fails. The gateway sees a JSON-RPC error in `mcp.error.code`, but an `isError` result only in the result itself: without the content variant, such a call is recorded as successful. The chain records outcomes exactly.
+- Routes and backends are not recorded. If the span has no MCP target, the tool `server` is `mcp`.
 - agentgateway exports to one tracing backend: combine with your own backend through an OpenTelemetry Collector.
 - Gateway tokens expire: restart agentgateway with a fresh value before then (agentgateway reloads its configuration file, not its environment).

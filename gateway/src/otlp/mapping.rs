@@ -18,7 +18,9 @@
 //!   exported, before their parents, so this works across requests. A
 //!   failed attempt span (Pydantic AI's `model request attempt`, child of
 //!   the `chat` span that answered) is the exception: it is recorded as its
-//!   own model call, and its parent too.
+//!   own model call, and its parent too. The MCP Python SDK's own span of a
+//!   tool call, which has no content, is the other one: under the span of a
+//!   tool call of the same request, that parent is recorded and not the child.
 //! - A span already recorded (an exporter retry) is not recorded twice.
 
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -207,6 +209,10 @@ struct Item<'a> {
     /// A failed attempt recorded beside the call that answered
     /// ([`Table::attempt_markers`]): never makes its parent a wrapper.
     attempt: bool,
+    /// The MCP SDK's own span of a tool call ([`tables::is_bare_mcp_call`]):
+    /// not recorded under the span of a tool call, and never makes its parent
+    /// a wrapper.
+    bare: bool,
 }
 
 /// Semconv version from a schema URL such as
@@ -345,14 +351,22 @@ pub fn map_request(
                 // their `codex.tool_result` span event.
                 let codex = tables::codex_tool_event(span);
                 let attrs = Attrs::new(codex.map_or(&span.attributes, |e| &e.attributes));
+                let scope_name = scopes[scope].name.as_deref();
                 let table = match codex {
                     Some(_) => Some(&tables::CODEX),
-                    None => tables::table_for(&attrs),
+                    None => tables::table_for(scope_name, &attrs),
                 };
-                let class = table.and_then(|t| (t.classify)(&attrs));
+                let bare = table.is_some() && tables::is_bare_mcp_call(scope_name, span, &attrs);
+                let class = if bare {
+                    Some(Class::Tool)
+                } else {
+                    table.and_then(|t| (t.classify)(&attrs))
+                };
                 let agent = table
                     .and_then(|t| {
-                        let id = attrs.label(t.agent_id);
+                        let id = attrs
+                            .label(t.agent_id)
+                            .filter(|_| !tables::agent_id_is_a_run(scope_name));
                         let name = attrs
                             .label(t.agent_name)
                             .or_else(|| id.is_none().then(|| (t.agent_fallback)(&attrs)).flatten());
@@ -360,8 +374,7 @@ pub fn map_request(
                     })
                     .or_else(|| {
                         codex.is_none().then(|| {
-                            tables::scope_agent_name(scopes[scope].name.as_deref(), &attrs)
-                                .map(|n| (None, Some(n)))
+                            tables::scope_agent_name(scope_name, &attrs).map(|n| (None, Some(n)))
                         })?
                     });
                 let attempt = table.is_some_and(|t| {
@@ -378,6 +391,7 @@ pub fn map_request(
                     class,
                     agent,
                     attempt,
+                    bare,
                 });
             }
         }
@@ -392,7 +406,7 @@ pub fn map_request(
             Some(Class::Tool) => FAMILY_TOOL,
             _ => continue,
         };
-        if it.attempt {
+        if it.attempt || it.bare {
             continue;
         }
         if let Some(k) = key(agent, &it.span.trace_id, &it.span.parent_span_id, family) {
@@ -421,7 +435,7 @@ pub fn map_request(
             out.duplicates += 1;
             continue;
         }
-        if mem.nested.contains(&nest_key) {
+        if mem.nested.contains(&nest_key) || (it.bare && under_a_tool(it, &items, &index)) {
             out.nested += 1;
             continue;
         }
@@ -464,6 +478,24 @@ pub fn map_request(
         });
     }
     out
+}
+
+/// Whether an ancestor of `it` in the same request is a tool call.
+fn under_a_tool(it: &Item<'_>, items: &[Item<'_>], index: &HashMap<(&[u8], &[u8]), usize>) -> bool {
+    let mut cur = it;
+    for _ in 0..MAX_ANCESTORS {
+        match index.get(&(
+            cur.span.trace_id.as_slice(),
+            cur.span.parent_span_id.as_slice(),
+        )) {
+            Some(i) => cur = &items[*i],
+            None => return false,
+        }
+        if cur.class == Some(Class::Tool) {
+            return true;
+        }
+    }
+    false
 }
 
 fn resolve_agent(
@@ -636,6 +668,11 @@ fn llm_events(
         resp.insert("finish_reasons".into(), json!(f));
     }
     resp.extend(error_data(it));
+    if !resp.contains_key("error") {
+        if let Some(e) = (t.llm_error)(a) {
+            resp.insert("error".into(), json!(e));
+        }
+    }
     vec![("llm.request", req), ("llm.response", resp)]
 }
 
@@ -664,7 +701,10 @@ fn tool_events(
     base.insert("server".into(), json!(cut(&server, MAX_LABEL_BYTES)));
     base.insert(
         "tool".into(),
-        json!(a.label(t.tool_name).unwrap_or_else(|| "unknown".into())),
+        json!(a
+            .label(t.tool_name)
+            .or_else(|| tables::tool_in_span_name(it.span))
+            .unwrap_or_else(|| "unknown".into())),
     );
     base.insert(
         "call_id".into(),
