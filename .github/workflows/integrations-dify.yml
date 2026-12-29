@@ -1,0 +1,204 @@
+# SPDX-License-Identifier: Apache-2.0
+# Dify setup (integrations/dify, #72): lint and tests of configure_dify.py and
+# of the export checks; the local end-to-end check (Dify's own model provider
+# plugin and OpenTelemetry trace provider against undenia-gateway, export
+# verified by both verifiers); and the Docker Compose example run against a
+# real Dify (model calls, MCP tool calls and traces through the gateway,
+# failure isolation). Runs on the lowest supported, the pinned and the latest
+# Dify release, and weekly to catch a Dify or plugin release that breaks the
+# setup.
+name: Dify setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/dify/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-dify.yml"
+  pull_request:
+    paths:
+      - "integrations/dify/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-dify.yml"
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/dify
+
+jobs:
+  test:
+    name: setup script, python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest
+      - name: shellcheck
+        run: uvx --from shellcheck-py shellcheck examples/compose/setup.sh examples/compose/token.sh examples/compose/ci/run.sh
+
+  e2e:
+    name: end to end (dify ${{ matrix.dify }} code → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # otel-lowest (first release with the OpenTelemetry trace provider) and
+        # locked: pinned in examples/compose/ci/dify-versions.txt; latest: the
+        # newest Dify release and plugin release (weekly canary).
+        dify: [otel-lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: Run
+        env:
+          DIFY: ${{ matrix.dify }}
+        run: |
+          plugin=()
+          if [ "$DIFY" = latest ]; then plugin=(--plugin latest); fi
+          uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --dify "$DIFY" "${plugin[@]}"
+
+  compose:
+    name: Docker Compose example (dify ${{ matrix.dify }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: integrations/dify/examples/compose
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest and locked: pinned in ci/dify-versions.txt (traces only from
+        # otel-lowest); latest: the newest Dify and plugin releases (weekly canary).
+        dify: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Free disk space (Dify's images)
+        working-directory: /
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Set up uv (runs the check with the Python SDK's verifier)
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Run the example against a real Dify with a fake provider and a local MCP server
+        env:
+          DIFY: ${{ matrix.dify }}
+        run: ci/run.sh "$DIFY"
+      - name: Logs
+        if: failure()
+        run: cat ci-logs.txt || true
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e, compose]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Dify setup: weekly run failed"
+          number=$(gh issue list -R "$REPO" --state open --label "connector: dify" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: dify" --label bug \
+              --body "The weekly run against the latest Dify release failed: $RUN_URL"
+          fi

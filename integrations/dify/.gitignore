@@ -1,0 +1,7 @@
+# Secrets and run outputs of the Docker Compose example (never commit them).
+examples/compose/undenia.env
+examples/compose/*-token.env
+examples/compose/export.jsonl
+examples/compose/identity.json
+examples/compose/ci-logs.txt
+examples/compose/ci/state/

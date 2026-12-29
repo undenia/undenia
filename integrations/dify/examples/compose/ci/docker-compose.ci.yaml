@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# CI only, on top of Dify's docker-compose.yaml and docker-compose.undenia.yaml:
+# Dify's API published on loopback (the run drives it through its console and
+# service APIs), an OpenAI-compatible fake provider and a Streamable HTTP MCP
+# server in the gateway's network namespace (the gateway allows plain HTTP to
+# loopback only), and a second fake provider that Dify calls directly (the
+# failure-isolation app, and a bypass for configure_dify.py check to find).
+services:
+  api:
+    ports:
+      - "127.0.0.1:5001:5001"
+
+  fake-provider:
+    network_mode: "service:undenia-gateway"
+    depends_on: [undenia-gateway]
+    image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    environment:
+      FAKE_PROVIDER_KEY: ci-provider-key
+    volumes:
+      - ${UNDENIA_DIR}/ci/fake_provider.py:/fake_provider.py:ro
+      - ${UNDENIA_DIR}/ci/state:/state
+    command: ["python", "/fake_provider.py"]
+
+  mcp-server:
+    network_mode: "service:undenia-gateway"
+    depends_on: [undenia-gateway]
+    image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    volumes:
+      - ${UNDENIA_DIR}/ci/mcp_server.py:/mcp_server.py:ro
+    command: ["sh", "-c", "pip install --no-cache-dir -q mcp==1.30.0 && exec python /mcp_server.py"]
+
+  direct-provider:
+    image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+    environment:
+      FAKE_PROVIDER_HOST: 0.0.0.0
+      STATE_DIR: /state/direct
+    volumes:
+      - ${UNDENIA_DIR}/ci/fake_provider.py:/fake_provider.py:ro
+      - ${UNDENIA_DIR}/ci/state:/state
+    command: ["python", "/fake_provider.py"]

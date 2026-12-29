@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# undenia-gateway for Dify (docker-compose.undenia.yaml). Secrets come from
+# undenia.env (setup.sh).
+listen: 0.0.0.0:8787
+admin_listen: 127.0.0.1:8788
+data_dir: /var/lib/undenia-gateway
+identity:
+  signing_key: { env: UNDENIA_GATEWAY_SIGNING_KEY }
+auth:
+  token_key: { env: UNDENIA_GATEWAY_TOKEN_KEY }
+  # Dify keeps the gateway token in its model credential, MCP server headers and
+  # trace settings: give it the longest lifetime the gateway accepts (30 days)
+  # and re-run configure_dify.py before it expires (see the README: rotation).
+  max_token_ttl_secs: 2592000
+admin:
+  token: { env: UNDENIA_GATEWAY_ADMIN_TOKEN }
+upstreams:
+  # Dify's OpenAI-API-compatible provider calls
+  # http://undenia-gateway:8787/openai/v1/chat/completions.
+  - name: openai
+    kind: openai
+    base_url: https://api.openai.com
+    api_key: { env: OPENAI_API_KEY }
+mcp:
+  # Remote (Streamable HTTP) MCP servers that Dify reaches at
+  # http://undenia-gateway:8787/mcp/<name> (configure_dify.py mcp --server <name>).
+  servers:
+    - name: notes
+      url: https://mcp.example.com/mcp      # replace with your server
+      # bearer: { env: NOTES_MCP_TOKEN }    # its credential, if it needs one
+  policy:
+    version: 1
+    default: allow
+  # Host names Dify uses to reach the gateway (DNS rebinding protection).
+  allowed_hosts: [undenia-gateway, localhost, 127.0.0.1]
+# Dify's OpenTelemetry trace provider (Dify 1.20 or newer) posts to
+# http://undenia-gateway:8787/v1/otlp/traces (configure_dify.py trace).
+otlp:
+  enabled: true
+recording:
+  store_bodies: false
+sink:
+  kind: none

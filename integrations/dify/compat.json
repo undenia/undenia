@@ -1,0 +1,78 @@
+{
+  "key": "dify",
+  "title": "Dify",
+  "kind": "setup",
+  "guide": "dify",
+  "workflow": "integrations-dify.yml",
+  "readme": "integrations/dify/README.md",
+  "packages": [],
+  "tools": [
+    {
+      "name": "Dify",
+      "package": "langgenius/dify",
+      "registry": "github",
+      "lowest": "1.10.0",
+      "locked": "1.21.0",
+      "canary": "latest",
+      "note": {
+        "en": "Model and MCP calls through the gateway from Dify 1.10.0; OpenTelemetry traces from Dify 1.20.0. Tested with the OpenAI-API-compatible plugin pinned in examples/compose/ci/dify-versions.txt, and its latest release weekly.",
+        "fr": "Appels de modèle et MCP via la passerelle depuis Dify 1.10.0 ; traces OpenTelemetry depuis Dify 1.20.0. Testé avec le plugin OpenAI-API-compatible épinglé dans examples/compose/ci/dify-versions.txt, et sa dernière version chaque semaine.",
+        "es": "Llamadas a modelos y MCP a través de la pasarela desde Dify 1.10.0; trazas OpenTelemetry desde Dify 1.20.0. Probado con el plugin OpenAI-API-compatible fijado en examples/compose/ci/dify-versions.txt, y su última versión cada semana."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/dify/examples/compose/ci/dify-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/dify/examples/compose/ci/dify-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "compose",
+            "key": "dify"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Dify (OpenTelemetry trace provider)",
+      "package": "langgenius/dify",
+      "registry": "github",
+      "lowest": "1.20.0",
+      "locked": "1.21.0",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/dify/examples/compose/ci/dify-versions.txt",
+            "pattern": "^otel-lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/dify/examples/compose/ci/dify-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "dify"
+          }
+        }
+      ]
+    }
+  ]
+}
