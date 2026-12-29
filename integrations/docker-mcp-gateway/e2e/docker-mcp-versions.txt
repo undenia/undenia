@@ -1,0 +1,3 @@
+# Official image (docker.io/docker/mcp-gateway), pinned by digest.
+lowest 0.40.4 sha256:ef76294cd792da424bbcae51122b8a3ca5793c2c112eef3c25889bebbed614a6
+tested 0.44.3 sha256:bae58d801fd4b73f6ad91e609b8ce5ec8868713825f33a2bb20a98f956d0bd46

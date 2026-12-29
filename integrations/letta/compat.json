@@ -1,0 +1,52 @@
+{
+  "key": "letta",
+  "title": "Letta",
+  "kind": "setup",
+  "guide": "letta",
+  "workflow": "integrations-letta.yml",
+  "readme": "integrations/letta/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: the model calls and MCP servers of Letta Code go through undenia-gateway. Agents run on your machine, not in Letta Cloud.",
+    "fr": "Aucun paquet Undenia : les appels de modèle et les serveurs MCP de Letta Code passent par undenia-gateway. Les agents tournent sur votre machine, pas dans Letta Cloud.",
+    "es": "Ningún paquete de Undenia: las llamadas al modelo y los servidores MCP de Letta Code pasan por undenia-gateway. Los agentes se ejecutan en su máquina, no en Letta Cloud."
+  },
+  "tools": [
+    {
+      "name": "Letta Code",
+      "package": "@letta-ai/letta-code",
+      "registry": "npm",
+      "lowest": "0.32.0",
+      "locked": "0.34.129",
+      "canary": "latest",
+      "note": {
+        "en": "With 0.31.0, the agent's calls to MCP tools fail.",
+        "fr": "Avec la 0.31.0, les appels de l'agent aux outils MCP échouent.",
+        "es": "Con la 0.31.0, las llamadas del agente a las herramientas MCP fallan."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/letta/e2e/letta-versions.txt",
+            "pattern": "^lowest=(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/letta/e2e/letta-versions.txt",
+            "pattern": "^tested=(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "letta"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Versions of Letta Code the tests run (npm @letta-ai/letta-code).
+# lowest: the oldest release on which the whole check passes. With 0.31.0, the
+# agent's calls to MCP tools fail; 0.30.0 does not connect to the gateway.
+lowest=0.32.0
+tested=0.34.129

@@ -1,0 +1,52 @@
+{
+  "key": "open-webui",
+  "title": "Open WebUI",
+  "kind": "setup",
+  "guide": "open-webui",
+  "workflow": "integrations-open-webui.yml",
+  "readme": "integrations/open-webui/README.md",
+  "packages": [],
+  "note": {
+    "en": "One file to paste in Open WebUI's functions; it uses the undenia package.",
+    "fr": "Un fichier à coller dans les fonctions d'Open WebUI ; il utilise le paquet undenia.",
+    "es": "Un archivo que se pega en las funciones de Open WebUI; usa el paquete undenia."
+  },
+  "tools": [
+    {
+      "name": "Open WebUI",
+      "package": "open-webui",
+      "registry": "pypi",
+      "lowest": "0.11.4",
+      "locked": "0.14.3",
+      "canary": "latest",
+      "note": {
+        "en": "Installed apart from uv.lock, by version.",
+        "fr": "Installé à part d'uv.lock, par version.",
+        "es": "Instalado aparte de uv.lock, por versión."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/open-webui/e2e/open-webui-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/open-webui/e2e/open-webui-versions.txt",
+            "pattern": "^tested\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "open-webui"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -552,6 +552,92 @@ fn strands_latest_tool_messages_are_the_fallback() {
     assert_eq!(m.rejected_content, 1);
 }
 
+/// Spans captured from Bifrost 2.10.0 (OpenTelemetry plugin), reduced to the
+/// attributes that matter.
+#[test]
+fn bifrost_rows() {
+    let key = || {
+        vec![
+            kv("bifrost.virtual_key.id", s("vk-support")),
+            kv("bifrost.virtual_key.name", s("support-bot")),
+        ]
+    };
+    let http = |id, model: Option<&str>| {
+        let mut a = vec![
+            kv("http.route", s("/v1/chat/completions")),
+            kv(
+                "bifrost.request.id",
+                s("f103803c-e767-4026-a0fd-6137f3c47e18"),
+            ),
+        ];
+        if let Some(m) = model {
+            a.push(kv("gen_ai.request.model", s(m)));
+            a.push(kv("gen_ai.provider.name", s("openai")));
+            a.push(kv("gen_ai.input.messages", s("PROMPT-SECRET")));
+        }
+        span(id, None, a)
+    };
+    let mut chat = chat_attrs();
+    chat.extend(key());
+    chat.push(kv("bifrost.provider.name", s("openai")));
+    let tool = |id, parent, failed: bool, extra: Vec<KeyValue>| {
+        let mut a = vec![
+            kv("gen_ai.operation.name", s("execute_tool")),
+            kv("gen_ai.tool.name", s("billing-charge_card")),
+            kv(
+                "gen_ai.tool.call.arguments",
+                s("{\"amount\":\"ARG-SECRET\"}"),
+            ),
+            kv("gen_ai.tool.call.result", s("RESULT-SECRET")),
+            kv("mcp.method.name", s("tools/call")),
+            kv("bifrost.mcp.client.name", s("billing")),
+        ];
+        if failed {
+            let v = Some(V::BoolValue(true));
+            a.push(kv("bifrost.mcp.tool.is_error", AnyValue { value: v }));
+        }
+        a.extend(extra);
+        span(id, Some(parent), a)
+    };
+    let m = map(vec![
+        http(1, Some("gpt-4o")),
+        span(2, Some(1), chat),
+        // Refused by the virtual key: no provider was called.
+        http(3, Some("gpt-4o")),
+        http(4, None),
+        tool(5, 4, false, key()),
+        http(6, None),
+        tool(7, 6, true, vec![]),
+    ]);
+    let ev = events(&m);
+    let kinds: Vec<_> = ev.iter().map(|(k, _)| k.clone()).collect();
+    assert_eq!(
+        kinds,
+        vec![
+            Kind::LlmRequest,
+            Kind::LlmResponse,
+            Kind::McpCall,
+            Kind::McpResult,
+            Kind::McpCall,
+            Kind::McpResult
+        ]
+    );
+    assert_no_clear(&m, &["SECRET", "PERSONAL-ID"]);
+    for (_, d) in &ev[..4] {
+        assert_eq!(d["declared_agent_id"], "vk-support");
+        assert_eq!(d["declared_agent_name"], "support-bot");
+    }
+    assert_eq!(ev[5].1["declared_agent_id"], "billing-agent");
+    assert!(ev.iter().all(|(_, d)| d["convention"] == "gen_ai"));
+    for (_, d) in &ev[2..] {
+        assert_eq!(d["server"], "billing");
+        assert_eq!(d["mcp_method"], "tools/call");
+    }
+    assert!(!ev[3].1.contains_key("status") && !ev[3].1.contains_key("error"));
+    assert_eq!(ev[5].1["status"], "error");
+    assert_eq!(ev[5].1["error"], "tool_failed");
+}
+
 fn gemini_span(id: u8, parent: Option<u8>, op: &str, extra: Vec<KeyValue>) -> Span {
     let mut attrs = vec![
         kv("gen_ai.operation.name", s(op)),

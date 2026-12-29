@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# Add to the configuration of undenia-gateway. Clients then use
+# https://<undenia-gateway>/mcp/docker, with their gateway token.
+mcp:
+  servers:
+    - name: docker
+      # Docker MCP Gateway, started with --transport streaming --port 8811.
+      url: http://127.0.0.1:8811/mcp
+      # The value of its MCP_GATEWAY_AUTH_TOKEN.
+      bearer: { env: DOCKER_MCP_TOKEN }
+  # Host names that clients use to reach undenia-gateway.
+  allowed_hosts: [localhost, 127.0.0.1]
+  policy:
+    version: 1
+    default: allow

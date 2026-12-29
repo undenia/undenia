@@ -646,10 +646,13 @@ fn tool_events(
     mut base: Map<String, Value>,
 ) -> Vec<(&'static str, Map<String, Value>)> {
     let a = &it.attrs;
+    let mcp_method = a.label(&["mcp.method.name"]);
+    if let Some(m) = &mcp_method {
+        base.insert("mcp_method".into(), json!(cut(m, 64)));
+    }
     let server = if let Some(s) = (t.tool_server)(a) {
         s
-    } else if let Some(m) = a.label(&["mcp.method.name"]) {
-        base.insert("mcp_method".into(), json!(cut(&m, 64)));
+    } else if mcp_method.is_some() {
         match (a.label(&["server.address"]), a.label(&["server.port"])) {
             (Some(h), Some(p)) => format!("{h}:{p}"),
             (Some(h), None) => h,

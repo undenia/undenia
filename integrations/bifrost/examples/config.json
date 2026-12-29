@@ -1,0 +1,52 @@
+{
+  "$schema": "https://www.getbifrost.ai/schema",
+  "client": {
+    "enforce_auth_on_inference": true,
+    "enable_logging": true,
+    "disable_content_logging": true
+  },
+  "providers": {
+    "openai": {
+      "keys": [{ "name": "main", "value": "env.OPENAI_API_KEY", "models": ["*"], "weight": 1 }]
+    }
+  },
+  "mcp": {
+    "client_configs": [
+      {
+        "name": "billing",
+        "connection_type": "http",
+        "connection_string": "https://billing.example.com/mcp",
+        "tools_to_execute": ["*"]
+      }
+    ]
+  },
+  "governance": {
+    "virtual_keys": [
+      {
+        "id": "vk-support",
+        "name": "support-bot",
+        "value": "env.SUPPORT_BOT_KEY",
+        "is_active": true,
+        "provider_configs": [
+          { "provider": "openai", "weight": 1, "allowed_models": ["*"], "key_ids": ["*"] }
+        ],
+        "mcp_configs": [{ "mcp_client_name": "billing", "tools_to_execute": ["*"] }]
+      }
+    ]
+  },
+  "plugins": [
+    {
+      "name": "otel",
+      "enabled": true,
+      "config": {
+        "service_name": "bifrost",
+        "collector_url": "env.UNDENIA_OTLP_URL",
+        "trace_type": "genai_extension",
+        "protocol": "http",
+        "headers": { "Authorization": "env.UNDENIA_AUTHORIZATION" },
+        "insecure": false,
+        "plugin_span_filter": { "mode": "include", "plugins": [] }
+      }
+    }
+  ]
+}

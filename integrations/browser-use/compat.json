@@ -1,0 +1,49 @@
+{
+  "key": "browser-use",
+  "title": "browser-use",
+  "kind": "setup",
+  "guide": "browser-use",
+  "workflow": "integrations-browser-use.yml",
+  "readme": "integrations/browser-use/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: the OpenTelemetry spans of browser-use go to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les spans OpenTelemetry de browser-use vont au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: los spans OpenTelemetry de browser-use van al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "browser-use",
+      "package": "browser-use",
+      "registry": "pypi",
+      "lowest": "1.0.0",
+      "locked": "1.0.12",
+      "canary": "latest",
+      "note": {
+        "en": "browser-use is kept out of uv.lock (it installs pillow): the tested version is pinned in the workflow. The 0.x releases are not covered.",
+        "fr": "browser-use reste hors d'uv.lock (il installe pillow) : la version testée est fixée dans le workflow. Les versions 0.x ne sont pas couvertes.",
+        "es": "browser-use queda fuera de uv.lock (instala pillow): la versión probada se fija en el workflow. Las versiones 0.x no están cubiertas."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "matrix": {
+            "job": "e2e",
+            "key": "browser-use"
+          }
+        },
+        {
+          "field": "locked",
+          "env": "BROWSER_USE_TESTED"
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "browser-use"
+          }
+        }
+      ]
+    }
+  ]
+}

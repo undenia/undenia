@@ -87,6 +87,11 @@ updates:
       - /integrations/voltagent
       - /integrations/aider
       - /integrations/continue
+      - /integrations/letta
+      - /integrations/browser-use
+      - /integrations/bifrost
+      - /integrations/open-webui
+      - /integrations/docker-mcp-gateway
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector
@@ -129,6 +134,7 @@ updates:
       - /packaging/container
       - /gateway
       - /community-server
+      - /integrations/docker-mcp-gateway/e2e/server
     schedule:
       interval: weekly
       day: monday
