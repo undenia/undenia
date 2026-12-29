@@ -8,10 +8,19 @@ sidebar:
 Anyone can verify an evidence bundle, without an account and without trusting Undenia:
 
 ```bash
-undenia verify evidence.undenia
+undenia-verify evidence.jsonl
 ```
 
-Or online at `verify.undenia.com`: the file is checked in your browser and never uploaded.
+## Try it without installing anything
+
+The repository contains test logs. Check an intact one, delete a line, then check again:
+
+```bash
+curl -LO https://raw.githubusercontent.com/undenia/undenia/main/spec/vectors/valid-chain.jsonl
+undenia-verify valid-chain.jsonl      # INTACT
+sed '3d' valid-chain.jsonl > edited.jsonl
+undenia-verify edited.jsonl           # TAMPERED, with the missing event
+```
 
 ## Reading the result
 

@@ -3,17 +3,17 @@ title: Installation
 description: Install the Undenia sensor on Windows, macOS, Linux or Kubernetes.
 ---
 
-:::caution[Draft]
-Installers are not published yet. This page describes the packages planned for the first release.
+:::caution[Early release]
+Download the files from [GitHub Releases](https://github.com/undenia/undenia/releases/latest) and [check their signature](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). The Windows and macOS packages are not signed with a publisher certificate yet, so the system shows a warning. On Linux, use version 0.1.1 or later: the 0.1.0 sensor does not start, because its eBPF program is missing from the archive.
 :::
 
 The sensor runs as a system service. It needs administrator rights to observe the operating system; your agents do not.
 
 | Platform | Package | Command |
 | --- | --- | --- |
-| Windows 10 and 11 (x64) | MSI | Run `undenia-setup.msi` |
+| Windows 10 and 11 (x64) | MSI | Run `undenia-sensor-<version>-x64.msi` |
 | macOS 13 or later | PKG | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
-| Linux (kernel 5.8 or later) | DEB, RPM | `sudo apt install undenia` or `sudo dnf install undenia` |
+| Linux (kernel 5.8 and glibc 2.34 or later) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` or `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
 | Kubernetes | Helm chart | `helm install undenia undenia/sensor` (see [Kubernetes](/en/guides/kubernetes/)) |
 
 ## Run your agents without administrator rights
@@ -62,10 +62,12 @@ A more complete capture, based on Apple's Endpoint Security, is planned for a la
 
 ## Check the installation
 
-```bash
-undenia status
-```
+| System | Command |
+| --- | --- |
+| Linux | `sudo undenia-sensor health` |
+| Windows | `sc.exe query UndeniaSensor` |
+| macOS | `sudo "/Library/Application Support/Undenia/bin/undenia-sensor" health` |
 
-Expected result: the sensor is `running`, and the agents it detected are listed.
+On Linux and macOS, the command exits with code 0 when the sensor is running. On Windows, the state is `RUNNING`.
 
 Next step: [first run](/en/getting-started/first-run/).

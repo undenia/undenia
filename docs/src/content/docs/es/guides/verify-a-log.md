@@ -8,10 +8,19 @@ sidebar:
 Cualquiera puede verificar un paquete de pruebas, sin cuenta y sin confiar en Undenia:
 
 ```bash
-undenia verify evidence.undenia
+undenia-verify evidence.jsonl
 ```
 
-O en línea en `verify.undenia.com`: el archivo se comprueba en su navegador y nunca se envía.
+## Probarlo sin instalar nada
+
+El repositorio contiene registros de prueba. Compruebe uno intacto, elimine una línea y vuelva a comprobarlo:
+
+```bash
+curl -LO https://raw.githubusercontent.com/undenia/undenia/main/spec/vectors/valid-chain.jsonl
+undenia-verify valid-chain.jsonl      # INTACT
+sed '3d' valid-chain.jsonl > edited.jsonl
+undenia-verify edited.jsonl           # TAMPERED, con el evento que falta
+```
 
 ## Interpretar el resultado
 

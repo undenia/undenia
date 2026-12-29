@@ -3,17 +3,17 @@ title: Instalación
 description: Instalar el sensor de Undenia en Windows, macOS, Linux o Kubernetes.
 ---
 
-:::caution[Borrador]
-Los instaladores aún no se han publicado. Esta página describe los paquetes previstos para la primera versión.
+:::caution[Versión temprana]
+Descargue los archivos desde las [versiones de GitHub](https://github.com/undenia/undenia/releases/latest) y [compruebe su firma](https://github.com/undenia/undenia/blob/main/SECURITY.md#supply-chain). Los paquetes de Windows y macOS aún no están firmados con un certificado de editor, por lo que el sistema muestra una advertencia. En Linux, use la versión 0.1.1 o posterior: el sensor 0.1.0 no arranca, porque falta su programa eBPF en el archivo.
 :::
 
 El sensor funciona como servicio del sistema. Necesita derechos de administrador para observar el sistema operativo; sus agentes, no.
 
 | Plataforma | Paquete | Comando |
 | --- | --- | --- |
-| Windows 10 y 11 (x64) | MSI | Ejecutar `undenia-setup.msi` |
+| Windows 10 y 11 (x64) | MSI | Ejecutar `undenia-sensor-<version>-x64.msi` |
 | macOS 13 o posterior | PKG | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
-| Linux (núcleo 5.8 o posterior) | DEB, RPM | `sudo apt install undenia` o `sudo dnf install undenia` |
+| Linux (núcleo 5.8 y glibc 2.34, o posteriores) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` o `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
 | Kubernetes | Chart de Helm | `helm install undenia undenia/sensor` (consulte [Kubernetes](/es/guides/kubernetes/)) |
 
 ## Ejecute sus agentes sin derechos de administrador
@@ -62,10 +62,12 @@ Una captura más completa, basada en Endpoint Security de Apple, está prevista 
 
 ## Comprobar la instalación
 
-```bash
-undenia status
-```
+| Sistema | Comando |
+| --- | --- |
+| Linux | `sudo undenia-sensor health` |
+| Windows | `sc.exe query UndeniaSensor` |
+| macOS | `sudo "/Library/Application Support/Undenia/bin/undenia-sensor" health` |
 
-Resultado esperado: el sensor está `running` y se listan los agentes detectados.
+En Linux y macOS, el comando termina con el código 0 cuando el sensor está en marcha. En Windows, el estado es `RUNNING`.
 
 Siguiente paso: [primer uso](/es/getting-started/first-run/).
