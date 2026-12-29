@@ -1,0 +1,52 @@
+{
+  "key": "flowise",
+  "title": "Flowise",
+  "kind": "setup",
+  "guide": "flowise",
+  "workflow": "integrations-flowise.yml",
+  "readme": "integrations/flowise/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Flowise's model calls and MCP servers go through undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les appels de modèle et les serveurs MCP de Flowise passent par undenia-gateway.",
+    "es": "Ningún paquete de Undenia: las llamadas al modelo y los servidores MCP de Flowise pasan por undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "Flowise",
+      "package": "flowiseai/flowise",
+      "registry": "github",
+      "lowest": "3.1.0",
+      "locked": "3.1.4",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/flowise/e2e/flowise-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/flowise/e2e/flowise-versions.txt",
+            "pattern": "^tested\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "flowise"
+          }
+        }
+      ],
+      "note": {
+        "en": "The official image, pinned by digest, with PostgreSQL.",
+        "fr": "L'image officielle, fixée par son empreinte, avec PostgreSQL.",
+        "es": "La imagen oficial, fijada por su digest, con PostgreSQL."
+      }
+    }
+  ]
+}

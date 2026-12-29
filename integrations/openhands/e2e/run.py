@@ -111,10 +111,13 @@ class FakeOpenAI(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
 
-def free_port() -> int:
-    with socket.socket() as s:
-        s.bind(("127.0.0.1", 0))
-        return int(s.getsockname()[1])
+def free_ports(count: int) -> list[int]:
+    """``count`` different ports: each one is held until all are chosen."""
+    held = [socket.create_server(("127.0.0.1", 0)) for _ in range(count)]
+    ports = [int(s.getsockname()[1]) for s in held]
+    for s in held:
+        s.close()
+    return ports
 
 
 class TlsTerminator:
@@ -249,7 +252,7 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="undenia-openhands-e2e-"))
     print(f"work directory: {work}")
 
-    provider_port, gw_port, admin_port, tls_port = (free_port() for _ in range(4))
+    provider_port, gw_port, admin_port, tls_port = free_ports(4)
     provider = ThreadingHTTPServer(("127.0.0.1", provider_port), FakeOpenAI)
     threading.Thread(target=provider.serve_forever, daemon=True).start()
 
@@ -329,7 +332,7 @@ sink:
                 "3600",
             ],
             check=True,
-            capture_output=True,
+            stdout=subprocess.PIPE,
             env=env,
         )
         .stdout.decode()

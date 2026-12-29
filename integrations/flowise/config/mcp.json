@@ -1,0 +1,4 @@
+{
+  "url": "https://gateway.example.com/mcp/records",
+  "headers": { "Authorization": "Bearer {{$vars.UNDENIA_GATEWAY_TOKEN}}" }
+}
