@@ -76,6 +76,7 @@ updates:
       - /integrations/llamaindex
       - /integrations/google-adk
       - /integrations/contextforge
+      - /integrations/haystack
       - /integrations/pydantic-ai
       - /integrations/microsoft-agent-framework
       - /integrations/strands

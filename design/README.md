@@ -36,3 +36,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0023 | [Gemini CLI setup](0023-gemini-cli.md) | Draft |
 | 0024 | [Cline connector](0024-cline-connector.md) | Draft |
 | 0030 | [ContextForge connector](0030-contextforge-connector.md) | Draft |
+| 0031 | [Haystack connector](0031-haystack-connector.md) | Draft |
