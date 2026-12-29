@@ -38,6 +38,8 @@
     },
     "zod-from-json-schema-v3": {
       "zod": "$zod"
-    }
+    },
+    "@opentelemetry/core": "^2.8.0",
+    "uuid": "^11.1.1"
   }
 }
