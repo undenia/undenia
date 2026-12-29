@@ -1,0 +1,3 @@
+# Releases of Open WebUI on PyPI.
+lowest 0.11.4
+tested 0.14.3
