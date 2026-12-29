@@ -58,7 +58,7 @@ jobs:
       contents: read
       id-token: write # OIDC for ClawHub trusted publishing
     # ClawHub's reusable publish workflow, pinned by commit.
-    uses: openclaw/clawhub/.github/workflows/package-publish.yml@9d49df109d4ad3dc8a6ecf05d26b39f46d294721
+    uses: openclaw/clawhub/.github/workflows/package-publish.yml@5e6ba36964c9c56718edd439e91b727e4e9c60f2
     with:
       dry_run: ${{ inputs.dry_run }}
       source_path: integrations/openclaw
