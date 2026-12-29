@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: Apache-2.0
+# Docker MCP Gateway (integrations/docker-mcp-gateway): the documented
+# configurations that put undenia-gateway in front of it, over HTTP and stdio
+# (#91, design 0042). Lint, configuration tests, and the official image on the
+# lowest, tested and latest releases: end to end to a verified export, and a
+# no-leak property test. Runs weekly too.
+name: Docker MCP Gateway setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/docker-mcp-gateway/**"
+      - "docs/src/content/docs/*/guides/docker-mcp-gateway.md"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-docker-mcp-gateway.yml"
+  pull_request:
+    paths:
+      - "integrations/docker-mcp-gateway/**"
+      - "docs/src/content/docs/*/guides/docker-mcp-gateway.md"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-docker-mcp-gateway.yml"
+  schedule:
+    - cron: "22 7 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/docker-mcp-gateway
+
+jobs:
+  test:
+    name: lint and configuration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest
+        run: uv run --no-sync pytest -m "not gateway"
+
+  e2e:
+    name: end to end (Docker MCP Gateway ${{ matrix.docker-mcp-gateway }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest and tested: e2e/docker-mcp-versions.txt; latest: the newest image
+        # (weekly canary).
+        docker-mcp-gateway: [lowest, tested, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: No-leak property test
+        env:
+          DOCKER_MCP_VERSION: ${{ matrix.docker-mcp-gateway }}
+          UNDENIA_BIN_DIR: ${{ github.workspace }}/target/debug
+        run: uv run --no-sync pytest -m gateway
+      - name: End to end
+        env:
+          DOCKER_MCP_VERSION: ${{ matrix.docker-mcp-gateway }}
+        run: uv run --no-sync python e2e/run.py --bin-dir ../../target/debug --version "$DOCKER_MCP_VERSION"
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, e2e]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Docker MCP Gateway setup: weekly run failed"
+          gh label create "connector: docker-mcp-gateway" -R "$REPO" --color 1d76db 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "connector: docker-mcp-gateway" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "connector: docker-mcp-gateway" --label bug \
+              --body "The weekly run against the latest Docker MCP Gateway release failed: $RUN_URL"
+          fi

@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "docker": {
+      "type": "stdio",
+      "command": "undenia-gateway",
+      "args": [
+        "mcp-stdio",
+        "--server",
+        "docker",
+        "--gateway",
+        "http://127.0.0.1:8787",
+        "--",
+        "docker",
+        "mcp",
+        "gateway",
+        "run"
+      ],
+      "env": { "UNDENIA_GATEWAY_TOKEN": "${UNDENIA_GATEWAY_TOKEN}" }
+    }
+  }
+}

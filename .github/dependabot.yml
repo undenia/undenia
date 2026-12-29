@@ -91,6 +91,7 @@ updates:
       - /integrations/browser-use
       - /integrations/bifrost
       - /integrations/open-webui
+      - /integrations/docker-mcp-gateway
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector

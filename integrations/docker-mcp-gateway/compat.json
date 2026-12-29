@@ -1,0 +1,47 @@
+{
+  "key": "docker-mcp-gateway",
+  "title": "Docker MCP Gateway",
+  "kind": "setup",
+  "guide": "docker-mcp-gateway",
+  "workflow": "integrations-docker-mcp-gateway.yml",
+  "readme": "integrations/docker-mcp-gateway/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: undenia-gateway goes in front of Docker MCP Gateway.",
+    "fr": "Aucun paquet Undenia : undenia-gateway se place devant Docker MCP Gateway.",
+    "es": "Ningún paquete de Undenia: undenia-gateway se coloca delante de Docker MCP Gateway."
+  },
+  "tools": [
+    {
+      "name": "Docker MCP Gateway",
+      "package": "docker/mcp-gateway",
+      "registry": "github",
+      "lowest": "0.40.4",
+      "locked": "0.44.3",
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/docker-mcp-gateway/e2e/docker-mcp-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/docker-mcp-gateway/e2e/docker-mcp-versions.txt",
+            "pattern": "^tested\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "docker-mcp-gateway"
+          }
+        }
+      ]
+    }
+  ]
+}
