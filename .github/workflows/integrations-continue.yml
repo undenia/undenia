@@ -2,7 +2,7 @@
 # Continue (integrations/continue): the documented configuration that sends
 # Continue's model calls and MCP tool calls through undenia-gateway (#84, design
 # 0037). Lint, configuration tests, and Continue's real command line, headless,
-# on the lowest, locked and latest releases: end to end to a verified export,
+# on the lowest, tested and latest releases: end to end to a verified export,
 # and a no-leak property test. Runs weekly too.
 name: Continue setup
 
@@ -86,10 +86,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # lowest: e2e/continue-versions.txt; locked:
-        # e2e/continue-cli/package-lock.json (integrity pinned); latest: the
-        # newest npm release (weekly canary).
-        continue: [lowest, locked, latest]
+        # lowest and tested: e2e/continue-versions.txt; latest: the newest npm
+        # release (weekly canary).
+        continue: [lowest, tested, latest]
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1

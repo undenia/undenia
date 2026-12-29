@@ -1,7 +1,5 @@
-# Versions of Continue's command line the end-to-end check runs (npm
-# @continuedev/cli).
-# locked: the version in continue-cli/package-lock.json (integrity pinned by npm).
+# Versions of Continue's command line the tests run (npm @continuedev/cli).
 # lowest: the oldest release on which the whole check passes. 1.5.30 prints no
 # answer in headless mode and 1.5.0 refuses MCP tools there.
 lowest=1.5.40
-locked=1.5.47
+tested=1.5.47

@@ -40,6 +40,9 @@
       "zod": "$zod"
     },
     "@opentelemetry/core": "^2.8.0",
-    "uuid": "^11.1.1"
+    "uuid": "^11.1.1",
+    "json-schema": "npm:@types/json-schema@^7.0.15",
+    "json-schema-typed": "npm:@types/json-schema@^7.0.15",
+    "@mymediset/sap-ai-provider": "npm:@types/json-schema@^7.0.15"
   }
 }

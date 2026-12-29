@@ -57,6 +57,8 @@ uv run --no-sync python fixtures/capture.py 2.11.1 2.0.0   # refresh
 
 Lint: `uvx ruff@0.17.6 check . && uvx ruff@0.17.6 format --check . && uv run mypy`.
 
+VoltAgent pulls in every model provider it knows. The `overrides` of `typescript/package.json` keep out of the tests what they do not use and should not install: old releases with a known vulnerability (`zod`, `uuid`, `@opentelemetry/core`), and packages whose license is not permissive (SAP's provider, `json-schema`, `json-schema-typed`, replaced by type definitions). They have no effect on your own installation.
+
 ## License
 
 Apache-2.0.

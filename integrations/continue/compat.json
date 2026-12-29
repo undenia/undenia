@@ -35,8 +35,8 @@
         {
           "field": "locked",
           "regex": {
-            "file": "integrations/continue/e2e/continue-cli/package-lock.json",
-            "pattern": "\"node_modules/@continuedev/cli\":\\s*\\{\\s*\"version\":\\s*\"([^\"]+)\""
+            "file": "integrations/continue/e2e/continue-versions.txt",
+            "pattern": "^tested=(\\S+)"
           }
         },
         {

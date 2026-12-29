@@ -39,7 +39,7 @@ What is recorded, the trust model and the limits are in the guide.
 ```bash
 cd integrations/continue
 uv sync --locked
-export CONTINUE_BIN=$(e2e/install_continue.sh locked /tmp/continue-cli | tail -n 1)
+export CONTINUE_BIN=$(e2e/install_continue.sh tested /tmp/continue-cli | tail -n 1)
 cargo build -p undenia-gateway -p undenia-verify   # from the repository root
 UNDENIA_BIN_DIR=../../target/debug uv run --no-sync pytest
 uv run --no-sync python e2e/run.py --bin-dir ../../target/debug

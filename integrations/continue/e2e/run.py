@@ -18,7 +18,7 @@ Usage (from integrations/continue, after ``cargo build -p undenia-gateway -p
 undenia-verify`` at the repository root)::
 
     uv sync --locked
-    export CONTINUE_BIN=$(e2e/install_continue.sh locked /tmp/continue-cli | tail -n 1)
+    export CONTINUE_BIN=$(e2e/install_continue.sh tested /tmp/continue-cli | tail -n 1)
     uv run --no-sync python e2e/run.py --bin-dir ../../target/debug
 
 Exit code 0 when every check passes.
