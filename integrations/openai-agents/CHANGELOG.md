@@ -15,3 +15,8 @@ All notable changes to `openai-agents-undenia` (and to `@undenia/openai-agents`,
 - `build_events` and `guardrail_approval`, the mapping on recorded spans.
 - Strict mode (#109). Python: `processor.run_hooks()` returns `StrictRunHooks` for `Runner.run(..., hooks=...)`, which declare each model call and tool call before it runs and raise `UndeniaStrictModeError` when Undenia does not accept the declaration within `strict_timeout` seconds (`UNDENIA_OPENAI_AGENTS_STRICT`, `UNDENIA_OPENAI_AGENTS_STRICT_TIMEOUT`). The processor then declares only the response half, so no call is recorded twice. JavaScript: a model wrapper (`processor.wrapModel()`, `processor.modelProvider()`), since the JavaScript SDK does not await its run hooks; see [`js/CHANGELOG.md`](js/CHANGELOG.md).
 - Quickstart example tested in CI, end-to-end script through `undenia-gateway`, overhead benchmark, release workflow for PyPI and npm.
+
+### Fixed
+
+- Python: `close()` / `shutdown()` and `flush()` / `force_flush()` now also wait for clients evicted by `max_clients` that were still being flushed on a background thread, and `stats` keeps counting their events meanwhile. Before, events of an agent evicted just before exit could be lost and `stats.sent` could be short (#145).
+- Python tests: no more timing-dependent tests; they wait on flush, close and transport signals instead of sleeping or measuring durations (#145).

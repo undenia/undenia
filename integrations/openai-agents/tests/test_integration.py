@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import sys
-import time
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -26,7 +26,7 @@ from undenia.client import Client, TransportError
 
 from openai_agents_undenia import UndeniaTracingProcessor
 
-from .conftest import MemoryTransport
+from .conftest import MemoryTransport, trace_processors
 from .fake_openai import ANSWER_TEXT, FAIL_MODEL, TOOL_ARG_VALUE
 
 PROMPT = "PROMPT-MARK-4471 tell me the weather for dave"
@@ -184,9 +184,13 @@ async def test_mcp_server_tool(
 async def test_undenia_down_never_breaks_or_slows_the_run(fake_openai: str) -> None:
     from agents import tracing
 
+    release = threading.Event()
+
     class Down:
+        """A hung, then failing Undenia: each send blocks until released."""
+
         def send(self, batch: list[bytes]) -> None:
-            time.sleep(0.2)  # a slow, failing Undenia
+            release.wait()
             raise TransportError("down", retryable=True)
 
     def make(agent_id: str, agent_name: str) -> Client:
@@ -194,19 +198,19 @@ async def test_undenia_down_never_breaks_or_slows_the_run(fake_openai: str) -> N
 
     proc = UndeniaTracingProcessor(client_factory=make)
     agent = Agent(name="Solo", model=model(fake_openai, "responses"), tools=[lookup])
-    getter = getattr(tracing, "get_trace_processors", None)
-    before = list(getter()) if getter else []
-    tracing.set_trace_processors([])
-    started = time.monotonic()
-    await Runner.run(agent, PROMPT)
-    baseline = time.monotonic() - started
+    before = trace_processors()
     tracing.set_trace_processors([proc])
     try:
-        started = time.monotonic()
+        # Every send hangs while the agent runs: the run completes anyway, so
+        # the sends are off the agent's path (no timing involved).
         result = await Runner.run(agent, PROMPT)
-        elapsed = time.monotonic() - started
+        assert proc.stats.queued > 0 and proc.stats.sent == 0
     finally:
         tracing.set_trace_processors(before)
+        release.set()
     assert result.final_output == ANSWER_TEXT
-    assert elapsed < baseline + 0.15  # the sends happen on a background thread
-    proc.close(timeout=0.1)
+    assert proc.close(timeout=5.0)
+    stats = proc.stats
+    assert stats.sent == 0
+    assert stats.dropped_after_retries == stats.queued
+    assert stats.errors == 0

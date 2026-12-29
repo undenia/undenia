@@ -73,17 +73,24 @@ def fake_openai() -> Iterator[str]:
         yield url
 
 
+def trace_processors() -> list[Any]:
+    """The SDK's current trace processors."""
+    from agents import tracing
+
+    getter = getattr(tracing, "get_trace_processors", None)
+    if getter is not None:
+        return list(getter())
+    # older SDKs: no public getter
+    provider: Any = tracing.get_trace_provider()
+    return list(provider._multi_processor._processors)
+
+
 @pytest.fixture
 def installed(processor: UndeniaTracingProcessor) -> Iterator[UndeniaTracingProcessor]:
     """The processor as the SDK's only trace processor, restored afterwards."""
     from agents import tracing
 
-    getter = getattr(tracing, "get_trace_processors", None)
-    if getter is not None:
-        before = list(getter())
-    else:  # older SDKs: no public getter
-        provider: Any = tracing.get_trace_provider()
-        before = list(provider._multi_processor._processors)
+    before = trace_processors()
     set_trace_processors = tracing.set_trace_processors
     set_trace_processors([processor])
     yield processor

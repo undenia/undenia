@@ -162,6 +162,10 @@ class UndeniaTracingProcessor(TracingProcessor):
         self._on_error = on_error
         self._lock = threading.Lock()
         self._clients: OrderedDict[str, Client] = OrderedDict()
+        # Clients evicted from ``_clients`` that a background thread is still
+        # flushing and closing. Their counters stay in ``stats`` and
+        # ``flush``/``close`` wait for them, so no event is lost at shutdown.
+        self._retiring: dict[int, Client] = {}
         self._spans: OrderedDict[str, _SpanNode] = OrderedDict()
         self._traces: OrderedDict[str, _TraceState] = OrderedDict()
         self._stats = ConnectorStats()
@@ -226,9 +230,10 @@ class UndeniaTracingProcessor(TracingProcessor):
         with self._lock:
             out = ConnectorStats(**vars(self._stats))
             clients = list(self._clients.values())
+            retiring = list(self._retiring.values())
             retired = ClientStats(**vars(self._retired))
         out.clients = len(clients)
-        for s in [retired, *(c.stats for c in clients)]:
+        for s in [retired, *(c.stats for c in [*clients, *retiring])]:
             out.queued += s.queued
             out.sent += s.sent
             out.dropped_queue_full += s.dropped_queue_full
@@ -238,21 +243,30 @@ class UndeniaTracingProcessor(TracingProcessor):
         return out
 
     def flush(self, timeout: float = 5.0) -> bool:
-        """Wait until every client has sent its queue. Returns False on timeout."""
+        """Wait until every client, retiring ones included, has sent its queue.
+
+        Returns False on timeout.
+        """
         with self._lock:
-            clients = list(self._clients.values())
+            clients = [*self._clients.values(), *self._retiring.values()]
         results = [c.flush(timeout) for c in clients]  # flush every client, even after a timeout
         return all(results)
 
     def close(self, timeout: float = 5.0) -> bool:
-        """Flush and close every client. The processor can still be used afterwards."""
+        """Flush and close every client, retiring ones included.
+
+        The processor can still be used afterwards.
+        """
         with self._lock:
             clients = list(self._clients.values())
             self._clients.clear()
-        results = [c.close(timeout) for c in clients]
+            retiring = list(self._retiring.values())
+        results = [c.close(timeout) for c in [*clients, *retiring]]
         with self._lock:
             for c in clients:
                 self._absorb(c.stats)
+            for c in retiring:
+                self._absorb_retired(c)
         return all(results)
 
     @property
@@ -398,6 +412,7 @@ class UndeniaTracingProcessor(TracingProcessor):
             self._clients[agent_id] = client
             if len(self._clients) > self._max_clients:
                 _, evicted = self._clients.popitem(last=False)
+                self._retiring[id(evicted)] = evicted
         if evicted is not None:
             threading.Thread(target=self._retire, args=(evicted,), daemon=True).start()
         return client
@@ -405,6 +420,15 @@ class UndeniaTracingProcessor(TracingProcessor):
     def _retire(self, client: Client) -> None:
         client.close(timeout=5.0)
         with self._lock:
+            self._absorb_retired(client)
+
+    def _absorb_retired(self, client: Client) -> None:
+        """Move a retiring client's counters to the retired totals, once (lock held).
+
+        Both the retiring thread and :meth:`close` may get here for the same
+        client: the first one counts it.
+        """
+        if self._retiring.pop(id(client), None) is not None:
             self._absorb(client.stats)
 
     def _error(self, message: str) -> None:

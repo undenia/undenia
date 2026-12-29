@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import threading
-import time
 from typing import Any
 
 import pytest
@@ -18,22 +17,13 @@ from .conftest import MemoryTransport
 from .spans import FakeTrace, RecordedSpan, replay
 
 
-def wait_for(transport: MemoryTransport, count: int, timeout: float = 5.0) -> list[dict[str, Any]]:
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        events = transport.events
-        if len(events) >= count:
-            return events
-        time.sleep(0.01)
-    return transport.events
-
-
 def test_replayed_run_names_agents_and_carries_handoff(
     processor: UndeniaTracingProcessor, transport: MemoryTransport
 ) -> None:
     replay(processor, "responses_tool")
-    processor.flush()
-    events = wait_for(transport, 8)
+    # flush() returns once every queued batch was handed to the transport.
+    assert processor.flush()
+    events = transport.events
     # Each agent has its own client (and sending thread): order holds per agent.
     triage = [e for e in events if e["agent"]["id"] == "Triage"]
     specialist = [e for e in events if e["agent"]["id"] == "Weather specialist"]
@@ -72,8 +62,10 @@ def test_state_is_released_at_trace_end(processor: UndeniaTracingProcessor) -> N
 def test_workflow_and_default_identity(factory: Any, transport: MemoryTransport) -> None:
     proc = UndeniaTracingProcessor(client_factory=factory, agent_from=["workflow"])
     replay(proc, "chat_stream")
-    proc.flush()
-    assert {e["agent"]["id"] for e in wait_for(transport, 8)} == {"weather-desk"}
+    assert proc.flush()
+    events = transport.events
+    assert len(events) == 8
+    assert {e["agent"]["id"] for e in events} == {"weather-desk"}
     proc.close()
 
     other = MemoryTransport()
@@ -112,8 +104,8 @@ def test_guardrail_tripwire_is_declared_as_denied_approval(
     processor.on_span_end(gen)
     processor.on_span_end(agent)
     processor.on_trace_end(trace)
-    processor.flush()
-    events = wait_for(transport, 3)
+    assert processor.flush()
+    events = transport.events
     assert [e["kind"] for e in events] == ["approval.decided", "llm.request", "llm.response"]
     approval = events[0]
     assert approval["agent"]["id"] == "Triage"
@@ -195,11 +187,13 @@ def test_odd_spans_and_traces_never_raise(processor: UndeniaTracingProcessor) ->
 
 
 class Unreachable:
+    """Undenia down: each send hangs until ``release`` is set, then fails."""
+
     def __init__(self) -> None:
-        self.calls = 0
+        self.release = threading.Event()
 
     def send(self, batch: list[bytes]) -> None:
-        self.calls += 1
+        self.release.wait()
         raise TransportError("down", retryable=False)
 
 
@@ -218,15 +212,18 @@ def test_undenia_down_does_not_slow_the_agent_and_drops_are_chained() -> None:
         )
 
     proc = UndeniaTracingProcessor(client_factory=make)
-    started = time.monotonic()
-    replay(proc, "responses_tool")
-    assert time.monotonic() - started < 0.5
-    proc.flush(2.0)
+    try:
+        # Every send hangs: the run still completes, so nothing waits on Undenia.
+        replay(proc, "responses_tool")
+        assert proc.stats.queued == 8
+    finally:
+        down.release.set()
+    assert proc.flush(5.0)
     assert proc.stats.rejected + proc.stats.dropped_after_retries == 8
     proc.close()
     transports[0] = kept
     replay(proc, "responses_failed")
-    proc.flush(2.0)
+    assert proc.flush(5.0)
     events = kept.events
     assert events and all(e["data"]["connector_dropped"] == 8 for e in events)
     proc.close()
@@ -237,7 +234,7 @@ def test_queue_full_drops_newest_and_counts(transport: MemoryTransport) -> None:
 
     class Slow(MemoryTransport):
         def send(self, batch: list[bytes]) -> None:
-            gate.wait(2)
+            gate.wait()
             super().send(batch)
 
     slow = Slow()
@@ -246,22 +243,46 @@ def test_queue_full_drops_newest_and_counts(transport: MemoryTransport) -> None:
         return Client(agent_id=agent_id, agent_name=agent_name, transport=slow, queue_size=1)
 
     proc = UndeniaTracingProcessor(client_factory=make)
-    replay(proc, "chat_stream")
-    assert proc.stats.dropped_queue_full > 0
-    gate.set()
+    try:
+        # The first send blocks, so the one-slot queue overflows whatever the
+        # sending thread's timing.
+        replay(proc, "chat_stream")
+        assert proc.stats.dropped_queue_full > 0
+    finally:
+        gate.set()
     proc.close()
 
 
 def test_least_recently_used_client_is_retired(transport: MemoryTransport, factory: Any) -> None:
     proc = UndeniaTracingProcessor(client_factory=factory, max_clients=1)
-    replay(proc, "responses_tool")  # Triage, then Weather specialist
-    deadline = time.monotonic() + 3
-    while time.monotonic() < deadline and proc.stats.clients > 1:
-        time.sleep(0.01)
-    proc.close()
+    replay(proc, "responses_tool")  # Triage, then Weather specialist: Triage is evicted
+    stats = proc.stats
+    assert stats.clients == 1
+    # The evicted client is closed on a background thread; until it is done,
+    # its events are still counted, whatever that thread's progress.
+    assert stats.queued == 8
+    # close() waits for the retiring client too: its events are all sent.
+    assert proc.close()
     stats = proc.stats
     assert stats.clients == 0
+    assert stats.queued == 8
     assert stats.sent == 8
+    assert sorted({e["agent"]["id"] for e in transport.events}) == ["Triage", "Weather specialist"]
+    assert len(transport.events) == 8
+
+
+def test_retiring_client_is_counted_once(transport: MemoryTransport, factory: Any) -> None:
+    """The retiring thread and close() both finish the evicted client: counted once."""
+    proc = UndeniaTracingProcessor(client_factory=factory, max_clients=1)
+    first = proc._client("a", "A")
+    first.emit("llm.request", {"request_id": "r"})
+    proc._client("b", "B")  # evicts "a"
+    proc._retire(first)  # as the background thread does; idempotent with close()
+    assert proc.flush()
+    assert proc.close()
+    stats = proc.stats
+    assert stats.queued == 1
+    assert stats.sent == 1
 
 
 def test_shutdown_and_force_flush(

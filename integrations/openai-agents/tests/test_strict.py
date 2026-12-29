@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import sys
-import time
+import threading
 from collections import Counter
 from collections.abc import Iterator
 from pathlib import Path
@@ -41,11 +41,11 @@ class GatedTransport(MemoryTransport):
         super().__init__()
         self.down = False
         self.refuse: set[str] = set()
-        self.delay = 0.0
+        self.open = threading.Event()  # cleared: every send hangs until it is set again
+        self.open.set()
 
     def send(self, batch: list[bytes]) -> None:
-        if self.delay:
-            time.sleep(self.delay)
+        self.open.wait()
         if self.down or any(k.encode() in line for line in batch for k in self.refuse):
             raise TransportError("Undenia unreachable", retryable=False)
         super().send(batch)
@@ -190,13 +190,14 @@ async def test_strict_refuses_a_tool_it_cannot_record(
 async def test_strict_timeout_refuses_a_slow_undenia(
     strict: UndeniaTracingProcessor, gated: GatedTransport, fake_openai: str
 ) -> None:
-    gated.delay = 1.0
     strict._strict_timeout = 0.2
     agent = Agent(name="Solo", model=model(fake_openai, "responses"))
-    began = time.monotonic()
-    with pytest.raises(UndeniaStrictModeError):
-        await Runner.run(agent, PROMPT, hooks=strict.run_hooks())
-    assert time.monotonic() - began < 1.0
+    gated.open.clear()  # Undenia hangs: only the strict timeout can end the call
+    try:
+        with pytest.raises(UndeniaStrictModeError):
+            await Runner.run(agent, PROMPT, hooks=strict.run_hooks())
+    finally:
+        gated.open.set()
     assert strict.stats.errors == 1
     assert "TimeoutError" in str(strict.stats.last_error)
 
