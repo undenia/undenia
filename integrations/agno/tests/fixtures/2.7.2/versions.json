@@ -1,0 +1,6 @@
+{
+  "agno": "2.7.2",
+  "openai": "3.76.1",
+  "openinference-instrumentation-agno": "1.0.14",
+  "opentelemetry-sdk": "1.46.2"
+}

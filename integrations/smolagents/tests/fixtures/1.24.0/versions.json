@@ -1,0 +1,6 @@
+{
+  "openai": "3.76.1",
+  "openinference-instrumentation-smolagents": "0.1.33",
+  "opentelemetry-sdk": "1.46.2",
+  "smolagents": "1.24.0"
+}

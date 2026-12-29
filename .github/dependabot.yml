@@ -78,6 +78,8 @@ updates:
       - /integrations/contextforge
       - /integrations/haystack
       - /integrations/dspy
+      - /integrations/smolagents
+      - /integrations/agno
       - /integrations/pydantic-ai
       - /integrations/microsoft-agent-framework
       - /integrations/strands

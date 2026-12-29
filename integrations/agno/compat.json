@@ -1,0 +1,79 @@
+{
+  "key": "agno",
+  "title": "Agno",
+  "kind": "setup",
+  "guide": "agno",
+  "workflow": "integrations-agno.yml",
+  "readme": "integrations/agno/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: the OpenInference spans of Agno go to the receiver of undenia-gateway.",
+    "fr": "Aucun paquet Undenia : les spans OpenInference de Agno vont au récepteur d'undenia-gateway.",
+    "es": "Ningún paquete de Undenia: los spans OpenInference de Agno van al receptor de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "Agno",
+      "package": "agno",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/agno/pyproject.toml"
+      },
+      "lowest": "2.7.2",
+      "locked": {
+        "uv_lock": "integrations/agno/uv.lock"
+      },
+      "canary": "latest",
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-agno.yml",
+            "pattern": "^\\s+agno==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "agno"
+          }
+        }
+      ]
+    },
+    {
+      "name": "OpenInference Agno instrumentation",
+      "package": "openinference-instrumentation-agno",
+      "registry": "pypi",
+      "supported": {
+        "pyproject": "integrations/agno/pyproject.toml"
+      },
+      "lowest": "1.0.14",
+      "locked": {
+        "uv_lock": "integrations/agno/uv.lock"
+      },
+      "canary": "latest",
+      "note": {
+        "en": "1.0.14 is the first release that marks a failed model call.",
+        "fr": "1.0.14 est la première version qui signale un appel de modèle en échec.",
+        "es": "1.0.14 es la primera versión que señala una llamada fallida a un modelo."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": ".github/workflows/integrations-agno.yml",
+            "pattern": "^\\s+openinference\\-instrumentation\\-agno==(\\S+)$"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "test",
+            "key": "agno"
+          }
+        }
+      ]
+    }
+  ]
+}
