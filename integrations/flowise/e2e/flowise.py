@@ -252,5 +252,6 @@ def environment(gateway_url: str, token: str) -> dict[str, str]:
 def mcp_config(gateway_url: str) -> str:
     """The shipped ``config/mcp.json``, with the address of the gateway of the test."""
     text = (ROOT / "config" / "mcp.json").read_text()
-    assert "https://gateway.example.com" in text
-    return text.replace("https://gateway.example.com", gateway_url)
+    config = text.replace("https://gateway.example.com", gateway_url)
+    assert config != text
+    return config
