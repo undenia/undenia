@@ -46,10 +46,22 @@ Use the MSI ([`packaging/msi`](../../packaging/msi/README.md)); it installs the 
 ```powershell
 msiexec /i undenia-sensor-0.1.0-x64.msi /qn
 sc.exe query UndeniaSensor
-& "$env:ProgramFiles\Undenia\undenia-sensor.exe" pubkey    # public key to register on the platform
+& "$env:ProgramFiles\Undenia\undenia-sensor.exe" pubkey    # public key of the sensor
 ```
 
-Other commands: `run` (console mode, Ctrl+C to stop), `check` (validate the configuration), `version`. Logs go to standard error in console mode (`UNDENIA_LOG=debug`), and life-cycle and tampering events go to the Application event log (source `Undenia Sensor`: 1000 started, 1001 stopping, 1002 stopped, 1010 capture mode, 1100 error, 1200 tampering reported by the driver, 1300 degraded protection).
+### Enrollment
+
+From an administrator's PowerShell, with the service running and a single-use token:
+
+```powershell
+Get-Content .\token.txt | & "$env:ProgramFiles\Undenia\undenia-sensor.exe" enroll --url https://api.undenia.com --token-file -
+```
+
+`enroll [--ca-file PEM] [--api platform|community] [--force | --if-needed]` works as on Linux and macOS: a new TLS key and its certificate are written to `%ProgramData%\Undenia\state\tls` (`client.key`, `client.crt`, `ca.crt`), readable by SYSTEM only. Then set `[upload]` in `config.toml` to these files and run `Restart-Service UndeniaSensor`.
+
+The signing key is readable by SYSTEM only, so the command does not enrol by itself: it asks the service, over the pipe `\\.\pipe\undenia-control`, reserved to SYSTEM and Administrators. Before sending the token, it checks that the pipe is served by the process that the Service Control Manager runs as `UndeniaSensor`. The token is never written to disk, logged or put on a command line. `pubkey` uses the same pipe while the service runs.
+
+Other commands: `enroll` (above), `run` (console mode, Ctrl+C to stop), `check` (validate the configuration), `version`. Logs go to standard error in console mode (`UNDENIA_LOG=debug`), and life-cycle and tampering events go to the Application event log (source `Undenia Sensor`: 1000 started, 1001 stopping, 1002 stopped, 1010 capture mode, 1100 error, 1200 tampering reported by the driver, 1300 degraded protection).
 
 ## Configuration
 

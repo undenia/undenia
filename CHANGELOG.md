@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Added
 
+- DEB and RPM packages of the Linux sensor in the releases (x86_64 and arm64; Debian 12, Ubuntu 22.04, RHEL 9, Fedora and later), built from the same binary as the archive, installed on six distributions and tested with a live capture in CI (`packaging/linux/build.sh`).
+- Windows sensor: `undenia-sensor.exe enroll`, with the same options as on Linux and macOS. An administrator's command asks the running service, which holds the signing key, over a pipe reserved to SYSTEM and Administrators.
 - Connectors and setups: Microsoft Agent Framework (Python helper and .NET), Strands Agents (Python and TypeScript), Gemini CLI, and Cline hooks (`@undenia/cline-hooks`) (designs 0021 to 0024, #63, #65, #70, #71).
 - OpenAI Agents SDK JavaScript strict mode, through a model wrapper (#109).
 - OpenTelemetry receiver: Codex CLI tool calls from its spans and logs; Pydantic AI fallback attempts no longer hide the answering call; Pydantic AI 1.0 `agent_name` (#139, #140).
@@ -39,3 +41,9 @@ All notable changes to this project are documented here. The format follows [Kee
 - Dependencies: RustCrypto generation (hmac 0.13, aes-gcm 0.11, sha2 0.11), getrandom 0.4, toml 0.9, base64 0.23, utoipa 6, tower-http 0.7, yaml-rust2 0.13, aya 0.16, TypeScript 7; no test vector changed.
 - The macOS package installs the user-space sensor only. The Endpoint Security extension stays in the repository and is still compiled by CI, but is no longer packaged until Apple grants the entitlement; `packaging/pkg/check-no-extension.sh` fails a build or a release that contains a system extension.
 - The Windows MSI and the release workflow contain user-mode files only: the minifilter driver is no longer packaged (no EV certificate yet). It is still built, analyzed and test-signed in CI, and can be installed on test machines with `sensor/windows-driver/dev/install-test-driver.ps1`.
+
+### Fixed
+
+- Releases: the Linux sensor of `v0.1.0` was built without its eBPF programs and stopped at start (`eBPF object /usr/lib/undenia/undenia-sensor.bpf.o: No such file or directory`). They are now embedded, built with a pinned toolchain, and covered by the reproducibility check.
+- Releases: each archive contains the sensor of its own system only. The Linux and Windows sensors have the same file name, and building both could put the wrong one in an archive.
+- Windows sensor: `pubkey` works for an administrator while the service runs (the key file is readable by SYSTEM only).

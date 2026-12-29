@@ -70,11 +70,15 @@ assets = [
     ["../../packaging/linux/undenia-sensor.sysusers", "usr/lib/sysusers.d/undenia-sensor.conf", "644"],
     ["../../packaging/linux/undenia-sensor.tmpfiles", "usr/lib/tmpfiles.d/undenia-sensor.conf", "644"],
     ["README.md", "usr/share/doc/undenia-sensor/README.md", "644"],
+    ["../../NOTICE", "usr/share/doc/undenia-sensor/NOTICE", "644"],
+    # License of the eBPF programs embedded in the binary.
+    ["../../LICENSES/GPL-2.0-only.txt", "usr/share/doc/undenia-sensor/GPL-2.0-only.txt", "644"],
 ]
 
 [package.metadata.generate-rpm]
 name = "undenia-sensor"
-license = "Apache-2.0"
+# The binary embeds the eBPF programs, distributed under GPL-2.0-only.
+license = "Apache-2.0 AND GPL-2.0-only"
 summary = "Undenia sensor for Linux (eBPF)"
 post_install_script = "../../packaging/linux/rpm/postinstall.sh"
 pre_uninstall_script = "../../packaging/linux/rpm/preuninstall.sh"
@@ -84,6 +88,10 @@ assets = [
     { source = "../../packaging/linux/undenia-sensor.service", dest = "/usr/lib/systemd/system/undenia-sensor.service", mode = "644" },
     { source = "../../packaging/linux/undenia-sensor.sysusers", dest = "/usr/lib/sysusers.d/undenia-sensor.conf", mode = "644" },
     { source = "../../packaging/linux/undenia-sensor.tmpfiles", dest = "/usr/lib/tmpfiles.d/undenia-sensor.conf", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/undenia-sensor/README.md", mode = "644", doc = true },
+    { source = "../../LICENSE", dest = "/usr/share/licenses/undenia-sensor/LICENSE", mode = "644" },
+    { source = "../../NOTICE", dest = "/usr/share/licenses/undenia-sensor/NOTICE", mode = "644" },
+    { source = "../../LICENSES/GPL-2.0-only.txt", dest = "/usr/share/licenses/undenia-sensor/GPL-2.0-only.txt", mode = "644" },
 ]
 [package.metadata.generate-rpm.requires]
 systemd = "*"

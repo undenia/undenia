@@ -28,8 +28,8 @@ Packages (not published yet) install the binary, the systemd unit, a default
 configuration and the `undenia` user:
 
 ```sh
-sudo apt install ./undenia-sensor_<version>_amd64.deb     # Debian, Ubuntu
-sudo dnf install ./undenia-sensor-<version>.x86_64.rpm    # Fedora, RHEL
+sudo apt install ./undenia-sensor_<version>-1_amd64.deb     # Debian, Ubuntu
+sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm    # Fedora, RHEL
 sudo undenia-sensor init          # prints the sensor id and public key
 # token from the console (single use), read from a file or stdin, never argv
 sudo undenia-sensor enroll --url https://api.undenia.com --token-file /root/enroll-token
@@ -57,9 +57,11 @@ covers it. Without it (development, `cargo build --all-features` in CI with
 no object) the sensor loads the object from `[platform] bpf_object`, which
 must be owned by root and not writable by anyone else.
 
-Packages: `cargo deb -p undenia-sensor` and `cargo generate-rpm -p sensor/linux`
-after the release build above (metadata in `Cargo.toml`, files in
-[`packaging/linux`](../../packaging/linux/)).
+Packages: `packaging/linux/build.sh target/release/undenia-sensor <version> <directory>`
+after the release build above (`cargo deb` and `cargo generate-rpm`; metadata in
+`Cargo.toml`, files in [`packaging/linux`](../../packaging/linux/)). The script
+refuses a binary that does not embed the eBPF programs. The packages need
+glibc 2.34 or later: Debian 12, Ubuntu 22.04, RHEL 9, Fedora.
 
 ## Usage
 

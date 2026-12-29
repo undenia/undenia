@@ -1,0 +1,168 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# Linux sensor as users get it: the eBPF programs, the binary that embeds
+# them, the DEB and RPM packages, their installation on supported
+# distributions, and a live capture by the installed service.
+#
+# It uses the same actions and scripts as the release workflow, so that a
+# release cannot be the first time they run. No secret is used here.
+name: sensor-linux
+
+on:
+  pull_request:
+    paths: &paths
+      - "sensor/core/**"
+      - "sensor/linux/**"
+      - "packaging/linux/**"
+      - "spec/rust/**"
+      - "verifier/cli/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/actions/build-ebpf/**"
+      - ".github/actions/reproducible-build/**"
+      - ".github/workflows/release.yml"
+      - ".github/workflows/sensor-linux.yml"
+  push:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # Version of the test packages.
+  VERSION: 0.0.0-ci
+  SOURCE_DATE_EPOCH: "1767000000"
+
+jobs:
+  ebpf:
+    name: eBPF programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        uses: ./.github/actions/build-ebpf
+        with:
+          output: ebpf/undenia-sensor.bpf.o
+      - name: Upload the object
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ebpf-object
+          path: ebpf/undenia-sensor.bpf.o
+          if-no-files-found: error
+          retention-days: 7
+
+  packages:
+    name: Packages and live capture (${{ matrix.target }})
+    needs: ebpf
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-24.04
+          - target: aarch64-unknown-linux-gnu
+            os: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the eBPF object
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ebpf-object
+          path: ebpf
+      - name: Build the archive (as the release does)
+        uses: ./.github/actions/reproducible-build
+        with:
+          target: ${{ matrix.target }}
+          version: ${{ env.VERSION }}
+          source-date-epoch: ${{ env.SOURCE_DATE_EPOCH }}
+          ebpf-object: ebpf/undenia-sensor.bpf.o
+      - name: Extract the archive
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          tar -xzf "dist/undenia-${VERSION}-${TARGET}.tar.gz" -C "${RUNNER_TEMP}"
+          mv "${RUNNER_TEMP}/undenia-${VERSION}-${TARGET}" "${RUNNER_TEMP}/undenia"
+          ls -l "${RUNNER_TEMP}/undenia"
+          # No sensor of another system.
+          test ! -e "${RUNNER_TEMP}/undenia/undenia-sensor-macos"
+      - name: Install cargo-deb and cargo-generate-rpm
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        with:
+          # Same versions as release.yml.
+          tool: cargo-deb@3.8.0,cargo-generate-rpm@0.21.1
+      - name: Build the packages
+        run: packaging/linux/build.sh "${RUNNER_TEMP}/undenia/undenia-sensor" "${VERSION}" build/packages
+      - name: Upload the packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-packages-${{ matrix.target }}
+          path: build/packages/*
+          if-no-files-found: error
+          retention-days: 7
+      - name: Install the DEB and record an agent with the installed service
+        run: sudo packaging/linux/test-installed.sh build/packages/*.deb "${RUNNER_TEMP}/undenia/undenia-verify"
+
+  install:
+    name: Install on ${{ matrix.image }}
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # Oldest and newest supported release of each family (glibc 2.34).
+        image: ["debian:12", "debian:13", "ubuntu:22.04", "fedora:latest", "rockylinux/rockylinux:9", "rockylinux/rockylinux:10"]
+    steps:
+      - name: Download the packages
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: linux-packages-x86_64-unknown-linux-gnu
+          path: packages
+      - name: Install, check the configuration and the identity
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          docker run --rm -v "${PWD}/packages:/packages:ro" "${IMAGE}" sh -euc '
+            if command -v apt-get >/dev/null; then
+              apt-get update -qq
+              apt-get install -y -qq /packages/*.deb
+            else
+              dnf install -y -q /packages/*.rpm
+            fi
+            undenia-sensor --version
+            undenia-sensor check-config
+            test -s /var/lib/undenia/sensor.pub
+            test "$(stat -c "%a %G" /etc/undenia/sensor.toml)" = "640 undenia"
+            test "$(stat -c "%a %U" /var/lib/undenia/keys)" = "700 root"
+          '
