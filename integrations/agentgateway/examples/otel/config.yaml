@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: Apache-2.0
+# agentgateway in front of an MCP server, an A2A agent and OpenAI, with its
+# spans sent to undenia-gateway (frontendPolicies.tracing, identical to
+# config/undenia-tracing.yaml). Agents authenticate with an API key whose
+# metadata names them; that name becomes declared_agent_id in Undenia.
+#
+# Environment (agentgateway expands it when it loads the file):
+#   UNDENIA_OTLP_HOST, UNDENIA_TOKEN   undenia-gateway address and token
+#   BILLING_MCP_URL                    the MCP server (Streamable HTTP)
+#   PLANNER_A2A_HOST                   the A2A agent, host:port
+#   OPENAI_API_KEY                     the provider key (stays on agentgateway)
+#   BILLING_BOT_KEY_SHA256             SHA-256 (hex) of the billing bot's API key
+# yaml-language-server: schema: https://agentgateway.dev/schema/config
+frontendPolicies:
+  tracing:
+    host: $UNDENIA_OTLP_HOST
+    protocol: http
+    path: /v1/otlp/traces
+    randomSampling: true
+    filter: has(llm.provider) || mcp.methodName == "tools/call"
+    attributes:
+      gen_ai.agent.id: coalesce(apiKey.agent, jwt.sub, basicAuth.username, source.spiffeId)
+    policies:
+      backendAuth:
+        key: $UNDENIA_TOKEN
+binds:
+- port: 3000
+  listeners:
+  - routes:
+    - name: billing-mcp
+      matches:
+      - path:
+          pathPrefix: /mcp
+      policies:
+        apiKey:
+          keys:
+          - keyHash: sha256:$BILLING_BOT_KEY_SHA256
+            metadata:
+              agent: billing-bot
+      backends:
+      - mcp:
+          targets:
+          - name: billing
+            mcp:
+              host: $BILLING_MCP_URL
+    - name: planner-a2a
+      matches:
+      - path:
+          pathPrefix: /a2a
+      policies:
+        a2a: {}
+        apiKey:
+          keys:
+          - keyHash: sha256:$BILLING_BOT_KEY_SHA256
+            metadata:
+              agent: billing-bot
+      backends:
+      - host: $PLANNER_A2A_HOST
+    - name: models
+      policies:
+        apiKey:
+          keys:
+          - keyHash: sha256:$BILLING_BOT_KEY_SHA256
+            metadata:
+              agent: billing-bot
+      backends:
+      - ai:
+          name: openai
+          provider:
+            openAI: {}
+          policies:
+            backendAuth:
+              key: $OPENAI_API_KEY

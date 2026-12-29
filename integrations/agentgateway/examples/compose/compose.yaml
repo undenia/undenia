@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# agentgateway (official image) in front of undenia-gateway: the
+# configuration of ../chain/config.yaml. Model and MCP calls sent to
+# agentgateway on port 3000 are forwarded to undenia-gateway, which records
+# them (signed with its key), applies its MCP policy and holds the provider and
+# MCP server credentials.
+#
+#   cp env.example .env        # then set the gateway address and tokens
+#   docker compose up -d
+#
+# Tested in CI (.github/workflows/integrations-agentgateway.yml) with a real
+# undenia-gateway.
+
+services:
+  agentgateway:
+    image: cr.agentgateway.dev/agentgateway:v1.8.1@sha256:d6298255637ec9712b02287d7eb097dc419dd2093b0946567714b51838b9b695
+    command: ["-f", "/etc/agentgateway/config.yaml"]
+    environment:
+      UNDENIA_GATEWAY_URL: ${UNDENIA_GATEWAY_URL:?set UNDENIA_GATEWAY_URL, the URL of undenia-gateway}
+      UNDENIA_GATEWAY_HOST: ${UNDENIA_GATEWAY_HOST:?set UNDENIA_GATEWAY_HOST, host:port of undenia-gateway}
+      UNDENIA_TOKEN_MCP: ${UNDENIA_TOKEN_MCP:?set UNDENIA_TOKEN_MCP, a gateway token for the MCP route}
+      UNDENIA_TOKEN_MODELS: ${UNDENIA_TOKEN_MODELS:?set UNDENIA_TOKEN_MODELS, a gateway token for the model route}
+    volumes:
+      - ../chain/config.yaml:/etc/agentgateway/config.yaml:ro
+    ports:
+      - 127.0.0.1:3000:3000
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

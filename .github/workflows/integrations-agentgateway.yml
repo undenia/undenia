@@ -1,0 +1,194 @@
+# SPDX-License-Identifier: Apache-2.0
+# agentgateway setup (integrations/agentgateway, #75): lint and tests of the
+# checks, configuration files and captured spans, then the real thing: the
+# official agentgateway release (binary, image and Compose example) in front
+# of a fake provider, MCP server and A2A agent, either exporting its spans to
+# undenia-gateway's POST /v1/otlp/traces or chained in front of
+# undenia-gateway; the export is verified with both verifiers. Runs on the
+# lowest supported, the locked and the latest agentgateway release, and
+# weekly to catch a release that breaks the configuration.
+name: agentgateway setup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrations/agentgateway/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-agentgateway.yml"
+  pull_request:
+    paths:
+      - "integrations/agentgateway/**"
+      - "sdks/python/**"
+      - "gateway/**"
+      - "verifier/**"
+      - "spec/rust/**"
+      - ".github/workflows/integrations-agentgateway.yml"
+  schedule:
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  RUFF_VERSION: "0.17.6"
+  UV_NO_PROGRESS: "1"
+
+defaults:
+  run:
+    shell: bash
+    working-directory: integrations/agentgateway
+
+jobs:
+  test:
+    name: checks, configuration and captured spans, python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.13"]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: ${{ matrix.python }}
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: ruff
+        run: |
+          uvx "ruff@${RUFF_VERSION}" check --output-format=github .
+          uvx "ruff@${RUFF_VERSION}" format --check .
+      - name: mypy
+        run: uv run --no-sync mypy
+      - name: pytest (unit; the agentgateway tests run in the next job)
+        run: uv run --no-sync pytest
+      - name: shellcheck
+        run: uvx --from shellcheck-py shellcheck e2e/install_agentgateway.sh
+      - name: Compose example is valid
+        working-directory: integrations/agentgateway/examples/compose
+        env:
+          UNDENIA_GATEWAY_URL: https://gateway.example.com
+          UNDENIA_GATEWAY_HOST: gateway.example.com:443
+          UNDENIA_TOKEN_MCP: placeholder
+          UNDENIA_TOKEN_MODELS: placeholder
+        run: docker compose -f compose.yaml config -q
+
+  agentgateway:
+    name: end to end (agentgateway ${{ matrix.agentgateway }} → undenia-gateway)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # lowest and locked: pinned by version, binary SHA-256 and image digest
+        # in e2e/agentgateway-versions.txt; latest: the newest release (weekly canary).
+        agentgateway: [lowest, locked, latest]
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install toolchain (rust-toolchain.toml)
+        working-directory: .
+        run: rustup toolchain install && rustup show active-toolchain
+      - name: Cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build undenia-gateway and undenia-verify
+        working-directory: .
+        run: cargo build --locked -p undenia-gateway -p undenia-verify
+      - name: Install agentgateway (official release, checksum verified)
+        env:
+          AGW: ${{ matrix.agentgateway }}
+        run: e2e/install_agentgateway.sh "$AGW" "$RUNNER_TEMP/agentgateway"
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: false
+      - name: Install
+        run: uv sync --locked
+      - name: pytest with the real agentgateway (validation, no-leak property, failure isolation)
+        run: |
+          AGW_BIN="$RUNNER_TEMP/agentgateway/agentgateway" \
+          UNDENIA_BIN_DIR="$PWD/../../target/debug" \
+            uv run --no-sync pytest --no-cov -m agentgateway -v
+      - name: End to end, binary
+        run: |
+          uv run --no-sync python e2e/run.py --bin-dir ../../target/debug \
+            --agentgateway "bin:$RUNNER_TEMP/agentgateway/agentgateway"
+      - name: End to end, official image
+        if: matrix.agentgateway != 'locked'
+        run: |
+          uv run --no-sync python e2e/run.py --bin-dir ../../target/debug \
+            --agentgateway "docker:$(cat "$RUNNER_TEMP/agentgateway/image")"
+      - name: End to end, Compose example (official image)
+        if: matrix.agentgateway == 'locked'
+        env:
+          UNDENIA_GATEWAY_URL: http://127.0.0.1
+          UNDENIA_GATEWAY_HOST: 127.0.0.1:80
+          UNDENIA_TOKEN_MCP: placeholder
+          UNDENIA_TOKEN_MODELS: placeholder
+        run: |
+          docker compose -f examples/compose/compose.yaml pull -q
+          uv run --no-sync python e2e/run.py --bin-dir ../../target/debug \
+            --agentgateway "compose:examples/compose/compose.yaml" --setup chain
+
+  report:
+    name: open an issue when the weekly run fails
+    needs: [test, agentgateway]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+      - name: Open or update the issue
+        working-directory: /
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="agentgateway setup: weekly run failed"
+          label="connector: agentgateway"
+          gh label create "$label" -R "$REPO" --color 0E8A16 \
+            --description "agentgateway setup (integrations/agentgateway)" 2>/dev/null || true
+          number=$(gh issue list -R "$REPO" --state open --label "$label" \
+            --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" -R "$REPO" --body "Failed again: $RUN_URL"
+          else
+            gh issue create -R "$REPO" --title "$title" --label "$label" --label bug \
+              --body "The weekly run against the latest agentgateway release failed: $RUN_URL"
+          fi

@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# Same as undenia-tracing.yaml, plus the content attributes the receiver
+# hashes. Send agentgateway's model and MCP tool call spans to undenia-gateway's
+# OpenTelemetry receiver (POST /v1/otlp/traces). The gateway chains and signs
+# them as declared events, attributed to UNDENIA_TOKEN's agent.
+#
+# Merge `frontendPolicies.tracing` into your agentgateway configuration
+# (agentgateway reads one file; it expands the variables when it loads it):
+#   UNDENIA_OTLP_HOST  host:port of undenia-gateway, for example undenia-gateway.internal:8787
+#   UNDENIA_TOKEN      a gateway token: undenia-gateway token --agent agentgateway-prod ...
+# agentgateway has one tracing exporter: to keep sending traces to your own
+# backend as well, send them to an OpenTelemetry Collector and add the Undenia
+# pipeline there (integrations/otel-collector).
+frontendPolicies:
+  tracing:
+    host: $UNDENIA_OTLP_HOST
+    protocol: http
+    path: /v1/otlp/traces
+    # Evidence is never sampled: trace every request.
+    randomSampling: true
+    # Only the spans the receiver records: model calls and MCP tool calls.
+    filter: has(llm.provider) || mcp.methodName == "tools/call"
+    attributes:
+      # The calling agent, as agentgateway authenticated it (API key metadata
+      # `agent`, JWT subject, Basic Auth user or SPIFFE id): recorded as
+      # declared_agent_id. Without any of them the events name `agentgateway`.
+      gen_ai.agent.id: coalesce(apiKey.agent, jwt.sub, basicAuth.username, source.spiffeId)
+      # Content, so that the receiver records its SHA-256 (body_sha256 of
+      # model calls, args_sha256 / result_sha256 of tool calls). It travels in
+      # clear to undenia-gateway, which hashes it on arrival and stores nothing.
+      gen_ai.input.messages: toJson(llm.prompt)
+      gen_ai.output.messages: toJson(llm.completion)
+      gen_ai.tool.call.arguments: toJson(mcp.tool.arguments)
+      gen_ai.tool.call.result: toJson(mcp.tool.result)
+    policies:
+      # Sent as `Authorization: Bearer <token>` on the exports only.
+      backendAuth:
+        key: $UNDENIA_TOKEN
+      # undenia-gateway behind TLS (recommended outside one host):
+      # backendTLS: {}

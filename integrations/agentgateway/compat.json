@@ -1,0 +1,52 @@
+{
+  "key": "agentgateway",
+  "title": "agentgateway",
+  "kind": "setup",
+  "guide": "agentgateway",
+  "workflow": "integrations-agentgateway.yml",
+  "readme": "integrations/agentgateway/README.md",
+  "packages": [],
+  "note": {
+    "en": "Two configurations for agentgateway, tested end to end with the official release binary and image: its spans sent to the gateway's OpenTelemetry receiver, or agentgateway chained in front of undenia-gateway.",
+    "fr": "Deux configurations pour agentgateway, testées de bout en bout avec le binaire et l'image officiels : ses spans envoyés au récepteur OpenTelemetry de la passerelle, ou agentgateway placé devant undenia-gateway.",
+    "es": "Dos configuraciones para agentgateway, probadas de extremo a extremo con el binario y la imagen oficiales: sus spans enviados al receptor OpenTelemetry de la pasarela, o agentgateway encadenado delante de undenia-gateway."
+  },
+  "tools": [
+    {
+      "name": "agentgateway",
+      "package": "agentgateway/agentgateway",
+      "registry": "github",
+      "lowest": "1.4.1",
+      "locked": "1.8.1",
+      "canary": "latest",
+      "note": {
+        "en": "1.4 is the first release whose tracing policy accepts filter. From 1.5, MCP tool calls are recorded without argument and result hashes (receiver follow-up); before 1.6, failed model calls are not flagged.",
+        "fr": "La 1.4 est la première version dont la politique de traçage accepte filter. Depuis la 1.5, les appels d'outils MCP sont enregistrés sans empreinte des arguments ni du résultat (suite prévue côté récepteur) ; avant la 1.6, les appels de modèle en échec ne sont pas signalés.",
+        "es": "La 1.4 es la primera versión cuya política de trazas acepta filter. Desde la 1.5, las llamadas a herramientas MCP se registran sin hash de los argumentos ni del resultado (mejora pendiente en el receptor); antes de la 1.6, las llamadas al modelo fallidas no se marcan."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/agentgateway/e2e/agentgateway-versions.txt",
+            "pattern": "^lowest\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/agentgateway/e2e/agentgateway-versions.txt",
+            "pattern": "^locked\\s+(\\S+)"
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "agentgateway",
+            "key": "agentgateway"
+          }
+        }
+      ]
+    }
+  ]
+}
