@@ -19,13 +19,13 @@ pub mod kind {
     pub const EXEC_ARGS: u32 = 1;
     /// Successful exec (`sched_process_exec`).
     pub const EXEC: u32 = 2;
-    /// Fork of a tracked process.
+    /// Fork of a tracked or observed process.
     pub const FORK: u32 = 3;
-    /// Exit of a tracked task.
+    /// Exit of a tracked or observed task.
     pub const EXIT: u32 = 4;
-    /// File operation of a tracked process.
+    /// File operation of a tracked or observed process.
     pub const FILE: u32 = 5;
-    /// TCP connection attempt of a tracked process.
+    /// TCP connection attempt of a tracked or observed process.
     pub const CONNECT: u32 = 6;
     /// Signal sent to the sensor.
     pub const SIGNAL: u32 = 7;
@@ -39,6 +39,29 @@ pub mod file_op {
     pub const UNLINK: u32 = 2;
     /// `rename`, `renameat`, `renameat2`.
     pub const RENAME: u32 = 3;
+}
+
+/// Bit of [`Header::kind`]: the process was under observation when the record
+/// was written, not yet known to be an agent (see [`probation`]). Userspace
+/// discards the record unless it recognized the process since.
+pub const PROVISIONAL: u32 = 1 << 31;
+
+/// Observation of a process between its exec and userspace's decision.
+///
+/// The kernel cannot tell an agent: userspace does, after reading the exec
+/// record. Until then the kernel records the process as if it was an agent,
+/// with [`PROVISIONAL`] set. `PROBATION` maps a process to `[start, skipped]`
+/// and is written by the kernel only; `CLEARED` maps it to the start that
+/// userspace dismissed and is written by userspace only, so that dismissing
+/// one program never ends the observation of the next one in the same process.
+pub mod probation {
+    /// `PROBATION` value: `bpf_ktime_get_ns()` of the record that started it.
+    pub const START: usize = 0;
+    /// `PROBATION` value: operations not recorded, for want of room or because
+    /// userspace took longer than [`MAX_NS`].
+    pub const SKIPPED: usize = 1;
+    /// Longest observation without a decision, in nanoseconds.
+    pub const MAX_NS: u64 = 10_000_000_000;
 }
 
 /// Maximum captured arguments.
@@ -59,7 +82,7 @@ pub const EXIT_THREAD: u32 = 2;
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Header {
-    /// One of [`kind`].
+    /// One of [`kind`], with [`PROVISIONAL`] when it applies.
     pub kind: u32,
     /// Thread-group id (process id).
     pub pid: u32,
@@ -69,6 +92,13 @@ pub struct Header {
     pub uid: u32,
     /// `bpf_ktime_get_ns()` at capture.
     pub ktime_ns: u64,
+}
+
+impl Header {
+    /// Whether the process was not known to be an agent yet.
+    pub fn provisional(&self) -> bool {
+        self.kind & PROVISIONAL != 0
+    }
 }
 
 /// `execve` arguments.

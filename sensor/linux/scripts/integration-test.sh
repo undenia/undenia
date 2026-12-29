@@ -12,6 +12,8 @@
 #
 #   vng --run v6.1 --rwdir . --user root -- sensor/linux/scripts/integration-test.sh
 #
+# vm-test.sh boots a kernel in QEMU with an already built sensor instead.
+#
 # What it checks:
 #   1. the programs load and attach (verifier accepts them on this kernel);
 #   2. privileges are dropped (sensor runs as `undenia` with no capability);

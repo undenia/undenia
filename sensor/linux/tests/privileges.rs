@@ -7,9 +7,20 @@
 
 #[cfg(target_os = "linux")]
 fn main() {
-    use undenia_sensor_linux::privileges::drop_privileges;
-    drop_privileges(None).unwrap();
-    let c = rustix::thread::capabilities(None).unwrap();
+    use rustix::thread::{capabilities, CapabilitySet};
+    use undenia_sensor_linux::privileges::{drop_privileges, needed_capabilities};
+    let before = capabilities(None).unwrap();
+    // The check runs without any capability, and gives them back.
+    let needed = needed_capabilities(|| capabilities(None).unwrap().effective.is_empty());
+    assert_eq!(needed.unwrap(), CapabilitySet::empty());
+    assert_eq!(capabilities(None).unwrap(), before);
+    match needed_capabilities(|| false) {
+        Ok(c) => assert_eq!(c, CapabilitySet::BPF),
+        Err(_) => assert!(!before.permitted.contains(CapabilitySet::BPF)),
+    }
+    let none = CapabilitySet::empty();
+    drop_privileges(None, none).unwrap();
+    let c = capabilities(None).unwrap();
     assert!(c.effective.is_empty() && c.permitted.is_empty() && c.inheritable.is_empty());
     // Irreversible: raising a capability again must fail.
     let mut again = c;
@@ -17,7 +28,7 @@ fn main() {
     assert!(rustix::thread::set_capabilities(None, again).is_err());
     // A second thread makes the drop refuse to run.
     let h = std::thread::spawn(|| std::thread::sleep(std::time::Duration::from_millis(300)));
-    assert!(drop_privileges(None).is_err());
+    assert!(drop_privileges(None, none).is_err());
     h.join().unwrap();
     println!("privileges: ok");
 }

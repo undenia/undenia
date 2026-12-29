@@ -50,3 +50,4 @@ Significant changes are discussed here before they are built: the event format, 
 | 0042 | [Docker MCP Gateway: setup through undenia-gateway](0042-docker-mcp-gateway.md) | Draft |
 | 0043 | [Flowise: setup through undenia-gateway](0043-flowise.md) | Draft |
 | 0044 | [AutoGPT: setup through undenia-gateway](0044-autogpt.md) | Draft |
+| 0045 | [Linux sensor: an agent's first instants](0045-linux-agent-first-instant.md) | Draft |

@@ -275,6 +275,10 @@ mod tests {
     use super::*;
     use std::time::{Duration, Instant};
 
+    /// Longest wait for a notification. The test ends at the first one: this
+    /// only bounds a failure, and hosted runners can take tens of seconds.
+    const PATIENCE: Duration = Duration::from_secs(120);
+
     #[test]
     fn notices_a_change() {
         let d = tempfile::tempdir().unwrap();
@@ -286,7 +290,7 @@ mod tests {
         // FSEvents may still report the creation of the directory itself, made
         // just before the stream started: wait until it is quiet, so that the
         // notification below can only come from the files written here.
-        let quiet = Instant::now() + Duration::from_secs(10);
+        let quiet = Instant::now() + PATIENCE;
         loop {
             std::thread::sleep(Duration::from_millis(500));
             if !fs.fired() {
@@ -294,7 +298,7 @@ mod tests {
             }
             assert!(Instant::now() < quiet, "FSEvents never went quiet");
         }
-        let deadline = Instant::now() + Duration::from_secs(10);
+        let deadline = Instant::now() + PATIENCE;
         let mut fired = false;
         let mut i = 0;
         while !fired && Instant::now() < deadline {

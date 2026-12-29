@@ -36,14 +36,14 @@ pub enum Record {
         /// Executed path.
         filename: String,
     },
-    /// Fork of a tracked process.
+    /// Fork of a tracked or observed process.
     Fork {
         /// Header (pid: parent).
         hdr: c::Header,
         /// Child task id.
         child: u32,
     },
-    /// Exit of a tracked task.
+    /// Exit of a tracked or observed task.
     Exit {
         /// Header.
         hdr: c::Header,
@@ -192,14 +192,15 @@ pub fn decode(b: &[u8]) -> Result<Record, DecodeError> {
         return Err(DecodeError::TooShort(0));
     }
     let hdr = header(b);
+    let kind = hdr.kind & !c::PROVISIONAL;
     let need = |n: usize| {
         if b.len() < n {
-            Err(DecodeError::TooShort(hdr.kind))
+            Err(DecodeError::TooShort(kind))
         } else {
             Ok(())
         }
     };
-    match hdr.kind {
+    match kind {
         kind::EXEC_ARGS => {
             need(off::ARGS_SIZE)?;
             let argc = (u32_at(b, off::ARGS_ARGC) as usize).min(c::MAX_ARGS);
@@ -358,6 +359,14 @@ pub mod encode {
             }
         }
         o
+    }
+
+    /// The same record, of a process under observation since `start`.
+    pub fn provisional(mut record: Vec<u8>, start: u64) -> Vec<u8> {
+        let kind = u32_at(&record, 0) | c::PROVISIONAL;
+        record[..4].copy_from_slice(&kind.to_le_bytes());
+        record[16..24].copy_from_slice(&start.to_le_bytes());
+        record
     }
 
     /// An `Exec` record.
