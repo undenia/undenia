@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# Continue through undenia-gateway: copy to ~/.continue/config.yaml.
+#
+# Replace https://gateway.example.com with the address of your gateway. The
+# token is read from UNDENIA_GATEWAY_TOKEN, in the environment or in
+# ~/.continue/.env: never write it here, and never put a provider key here.
+name: Undenia gateway
+version: 0.0.1
+schema: v1
+
+models:
+  # Every model needs its own apiBase: without it, Continue calls the provider.
+  - name: GPT-4.1 (recorded)
+    provider: openai
+    model: gpt-4.1
+    apiBase: https://gateway.example.com/openai/v1
+    apiKey: ${{ secrets.UNDENIA_GATEWAY_TOKEN }}
+    roles: [chat, edit, apply]
+
+mcpServers:
+  # A server declared under mcp.servers in the gateway's configuration.
+  # For a local (stdio) server: undenia-gateway mcp-config --client continue
+  - name: records
+    type: streamable-http
+    url: https://gateway.example.com/mcp/records
+    requestOptions:
+      headers:
+        Authorization: Bearer ${{ secrets.UNDENIA_GATEWAY_TOKEN }}

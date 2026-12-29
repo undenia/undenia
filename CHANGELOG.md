@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - Verified OpenTelemetry setups for smolagents (design 0033, #79) and Agno (design 0034, #80): their OpenInference spans, sent to the gateway's receiver.
 - Verified setup for VoltAgent (design 0035, #81): one file to copy sends the AI SDK spans of its agents, sub-agents included, to the gateway's receiver.
 - Verified setup for Aider (design 0036, #85): a configuration file sends its model calls through the gateway.
+- Verified setup for Continue (design 0037, #84): a configuration file sends its model calls and MCP tool calls through the gateway.
 
 ## [0.1.1] - 2026-12-29
 

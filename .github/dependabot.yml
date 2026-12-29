@@ -86,6 +86,7 @@ updates:
       - /integrations/strands
       - /integrations/voltagent
       - /integrations/aider
+      - /integrations/continue
       - /integrations/codex
       - /integrations/gemini-cli
       - /integrations/otel-collector

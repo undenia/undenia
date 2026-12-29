@@ -1,0 +1,9 @@
+{
+  "name": "undenia-continue-cli-e2e",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "The release of Continue's command line the end-to-end check runs (locked). Not published.",
+  "dependencies": {
+    "@continuedev/cli": "1.5.47"
+  }
+}

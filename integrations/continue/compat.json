@@ -1,0 +1,52 @@
+{
+  "key": "continue",
+  "title": "Continue",
+  "kind": "setup",
+  "guide": "continue",
+  "workflow": "integrations-continue.yml",
+  "readme": "integrations/continue/README.md",
+  "packages": [],
+  "note": {
+    "en": "No Undenia package: Continue's model calls and MCP servers go through undenia-gateway. Continue is no longer maintained by its authors.",
+    "fr": "Aucun paquet Undenia : les appels de modèle et les serveurs MCP de Continue passent par undenia-gateway. Continue n'est plus maintenu par ses auteurs.",
+    "es": "Ningún paquete de Undenia: las llamadas al modelo y los servidores MCP de Continue pasan por undenia-gateway. Sus autores ya no mantienen Continue."
+  },
+  "tools": [
+    {
+      "name": "Continue",
+      "package": "@continuedev/cli",
+      "registry": "npm",
+      "lowest": "1.5.40",
+      "locked": "1.5.47",
+      "canary": "latest",
+      "note": {
+        "en": "Versions of the command line. 1.5.40 is the oldest release on which the whole end-to-end check passes.",
+        "fr": "Versions de la ligne de commande. La 1.5.40 est la plus ancienne version sur laquelle tout le test de bout en bout passe.",
+        "es": "Versiones de la línea de comandos. La 1.5.40 es la versión más antigua en la que pasa toda la prueba de extremo a extremo."
+      },
+      "checks": [
+        {
+          "field": "lowest",
+          "regex": {
+            "file": "integrations/continue/e2e/continue-versions.txt",
+            "pattern": "^lowest=(\\S+)"
+          }
+        },
+        {
+          "field": "locked",
+          "regex": {
+            "file": "integrations/continue/e2e/continue-cli/package-lock.json",
+            "pattern": "\"node_modules/@continuedev/cli\":\\s*\\{\\s*\"version\":\\s*\"([^\"]+)\""
+          }
+        },
+        {
+          "field": "canary",
+          "matrix": {
+            "job": "e2e",
+            "key": "continue"
+          }
+        }
+      ]
+    }
+  ]
+}
