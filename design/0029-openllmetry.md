@@ -1,6 +1,6 @@
 # 0029 — OpenLLMetry (Traceloop): OpenTelemetry setup
 
-- Status: Draft
+- Status: Accepted
 - Authors: The Undenia Authors
 - Discussion: #77 (connector roadmap RFC #19); depends on the OpenTelemetry receiver (#51, design 0002)
 

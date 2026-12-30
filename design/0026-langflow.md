@@ -1,6 +1,6 @@
 # 0026 — Langflow: gateway proxies and the Phoenix tracer
 
-- Status: Draft
+- Status: Accepted
 - Authors: The Undenia Authors
 - Discussion: #73 (connector roadmap RFC #19); depends on the OpenTelemetry receiver (#51, design 0002)
 

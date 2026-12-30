@@ -1,6 +1,6 @@
 # 0028 — agentgateway setup
 
-- Status: Draft
+- Status: Accepted
 - Authors: The Undenia Authors
 - Discussion: user story #75 (connector roadmap, RFC #19); depends on the OTLP receiver (#51, [0002](0002-otel-receiver.md)); A2A follows [0013](0013-agent-interaction-kinds.md)
 
