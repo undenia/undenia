@@ -7,7 +7,7 @@ description: Registrar cada llamada al modelo y cada llamada a herramientas de s
 
 No hay nada que instalar del lado de Undenia aparte de la pasarela: ningún paquete, unas pocas líneas de configuración.
 
-Probado con Strands Agents para Python 1.36.0 y 1.70.0 (versiones admitidas: 1.36 y posteriores, anteriores a 2) y para TypeScript 1.20.0 y 1.29.0 (1.20 y posteriores, anteriores a 2), OpenTelemetry Python 1.46 y OpenTelemetry JS 2.x.
+Probado con Strands Agents para Python 1.36.0 y 1.70.0 (versiones admitidas: 1.36 y posteriores, anteriores a 2) y para TypeScript 1.20.0 y 1.30.0 (1.20 y posteriores, anteriores a 2), OpenTelemetry Python 1.46 y OpenTelemetry JS 2.x.
 
 ## Python
 

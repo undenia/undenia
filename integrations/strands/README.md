@@ -9,7 +9,7 @@ There is **no package to install**: a few lines of configuration. Guide: [docs.u
 | | Supported | Tested |
 | --- | --- | --- |
 | Strands Agents for Python (`strands-agents`) | 1.36 and later, below 2 | 1.36.0, 1.70.0, latest |
-| Strands Agents for TypeScript (`@strands-agents/sdk`) | 1.20 and later, below 2 | 1.20.0, 1.29.0, latest |
+| Strands Agents for TypeScript (`@strands-agents/sdk`) | 1.20 and later, below 2 | 1.20.0, 1.30.0, latest |
 
 ## Setup (Python)
 

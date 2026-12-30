@@ -38,7 +38,6 @@ updates:
       - /integrations/vercel-ai
       - /integrations/mastra
       - /integrations/cline
-      - /integrations/strands/typescript
       - /integrations/voltagent/typescript
     schedule:
       interval: weekly
@@ -60,6 +59,36 @@ updates:
     labels: [dependencies, javascript]
     groups:
       npm-minor-patch:
+        update-types: [minor, patch]
+
+  # On its own: @strands-agents/sdk pins its OpenTelemetry and openai peers, so
+  # npm refuses newer lines. Remove the ignores as Strands widens its ranges.
+  - package-ecosystem: npm
+    directory: /integrations/strands/typescript
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Paris
+    open-pull-requests-limit: 10
+    versioning-strategy: increase-if-necessary
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+    ignore:
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      - dependency-name: openai
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@opentelemetry/*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@opentelemetry/exporter-*"
+        versions: [">=0.220.0"]
+    commit-message:
+      prefix: deps
+    labels: [dependencies, javascript]
+    groups:
+      npm-minor-patch-strands:
         update-types: [minor, patch]
 
   - package-ecosystem: pip

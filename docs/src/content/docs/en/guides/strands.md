@@ -7,7 +7,7 @@ description: Record every model call and tool call of your Strands Agents (AWS) 
 
 Nothing to install on the Undenia side beyond the gateway: no package, a few lines of configuration.
 
-Tested with Strands Agents for Python 1.36.0 and 1.70.0 (supported: 1.36 and later, below 2) and for TypeScript 1.20.0 and 1.29.0 (supported: 1.20 and later, below 2), OpenTelemetry Python 1.46 and OpenTelemetry JS 2.x.
+Tested with Strands Agents for Python 1.36.0 and 1.70.0 (supported: 1.36 and later, below 2) and for TypeScript 1.20.0 and 1.30.0 (supported: 1.20 and later, below 2), OpenTelemetry Python 1.46 and OpenTelemetry JS 2.x.
 
 ## Python
 
