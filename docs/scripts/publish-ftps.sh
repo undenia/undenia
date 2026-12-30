@@ -50,8 +50,9 @@ if [ "$(cat "${work}/plan/mode")" = incremental ]; then
   upload "put ${plan}/pending.json -o ${version}/.files.json" "File list"
   for part in first pages; do
     [ -n "$(ls -A "${plan}/${part}")" ] || continue
-    # --transfer-all: a changed file can have the same size.
-    upload "mirror --reverse --no-perms --transfer-all --parallel=2 ${plan}/${part} ${version}" "Upload (${part})"
+    # --transfer-all: a changed file can have the same size. The plan is a copy:
+    # a file leaves it once sent, so that a new attempt sends only the others.
+    upload "mirror --reverse --no-perms --transfer-all --Remove-source-files --parallel=2 ${plan}/${part} ${version}" "Upload (${part})"
   done
   [ -s "${plan}/remove.lftp" ] && upload "cd ${version}; source ${plan}/remove.lftp" "Removal of old files"
   upload "put ${site}/.files.json -o ${version}/.files.json" "File list"

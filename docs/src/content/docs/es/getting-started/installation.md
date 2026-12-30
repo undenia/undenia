@@ -14,7 +14,7 @@ El sensor funciona como servicio del sistema. Necesita derechos de administrador
 | Windows 10 y 11 (x64) | MSI | Ejecutar `undenia-sensor-<version>-x64.msi` |
 | macOS 13 o posterior | PKG | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
 | Linux (núcleo 5.8 y glibc 2.34, o posteriores) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` o `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
-| Kubernetes | Chart de Helm | `helm install undenia undenia/sensor` (consulte [Kubernetes](/es/guides/kubernetes/)) |
+| Kubernetes | Chart de Helm | Consulte [Kubernetes](/es/guides/kubernetes/) |
 
 ## Ejecute sus agentes sin derechos de administrador
 
