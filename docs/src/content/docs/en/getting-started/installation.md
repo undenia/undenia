@@ -14,7 +14,7 @@ The sensor runs as a system service. It needs administrator rights to observe th
 | Windows 10 and 11 (x64) | MSI | Run `undenia-sensor-<version>-x64.msi` |
 | macOS 13 or later | PKG | `sudo installer -pkg undenia-sensor-<version>-macos.pkg -target /` |
 | Linux (kernel 5.8 and glibc 2.34 or later) | DEB, RPM | `sudo apt install ./undenia-sensor_<version>-1_amd64.deb` or `sudo dnf install ./undenia-sensor-<version>-1.x86_64.rpm` |
-| Kubernetes | Helm chart | `helm install undenia undenia/sensor` (see [Kubernetes](/en/guides/kubernetes/)) |
+| Kubernetes | Helm chart | See [Kubernetes](/en/guides/kubernetes/) |
 
 ## Run your agents without administrator rights
 
