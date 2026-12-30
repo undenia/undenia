@@ -347,7 +347,7 @@ jobs:
           name: dist-${{ matrix.target }}
           path: build/dist
       - name: Install cargo-deb
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-deb@${{ env.CARGO_DEB_VERSION }}
       # From source: the action would fall back to a third-party binary.
@@ -758,7 +758,7 @@ jobs:
       - name: Install toolchain (rust-toolchain.toml)
         run: rustup toolchain install && rustup show active-toolchain
       - name: Install cargo-cyclonedx
-        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+        uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87 # v2.91.8
         with:
           tool: cargo-cyclonedx@${{ env.CARGO_CYCLONEDX_VERSION }}
       - name: Install Cosign
