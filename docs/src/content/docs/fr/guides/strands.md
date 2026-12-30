@@ -7,7 +7,7 @@ description: Enregistrer chaque appel de modèle et chaque appel d'outil de vos 
 
 Rien à installer côté Undenia en dehors de la passerelle : aucun paquet, quelques lignes de configuration.
 
-Testé avec Strands Agents pour Python 1.36.0 et 1.70.0 (versions prises en charge : 1.36 et suivantes, avant 2) et pour TypeScript 1.20.0 et 1.29.0 (1.20 et suivantes, avant 2), OpenTelemetry Python 1.46 et OpenTelemetry JS 2.x.
+Testé avec Strands Agents pour Python 1.36.0 et 1.70.0 (versions prises en charge : 1.36 et suivantes, avant 2) et pour TypeScript 1.20.0 et 1.30.0 (1.20 et suivantes, avant 2), OpenTelemetry Python 1.46 et OpenTelemetry JS 2.x.
 
 ## Python
 
