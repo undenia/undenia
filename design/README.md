@@ -35,6 +35,11 @@ Significant changes are discussed here before they are built: the event format, 
 | 0022 | [Strands Agents setup](0022-strands-agents.md) | Draft |
 | 0023 | [Gemini CLI setup](0023-gemini-cli.md) | Draft |
 | 0024 | [Cline connector](0024-cline-connector.md) | Draft |
+| 0025 | [Dify through undenia-gateway](0025-dify.md) | Accepted |
+| 0026 | [Langflow setup](0026-langflow.md) | Accepted |
+| 0027 | [n8n connector](0027-n8n.md) | Draft |
+| 0028 | [agentgateway setup](0028-agentgateway.md) | Accepted |
+| 0029 | [OpenLLMetry (Traceloop): OpenTelemetry setup](0029-openllmetry.md) | Accepted |
 | 0030 | [ContextForge connector](0030-contextforge-connector.md) | Draft |
 | 0031 | [Haystack connector](0031-haystack-connector.md) | Draft |
 | 0032 | [DSPy connector](0032-dspy-connector.md) | Draft |
