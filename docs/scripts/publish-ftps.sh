@@ -25,13 +25,21 @@ done
 settings='set ftp:ssl-force true; set ftp:ssl-protect-data true; set ssl:verify-certificate true; set ftp:passive-mode true; set net:max-retries 10; set net:reconnect-interval-base 5; set net:timeout 60; set cmd:fail-exit true'
 # A replaced file is sent under a temporary name, then renamed.
 settings="${settings}; set xfer:use-temp-file true; set xfer:temp-file-name .in.*; ${FTP_SETTINGS:-}"
-ftp() { lftp -u "${FTP_USER}" --env-password -e "${settings}; cd ${FTP_ROOT}; $1; bye" "ftp://${FTP_HOST}"; }
+ftp() { lftp -u "${FTP_USER}" --env-password -e "debug -o ${work}/ftp.log 3; ${settings}; cd ${FTP_ROOT}; $1; bye" "ftp://${FTP_HOST}"; }
+
+# lftp only says "max-retries exceeded": shows why the server refused (its 4xx
+# and 5xx replies; commands, and so the password, are not shown).
+refusals() {
+  sed -nE 's/^.*<--- ([45][0-9][0-9][ -].*)$/server: \1/p' "${work}/ftp.log" 2>/dev/null | sort | uniq -c | sort -rn | head -n 5 || true
+}
 
 # Repeats an upload until it is complete.
 upload() { # <lftp command> <what>
   local attempt
   for attempt in 1 2 3 4 5 6 7 8; do
+    rm -f "${work}/ftp.log"
     ftp "$1" && return 0
+    refusals
     [ "${attempt}" = 8 ] && break
     echo "::warning::$2: attempt ${attempt} incomplete, resuming"
     sleep "${RETRY_DELAY:-30}"
