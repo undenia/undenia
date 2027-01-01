@@ -14,15 +14,12 @@ kubectl create namespace undenia-sensor
 kubectl -n undenia-sensor create secret generic undenia-enroll-tokens \
   --from-literal=node-a=und_enr_… --from-literal=node-b=und_enr_…
 
-git clone https://github.com/undenia/helm-charts
-helm install undenia-sensor ./helm-charts/charts/undenia-sensor \
-  --namespace undenia-sensor --set image.tag=0.1.2 \
+helm install undenia-sensor oci://ghcr.io/undenia/charts/undenia-sensor \
+  --namespace undenia-sensor \
   --set upload.mode=platform --set ingest.endpoint=ingest.undenia.com:443 \
   --set enrollment.enabled=true --set enrollment.url=https://api.undenia.com \
   --set enrollment.existingSecret=undenia-enroll-tokens
 ```
-
-The chart is installed from a copy of its repository: the charts are not in a Helm registry yet. `image.tag` selects the version of the sensor; use 0.1.2 or later, because earlier versions do not start on Linux kernels before 6.4 (Ubuntu 22.04, Debian 12).
 
 With a self-hosted community server, set `upload.mode=community`, your server's addresses and its CA: see the [chart's documentation](https://github.com/undenia/helm-charts/tree/main/charts/undenia-sensor#enrolment). The gateway and the community server have [their own charts](https://github.com/undenia/helm-charts).
 
